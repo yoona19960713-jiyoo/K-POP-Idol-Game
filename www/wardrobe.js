@@ -414,7 +414,8 @@ const oai=()=>{try{const o={model:OAI_DEF,quality:"medium",...JSON.parse(localSt
 const is26=m=>/^gpt-image-2\.6/.test(m||"");
 const setOai=o=>localStorage.setItem(OAI_KEY,JSON.stringify({...oai(),...o}));
 const OAI_PRICE={low:.02,medium:.06,high:.22};
-const QN={low:"低",medium:"中",high:"高"};   // 每張約略費用(直圖+參考圖),只用來估算
+const QN={low:"低",medium:"中",high:"高",xhigh:"特高"};   // 2026-11-25:xhigh 只有 2.6 有(⑤ 健檢:2.6 的檔位和 gpt-image-2 不同尺,舞台服試 high 對 xhigh)
+const qList=()=>["low","medium","high",...(is26(oai().model)?["xhigh"]:[])], qCost=k=>OAI_PRICE[k]??OAI_PRICE.high, qTxt=k=>OAI_PRICE[k]!=null?`US$${OAI_PRICE[k].toFixed(2)}`:"看帳單";   // 每張約略費用(直圖+參考圖),只用來估算
 async function toPng(u){const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});const c=document.createElement("canvas");c.width=img.width;c.height=img.height;c.getContext("2d").drawImage(img,0,0);return await new Promise(ok=>c.toBlob(ok,"image/png"))}
 /* 內建的姿勢底模(使用者用 ChatGPT 生好、Claude 檢查後放進遊戲):assets/pose/成員_姿勢.webp */
 const POSE_ASSET=window.POSE_ASSETS||{};   // {"haeun_wave":1,...} 由 assets/poses.js 提供
@@ -428,15 +429,19 @@ const hasPoseBase=(slot,pose)=>!!WMETA.find(x=>x.id===slot)?.poses?.[pose]||!!po
    萬一這個模型不收這個參數,就照舊拿最高品質的圖,收到後在遊戲裡自己壓成品質 90(只在真的變小時才換) */
 const OAI_COMP=90, NOCOMP_K="kpopGame.oaiNoComp";
 const oaiNoComp=()=>{ try{ return localStorage.getItem(NOCOMP_K)==="1" }catch(e){ return false } };
-window.__oaiEdit=(...a)=>oaiEdit(...a); window.__oai=()=>oai();   // 測試用
+const NOCX_K="kpopGame.oaiNoCx", oaiNoCx=()=>{ try{ return localStorage.getItem(NOCX_K)==="1" }catch(e){ return false } };
+window.__oaiEdit=(...a)=>oaiEdit(...a); window.__oai=()=>oai(); window.__lookList=()=>lookListJSON();   // 測試用
 async function oaiEdit(prompt,baseURL,model,quality){
   const o=oai(); if(!o.key) throw {code:"no_key"};
   const noComp=oaiNoComp(), fd=new FormData(); fd.append("model",model); fd.append("prompt",prompt); fd.append("image[]",await toPng(baseURL),"base.png");
-  fd.append("size","1024x1536"); fd.append("quality",quality||o.quality||"medium"); fd.append("n","1"); fd.append("output_format","webp"); if(!noComp) fd.append("output_compression",String(OAI_COMP));
+  let qq=quality||o.quality||"medium"; if(qq==="xhigh"&&!is26(model)) qq="high";
+  fd.append("size","1024x1536"); fd.append("quality",qq); fd.append("n","1");
+  if(is26(model)&&o.cx&&!oaiNoCx()) fd.append("complexity",o.cx);   // 2026-11-25(⑤ 健檢):規劃程度,沒送時 2.6 用 high;只換衣服的編輯可以試 low/medium fd.append("output_format","webp"); if(!noComp) fd.append("output_compression",String(OAI_COMP));
   if(is26(model)&&o.bg==="transparent"&&!/white T-shirt and shorts/.test(prompt)) fd.append("background","transparent");   // 2.6 試用:直接透明背景(姿勢底模照舊灰底)
   let r; try{ r=await fetch("https://api.openai.com/v1/images/edits",{method:"POST",headers:{Authorization:"Bearer "+o.key},body:fd}) }catch(e){throw {code:"network"}}
   const j=await r.json().catch(()=>({}));
   if(!r.ok&&!noComp&&r.status===400&&/output_compression/i.test(String(j?.error?.message||"")+String(j?.error?.param||""))){ try{ localStorage.setItem(NOCOMP_K,"1") }catch(e){} return oaiEdit(prompt,baseURL,model,quality) }
+  if(!r.ok&&r.status===400&&o.cx&&/complexity/i.test(String(j?.error?.message||"")+String(j?.error?.param||""))){ try{ localStorage.setItem(NOCX_K,"1") }catch(e){} return oaiEdit(prompt,baseURL,model,quality) }
   if(!r.ok){ const msg=j?.error?.message||"", code=j?.error?.code||"";
     if(r.status===401) throw {code:"bad_key",msg};
     if(r.status===429) throw {code:/quota|billing/i.test(msg)?"quota":"rate",msg};
@@ -712,7 +717,7 @@ function bindBases(B){
   B.querySelectorAll("[data-pbg]").forEach(b=>b.onclick=()=>genPoseBase(slotOf(PB_MEM),b.dataset.pbg));
   const all=B.querySelector("#pbAll"); if(all) all.onclick=async()=>{ const s=slotOf(PB_MEM), w=WMETA.find(x=>x.id===s)||{};
     const miss=W_POSES.filter(P=>P[0]!=="stand"&&!w.poses?.[P[0]]); if(!miss.length){toast2("這位成員的姿勢底模都有了");return}
-    if(!confirm(`要生成 ${miss.length} 張姿勢底模嗎?大約 US$${(miss.length*(OAI_PRICE[oai().quality]||.06)).toFixed(2)}。`)) return;
+    if(!confirm(`要生成 ${miss.length} 張姿勢底模嗎?大約 US$${(miss.length*qCost(oai().quality||"medium")).toFixed(2)}。`)) return;
     for(const P of miss) await genPoseBase(s,P[0]) };
   B.querySelectorAll("[data-pbd]").forEach(b=>b.onclick=async()=>{ const w=WMETA.find(x=>x.id===slotOf(PB_MEM)); if(!w?.poses) return; if(!confirm("清除這張姿勢底模?")) return; delete w.poses[b.dataset.pbd]; await saveMetaCloud(); renderFacility() });
   B.querySelectorAll("[data-pbu]").forEach(b=>b.onclick=()=>{ const s=slotOf(PB_MEM), k=b.dataset.pbu, inp=document.createElement("input"); inp.type="file"; inp.accept="image/*";
@@ -786,17 +791,17 @@ function renderCloset(){
   list.sort((a,b)=>(fCat==="song"||fCat==="photo"?(albumN(b.album)-albumN(a.album))||((b.type==="group")-(a.type==="group")):0)||(b.updatedAt||0)-(a.updatedAt||0)||String(b.code).localeCompare(String(a.code)));
   const have=list.filter(l=>Object.values(l.members||{}).some(o=>o?.img)).length;
   return `<div class="fbar"><div class="fchips">${chipRow(mems,fMem,"fm")}</div><div class="fchips">${chipRow(W_CATS,fCat,"fc")}</div>${subs.length>1?`<div class="fchips sub">${chipRow(subs,fSub,"fs")}</div>`:""}</div>
-    <div class="fsumrow"><p class="fsum">共 ${list.length} 套,已有圖 ${have} 套${wLooks().length?"":(syAuth()?"。還沒讀到造型:到選單按「立即同步」":"。還沒讀到造型:請先在選單登入雲端同步")}</p><span class="fbtns">${RL.length?`<button class="fbtn" id="fReplOld">刪除已被改版取代的舊造型(${RL.length})</button>`:""}${wLooks().length?`<button class="fbtn" id="fExport" title="衣櫃全部造型的清單(JSON),給服裝批次設計對話比對用">${isNative?"複製造型清單":"匯出造型清單"}</button>`:""}</span></div>
+    <div class="fsumrow"><p class="fsum">共 ${list.length} 套,已有圖 ${have} 套${wLooks().length?"":(syAuth()?"。還沒讀到造型:到選單按「立即同步」":"。還沒讀到造型:請先在選單登入雲端同步")}</p><span class="fbtns">${RL.length?`<button class="fbtn" id="fReplOld">刪除已被改版取代的舊造型(${RL.length})</button>`:""}${(n=>n?`<button class="fbtn" id="fSprAll" title="打歌、舞台、演唱會、頒獎的造型裡,已經有圖、還沒做成遊戲立繪的成員一次處理">打歌服做立繪(${n} 位)</button>`:"")(sprQueue().length)}${wLooks().length?`<button class="fbtn" id="fExport" title="衣櫃全部造型的清單(JSON),給服裝批次設計對話比對用">${isNative?"複製造型清單":"匯出造型清單"}</button>`:""}</span></div>
     <div class="wgrid">${list.map(l=>cardHTML(l,fMem==="all"?null:fMem)).join("")||`<p class="fempty">這個分類還沒有造型</p>`}</div>`}
 function renderStudio(){
   const o=oai(), todo=todoList(), pend=Object.entries(PENDING), waiting=JOBS.filter(j=>j.state==="wait"||j.state==="run").length, errs=JOBS.filter(j=>j.state==="err");
-  const cost=(todo.length*(OAI_PRICE[o.quality]||.06)).toFixed(2);
+  const cost=(todo.length*qCost(o.quality||"medium")).toFixed(2);
   return `<div class="fdesk">
     <div class="fpanel">
       <h3>待生圖</h3>
       <p class="big">${todo.length}<small> 張</small></p>
       ${noBaseCount()?`<p class="fnote" style="color:#9A3D47">另有 ${noBaseCount()} 張因為還沒設定該成員的「生圖底模」而略過</p>`:""}
-      <div class="fq" role="radiogroup" aria-label="出圖品質"><span>出圖品質</span>${["low","medium","high"].map(q=>`<button class="fbtn${(o.quality||"medium")===q?" pri":""}" data-q="${q}" role="radio" aria-checked="${(o.quality||"medium")===q}">${QN[q]}<small>US$${OAI_PRICE[q].toFixed(2)}</small></button>`).join("")}</div>
+      <div class="fq" role="radiogroup" aria-label="出圖品質"><span>出圖品質</span>${qList().map(q=>`<button class="fbtn${(o.quality||"medium")===q?" pri":""}" data-q="${q}" role="radio" aria-checked="${(o.quality||"medium")===q}">${QN[q]}<small>${qTxt(q)}</small></button>`).join("")}</div>
       <p class="fnote">${o.key?`預估約 US$${cost}(以 OpenAI 帳單為準);高品質細節最好,每張約貴 3~4 倍`:"還沒設定 OpenAI 金鑰:選單 → AI 生圖"}</p>
       <div class="frow"><button class="fbtn pri" id="fStart" ${!o.key||(!todo.length&&!waiting)||RUNNING?"disabled":""}>${RUNNING?`生圖中…剩 ${waiting} 張`:"全部開始生圖"}</button>${RUNNING?`<button class="fbtn" id="fStop">暫停</button>`:""}</div>
       ${errs.length?`<div class="ferrs"><b>${errs.length} 張失敗</b>${errs.slice(0,6).map(j=>`<p>${esc(ITEMS[j.code]?.name||j.code)}・${byId(midOf(j.slot))?.n||""}:${esc(j.err||"")} <button class="flink" data-retry="${esc(j.id)}">重試</button></p>`).join("")}</div>`:""}
@@ -819,6 +824,7 @@ async function renderFacility(){
   body.querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>{ if(!BULK) approve(b.dataset.ok) });
   const oa=$("#fOkAll"); if(oa) oa.onclick=approveAll;
   const ex=$("#fExport"); if(ex) ex.onclick=exportLooks;
+  const sa=$("#fSprAll"); if(sa) sa.onclick=sprAll;
   const ro=$("#fReplOld"); if(ro) ro.onclick=openReplacedList;
   body.querySelectorAll("[data-retry]").forEach(b=>b.onclick=()=>retry(b.dataset.retry));
   body.querySelectorAll("[data-no]").forEach(b=>b.onclick=()=>discard(b.dataset.no));
@@ -837,9 +843,9 @@ function regenPanel(code,slot,btn){ const lk=ITEMS[code]; if(!lk) return; const 
   let q="high";
   const p=document.createElement("div"); p.className="rgp";
   const draw=()=>{ const n=group?slots.length:1;
-    p.innerHTML=`<div class="fq rgq"><span>出圖品質</span>${["low","medium","high"].map(k=>`<button class="fbtn${q===k?" pri":""}" data-rq="${k}">${QN[k]}<small>US$${OAI_PRICE[k].toFixed(2)}</small></button>`).join("")}</div>
+    p.innerHTML=`<div class="fq rgq"><span>出圖品質</span>${qList().map(k=>`<button class="fbtn${q===k?" pri":""}" data-rq="${k}">${QN[k]}<small>${qTxt(k)}</small></button>`).join("")}</div>
       <textarea class="rgn" rows="2" maxlength="300" placeholder="修改附註(可以不寫),例如:裙子長一點、蕾絲更細緻、顏色再深一點"></textarea>
-      <div class="frow"><button class="fbtn pri" data-rg="one">只重生 ${esc(byId(midOf(slot))?.n||"")}(約 US$${OAI_PRICE[q].toFixed(2)})</button>${group?`<button class="fbtn" data-rg="all">全員重生 ${n} 張(約 US$${(OAI_PRICE[q]*n).toFixed(2)})</button>`:""}<button class="fbtn ghost" data-rg="x">取消</button></div>`;
+      <div class="frow"><button class="fbtn pri" data-rg="one">只重生 ${esc(byId(midOf(slot))?.n||"")}(約 US$${qCost(q).toFixed(2)})</button>${group?`<button class="fbtn" data-rg="all">全員重生 ${n} 張(約 US$${(qCost(q)*n).toFixed(2)})</button>`:""}<button class="fbtn ghost" data-rg="x">取消</button></div>`;
     p.querySelectorAll("[data-rq]").forEach(b=>b.onclick=()=>{ const t=p.querySelector(".rgn").value; q=b.dataset.rq; draw(); p.querySelector(".rgn").value=t });
     p.querySelectorAll("[data-rg]").forEach(b=>b.onclick=()=>{ const k=b.dataset.rg; if(k==="x"){ p.remove(); return }
       if(!oai().key){ toast2(OAI_ERR.no_key); return } const note=p.querySelector(".rgn").value.trim();
@@ -923,13 +929,24 @@ function lookListJSON(){
   const list=wLooks().slice().sort((a,b)=>occI(a.occasion)-occI(b.occasion)||String(a.code).localeCompare(String(b.code)));
   const items=list.map(l=>{ const ms={};
     for(const [slot,o] of Object.entries(l.members||{})){ const mid=midOf(slot)||slot;
-      ms[mid]={outfit:o?.outfit||"",twist:o?.twist||"",img:!!o?.img,model:o?.img?(o.model||""):"",sprite:!!o?.sprites,prev:!!o?.prev?.img} }
-    return {code:l.code,name:l.name||"",type:l.type||"solo",target:l.target?(midOf(l.target)||l.target):"",occasion:l.occasion||"",
+      ms[mid]={outfit:o?.outfit||"",twist:o?.twist||"",img:!!o?.img,model:o?.img?(o.model||""):"",sprite:!!o?.sprites,prev:!!o?.prev?.img,pending:!!PENDING[jobId(l.code,slot)]} }
+    return {code:l.code,name:l.name||"",type:l.type||"solo",target:l.target?(midOf(l.target)||l.target):"",occasion:l.occasion||"",album:l.album?(albumShort(l.album)||l.album):"",
       seasons:Array.isArray(l.seasons)?l.seasons:[],pose:l.pose||"stand",concept:l.concept||"",base:l.base||"",tags:Array.isArray(l.tags)?l.tags:[],
       attrs:l.attrs||{},source:l.source||"",replaces:reps(l),updated:l.updatedAt?new Date(l.updatedAt).toISOString().slice(0,10):"",members:ms} });
   const by={}; for(const it of items) by[it.occasion]=(by[it.occasion]||0)+1;
   return {app:"kpop-clothes-list",ver:1,game:"完美女團",exportedAt:new Date().toISOString(),count:items.length,byOccasion:by,
-    note:"完美女團造型室的衣櫃清單(依場合排序)。members 用成員代號:ys 藝瑟、tr 泰梨、hy 日和、he 夏恩、hr 河嵐。img=已有圖,model=生圖模型,sprite=已做成遊戲立繪(日常類才有),prev=有保留的舊圖。",items} }
+    note:"完美女團造型室的衣櫃清單(依場合排序)。members 用成員代號:ys 藝瑟、tr 泰梨、hy 日和、he 夏恩、hr 河嵐。img=已收下的圖,pending=有一張生好、還在待審的圖(2026-11-25 起),model=生圖模型,sprite=已做成遊戲立繪(日常類才有),prev=有保留的舊圖。album=專輯(空白=不綁專輯)。",items} }
+/* 2026-11-30(第十個大腦):打歌服立繪一鍵處理。打歌、舞台、演唱會、頒獎的造型,已經收下圖、還沒做成遊戲立繪(也沒有待審的新圖)的成員,一次做完;
+   做好之後簽售會、待機室、舞台預覽就穿得到。每位約十幾秒,中途可以關掉造型室(做到一半的會留著,下次從沒做的繼續) */
+const sprQueue=()=>wLooks().filter(l=>/打歌|舞台|演唱|頒獎/.test(l.occasion||"")).flatMap(l=>Object.entries(l.members||{}).filter(([s,o])=>o?.img&&!o?.sprites&&!PENDING[jobId(l.code,s)]).map(([s])=>({code:l.code,slot:s,name:l.name||l.code})));
+window.sprQueue=sprQueue;
+let SPR_BUSY=false;
+async function sprAll(){ if(SPR_BUSY||!window.processSprites) return; const Q=sprQueue(); if(!Q.length){ toast2("打歌服都做好立繪了"); return }
+  const nm=[...new Set(Q.map(x=>x.name))]; if(!confirm(`把 ${nm.length} 套打歌服(${nm.slice(0,4).join("、")}${nm.length>4?"…":""})共 ${Q.length} 位做成遊戲立繪?每位約十幾秒,做的時候請留在這個畫面。`)) return;
+  SPR_BUSY=true; let ok=0; const b=()=>$("#fSprAll");
+  try{ for(const [i,x] of Q.entries()){ if(b()){ b().disabled=true; b().textContent=`立繪處理中 ${i+1}/${Q.length}…` } try{ await processSprites(x.code,x.slot); ok++ }catch(e){ window.logErr?.("打歌服做立繪",e) } } }
+  finally{ SPR_BUSY=false }
+  toast2(ok===Q.length?`${ok} 位的打歌服立繪做好了`:`做好 ${ok} 位,${Q.length-ok} 位沒成功(可以在那套造型的卡片再試)`); renderFacility() }
 async function exportLooks(){
   const o=lookListJSON(); if(!o.count){ toast2("衣櫃裡還沒有造型"); return }
   const txt=JSON.stringify(o,null,1), d=new Date(), name=`完美女團_造型清單_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`;
@@ -947,6 +964,8 @@ function oaiSettingsInit(){
     b.onclick=()=>{ setOai({quality:b.dataset.q}); oaiSettingsInit(); toast2(`出圖品質:${QN[b.dataset.q]}`); if(document.querySelector(".fdesk")) renderFacility() } });
   document.querySelectorAll("#oaiMSeg [data-m]").forEach(b=>{ const on=b.dataset.m===o.model; b.setAttribute("aria-checked",on); b.classList.toggle("pri",on);
     b.onclick=()=>{ setOai({model:b.dataset.m}); oaiSettingsInit(); toast2(`生圖模型:${OAI_MODELS[b.dataset.m]}`); if(document.querySelector(".fdesk")) renderFacility() } });
+  { const cs=$("#oaiCxSel"); if(cs){ cs.value=o.cx||""; cs.disabled=!is26(o.model); cs.onchange=()=>{ setOai({cx:cs.value}); try{ localStorage.removeItem(NOCX_K) }catch(e){} toast2(cs.value?`規劃程度:${cs.value}(試用,之後生的圖)`:"規劃程度:不指定(2.6 預設 high)") } } }
+  { const xb=document.querySelector('#oaiQSeg [data-q="xhigh"]'); if(xb) xb.hidden=!is26(o.model); if(!is26(o.model)&&o.quality==="xhigh") setOai({quality:"high"}) }
   { const bs=$("#oaiBgSel"); if(bs){ bs.value=o.bg==="transparent"?"transparent":"gray"; bs.disabled=!is26(o.model); bs.onchange=()=>{ setOai({bg:bs.value}); toast2(bs.value==="transparent"?"透明背景(試用):2.6 直接輸出透明背景,不用再去背":"背景:淺灰底(照舊)") } } }
   { const n=$("#oaiModelNote"); if(n){ const left=Math.ceil((G2_END-Date.now())/864e5); n.textContent=o.model==="gpt-image-2"?(left>0?`gpt-image-2 還能用 ${left} 天(2027/02/10 停用)。建議先用 2.6 Sunburst 生一兩套試試,滿意再換。`:"gpt-image-2 已經停用,請改選 GPT Image 2.6。"):is26(o.model)?"GPT Image 2.6:Sunburst 細節最好、連續修改最一致;Flare 比較快。費用依 OpenAI 計價,下面的每張價格只是估算。":"" } }
   $("#oaiKey").onfocus=e=>{ if(e.target.value.startsWith("•")) e.target.value="" };

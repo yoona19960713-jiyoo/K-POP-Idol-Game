@@ -71,7 +71,7 @@ function secInfo(T){ const A=API(), bs=beatSec(T), SB=T.sync?.bars||null; return
 /* ---------- 2.0 拍子與時間軸(2026-11-01):一段可以有很多動作片段(cues)與換隊形(forms),位置都以「拍」算 ---------- */
 const bpmOf=T=>{ const b=+T?.bpm; return b>=50&&b<=240?b:0 };
 const beatSec=T=>60/(bpmOf(T)||120);           // 沒有 BPM 時先當 120
-const cnt=c=>{ if(typeof c==="number") return Math.max(0,c); const m=/^\s*(\d+)\s*-\s*(\d+(?:\.5)?)\s*$/.exec(String(c||"")); return m?Math.max(0,(+m[1]-1)*8+(+m[2]-1)):0 };
+const cnt=c=>{ if(typeof c==="number") return Math.max(0,c); const m=/^\s*(\d+)\s*-\s*(\d+(?:\.5)?)\s*$/.exec(String(c||"")); return m?Math.max(0,+m[1]===0?+m[2]-1:(+m[1]-1)*8+(+m[2]-1)):0 };   // 「0-b」是弱起 = 第一拍前 (1−b) 拍;片段不能早於段落,一律從 1-1 開始
 const cntTxt=b=>`${Math.floor(b/8)+1}-${+(b%8+1).toFixed(1)}`;
 const whoIds=w=>w==="all"||!w?IDS.slice():[].concat(w).filter(id=>IDS.includes(id));
 const STAGE_W=10, STAGE_D=6, RUN=3.2;          // 舞台約 10×6 公尺;走位超過每秒 3.2 公尺就來不及
@@ -218,8 +218,10 @@ const posObj=p=>{ if(!p) return null; const o={}; if(Array.isArray(p)) IDS.forEa
   if(IDS.some(id=>!o[id])) return null; IDS.forEach(id=>o[id]=[+cl(+o[id][0]||0,0,1).toFixed(3),+cl(+o[id][1]||0,0,1).toFixed(3)]); return o };
 /* 段落名稱照順序對(兩個「副歌」:第 1 個對第 1 個) */
 function matchSecs(T,arr){ const used=new Set(); return T.secs.map((s,i)=>{ let k=arr.findIndex((y,yi)=>!used.has(yi)&&y?.name===s.n); if(k<0&&arr[i]&&!used.has(i)&&!arr.some(y=>y?.name===s.n)) k=i; if(k<0) return null; used.add(k); return arr[k] }) }
-function fromJSON(T,o){ const bpm=+o.bpm>=50&&+o.bpm<=240?+o.bpm:0;
-  let sync=null; if(o.sync&&Array.isArray(o.sync.sections)){ const SX=matchSecs(T,o.sync.sections), bars={}; SX.forEach((y,i)=>{ if(y&&+y.bar>=1) bars[i]=+y.bar });
+/* 2026-11-25(④ 健檢):有定案音檔、照音檔對拍的歌,段落與 BPM 以遊戲的段落表為準,編舞單的 sync、bpm 不收(以前匯入當下會用,下次開遊戲又被蓋回去) */
+const audioLocked=T=>T?.sync?.src==="audio"&&!!T.sync.bars;
+function fromJSON(T,o){ const AL=audioLocked(T), bpm=!AL&&+o.bpm>=50&&+o.bpm<=240?+o.bpm:0;
+  let sync=null; if(!AL&&o.sync&&Array.isArray(o.sync.sections)){ const SX=matchSecs(T,o.sync.sections), bars={}; SX.forEach((y,i)=>{ if(y&&+y.bar>=1) bars[i]=+y.bar });
     if(Object.keys(bars).length) sync={downbeat:+o.sync.downbeat||0,bars,...(+o.sync.end>0?{end:+o.sync.end}:{})} }
   const TT={...T,bpm:bpm||T.bpm,sync:sync||T.sync}, SI=secInfo(TT), bs=beatSec(TT), X=matchSecs(T,Array.isArray(o.sections)?o.sections:[]), miss=[], warn=[];
   let prev=null; const v0=+o.ver===0||(!o.ver&&X.some(x=>x&&!x.cues&&(x.move||x.detail)));
@@ -243,7 +245,7 @@ function fromJSON(T,o){ const bpm=+o.bpm>=50&&+o.bpm<=240?+o.bpm:0;
     kp={name:String(K.name).slice(0,16),nameKo:String(K.nameKo||"").slice(0,24),nameEn:String(K.nameEn||"").slice(0,24),sec:Math.max(0,ks),line:+K.line||1,
       b:K.count!=null?Math.round(cnt(K.count)*2)/2:(K.from!=null?Math.round(+K.from/bs*2)/2:0),len:+K.beats||(K.to!=null&&K.from!=null?Math.round((K.to-K.from)/bs):4),
       lead:K.lead==="all"||IDS.includes(K.lead)?K.lead:null,also:(Array.isArray(K.also)?K.also:[]).map(a=>({line:+a.line||0,b:Math.round(cnt(a.count)*2)/2})).filter(a=>a.b>0).slice(0,3),steps:(Array.isArray(K.steps)?K.steps:Array.isArray(K.beats)?K.beats:[]).map(x=>String(x).slice(0,100)).slice(0,8),
-      why:String(K.why||"").slice(0,120),final:K.final&&typeof K.final==="object"?{sec:SI.findIndex(x=>x.n===K.final.section),lead:K.final.lead||null,change:String(K.final.change||"").slice(0,120)}:(K.finalVariation?{change:String(K.finalVariation).slice(0,120)}:null)} }
+      why:String(K.why||"").slice(0,160),final:K.final&&typeof K.final==="object"?{sec:SI.findIndex(x=>x.n===K.final.section),lead:K.final.lead||null,change:String(K.final.change||"").slice(0,160)}:(K.finalVariation?{change:String(K.finalVariation).slice(0,160)}:null)} }
   const hl=(Array.isArray(o.highlights)?o.highlights:[]).map(h=>({sec:SI.findIndex(x=>x.n===h.section),b:Math.round(cnt(h.count)*2)/2,len:+h.beats||8,who:whoIds(h.who),desc:String(h.desc||"").slice(0,200)})).filter(h=>h.sec>=0).slice(0,3);
   const D={v:2,secs,kp,hl,concept:String(o.concept||"").slice(0,300),hook:{name:kp?.name||""},prof:{...(T.dance?.prof||Object.fromEntries(IDS.map(i=>[i,0])))},at:Date.now(),src:{ver:v0?0:1,at:Date.now()}};
   return {D,sync,bpm,miss,warn,needs:Array.isArray(o.needs)?o.needs.slice(0,6):[]} }
@@ -256,14 +258,17 @@ function toJSON(T){ const D=getD(T), SI=secInfo(T); if(!D) return null; const pz
     sections:D.secs.map((s,i)=>({name:SI[i].n,formation:s.f,positions:pz(s.pos),focus:s.focus||null,
       cues:cuesOf(s,SI[i].beats).map(c=>({count:cntTxt(c.b),beats:c.len,move:c.mv,who:c.who,focus:c.focus??null,desc:c.desc||"",...(c.easy?{easy:true}:{}),...(c.face?{face:c.face}:{})})),
       forms:formsOf(s).map(k=>({count:cntTxt(k.b),walk:k.walk,formation:k.f,positions:pz(k.pos)})),transition:s.tr||"",note:s.note||""})),needs:[]} }
-function exportChoreo(T){ const A=API(), sh=A.sheetOf(T), SI=secInfo(T), bs=beatSec(T);
+function choreoSheetOf(T){ const A=API(), sh=A.sheetOf(T), SI=secInfo(T), bs=beatSec(T);
   const o={app:"kpop-choreo-sheet",ver:1,game:"完美女團",exportedAt:new Date().toISOString(),code:T.id,title:T.name||"",isTitle:A.R.title===T.id,genres:sh.genres,mood:T.mood,
     bpm:bpmOf(T)||null,lengthSec:Math.round(SI.reduce((x,s)=>x+s.dur,0)),
     note:"給編舞室對話:sections 是段落(名稱與順序不能改)、每段秒數與拍數、逐句分配;current 是練習室目前的編舞(ver 1 格式);members 的 dance、expr 是現在的舞蹈實力與表現力;prof 是熟練度。回傳 ver 1 的完整編舞 JSON,在 4F 練習室「匯入編舞」貼上。",
     sections:SI.map((si,i)=>({name:si.n,chorus:si.chorus,sec:+si.dur.toFixed(2),beats:bpmOf(T)?+si.beats.toFixed(1):null,bar:T.sync?.bars?.[i]??null,instSec:sh.sections[i]?.instSec,center:sh.sections[i]?.center||null,
-      lines:sh.sections[i]?.lines.map((l,li)=>({who:l.who,type:l.type,sec:l.sec,killing:l.killing,zh:l.zh,...(T.sync?.lines?.[i]?.[li]!=null?{count:cntTxt(T.sync.lines[i][li])}:{})}))||[]})),
+      lines:sh.sections[i]?.lines.map((l,li)=>({who:l.who,type:l.type,sec:l.sec,killing:l.killing,zh:l.zh,ko:l.ko||"",...(T.sync?.lines?.[i]?.[li]!=null?{count:cntTxt(T.sync.lines[i][li])}:{})}))||[]})),
     members:sh.members.map(m=>({id:m.id,name:m.name,dance:m.dance,expr:m.expr})),current:T.dance?toJSON(T):null,prof:T.dance?.prof||null,
     evaluation:(()=>{ const e=evalDance(T); return e.has?{score:Math.round(e.score),fit:Math.round(e.fit),concept:Math.round(e.concept),hook:Math.round(e.hook),form:Math.round(e.form),fair:Math.round(e.fair),exec:Math.round(e.exec),notes:e.notes.map(n=>n[1])}:null })()};
+  return o }
+window.choreoSheetOf=T=>{ try{ return choreoSheetOf(T) }catch(e){ window.logErr?.("編舞單",e); return null } };   // 2026-11-30:一鍵匯出給大腦也用
+function exportChoreo(T){ const o=choreoSheetOf(T);
   const txt=JSON.stringify(o,null,1), d=new Date(), pad=n=>String(n).padStart(2,"0"), name=`完美女團_編舞單_${(T.name||"未命名").replace(/[\\/:*?"<>|]/g,"")}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`;
   if(typeof isNative!=="undefined"&&isNative){ copyText(txt).then(ok=>toast2(ok?"已複製這首的編舞單,可以直接貼到編舞室對話":"複製失敗")); return }
   const u=URL.createObjectURL(new Blob([txt],{type:"application/json"})), a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000);
@@ -412,7 +417,9 @@ function edOpen(T,si,rerender){ stopPrev(); if(ED) edClose(); const el=document.
 window.choreoEditorOpen=(si)=>{ const T=API().cur(); if(!T?.dance) return; edOpen(T,si??SEL,()=>API().render()) };
 /* 這段裡每一句歌詞的位置(拍):照錄音室的秒數,有對拍時依 mp3 的長度等比例縮放 */
 function edLines(T,si){ const L=window.songTimeline(T), sec=L.secs[si.i], bs=beatSec(T);
-  return L.ev.filter(e=>e.si===si.i).map(e=>({b:(e.t0-sec.t0)/bs,len:(e.t1-e.t0)/bs,who:e.who,k:e.k})) }
+  /* 2026-11-25:起唱時間超過段落結尾的句子(〈Chase〉副歌第 8 句)畫在真正唱的那一段,不畫在段外 */
+  const inSec=e=>e.t0>=sec.t0-.01&&e.t0<sec.t1-.01;
+  return L.ev.filter(e=>(e.si===si.i||e.si===si.i-1)&&inSec(e)).map(e=>({b:(e.t0-sec.t0)/bs,len:(e.t1-e.t0)/bs,who:e.who,k:e.k})) }
 function edRows(C){ const rows=[]; return C.map(c=>{ let r=rows.findIndex(e=>e<=c.b+1e-6); if(r<0){ r=rows.length; rows.push(0) } rows[r]=c.b+c.len; return Math.min(r,2) }) }
 function edRender(){ if(!ED) return; const {T,SI,si,s,nb,D}=edSec(), e=evalDance(T), bs=beatSec(T), C=cuesOf(s,nb), F=formsOf(s), P=b=>cl(b/nb*100,0,100);
   const kp=e.kp, isKP=c=>!!kp&&(kp.sec===ED.si||si.chorus)&&kp.pos.some(b=>Math.abs(c.b-b)<.01);
@@ -533,6 +540,9 @@ window.songTimeline=T=>{ if(!T?.sync?.bars) window.songsAudioSync?.(); const A=A
       ev.push({si,li,t0:a,t1:a+d,who:l.who||[],zh:l.zh||"",ko:l.ko||"",type:l.t,k:!!l.k}); u=a+d });
     secs.push({si,t0,t1,n:s.n,chorus:!!s.chorus,lines:s.lines.length}); t=t1 });
   return {ev,secs,total:Math.max(1,t)} };
+/* 2026-11-25:這個時間正在唱哪一句。前後兩句疊在一起時算後開口的那句(以前算前一句,下一句的字幕會晚出現);
+   min:字幕最少停幾秒(很短的句子手機上來不及看;下一句一開口還是馬上換) */
+window.songLineAt=(L,t,min=0)=>{ let k=-1,b=-Infinity; const E=L?.ev||[]; for(let i=0;i<E.length;i++){ const e=E[i]; if(t>=e.t0&&t<Math.max(e.t1,e.t0+min)&&e.t0>=b){ b=e.t0; k=i } } return k };
 /* ---------- KEY POINT 卡片(2.0 第 3 包,樣張 2):這首的招牌動作、每拍分解、為什麼好記、最後副歌的變化;練 KEY POINT(30 分) ---------- */
 function kpFace(id){ const f={ys:"yeseul",tr:"taeri",hy:"hiyori",he:"haeun",hr:"haram"}[id]; return f?`<span class="c2face" style="--c:${byId(id).c};background-image:url(${typeof spr==="function"?spr(id,null,"smile"):`assets/chara/${f}_smile.webp`})"></span>`:"" }
 function kpCard(T,rerender,editing){ document.querySelector("#kpCard")?.remove(); const D=getD(T), SI=secInfo(T), e=evalDance(T), k=e.kp; if(!k){ toast2("這首還沒有 KEY POINT:在排舞模式選一個副歌的動作片段,按「✦ KEY POINT」"); return }

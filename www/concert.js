@@ -135,6 +135,7 @@ async function runConcert(c){
   $c(".cnskip").onclick=e=>{ e.stopPropagation(); skip=true; i=L.length; step() };
   step();
   async function finish(){ cancelAnimationFrame(raf);
+    if(c.bench){ el.remove(); setPause("concert",false); return }   // 2026-11-30:效能自測(bench.js)只看畫面,不結算、不加粉絲
     const G=c.first?null:grade(c), att=Math.min(V0.cap,Math.round(fansMan()*40)), sold=att>=V0.cap, gain=Math.max(2,Math.round(att/500*(sold?1.3:1)*(G?G.mult:1)));
     const res={day:c.day,venue:c.venue,title:c.title,att,sold,gain,songs:songs.length,first:!!c.first,...(G?{grade:G.g,score:G.score}:{})};
     st().push(res); window.logEvent?.("concert",{title:c.title,venue:V0.n}); post(c,res,V0); S.concertNext=null; S.stats=S.stats||{fans:0,wins:0,winsByYear:{},firstWin:false,awards:[]}; S.stats.fans+=gain;
@@ -281,4 +282,5 @@ async function rehCard(c,left){
 const prev=window.timelineOnDayStart;
 window.timelineOnDayStart=()=>{ prev?.(); try{ scheduleFirst(); rehearsal(); concertDay() }catch(e){ console.error(e) } };
 window.concertUnlocked=unlocked;
+window.concertBench=()=>{ try{ runConcert({bench:true,first:true,title:"效能自測",venue:"arena",look:concertLooks()[0]?.code||null}) }catch(e){ window.logErr?.("效能自測",e) } };   // 2026-11-30:一鍵效能自測
 })();

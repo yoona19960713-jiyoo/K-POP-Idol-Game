@@ -96,6 +96,10 @@ window.growthGrow=(id,k,v)=>grow(id,k,v);   // 練習室練舞會小幅提升舞
 /* ---------- 月評:每月最後一個週六的下午 ---------- */
 const isEvalDay=d=>{const x=new Date(d.getFullYear(),d.getMonth()+1,0); while(x.getDay()!==6) x.setDate(x.getDate()-1); if(x.getMonth()===11&&x.getDate()===31) x.setDate(30); return x.getDate()===d.getDate()};   // 12/31 是跨年夜:改到前一天(2016 年是 12/30 出道前最終評估)
 window.isEvalDay=isEvalDay;
+/* 2026-11-30(第十個大腦,使用者拍板 2B):出道後不再月評,能力變化改在宣傳期結算卡看;出道前碰到連假也不辦(2016 年沒有撞到,只是保險)。
+   手機行程、評估日的壓力都看這一個 */
+window.evalOn=day=>day<debutDay&&!window.mileHoliday?.(day)&&isEvalDay(dateOf(day));
+window.SK_NAMES=SK;
 function monthlyEval(){
   const d=dateOf(S.day), rows=M.map(m=>{ const a=S.skill[m.id], b=S.evalSnap[m.id]||a; const diff=Object.keys(SK).map(k=>[k,a[k]-(b[k]||a[k])]).filter(([,v])=>v>.05).sort((x,y)=>y[1]-x[1]);
     const best=diff[0]; S.m[m.id].mood=clamp(S.m[m.id].mood+5,0,100); S.m[m.id].stress=clamp(S.m[m.id].stress-6,0,100);
@@ -113,7 +117,7 @@ function monthlyEval(){
 window.growthOnSlotEnd=()=>{ migrate(); slotGrowth();
   if(S.slot===4) setTimeout(()=>{ window.timelineOnDayEnd?.(S.day-1); window.timelineOnDayStart?.() },50);   // 深夜結束 → 新的一天
   // 下午結束(進入晚上)時,如果是月評日就舉行月評
-  if(S.slot===2&&isEvalDay(dateOf(S.day))&&S.lastEval!==S.day){ S.lastEval=S.day; setTimeout(monthlyEval,400) } };
+  if(S.slot===2&&window.evalOn(S.day)&&S.lastEval!==S.day){ S.lastEval=S.day; setTimeout(monthlyEval,400) } };
 window.growthInit=migrate;
 window.debutText=()=>{ const dd=debutDay-S.day; return dd>0?`出道 D-${dd}`:dd===0?"今天出道":`出道第 ${-dd+1} 天` };
 })();
@@ -191,7 +195,15 @@ window.fansText=()=>{ const f=st().fans; return f>=10000?`${(f/10000).toFixed(1)
      準備良好  2017 年新人獎+本賞(一位約 8 次),2018 年大賞(95%)
      準備非常好 2017 年一位約 32 次、年底大賞(98%;只發行 1 次的話拿不到,要到 2018~2019 年)
    這裡沒有懲罰:粉絲只會多不會少,只是多得快或慢。 */
-const BAL={loseBase:.7,loseMax:1.8,loseDiv:200,settleBase:6,bonsang:5,best:12,daesang:20,daesangFans:300,rivalGrow:.01};
+/* 2026-11-25(第九個大腦,使用者拍板):大賞門檻收緊(一位 20→30 次、粉絲 300→420 萬)。balance.mjs 500 次模擬:
+     準備良好、一年發行 3 次:出道那年大賞 67% → 19%(第二年累計 100%);一年 2 次:第二年累計 99% → 80%
+     準備非常好:一年 3 次出道那年仍 100%;一年 2 次 99% → 63%。準備普通不變(第三年起)。新人獎、本賞、女子團體獎不變 */
+/* 2026-11-30(第十個大腦,使用者拍板 3B):第二年起準備良好幾乎場場一位(約 9 成)→ 對手改成「名氣越大,同週撞上的越強」:
+     對手強度 = 1 + 6.5% × 知名度(粉絲 420 萬滿)+ 每年 0.5%。balance.mjs 一年發行 3 次、500 次模擬(72 場的一位次數中位數):
+     準備良好  2017 20 次(28%)、2018~2021 51/50/50/48 次(約 7 成),大賞第二年起 100%
+     準備非常好 2017 53 次(74%)、2018~2021 67/66/66/65 次(約 9 成)
+     準備普通  2019 年起每年 14~17 次、本賞;大賞拿不到。新人獎、本賞、女子團體獎、大賞門檻不變 */
+const BAL={loseBase:.7,loseMax:1.8,loseDiv:200,settleBase:6,bonsang:5,best:12,daesang:30,daesangFans:420,rivalGrow:.005,rivalFame:.065};
 window.BALANCE=BAL;
 window.onShowResult=r=>{ const s=st(), promo=window.promoActive?.(); if(!promo) return null;   // 練習模式不算
   let first=false;
@@ -201,6 +213,21 @@ window.onShowResult=r=>{ const s=st(), promo=window.promoActive?.(); if(!promo) 
   if(first&&r.auto) setTimeout(()=>window.showCard({tag:"FIRST WIN",bg:"assets/bg/ev_stage.webp",title:"第一個一位!",lead:`你不在電視台的那天,${window.groupName?.()||"完美女團"}在《${r.sh?.n||"音樂節目"}》拿下了出道後的第一個一位。一回到宿舍,五個人就衝過來抱住你。`,
     lines:(L0=>(window.feedback?.("l"),window.eventLines?.("first_win",L0)||L0))([["he","代表……我們拿到一位了!","sad"],["hr","代表!!我們是一位!!","laugh"],["tr","……下次,你要在台下看。","shy"]]),ok:"抱緊她們"}),1500);
   return first?[["he","代表……我們拿到一位了,真的嗎?","sad"],["ys","不要哭啦,夏恩……(她自己也哭了)","sad"],["hr","代表!代表!!我們是一位!!","laugh"],["tr","……這是我這輩子最開心的一天。","shy"],["hy","代表、本當にありがとう……謝謝你。","laugh"]]:null };
+/* 2026-11-30(第十個大腦,使用者拍板 3B):連勝變成看得見的紀錄(新聞、粉絲站、獎盃牆):
+   三冠王=同一首歌在同一個節目連續三週一位;大滿貫=同一首歌在全部音樂節目都拿過一位;一週全殺=同一週的音樂節目全拿一位;大賞連霸=連續兩年以上大賞 */
+const recAdd=(k,o)=>{ const s=st(); (s.rec=s.rec||[]).push({k,day:S.day,...o}); window.pubAdd?.(k,o) };
+window.recordsList=()=>[...(st().rec||[])];
+const _osr=window.onShowResult;
+window.onShowResult=r=>{ const out=_osr(r);
+  try{ const P=S.promo; if(!P||!window.promoActive?.()) return out;
+    const sh=r.sh?.n||"音樂節目", nSh=(window.STAGE_SHOWS||[]).length||6, wk=Math.floor((+r.i||0)/nSh), R=P.rec=P.rec||{run:{},won:{},wk:{}}, t=P.title||"主打歌";
+    R.run[sh]=r.win?(R.run[sh]||0)+1:0;
+    if(r.win){ R.won[sh]=1; R.wk[wk]=(R.wk[wk]||0)+1;
+      if(R.run[sh]===3){ recAdd("crown3",{title:t,show:sh}); setTimeout(()=>toast2(`三冠王!〈${t}〉在《${sh}》連續三週一位`),2600) }
+      if(!R.slam&&Object.keys(R.won).length>=nSh){ R.slam=1; recAdd("slam",{title:t}); setTimeout(()=>toast2(`大滿貫!〈${t}〉在全部 ${nSh} 個音樂節目都拿過一位`),5000) }
+      if(R.wk[wk]===nSh){ recAdd("allkill",{title:t,week:wk+1}); setTimeout(()=>toast2(`一週全殺!這週 ${nSh} 個音樂節目〈${t}〉全拿一位`),7400) } }
+    save(true) }catch(e){ window.logErr?.("紀錄",e) }
+  return out };
 /* 一次只顯示一張事件卡,其他的排隊 */
 const CQ=[];
 function card(o){ if(document.querySelector(".bigev:not(.out)")){ CQ.push(o); if(CQ.length===1) waitNext(); return } showCardNow(o) }
@@ -208,6 +235,7 @@ function waitNext(){ const t=setInterval(()=>{ if(!document.querySelector(".bige
 function showCardNow(o){ const el=document.createElement("div"); el.className="bigev";
   el.innerHTML=`<div class="bg-shot"${o.bg?` style="background-image:url(${o.bg})"`:""}></div><div class="bg-veil"></div><div class="bigcard"><small>${o.tag}</small><h2>${o.title}</h2><p class="lead">${o.lead}</p>
     ${o.stats?`<div class="evstats">${o.stats.map(([n,v])=>`<div><b>${v}</b><span>${n}</span></div>`).join("")}</div>`:""}
+    ${o.html||""}
     ${o.lines?`<div class="evlines${o.cols?" two":""}">${o.lines.map(([id,t,e])=>{const mm=byId(id);return `<div class="evl"><span class="pface" style="--c:${mm.c};background-image:url(${spr(id,null,e)})"></span><p><b style="color:${mm.c}">${mm.n}</b>${esc(t)}</p></div>`}).join("")}</div>`:""}
     <button class="fbtn pri cardOk">${o.ok||"繼續"}</button></div>`;
   $("#stage").appendChild(el); setPause("card",true);
@@ -217,17 +245,25 @@ window.showCard=card;
 function settle(P){ const s=st(), w=P.wins||0, n=P.shows||0, sum=window.songSummary?songSummary():null;
   const gain=Math.round(BAL.settleBase+w*4+Math.max(0,(sum?.title?.score||60)-70)/4); s.fans+=gain; P.settled=true;
   for(const m of M){ S.m[m.id].xp+=150+w*20; S.m[m.id].stress=Math.max(0,S.m[m.id].stress-15) } addBond(M.map(x=>x.id),2);
+  /* 2026-11-30(2B):出道後沒有月評,這次宣傳期(從上一次月評或結算算起)每個人進步最多的兩項放在結算卡 */
+  const SKN=window.SK_NAMES||{}, snap=S.evalSnap||{}, grow=M.map(m=>{ const a=S.skill?.[m.id]||{}, b=snap[m.id]||a;
+    const up=Object.keys(SKN).filter(k=>!(k==="kor"&&a.kor>=100)).map(k=>[k,(a[k]||0)-(b[k]??a[k]??0)]).filter(([,v])=>v>=.5).sort((x,y)=>y[1]-x[1]).slice(0,2);
+    return `<div style="--c:${m.c}"><b>${esc(m.n)}</b><span>${up.length?up.map(([k,v])=>`${SKN[k]} +${Math.round(v)}`).join("<br>"):"穩定維持"}</span></div>` }).join("");
+  if(S.skill) S.evalSnap=JSON.parse(JSON.stringify(S.skill));
   const rank=w>=12?"打歌節目全面制霸":w>=6?"音源與打歌雙雙登頂":w>=1?"拿下了一位":"每一場都留下了好舞台";
   card({tag:`${P.kind==="debut"?"DEBUT":"COMEBACK"} RESULT`,bg:"assets/bg/ev_stage.webp",title:`〈${esc(P.title)}〉宣傳期結算`,
     lead:`四週的${P.kind==="debut"?"出道":"回歸"}活動結束了:${rank}。公司為大家準備了慶功宴,成員們的壓力都放下了一些。下一次回歸日可以到 2F 企劃室決定。`,
-    stats:[["一位",`${w} 次`],["完成打歌",`${n} 場`],["新增粉絲",`+${gain} 萬`],["粉絲總數",fansText()]],ok:"慶功宴乾杯"}) }
+    stats:[["一位",`${w} 次`],["完成打歌",`${n} 場`],["新增粉絲",`+${gain} 萬`],["粉絲總數",fansText()]],html:`<h4 class="evgh">這次宣傳期的成長</h4><div class="evgrow">${grow}</div>`,ok:"慶功宴乾杯"}) }
 /* 年末:12/2 亞洲音樂大獎、12/31 年末歌謠大祭典 */
 function awards(){ const s=st(), y=yr(), w=s.winsByYear[y]||0, debutYear=dateOf(DEBUT_DAY).getFullYear()===y;
   const got=[]; if(debutYear) got.push("最佳新人獎"); if(w>=BAL.bonsang) got.push("年度本賞"); if(w>=BAL.best) got.push("最佳女子團體獎"); if(w>=BAL.daesang&&s.fans>=BAL.daesangFans) got.push("年度大賞・年度歌手");
   const firstDaesang=got.some(g=>g.includes("大賞"))&&!s.awards.some(a=>(a.got||[]).some(g=>g.includes("大賞")));
+  const hasDae=a=>(a?.got||[]).some(g=>g.includes("大賞")); let streak=0;   // 2026-11-30(3B):大賞連霸
+  if(got.some(g=>g.includes("大賞"))){ streak=1; for(let yy=y-1;hasDae(s.awards.find(a=>a.y===yy));yy--) streak++ }
+  if(streak>=2) recAdd("dae",{n:streak,y});
   s.awards.push({y,got}); for(const m of M) S.m[m.id].xp+=got.length*80; if(firstDaesang) window.cgGroupUnlock?.("g_daesang");
   card({tag:`ASIA MUSIC AWARDS ・ ${y}`,bg:"assets/bg/ev_awards.webp",title:got.length?`拿下 ${got.length} 個獎`:"第一次站上頒獎典禮",
-    lead:got.length?`今年的${window.groupName?.()||"完美女團"}拿下了:${got.join("、")}。${got.some(g=>g.includes("大賞"))?(debutYear?"出道第一年就拿下大賞,整個會場都在喊她們的名字。":firstDaesang?"第一次拿下大賞,整個會場都在喊她們的名字。":"又一次站上大賞的舞台,整個會場都在喊她們的名字。"):""}`:"這一年雖然沒有拿獎,但能站在這個舞台上表演,已經是很多團體夢寐以求的事。",
+    lead:got.length?`今年的${window.groupName?.()||"完美女團"}拿下了:${got.join("、")}。${got.some(g=>g.includes("大賞"))?(debutYear?"出道第一年就拿下大賞,整個會場都在喊她們的名字。":firstDaesang?"第一次拿下大賞,整個會場都在喊她們的名字。":streak>=2?`大賞 ${streak} 連霸,整個會場都在喊她們的名字。`:"又一次站上大賞的舞台,整個會場都在喊她們的名字。"):""}`:"這一年雖然沒有拿獎,但能站在這個舞台上表演,已經是很多團體夢寐以求的事。",
     stats:[["今年一位",`${w} 次`],["粉絲總數",fansText()]],
     lines:got.length?[["ys","代表……這座獎,是我們六個人一起拿的。","sad"],["hr","我要把獎盃帶回濟州給奶奶看!","laugh"]]:[["he","明年,我們一定會拿到。","smile"]],ok:"一起拍張照"}) }
 function festival(){ const y=yr(); window.cgGroupUnlock?.("g_newyear");
@@ -277,12 +313,12 @@ window.memTell=(k,ids)=>{ const m=S.memx?.[k]; if(!m) return; for(const x of [].
    每週整理:週日 21:00 以後,畫面空著時一張卡片(週句型 weekly,沒有就用內建的),一週一次 ---- */
 (()=>{
 const TONE_C={溫暖:"#E8A13C",心動:"#E85C8A",好笑:"#4FAF83",心疼:"#7A8FD6",驕傲:"#C9A227"};
-const DIARY_FB={溫暖:"{mem.room}的那件事,一整天都還記得。想記下來,以後翻到的時候也能想起來。",
-  心動:"這頁不給任何人看。{mem.room}那時候,心跳快得連自己都嚇一跳。……就先寫到這裡。",
-  好笑:"想到{mem.room}那時候的事就忍不住笑。今天就記這個,當作獎勵自己。",
-  心疼:"今天有點難過,可是有人在。{mem.room}那時候,代表沒有走開。我想記住這件事。",
-  驕傲:"今天的自己,我想好好記住。{mem.room}那時候,我做到了。"};
-const WEEKLY_FB={open:"一週又過去了。",best:"這週最亮的一刻,是{mem.slot}的{mem.room},和{member}一起。",work:"這週的工作:{work}。",member:"{member}這週好像特別有精神。",close:"下週也一起加油吧。"};
+const DIARY_FB={溫暖:"在{mem.room}的那件事,一整天都還記得。想記下來,以後翻到的時候也能想起來。",
+  心動:"這頁不給任何人看。在{mem.room}的時候,心跳快得連自己都嚇一跳。……就先寫到這裡。",
+  好笑:"想到在{mem.room}的那件事就忍不住笑。今天就記這個,當作獎勵自己。",
+  心疼:"今天有點難過,可是有人在。在{mem.room}的時候,代表沒有走開。我想記住這件事。",
+  驕傲:"今天的自己,我想好好記住。在{mem.room}的時候,我做到了。"};   // 2026-11-25(⑦ K-11):舊存檔的記憶填成「那裡」時,「那裡那時候」不通順,改成「在那裡的時候」
+const WEEKLY_FB={open:"一週又過去了。",best:"這週最亮的一刻,是和{member}在{mem.room}的時候。",work:"這週的工作:{work}。",member:"{member}這週好像特別有精神。",close:"下週也一起加油吧。"};
 const rk=s=>(window.STAGE_RANK||[]).indexOf(s), canRead=id=>rk(stageOf(id))>=rk("心動");
 const fmt=d=>{ const t=dateOf(d); return `${t.getFullYear()} 年 ${t.getMonth()+1} 月 ${t.getDate()} 日` };
 const fillOne=(t,k)=>k&&window.memFill?window.memFill({code:"_",nodes:{start:{L:[["",t]],C:[]}}},k).nodes.start.L[0][1]:t;
@@ -347,9 +383,9 @@ window.pubList=()=>{ const L=[...(S.pubx||[])], rel=new Set(L.filter(x=>x.k==="r
   if(S.debuted&&typeof DEBUT_DAY!=="undefined"&&S.day>=DEBUT_DAY&&!L.some(x=>x.k==="debut"||(x.k==="release"&&x.n===1))) L.push({k:"debut",day:DEBUT_DAY});   // 出道的發行已經寫了,就不再另外列
   return L.filter(x=>x.day<=S.day).sort((a,b)=>b.day-a.day) };
 /* ⑦ 寫的句型(type news、fan,kind 對應公開紀錄):有就用,沒有用內建的。變數:{團名}{歌名}{專輯}{center}{kp}{hook}{收錄2}{收錄3}{座數}{演唱會}{場館}{觀眾}{ago} */
-const PUBK={release:x=>true,center:x=>!!x.center,kp:x=>!!(x.kp&&x.hook),tracks:x=>(x.tracks?.length||0)>=3,win:x=>true,concert:x=>true,debut:x=>true,chart10:x=>true,chart1:x=>true,rerun:x=>true,sales:x=>true,mv:x=>true};   // chart10~mv:榜單(chart.js,2.0 第 2 包)
+const PUBK={release:x=>true,center:x=>!!x.center,kp:x=>!!(x.kp&&x.hook),tracks:x=>(x.tracks?.length||0)>=3,win:x=>true,concert:x=>true,debut:x=>true,chart10:x=>true,chart1:x=>true,rerun:x=>true,sales:x=>true,mv:x=>true,crown3:x=>!!x.show,slam:x=>true,allkill:x=>true,dae:x=>(x.n||0)>=2};   // crown3~dae:連勝紀錄(2026-11-30)   // chart10~mv:榜單(chart.js,2.0 第 2 包)
 const fanNm=x=>{ const v=typeof STORY_VARS!=="undefined"&&STORY_VARS["粉絲名"]?.(); return v&&x.day>=(typeof DEBUT_DAY!=="undefined"?DEBUT_DAY+32:0)?String(v):null };   // 粉絲名 2017/02/14 才公布:之前的紀錄不用
-const pubVars=x=>({團名:G(),粉絲名:fanNm(x),歌名:x.title||"主打歌",專輯:x.release||x.title||"",center:nm(x.center),kp:nm(x.kp),hook:x.hook||"",收錄2:x.tracks?.[1]||"",收錄3:x.tracks?.[2]||"",座數:String(x.wins||1),名次:x.rank?String(x.rank):"",初動:x.units?String(x.units):"",觀看:x.views?String(x.views):"",第幾天:x.dn?String(x.dn):"",演唱會:x.ctitle||"",場館:venue(x.venue),觀眾:x.att?Number(x.att).toLocaleString():"",ago:agoTxt(x.day)});
+const pubVars=x=>({節目:x.show||"",連霸:x.n?String(x.n):"",團名:G(),粉絲名:fanNm(x),歌名:x.title||"主打歌",專輯:x.release||x.title||"",center:nm(x.center),kp:nm(x.kp),hook:x.hook||"",收錄2:x.tracks?.[1]||"",收錄3:x.tracks?.[2]||"",座數:String(x.wins||1),名次:x.rank?String(x.rank):"",初動:x.units?String(x.units):"",觀看:x.views?String(x.views):"",第幾天:x.dn?String(x.dn):"",演唱會:x.ctitle||"",場館:venue(x.venue),觀眾:x.att?Number(x.att).toLocaleString():"",ago:agoTxt(x.day)});
 const fillPub=(t,x)=>{ const V0=pubVars(x); return String(t||"").replace(/\{([^{}\s]{1,8})\}/g,(m,k)=>V0[k]!=null&&V0[k]!==""?V0[k]:m).replace(/([A-Za-z0-9])([\u3400-\u9fff])/g,"$1 $2").replace(/([\u3400-\u9fff])([A-Za-z0-9])/g,"$1 $2") };
 /* only:這句只給某位成員(center 是她、或 KEY POINT 是她領舞時才挑,而且優先);用了 {粉絲名} 的句子,粉絲名公布以前不挑 */
 const libPick=(type,kinds,x,r)=>{ const V0=pubVars(x); const ok=sn=>{ if(sn.only&&!((sn.kind==="center"&&x.center===sn.only)||(sn.kind==="kp"&&x.kp===sn.only))) return false;
@@ -364,6 +400,10 @@ window.newsOf=x=>{ const g=G();
   if(x.k==="win") return {head:sp(g,`〈${x.title||"主打歌"}〉拿下音樂節目一位`),body:`這是她們的第 ${x.wins||1} 座一位`};
   if(x.k==="concert") return {head:sp(g,sp(`演唱會《${x.ctitle||"演唱會"}》在${venue(x.venue)}`,"圓滿落幕")),body:[x.att?`${Number(x.att).toLocaleString()} 名觀眾到場`:"",x.sold?"門票全數售完":""].filter(Boolean).join(",")};
   if(x.k==="debut") return {head:sp(g,"正式出道"),body:"五位成員在出道舞台上,第一次聽見台下喊出她們的名字"};
+  if(x.k==="crown3") return {head:sp(g,`〈${x.title||"主打歌"}〉在《${x.show||"音樂節目"}》拿下三冠王`),body:"同一個節目連續三週一位"};
+  if(x.k==="slam") return {head:sp(g,`〈${x.title||"主打歌"}〉達成音樂節目大滿貫`),body:"全部的音樂節目都拿過一位"};
+  if(x.k==="allkill") return {head:sp(g,`〈${x.title||"主打歌"}〉一週全殺`),body:"這一週的音樂節目全部一位"};
+  if(x.k==="dae") return {head:sp(g,`${x.y||""} 年度大賞 ${x.n||2} 連霸`),body:`連續 ${x.n||2} 年拿下年度大賞`};
   return window.chartNews?.(x)||null };
 const USERS=["每天都在聽","練習生時期就入坑","日和的腔調守護會","泰梨的饒舌筆記","河嵐的高音計數器","夏恩的便當粉","藝瑟隊長我愛妳","五人五色","手燈收藏家","深夜循環中"];
 const agoTxt=d=>{ const dd=S.day-d; return dd<330?`${Math.max(2,Math.round(dd/30))} 個月前`:`${Math.max(1,Math.round(dd/365))} 年前` };
@@ -373,6 +413,10 @@ function fanText(x,r){ const pick=a=>a.filter(Boolean)[Math.floor(r()*a.filter(B
   if(x.k==="win") return pick([`一位!!!〈${x.title||"主打歌"}〉一位!!!`,`第 ${x.wins||1} 座一位,我們一起做到了。`]);
   if(x.k==="concert") return pick([`《${x.ctitle}》的安可,我會記一輩子。`,`從看台往下看,《${x.ctitle}》的手燈海真的好漂亮。`]);
   if(x.k==="debut") return "出道舞台第一次喊應援口號,喊到聲音都啞了。";
+  if(x.k==="crown3") return pick([`《${x.show}》三冠王!〈${x.title}〉連三週一位,這首歌會被記住的。`,`三週都在《${x.show}》看她們拿獎盃,今年最幸福的三週。`]);
+  if(x.k==="slam") return pick([`大滿貫!!〈${x.title}〉每個節目都拿過一位了。`,`六個節目的一位全收集完成,〈${x.title}〉是真的神曲。`]);
+  if(x.k==="allkill") return pick([`一週全殺……這週每天都在看她們拿一位。`,`〈${x.title}〉一週全殺,我的手燈要沒電了。`]);
+  if(x.k==="dae") return pick([`大賞 ${x.n} 連霸,我們的女孩真的是這個時代的女團。`,`連續 ${x.n} 年大賞,第一次拿的時候她們哭成那樣,現在還是哭了。`]);
   return window.chartFan?.(x,r)||"" }
 function recapText(x){ const a=agoTxt(x.day);
   { const L=snips().filter(sn=>sn.type==="fan"&&sn.kind==="recap"&&(!sn.on||sn.on===x.k)&&(!sn.needc||x.center)); if(L.length){ const sn=L[Math.floor(rng(seedOf(x.day,"recapl"))()*L.length)]; return "【整理】"+fillPub(sn.text||sn.nodes?.start?.L?.[0]?.[1],x).replace(/^【整理】/,"") } }
@@ -381,6 +425,10 @@ function recapText(x){ const a=agoTxt(x.day);
   if(x.k==="release") return `【整理】${a}的〈${x.title}〉,現在聽還是會起雞皮疙瘩。`;
   if(x.k==="concert") return `【整理】${a}的《${x.ctitle}》,那天的歌單現在看還是排得好好。`;
   if(x.k==="win") return `【整理】${a},〈${x.title||"主打歌"}〉拿到一位的那個安可舞台,誰能忘。`;
+  if(x.k==="crown3") return `【整理】${a},〈${x.title}〉在《${x.show}》連三週一位,那是第一座三冠王。`;
+  if(x.k==="slam") return `【整理】${a},〈${x.title}〉把所有音樂節目的一位都拿到了。`;
+  if(x.k==="allkill") return `【整理】${a},〈${x.title}〉一週全殺的那一週,每天都是慶功宴。`;
+  if(x.k==="dae") return `【整理】${a},大賞 ${x.n} 連霸的那個晚上。`;
   { const c=window.chartRecap?.(x,a); if(c) return c }
   return `【整理】${a},她們正式出道的那天。` }
 window.fanPosts=()=>{ const P=window.pubList(), out=[], fans=+(S.stats?.fans||0);

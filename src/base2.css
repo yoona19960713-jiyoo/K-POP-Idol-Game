@@ -1,0 +1,101 @@
+/* ===== 內嵌字型(2026-10-24 使用者選定):標題=霞鶩文楷 TC,內文=芫荽;粗體內文用文楷粗體(兩者同源於 Klee One,風格一致)
+   基本檔=Big5 常用字+遊戲用字;芫荽缺的字退到文楷;Big5 次常用字在 PGG Kai X,用到才載入 ===== */
+/* 中文字型(PGG Serif、PGG Sans、PGG Kai X)切片後的 @font-face 在 www/fonts.css(素材處理腳本/slice_fonts.py 產生),由 index.html 的 <link> 載入 */
+@font-face{font-family:"PGG Num";src:url(assets/fonts/archivo-600.woff2) format("woff2");font-weight:1 700;font-display:swap}
+@font-face{font-family:"PGG Num";src:url(assets/fonts/archivo-800.woff2) format("woff2");font-weight:701 1000;font-display:swap}
+
+:root{
+  --bg:#1A1420; --page-ink:#EDE8F0;
+  color-scheme:dark; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#EDE6EE;--page-ink:#2B2030;color-scheme:light}}
+:root[data-theme="light"]{--bg:#EDE6EE;--page-ink:#2B2030;color-scheme:light}
+:root[data-theme="dark"]{--bg:#1A1420;--page-ink:#EDE8F0;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--page-ink);font:16px/1.6 "PGG Sans","PGG Serif","PGG Kai X","Iansui","LXGW WenKai TC","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  overflow:hidden;display:grid;place-items:center;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:disabled{cursor:default}
+
+/* ===== 16:9 舞台(跟對話畫面同一套比例與 HUD) ===== */
+.stage{position:relative;width:min(100vw,calc((100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) * 16 / 9));
+  aspect-ratio:16/9;overflow:hidden;overflow:clip;border-radius:6px;background:#2b2233;container-type:inline-size;
+  --u:max(1cqw,9px);
+  --acc:#E85C8A; --acc2:#F7A9C4; --panel:rgba(255,253,254,.9); --panel2:rgba(250,242,247,.9); --ink:#2B2030; --soft:#7D6F84; --line:rgba(232,92,138,.45);
+  --light:brightness(1); color:var(--ink)}
+.stage[data-time="dawn"]{--acc:#A98BD6;--acc2:#D9CCF2;--panel:rgba(248,246,255,.9);--panel2:rgba(240,235,252,.9);--line:rgba(169,139,214,.5);--light:brightness(1.02) hue-rotate(-8deg)}
+.stage[data-time="evening"]{--acc:#E8875C;--acc2:#F7C3A9;--panel:rgba(255,248,240,.9);--panel2:rgba(255,238,224,.9);--line:rgba(232,135,92,.5);--light:sepia(.14) brightness(.97) saturate(1.05)}
+.stage[data-time="night"]{--acc:#9E9CF5;--acc2:#C9C7FF;--panel:rgba(28,26,52,.88);--panel2:rgba(22,20,44,.88);--ink:#EDE8FF;--soft:#A9A4D0;--line:rgba(140,140,240,.5);--light:brightness(.78) saturate(.85) hue-rotate(6deg)}
+:focus-visible{outline:calc(.25*var(--u)) solid var(--acc);outline-offset:calc(.2*var(--u))}
+
+
+
+
+/* ===== 拜訪畫面 ===== */
+.visit{position:absolute;inset:0;z-index:20;display:none}
+.visit.on{display:block}
+.visit .vbg{position:absolute;inset:0;background:center/cover;filter:var(--light)}
+.visit .vtint{position:absolute;inset:0;pointer-events:none}
+.stage[data-time="evening"] .visit .vtint{background:rgba(255,150,70,.12);mix-blend-mode:soft-light}
+.stage[data-time="night"] .visit .vtint{background:rgba(40,50,140,.3);mix-blend-mode:multiply}
+.vppl img,.vppl .ovl{position:absolute;height:var(--ch);top:calc(var(--ty) + (1 - var(--h)) * var(--ch));left:var(--x);transform:translateX(-50%);
+  filter:var(--light) drop-shadow(0 calc(.6*var(--u)) calc(1.2*var(--u)) rgba(40,20,40,.3));transition:opacity .3s}
+.vppl img,.vppl .ovl{z-index:1}.vppl img.dim,.vppl .ovl.dim{filter:var(--light) brightness(.6) saturate(.8)}.vppl img.on,.vppl .ovl.on{z-index:2}
+.vhead{position:absolute;z-index:3;left:calc(2*var(--u));top:calc(1.6*var(--u));color:#fff;background:linear-gradient(90deg,rgba(43,32,48,.85),rgba(43,32,48,0));padding:calc(.6*var(--u)) calc(5*var(--u)) calc(.6*var(--u)) calc(1.4*var(--u));border-left:calc(.35*var(--u)) solid var(--acc)}
+.vhead b{display:block;font-size:calc(2.1*var(--u));letter-spacing:.2em;line-height:1.3}
+.vhead span{font-size:calc(1.2*var(--u));opacity:.85;letter-spacing:.12em}
+.vopts{position:absolute;z-index:3;right:calc(2*var(--u));top:calc(8.4*var(--u));width:calc(30*var(--u));display:flex;flex-direction:column;gap:calc(.6*var(--u))}
+
+.vopt{position:relative;background:linear-gradient(90deg,transparent,var(--panel) 12%,var(--panel));border-top:calc(.15*var(--u)) solid var(--acc2);border-bottom:calc(.15*var(--u)) solid var(--acc2);
+  padding:calc(.55*var(--u)) calc(2.4*var(--u)) calc(.55*var(--u)) calc(4.4*var(--u));font-size:calc(1.5*var(--u));font-weight:500;color:var(--ink);text-align:center;transition:transform .15s}
+.vopt::before{content:"◆";position:absolute;left:calc(2.6*var(--u));top:50%;transform:translateY(-50%);color:var(--acc);font-size:calc(1*var(--u))}
+.vopt:not(:disabled):hover,.vopt:not(:disabled):focus-visible{transform:scale(1.03);border-color:var(--acc)}
+.vopt:disabled{opacity:.5}
+.vopt small{display:block;font-size:calc(1.1*var(--u));color:var(--soft);letter-spacing:.15em}
+.vbox{position:absolute;z-index:3;left:0;right:0;bottom:calc(1.6*var(--u));height:calc(13.5*var(--u))}
+.vbox .panel{position:absolute;inset:calc(2.2*var(--u)) 0 0 0;background:linear-gradient(180deg,var(--panel),var(--panel2));border-top:calc(.18*var(--u)) solid var(--acc);border-bottom:calc(.18*var(--u)) solid var(--acc)}
+.vname{position:absolute;left:0;top:calc(-.4*var(--u));height:calc(4.2*var(--u));min-width:calc(22*var(--u));padding:0 calc(5*var(--u)) 0 calc(3*var(--u));display:flex;align-items:center;font-size:calc(2*var(--u));font-weight:700;letter-spacing:.3em;color:#fff;
+  background:linear-gradient(90deg,#3a2b40,var(--nc,#9b8aa0));clip-path:polygon(0 0,calc(100% - calc(2.4*var(--u))) 0,100% 100%,0 100%)}
+.vtext{position:absolute;left:calc(9*var(--u));right:calc(14*var(--u));top:calc(5.4*var(--u));font-size:calc(2.05*var(--u));line-height:1.7;font-weight:500;color:var(--ink)}
+
+/* ===== 小面板(手機、選單) ===== */
+
+
+
+
+
+
+
+
+
+.msg{display:grid;grid-template-columns:calc(3.4*var(--u)) 1fr;gap:calc(.9*var(--u));align-items:center;padding:calc(.6*var(--u)) 0;border-top:calc(.1*var(--u)) solid var(--line)}
+.msg .face{width:calc(3.4*var(--u));height:calc(3.4*var(--u))}
+.msg b{font-size:calc(1.2*var(--u))}.msg p{margin:0;font-size:calc(1.15*var(--u));line-height:1.45}
+.msg small{color:var(--soft);font-size:calc(.95*var(--u));margin-left:calc(.6*var(--u))}
+.row{display:flex;flex-wrap:wrap;gap:calc(.6*var(--u));align-items:center;margin:calc(.5*var(--u)) 0 calc(1*var(--u))}
+.row span{font-size:calc(1.15*var(--u));margin-right:calc(.4*var(--u))}
+
+
+
+
+/* 時段切換提示 */
+.toast{position:absolute;z-index:40;left:50%;top:42%;transform:translate(-50%,-50%);text-align:center;color:#fff;pointer-events:none;opacity:0}
+.toast b{display:block;font-size:calc(4.4*var(--u));letter-spacing:.5em;padding-left:.5em;text-shadow:0 calc(.2*var(--u)) calc(1.2*var(--u)) rgba(0,0,0,.6)}
+.toast span{font-size:calc(1.4*var(--u));letter-spacing:.2em;text-shadow:0 calc(.1*var(--u)) calc(.6*var(--u)) rgba(0,0,0,.6)}
+.toast::before{content:"";position:absolute;left:calc(-20*var(--u));right:calc(-20*var(--u));top:calc(-1.5*var(--u));bottom:calc(-1.5*var(--u));z-index:-1;background:linear-gradient(90deg,transparent,rgba(26,20,32,.7) 30%,rgba(26,20,32,.7) 70%,transparent)}
+.toast.show{animation:toast 2.4s ease forwards}
+@keyframes toast{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.toast.show{animation-duration:.01s;opacity:0}}
+/* 三個人以上在場時(drawPeople 加 .crowd;2.0 第六個大腦改):立繪整體往下讓出頭頂;選項改成一排小卡,貼在台詞框正上方(只蓋到腰),
+   胸口以上全部看得到。對話中的選擇(.choice)句子長,三個並排。 */
+#visit.crowd .vopts{left:50%;right:auto;top:auto;transform:translateX(-50%);bottom:calc(16.6*var(--u));width:min(calc(88*var(--u)),calc(100% - 3*var(--u)));max-height:calc(100% - 16.6*var(--u) - 9*var(--u));
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(.5*var(--u));align-content:end}
+#visit.crowd .vopts:has(.vopt:nth-child(8)){grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}   /* 選項很多時才分兩排 */
+#visit.crowd .vopts .vopt{min-height:40px;padding:calc(.4*var(--u)) calc(.8*var(--u)) calc(.4*var(--u)) calc(2.2*var(--u));font-size:calc(1.25*var(--u));line-height:1.35}
+#visit.crowd .vopts .vopt::before{left:calc(.9*var(--u))}
+#visit.crowd .vopts .vopt small{letter-spacing:.06em}
+#visit.crowd .vopts:has(.choice){width:min(calc(96*var(--u)),calc(100% - 3*var(--u)))}
+#visit.crowd .vopts .vopt.choice{font-size:calc(1.2*var(--u));line-height:1.45}

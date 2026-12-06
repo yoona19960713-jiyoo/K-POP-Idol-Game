@@ -1,0 +1,90 @@
+
+/* ===== 手機實測修正(2026-10-24,Samsung A55:舞台約 629×354 CSS px = 70u×39u)===== */
+.vtext{bottom:calc(.9*var(--u));overflow:hidden}
+.vopts{max-height:calc(100% - 8.4*var(--u) - 15.1*var(--u) - 3.2*var(--u));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+@container (max-width:899px){
+  /* 地點標題縮成一行小名牌,不再蓋到臉 */
+  .vhead{top:calc(1*var(--u));left:calc(1.2*var(--u));padding:calc(.35*var(--u)) calc(3.4*var(--u)) calc(.35*var(--u)) calc(1*var(--u));display:flex;align-items:baseline;gap:calc(.8*var(--u));white-space:nowrap}
+  .vhead b{display:inline;font-size:calc(1.55*var(--u));letter-spacing:.14em;line-height:1.2}
+  .vhead span{font-size:calc(.95*var(--u));letter-spacing:.06em}
+  /* 台詞區加寬、字小一級;放不下時 game.js 的 fitText 會再縮 */
+  .vtext{left:calc(4.6*var(--u));right:calc(3.4*var(--u));top:calc(4.5*var(--u));line-height:1.55;font-size:calc(1.75*var(--u))}
+  .vtext::before{content:"";float:right;width:calc(14.5*var(--u));height:calc(1.9*var(--u))} /* 第一行讓出 Auto/Log 的位置 */
+  /* 選項從右上開始排,永遠停在 Auto/Log 上方,太多時可捲動 */
+  .vopts{top:calc(5.2*var(--u));width:calc(33*var(--u));max-height:calc(100% - 5.2*var(--u) - 15.1*var(--u) - 3.2*var(--u))}  /* 讓出右上角的返回鍵 */
+  .vopt{font-size:calc(1.3*var(--u));line-height:1.45;padding:calc(.45*var(--u)) calc(1.6*var(--u)) calc(.45*var(--u)) calc(3.4*var(--u))}
+  .vopt::before{left:calc(1.5*var(--u))}
+  .vopt small{font-size:calc(.95*var(--u))}
+  /* 造型卡詳情:縮進舞台內,關閉鍵一定看得到 */
+  .dcard{width:calc(100% - 2*var(--u));height:calc(100% - 2*var(--u));grid-template-columns:calc(20*var(--u)) 1fr;gap:calc(1.6*var(--u));padding:calc(1.4*var(--u))}
+  .dtext h2{font-size:calc(1.9*var(--u))}
+}
+@container (max-width:899px){
+  /* 待機室:手機上右欄移到下面,成員名不再被擠成直排 */
+  .tgrid{grid-template-columns:1fr}
+  .trow{grid-template-columns:calc(3*var(--u)) minmax(calc(10*var(--u)),1fr) calc(24*var(--u)) auto}
+  .tn b{white-space:nowrap}
+}
+
+/* 不能去的地點/房間:不再 disabled,點了會說明原因;看起來維持「暫時不能去」 */
+.hot.dis{cursor:default}
+.room.dis:hover .hl{box-shadow:none}
+.room .lockc.soft{font-size:max(calc(1*var(--u)),10px);opacity:.85}
+.room.visited .lockc.soft{background:rgba(18,12,30,.28)}
+@container (max-width:899px){
+  .pin.dis .plate small{display:block;font-size:max(calc(.8*var(--u)),9px)}   /* 手機上也看得到「晚上、深夜開放」 */
+  .pin.dis .plate{opacity:.82}
+}
+
+/* 場景裡的返回鍵(右上角);成員數值的提示往下移,不跟它重疊 */
+.vback{position:absolute;z-index:6;top:calc(1.2*var(--u));right:calc(1.4*var(--u));display:flex;flex-direction:column;align-items:center;gap:0;
+  padding:calc(.45*var(--u)) calc(1.4*var(--u));border-radius:calc(2*var(--u));background:rgba(28,20,36,.62);-webkit-backdrop-filter:blur(calc(.8*var(--u)));backdrop-filter:blur(calc(.8*var(--u)));
+  border:calc(.1*var(--u)) solid rgba(243,226,174,.55);color:#fff;font:600 max(calc(1.05*var(--u)),11px)/1.25 var(--serif);letter-spacing:.12em;cursor:pointer;transition:scale .12s}
+.vback small{font:500 max(calc(.72*var(--u)),9px)/1.2 var(--serif);letter-spacing:.06em;color:#F3E2AE;opacity:.9}
+.vback:active{scale:.92}
+.vback[hidden]{display:none}
+.stage:has(#visit.on) #fx{top:calc(5.2*var(--u))}
+
+/* 眨眼疊加層 */
+.vppl .ovl{background-repeat:no-repeat;pointer-events:none;filter:var(--light)}
+.vppl .ovl.blink{transition:none}
+
+/* 只看圖:CG 停止推近、整張完整顯示,連陰影都拿掉 */
+.cgview.bare .cgimg{animation:none;transform:none;cursor:zoom-out}
+/* 純圖檢視(衣櫃全身照等):黑底、整張完整顯示,點一下切換按鈕 */
+.photoview{position:absolute;inset:0;z-index:80;background:#0b070d;display:grid;place-items:center;animation:pvin .3s ease}
+@keyframes pvin{from{opacity:0}to{opacity:1}}
+.photoview img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;display:block;user-select:none;-webkit-user-drag:none;transition:height .25s}
+/* 全身照:整張完整顯示(以前寫 max-height:100%,在 grid 裡沒有作用,圖片超出舞台只看得到上半身);按鈕列出現時往上讓位,腳不會被蓋住 */
+.photoview.full:not(.bare) img{height:calc(100% - 6.6*var(--u))}
+.photoview .pvbg{position:absolute;inset:-6%;background:center/cover no-repeat;filter:blur(calc(2.4*var(--u))) brightness(.42) saturate(1.1)}
+/* 半身照:舞台寬度鋪滿,從頭頂往下取 */
+.photoview.half img{object-fit:cover;object-position:50% 0}
+.photoview.noanim{animation:none}
+.photoview .pvbar b small{display:block;font:600 max(calc(.85*var(--u)),10px)/1.3 var(--sans);letter-spacing:.2em;color:#F3E2AE;opacity:.85}
+.photoview .pvbar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:calc(1*var(--u));
+  padding:calc(1.2*var(--u)) calc(2*var(--u)) calc(1.6*var(--u));background:linear-gradient(180deg,transparent,rgba(10,4,12,.72));transition:opacity .35s}
+.photoview .pvbar b{color:#fff;font:700 max(calc(1.3*var(--u)),12px)/1.3 var(--serif);letter-spacing:.12em;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.photoview .pvbar>div{display:flex;gap:calc(.8*var(--u))}
+.photoview.bare .pvbar{opacity:0;pointer-events:none}
+.photoview .pvhint{position:absolute;top:calc(1.4*var(--u));left:50%;translate:-50% 0;margin:0;padding:calc(.4*var(--u)) calc(1.2*var(--u));border-radius:calc(2*var(--u));
+  background:rgba(20,12,24,.6);color:#F3E2AE;font-size:max(calc(.9*var(--u)),10px);letter-spacing:.08em;transition:opacity .6s}
+.photoview .pvhint.gone,.photoview.bare .pvhint{opacity:0}
+.photoview{--c:#B98A43}
+/* 「只看圖」時文字一定要全部消失:.cgcap 有進場動畫(動畫值會蓋過一般樣式),所以這裡關掉動畫並強制隱藏 */
+.cgview.bare :is(.cgcap,.cgshade,.cgbtns,.cgcap *){animation:none!important;opacity:0!important;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+/* 回饋分級:中=柔光、大=全畫面閃光(動畫減弱時不顯示) */
+.fbk{position:absolute;inset:0;pointer-events:none;z-index:95;animation:fbk 1s ease-out forwards}
+.fbk.m{background:radial-gradient(circle at 50% 62%,rgba(255,214,150,.32),transparent 62%)}
+.fbk.l{background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.8),rgba(255,214,160,.3) 48%,transparent 76%);animation-duration:1.4s}
+@keyframes fbk{from{opacity:1}to{opacity:0}}
+/* 選單:音量滑桿、存檔備份 */
+.set .vol{display:grid;grid-template-columns:1fr 1fr;gap:.5em 1.2em;margin:.4em 0}
+.set .vol label{display:flex;align-items:center;gap:.6em;white-space:nowrap}
+.set .vol input[type=range]{flex:1;min-width:0;accent-color:#C9A24B}
+.set .bak{list-style:none;padding:0;margin:.4em 0;display:flex;flex-direction:column;gap:.35em}
+.set .bak li{display:flex;align-items:center;justify-content:space-between;gap:.8em}
+/* 劇本工坊:全庫檢查 */
+.chk{margin:.4em 0}.chkl{list-style:none;padding:0;margin:.4em 0;display:flex;flex-direction:column;gap:.45em;max-height:18em;overflow:auto}
+.chkl li{line-height:1.5}.chkl li .mbtn{float:right;margin-left:.6em}.chkl small{color:#A8433A}
+

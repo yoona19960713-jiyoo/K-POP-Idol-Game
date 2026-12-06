@@ -28,6 +28,11 @@ window.openRecords=()=>{ const B=room("recRoom",{title:"大廳・獎盃牆",sub:
   B.innerHTML=`<div class="tw">
     <div class="tw-plq tw-hero"><small>PERFECT GIRL GROUP</small><b class="tw-num">${debuted?S.day-dd+1:dd-S.day}</b><span>${debuted?"出道第幾天":"出道倒數(天)"}</span><em>出道日 ${fd(dd)}${st.fans?`・粉絲指數 ${Math.round(st.fans)}`:""}</em></div>
     <div class="tw-plq tw-wins"><h4>音樂節目一位</h4><div class="tw-cups">${cups}</div><p class="tw-cnt"><b>${wins}</b> 次</p>${yrs.length?`<p class="tw-yrs">${yrs.map(([y,n])=>`<span>${y}<b>${n}</b></span>`).join("")}</p>`:`<p class="tw-empty">${debuted?"第一座一位獎盃,還空著位置。":"出道後的打歌期開始計算。"}</p>`}</div>
+    ${(L=>{ if(!L.length) return ""; const K=[["dae","大賞連霸"],["slam","大滿貫"],["allkill","一週全殺"],["crown3","三冠王"]];   // 2026-11-30(3B):每一種一行,次數+最近一次
+      const rows=K.map(([k,n])=>{ const A=L.filter(x=>x.k===k); if(!A.length) return ""; const x=A[A.length-1];
+        const d=k==="dae"?`${x.y} 年`:`〈${esc(x.title||"")}〉${k==="crown3"?`・《${esc(x.show||"")}》`:""}${k==="allkill"&&x.week?`・宣傳第 ${x.week} 週`:""}`;
+        return `<div class="tw-award">${CUP}<b>${k==="dae"?`大賞 ${Math.max(...A.map(a=>a.n||2))} 連霸`:`${n}${A.length>1?` ${A.length} 次`:""}`}</b><span>${A.length>1?"最近:":""}${d}・${fd(x.day)}</span></div>` }).join("");
+      return `<div class="tw-plq tw-aw tw-rec"><h4>紀錄</h4>${rows}</div>` })(window.recordsList?.()||[])}
     <div class="tw-plq tw-aw"><h4>得獎</h4>${aw.length?aw.map(a=>`<div class="tw-award">${CUP}<b>${a.y}</b><span>${a.got.map(esc).join("、")}</span></div>`).join(""):`<p class="tw-empty">年底的頒獎典禮之後,獎盃會放在這裡。</p>`}</div>
     ${(c=>c?`<div class="tw-plq tw-ch"><h4>榜單紀錄</h4>${[c.peak&&`<div class="tw-award">${CUP}<b>音源榜最高 ${c.peak.rank} 位</b><span>〈${esc(c.peak.title)}〉${c.peak.n1?`・第一名共 ${c.peak.n1} 天`:""}</span></div>`,c.week&&`<div class="tw-award">${CUP}<b>初動 ${c.week.units>=10?c.week.units.toFixed(1):c.week.units.toFixed(2)} 萬張</b><span>《${esc(c.week.album)}》</span></div>`,c.mv&&`<div class="tw-award">${CUP}<b>MV ${c.mv.views>=10000?(c.mv.views/1e4).toFixed(2)+" 億":Math.round(c.mv.views).toLocaleString()+" 萬"}次</b><span>〈${esc(c.mv.title)}〉</span></div>`].filter(Boolean).join("")||`<p class="tw-empty">發行以後,最高名次、初動和 MV 觀看會記在這裡。</p>`}</div>`:"")(window.chartRecords?.())}
     <div class="tw-plq tw-cn"><h4>演唱會</h4>${cs.length?cs.map(c=>`<div class="tw-ticket"><b>〈${esc(c.title||"演唱會")}〉</b><span>${c.day!=null?fd(c.day):""}${c.venue?`・${esc(VN[c.venue]||c.venue)}`:""}</span></div>`).join(""):`<p class="tw-empty">還沒有開過演唱會。</p>`}</div>
@@ -50,6 +55,7 @@ function makeZip(files){ const enc=new TextEncoder(), parts=[], cen=[]; let off=
     cen.push(new Uint8Array(e.buffer),nm); off+=30+nm.length+data.length }
   const cs=cen.reduce((a,b)=>a+b.length,0), end=new DataView(new ArrayBuffer(22)); end.setUint32(0,0x06054b50,true); end.setUint16(8,files.length,true); end.setUint16(10,files.length,true); end.setUint32(12,cs,true); end.setUint32(16,off,true);
   return new Blob([...parts,...cen,new Uint8Array(end.buffer)],{type:"application/zip"}) }
+window.makeZip=makeZip;   // 2026-11-30:一鍵匯出給大腦(bench.js)也用
 const toBytes=async src=>{ if(!src) return null; const r=await fetch(src); return new Uint8Array(await r.arrayBuffer()) };
 /* 半身照:取上面 58%(臉到腰),跟卡片詳情的「半身照」一樣的感覺 */
 const halfOf=async src=>{ const im=new Image(); im.src=src; await im.decode(); const w=im.naturalWidth, h=Math.round(im.naturalHeight*.58), c=document.createElement("canvas"); c.width=w; c.height=h;

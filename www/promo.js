@@ -132,8 +132,19 @@ window.promoGo=async k=>{ const ex=extraOn(S.day); if(!ex||ex.k!==k||done(k)) { 
     window.applyGain?.(id,{s:"陪著",g:1,to:id},()=>{});
     const used=window.spendTime?.(wait+stay,ex.n)||0; if(used) toast2(`「${ex.n}」・花了 ${fmtMin(used)}`); save(true) }}) };
 /* 簽售會、待機室、綜藝穿當天的打歌服(待機室準備單上的那套);雜誌拍攝、廣播穿平常的外出服 */
-window.promoOutfit=(mid,room)=>{ if(room!=="fansign"&&room!=="tvroom") return undefined; if(!P0(S.day)) return undefined;
-  const L=window.stagePlanLooks?.()||{}, c=String(L[mid]||"").split("@")[0]; return c&&typeof ITEMS!=="undefined"&&ITEMS[c]?c:undefined };
+/* 2026-11-25(⑤ 健檢):雜誌拍攝穿寫真、綜藝錄影穿綜藝造型(當季、做好遊戲立繪的;沒有就照舊);打歌服沒做立繪時不硬穿(以前會變成白 T),改穿平常的衣服 */
+const wearOk=(c,mid)=>!!(c&&typeof ITEMS!=="undefined"&&ITEMS[c]&&!ITEMS[c].deleted&&(window.lookWearable?window.lookWearable(c,mid):true));
+function occLook(mid,occ,day){ if(typeof ITEMS==="undefined") return undefined; const se=seasonOf(dateOf(day));
+  const L=Object.entries(ITEMS).filter(([c,l])=>l&&!l.deleted&&(!l.kind||l.kind==="look")&&l.occasion===occ&&wearOk(c,mid)).map(([c,l])=>({c,l}));
+  const fit=x=>{ const ss=Array.isArray(x.l.seasons)?x.l.seasons:[]; return !ss.length||ss.length>=4||ss.includes(se) };
+  let C=L.filter(fit); if(occ==="寫真"){ const free=C.filter(x=>!x.l.album); if(free.length) C=free }   // 雜誌:先挑不綁專輯的
+  if(!C.length) return undefined; C.sort((a,b)=>a.c<b.c?-1:1); return C[Math.floor(day/7)%C.length].c }
+window.promoOutfit=(mid,room)=>{ if(room!=="fansign"&&room!=="tvroom"&&room!=="photo") return undefined; if(!P0(S.day)) return undefined;
+  const ex=extraOn(S.day), live=ex&&ex.room===room&&S.min>=ex.at-60&&S.min<ex.at+ex.dur;
+  if(live&&ex.k==="magazine") return occLook(mid,"寫真",S.day);
+  if(live&&ex.k==="variety"){ const v=occLook(mid,"綜藝",S.day); if(v) return v }
+  if(room==="photo") return undefined;
+  const L=window.stagePlanLooks?.()||{}, c=String(L[mid]||"").split("@")[0]; return wearOk(c,mid)?c:undefined };
 /* ---------- 打歌失誤之後:去安慰她 ---------- */
 const KIND={crack:"破音",slip:"跳錯"};
 window.promoSetDown=(id,kind,info={})=>{ if(!byId(id)||!KIND[kind]) return; const s=S.m[id]; if(s) s.mood=clamp(s.mood-6,0,100);

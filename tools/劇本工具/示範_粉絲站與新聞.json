@@ -1,0 +1,4 @@
+[{"type":"fan","kind":"center","text":"〈{歌名}〉讓{center}站 center,這個決定我想謝謝一輩子。"},
+ {"type":"fan","kind":"recap","on":"release","needc":true,"text":"回頭看{ago}的〈{歌名}〉:{center}站 center,那時候有人意外,現在都說是神來一筆。"},
+ {"type":"news","kind":"win","head":"{團名}〈{歌名}〉拿下音樂節目一位","text":"這是她們出道以來的第 {座數} 座一位。"},
+ {"type":"fan","kind":"stage","text":"{不存在}"}]

@@ -1,0 +1,134 @@
+
+/* ===== 抽屜:關係進度、能力、默契 ===== */
+.mcard .rel{display:grid;grid-template-columns:auto 1fr;gap:calc(.2*var(--u)) calc(.6*var(--u));align-items:center;margin-top:calc(.5*var(--u));font-size:max(calc(.8*var(--u)),9px);color:var(--glassSoft)}
+.mcard .rel small{grid-column:1/-1;font-size:max(calc(.72*var(--u)),8px);opacity:.85}
+.mcard .skl{display:flex;flex-wrap:wrap;gap:calc(.3*var(--u)) calc(.7*var(--u));margin-top:calc(.45*var(--u));font-size:max(calc(.75*var(--u)),8px);color:var(--glassSoft)}
+.mcard .skl b{margin-left:calc(.25*var(--u));font:700 max(calc(.8*var(--u)),9px)/1 var(--num);color:var(--glassInk)}
+.mcard .bond{display:flex;flex-wrap:wrap;gap:calc(.3*var(--u));margin-top:calc(.45*var(--u))}
+.mcard .bond span{font-size:max(calc(.72*var(--u)),8px);padding:calc(.1*var(--u)) calc(.5*var(--u));border-radius:calc(1*var(--u));border:calc(.08*var(--u)) solid var(--c);color:var(--glassInk)}
+/* ===== 月評 ===== */
+.evbox{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:rgba(18,8,20,.55);-webkit-backdrop-filter:blur(calc(.5*var(--u)));backdrop-filter:blur(calc(.5*var(--u)));animation:evin .4s ease}
+@keyframes evin{from{opacity:0}}
+.evcard{width:calc(56*var(--u));max-height:calc(50*var(--u));overflow:auto;padding:calc(2*var(--u)) calc(2.4*var(--u));border-radius:calc(1*var(--u));color:#2E2420;
+  background:linear-gradient(180deg,rgba(255,253,247,.4),rgba(246,238,223,.3)),url(assets/ui/paper.webp) 0 0/300px;box-shadow:0 calc(1.6*var(--u)) calc(4*var(--u)) rgba(0,0,0,.5);border-top:calc(.4*var(--u)) solid #B8323F}
+.evcard small{font:700 max(calc(.85*var(--u)),9px)/1 var(--num);letter-spacing:.4em;color:#B8323F}
+.evcard h2{margin:calc(.5*var(--u)) 0 calc(.6*var(--u));font:700 calc(2.2*var(--u))/1.3 var(--serif);letter-spacing:.15em}
+.ev-lead{font-size:max(calc(1*var(--u)),11px);line-height:1.7;color:#5C4E48;margin:0 0 calc(1*var(--u))}
+.ev-row{display:grid;grid-template-columns:calc(3.6*var(--u)) 1fr;gap:calc(1*var(--u));align-items:center;padding:calc(.7*var(--u)) 0;border-top:calc(.08*var(--u)) dashed rgba(156,122,78,.4)}
+.ev-row .pface{width:calc(3.6*var(--u));height:calc(3.6*var(--u))}
+.ev-row b{font:700 max(calc(1.15*var(--u)),12px)/1.3 var(--serif);color:var(--c);margin-right:calc(.6*var(--u))}.ev-row small{font-size:max(calc(.9*var(--u)),10px);color:#7C6A5E}
+.ev-sk{display:flex;flex-wrap:wrap;gap:calc(.3*var(--u)) calc(1*var(--u));margin-top:calc(.3*var(--u));font-size:max(calc(.85*var(--u)),9px);color:#5C4E48}
+.ev-sk em{font:700 max(calc(.95*var(--u)),10px)/1 var(--num);font-style:normal;color:#2E2420}.ev-sk i{font-style:normal;color:#3E8B5A;font-weight:700;margin-left:calc(.2*var(--u))}
+.evcard .fbtn{margin-top:calc(1.2*var(--u));float:right}
+/* ===== 出道 / 回歸 Showcase ===== */
+.bigev{position:absolute;inset:0;z-index:62;display:grid;place-items:center;animation:evin .6s ease;transition:opacity .6s}
+.bigev.out{opacity:0}
+.bigev .bg-shot{position:absolute;inset:0;background:url(assets/bg/group_photo.webp) center/cover;animation:ttzoom 20s ease-in-out infinite alternate}
+.bigev .bg-veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,4,10,.35),rgba(14,4,10,.82))}
+.bigcard{position:relative;width:calc(60*var(--u));padding:calc(2.2*var(--u)) calc(2.6*var(--u));border-radius:calc(1*var(--u));color:#FFF3EC;background:rgba(30,8,16,.62);-webkit-backdrop-filter:blur(calc(1*var(--u)));backdrop-filter:blur(calc(1*var(--u)));border:calc(.1*var(--u)) solid rgba(243,217,164,.45);box-shadow:0 calc(1.6*var(--u)) calc(4*var(--u)) rgba(0,0,0,.5)}
+.bigcard small{font:700 max(calc(.9*var(--u)),9px)/1 var(--num);letter-spacing:.45em;color:#F3D9A4}
+.bigcard h2{margin:calc(.6*var(--u)) 0;font:900 calc(3.2*var(--u))/1.2 var(--serif);letter-spacing:.2em;background:linear-gradient(180deg,#FFF6E8,#F3D9A4 45%,#C98B4E 60%,#F7E3B8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bigcard .lead{font-size:max(calc(1.05*var(--u)),11px);line-height:1.8;color:#F2DCD8;margin:0 0 calc(1*var(--u))}
+.evlines{display:flex;flex-direction:column;gap:calc(.5*var(--u))}
+.evl{display:flex;gap:calc(.8*var(--u));align-items:center}.evl .pface{width:calc(3.2*var(--u));height:calc(3.2*var(--u))}
+.evl p{margin:0;font-size:max(calc(1.05*var(--u)),11px);line-height:1.5}.evl b{margin-right:calc(.6*var(--u));font-family:var(--serif)}
+.bigcard .fbtn{margin-top:calc(1.2*var(--u));float:right}
+/* ===== 待機室:今天的狀態 ===== */
+.tvban{margin:calc(-.4*var(--u)) 0 calc(1*var(--u));padding:calc(.6*var(--u)) calc(1.2*var(--u));border-radius:calc(.5*var(--u));font-size:max(calc(1*var(--u)),11px);letter-spacing:.08em;color:#C9C2E6;background:rgba(92,225,255,.08);border:calc(.08*var(--u)) dashed rgba(92,225,255,.4)}
+.tvban.live{color:#fff;background:linear-gradient(90deg,rgba(255,79,163,.35),rgba(180,75,255,.25));border:0}
+.tvwait{font:600 max(calc(1.1*var(--u)),12px)/1 var(--serif);color:#6C6385;letter-spacing:.12em;padding:calc(1*var(--u)) 0}
+/* ===== 企劃室:發行日 ===== */
+.relbox{background:#FFF8E6;border-radius:calc(.4*var(--u));padding:calc(.8*var(--u)) calc(1*var(--u));font-size:max(calc(.9*var(--u)),10px);line-height:1.6;color:#5C4E48;box-shadow:0 calc(.2*var(--u)) calc(.6*var(--u)) rgba(0,0,0,.12)}
+.relbox b{display:block;font:700 max(calc(1.1*var(--u)),12px)/1.4 var(--serif);color:#2E2420}.relbox.live b{color:#B8323F}
+.relbox input[type=date]{font-size:max(calc(1*var(--u)),11px);padding:calc(.3*var(--u)) calc(.5*var(--u));border:calc(.1*var(--u)) solid rgba(156,122,78,.5);border-radius:calc(.3*var(--u));background:#fffdf8;color:#2E2420}
+.evstats{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(.8*var(--u));margin:calc(.4*var(--u)) 0 calc(1*var(--u))}
+.evstats div{text-align:center;padding:calc(.8*var(--u)) calc(.4*var(--u));border-radius:calc(.6*var(--u));background:rgba(255,255,255,.08);border:calc(.08*var(--u)) solid rgba(243,217,164,.3)}
+.evstats b{display:block;font:800 max(calc(1.6*var(--u)),14px)/1.2 var(--num);color:#F3D9A4}.evstats span{font-size:max(calc(.85*var(--u)),9px);color:#E8CFC8}
+.firstwin{margin:calc(1*var(--u)) 0;padding:calc(1*var(--u)) calc(1.2*var(--u));border-radius:calc(.8*var(--u));background:linear-gradient(90deg,rgba(255,200,87,.18),rgba(255,79,163,.12));border:calc(.08*var(--u)) solid rgba(255,200,87,.5)}
+.firstwin>b{display:block;font:700 max(calc(1.2*var(--u)),12px)/1.4 var(--serif);color:#FFC857;letter-spacing:.2em;margin-bottom:calc(.4*var(--u))}
+.firstwin p{display:flex;gap:calc(.6*var(--u));align-items:center;margin:calc(.3*var(--u)) 0;font-size:max(calc(1*var(--u)),11px)}.firstwin .sface{width:calc(2.4*var(--u));height:calc(2.4*var(--u))}
+.pfans{color:#B02E5C!important;font-weight:700}
+/* ---------- 戀愛紀念 CG(cg.js) ---------- */
+.cgview{position:absolute;inset:0;z-index:70;background:#0B0610;overflow:hidden;animation:cgin 1.1s ease;transition:opacity .5s}
+.cgview.out{opacity:0}
+@keyframes cgin{from{opacity:0}to{opacity:1}}
+.cgimg{position:absolute;inset:0;background:center/cover no-repeat;animation:cgzoom 22s ease-in-out infinite alternate;cursor:pointer}
+.cgview.fresh .cgimg{animation:cgreveal 2.2s ease,cgzoom 22s ease-in-out 2.2s infinite alternate}
+@keyframes cgzoom{from{transform:scale(1)}to{transform:scale(1.05)}}
+@keyframes cgreveal{from{transform:scale(1.08);filter:brightness(1.6) blur(calc(.6*var(--u)))}to{transform:scale(1);filter:none}}
+.cgshade{position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(180deg,rgba(10,4,12,0),rgba(10,4,12,.78));pointer-events:none;transition:opacity .4s}
+.cgcap{position:absolute;left:calc(4*var(--u));bottom:calc(3.2*var(--u));max-width:calc(60*var(--u));color:#fff;text-shadow:0 calc(.1*var(--u)) calc(.6*var(--u)) rgba(0,0,0,.6);transition:opacity .4s,transform .4s;animation:cgcap 1.2s ease .6s both}
+@keyframes cgcap{from{opacity:0;transform:translateY(calc(1*var(--u)))}to{opacity:1;transform:none}}
+.cgcap small{font:600 max(calc(.85*var(--u)),10px)/1 var(--num);letter-spacing:.35em;color:rgba(255,255,255,.75)}
+.cgwho{display:flex;align-items:baseline;gap:calc(.8*var(--u));margin:calc(.9*var(--u)) 0 calc(.3*var(--u))}
+.cgwho b{font:700 max(calc(1.7*var(--u)),15px)/1 var(--serif);letter-spacing:.2em;color:#fff;border-left:calc(.3*var(--u)) solid var(--c);padding-left:calc(.8*var(--u))}
+.cgwho i{font:500 max(calc(1*var(--u)),11px)/1 var(--serif);font-style:normal;letter-spacing:.3em;padding:calc(.3*var(--u)) calc(.7*var(--u));border-radius:calc(2*var(--u));background:color-mix(in srgb,var(--c) 70%,transparent)}
+.cgcap h2{margin:calc(.4*var(--u)) 0 calc(.5*var(--u));font:700 max(calc(2.3*var(--u)),18px)/1.25 var(--serif);letter-spacing:.12em}
+.cgcap p{margin:0;font:500 max(calc(1.25*var(--u)),13px)/1.6 var(--serif);letter-spacing:.06em;color:rgba(255,255,255,.92)}
+/* 多人親密:兩人各一句,名字用各自的代表色 */
+.cgcap p.cgduo span{display:block}
+.cgcap p.cgduo em{font-style:normal;font-weight:700;color:color-mix(in srgb,var(--q) 55%,#fff);margin-right:calc(.6*var(--u))}
+.cgsaved{display:inline-block;margin-top:calc(1*var(--u));font-size:max(calc(.85*var(--u)),10px);letter-spacing:.1em;color:rgba(255,255,255,.75)}
+.cgbtns{position:absolute;right:calc(3*var(--u));bottom:calc(3.2*var(--u));display:flex;gap:calc(.8*var(--u));transition:opacity .4s}
+.cgb{font:600 max(calc(1*var(--u)),11px)/1 var(--serif);letter-spacing:.16em;padding:calc(.8*var(--u)) calc(1.6*var(--u));border-radius:calc(2*var(--u));border:calc(.08*var(--u)) solid rgba(255,255,255,.55);color:#fff;background:rgba(20,10,24,.35);-webkit-backdrop-filter:blur(calc(.6*var(--u)));backdrop-filter:blur(calc(.6*var(--u)))}
+.cgb.pri{background:var(--c);border-color:transparent;box-shadow:0 calc(.3*var(--u)) calc(1.2*var(--u)) rgba(0,0,0,.35)}
+.cgview.bare .cgcap,.cgview.bare .cgshade,.cgview.bare .cgbtns{opacity:0;pointer-events:none}
+.cgview.bare .cgcap{transform:translateY(calc(1*var(--u)))}
+/* 手機相簿 */
+.app-album{background:#F6F1F5}
+.cgchips{display:flex;gap:calc(.4*var(--u));padding:calc(.7*var(--u)) calc(1*var(--u));overflow-x:auto;background:rgba(255,255,255,.7);border-bottom:calc(.06*var(--u)) solid #E7DFEA}
+.cgchip{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:calc(.2*var(--u));padding:calc(.5*var(--u)) calc(.2*var(--u));border-radius:calc(.8*var(--u));font:700 max(calc(.85*var(--u)),10px)/1 var(--serif);color:#5B5060;background:#fff;border:calc(.08*var(--u)) solid #E7DFEA}
+.cgchip small{font:600 max(calc(.7*var(--u)),8px)/1 var(--num);color:#9A8FA0}
+.cgchip.on{background:var(--c);border-color:var(--c);color:#fff}
+/* 加了「雙人」「回憶」之後一排有 7 個:名字不換行,放不下時整排可以左右滑 */
+.cgchip{flex:1 0 auto;white-space:nowrap;padding-left:calc(.45*var(--u));padding-right:calc(.45*var(--u))}
+.cgchip i{top:calc(.15*var(--u));right:calc(.15*var(--u))}
+.cgchips{scrollbar-width:none}.cgchips::-webkit-scrollbar{display:none}.cgchip.on small{color:rgba(255,255,255,.85)}
+.cgchip i{position:absolute;top:calc(.3*var(--u));right:calc(.4*var(--u));width:calc(.6*var(--u));height:calc(.6*var(--u));border-radius:50%;background:#E0457B;box-shadow:0 0 0 calc(.12*var(--u)) #fff}
+.cgscroll{display:flex;flex-direction:column;gap:calc(.9*var(--u));padding-top:calc(1*var(--u))}
+.cgcard{position:relative;display:block;flex-shrink:0;width:100%;padding:0;border:0;border-radius:calc(1*var(--u));overflow:hidden;background:#fff;text-align:left;box-shadow:0 calc(.2*var(--u)) calc(.8*var(--u)) rgba(60,30,60,.12)}
+.cgth{display:grid;place-items:center;width:100%;aspect-ratio:16/9;background:#E9E2EA center/cover no-repeat}
+.cgcard.lock .cgth{background:repeating-linear-gradient(135deg,#ECE6EE 0 calc(.6*var(--u)),#E4DCE6 calc(.6*var(--u)) calc(1.2*var(--u)))}
+.cgcard.lock svg{width:calc(2.4*var(--u));height:calc(2.4*var(--u));fill:none;stroke:#B3A7B8;stroke-width:1.6}
+.cgmeta{display:flex;align-items:center;gap:calc(.6*var(--u));padding:calc(.6*var(--u)) calc(.9*var(--u))}
+.cgmeta i{font:700 max(calc(.75*var(--u)),9px)/1 var(--serif);font-style:normal;letter-spacing:.15em;padding:calc(.25*var(--u)) calc(.5*var(--u));border-radius:calc(1*var(--u));background:#F1E9F0;color:#7A6A80;white-space:nowrap}
+.cgmeta b{flex:1;min-width:0;font:700 max(calc(.9*var(--u)),10px)/1.3 var(--serif);color:#3A2E40;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cgcard.lock .cgmeta b{color:#A89CAD;font-weight:500}
+.cgmeta em{font:800 max(calc(.7*var(--u)),8px)/1 var(--num);font-style:normal;letter-spacing:.1em;color:#fff;background:#E0457B;padding:calc(.25*var(--u)) calc(.45*var(--u));border-radius:calc(.6*var(--u))}
+/* 事件卡在矮螢幕(A55)放不下時:卡片本身可以捲,「繼續」按鈕黏在下面一直看得到(2026-10-29) */
+.bigcard{max-height:calc(100% - 2.4*var(--u));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.bigcard .fbtn{position:sticky;bottom:0;box-shadow:0 calc(.3*var(--u)) calc(1*var(--u)) rgba(10,2,6,.45)}
+.bigcard .cardNote{display:block;margin-top:calc(.4*var(--u));font-size:max(calc(.9*var(--u)),11px);line-height:1.6;letter-spacing:.04em;color:#E8CFA0}
+.evlines.two{display:grid;grid-template-columns:1fr 1fr;gap:calc(.5*var(--u)) calc(1.6*var(--u))}
+.evlines.two .evl:last-child:nth-child(odd){grid-column:1/-1}
+/* 會動的 CG(2026-10-30) */
+.cgimg .cgvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s ease;pointer-events:none}
+.cgimg .cgvid.on{opacity:1}
+/* 擬真第一階段 ⑥(2026-11-09):成員抽屜的日記、相簿按鈕;日記、相簿面板 */
+.mcard .mrow{display:flex;gap:calc(.4*var(--u));margin-top:calc(.5*var(--u))}
+.mlink{font:600 max(calc(.78*var(--u)),9px)/1 var(--sans,inherit);padding:calc(.45*var(--u)) calc(.9*var(--u));border-radius:calc(2*var(--u));border:calc(.08*var(--u)) solid color-mix(in srgb,var(--c,#E85C8A) 55%,transparent);background:color-mix(in srgb,var(--c,#E85C8A) 14%,rgba(255,255,255,.55));color:var(--glassInk,#3a2a33);cursor:pointer}
+.mlink.album{display:block;width:100%;margin:calc(.8*var(--u)) 0 calc(.4*var(--u));padding:calc(.7*var(--u));font-size:max(calc(.9*var(--u)),10px);--c:#C9A227}
+.memcard{width:calc(58*var(--u));max-height:calc(100% - 2*var(--u))}
+.memcard h4{margin:calc(1*var(--u)) 0 calc(.4*var(--u));font-size:max(calc(.85*var(--u)),10px);letter-spacing:.12em;color:#F3D9A4}
+.memcard h5{margin:calc(.8*var(--u)) 0 calc(.3*var(--u));font-size:max(calc(.75*var(--u)),9px);opacity:.75;font-weight:600}
+.memcard .dlist,.memcard .alb{display:flex;flex-direction:column;gap:calc(.7*var(--u));max-height:calc(26*var(--u));overflow-y:auto;overscroll-behavior:contain;padding-right:calc(.4*var(--u));margin:calc(.6*var(--u)) 0 calc(1*var(--u))}
+.memcard .dent,.memcard .aent{border-left:calc(.25*var(--u)) solid var(--tc,#E85C8A);padding:calc(.2*var(--u)) 0 calc(.2*var(--u)) calc(.8*var(--u))}
+.memcard .dent b,.memcard .aent b{font:600 max(calc(.72*var(--u)),9px)/1.2 var(--num,inherit);opacity:.8}
+.memcard .dent i{margin-left:calc(.5*var(--u));font-style:normal;font-size:max(calc(.68*var(--u)),8px);padding:calc(.1*var(--u)) calc(.45*var(--u));border-radius:calc(1*var(--u));background:color-mix(in srgb,var(--tc) 35%,transparent)}
+.memcard .dent p{margin:calc(.3*var(--u)) 0 0;font-size:max(calc(.9*var(--u)),10px);line-height:1.7;font-family:var(--hand,var(--serif,inherit))}
+.memcard .aent p{margin:calc(.25*var(--u)) 0 0;font-size:max(calc(.82*var(--u)),9px);line-height:1.6}
+.memcard .aent small{margin-right:calc(.5*var(--u));opacity:.7}
+.memcard .aent.turn{--tc:#F3D9A4}
+.memcard .aface{display:inline-grid;place-items:center;width:calc(1.3*var(--u));height:calc(1.3*var(--u));margin-right:calc(.25*var(--u));border-radius:50%;background:var(--c);color:#fff;font-size:max(calc(.65*var(--u)),8px);vertical-align:middle}
+.memcard .dcover{position:relative;width:calc(11*var(--u));aspect-ratio:3/4;margin:calc(.6*var(--u)) auto;border-radius:calc(.5*var(--u)) calc(1*var(--u)) calc(1*var(--u)) calc(.5*var(--u));background:linear-gradient(135deg,color-mix(in srgb,var(--c) 85%,#fff),color-mix(in srgb,var(--c) 70%,#000));box-shadow:inset calc(.6*var(--u)) 0 0 rgba(0,0,0,.18),0 calc(.5*var(--u)) calc(1.4*var(--u)) rgba(0,0,0,.4);display:grid;place-content:center;text-align:center;color:#fff}
+.memcard .dcover span{font:700 max(calc(1.1*var(--u)),12px)/1.2 var(--serif,inherit);letter-spacing:.15em}
+.memcard .dcover em{font-style:normal;font-size:max(calc(.6*var(--u)),8px);letter-spacing:.4em;opacity:.8;margin-top:calc(.4*var(--u))}
+.memcard .ddates{display:flex;flex-wrap:wrap;gap:calc(.3*var(--u)) calc(.7*var(--u));justify-content:center;font-size:max(calc(.7*var(--u)),8px);opacity:.8;max-height:calc(5*var(--u));overflow:hidden}
+.memcard .dnote{text-align:center;font-size:max(calc(.75*var(--u)),9px);opacity:.75;margin:calc(.6*var(--u)) 0 calc(1*var(--u))}
+
+/* 2026-11-30(2B):宣傳期結算卡的「這次宣傳期的成長」 */
+.evgh{margin:0 0 calc(.4*var(--u));font:700 max(calc(.85*var(--u)),9px)/1.2 var(--serif);letter-spacing:.12em;color:#F3D9A4}
+.evgrow{display:grid;grid-template-columns:repeat(5,1fr);gap:calc(.5*var(--u));margin:0 0 calc(1*var(--u))}
+.evgrow div{padding:calc(.5*var(--u)) calc(.3*var(--u));border-radius:calc(.5*var(--u));background:rgba(255,255,255,.07);border-top:calc(.18*var(--u)) solid var(--c);text-align:center;min-width:0}
+.evgrow b{display:block;font:700 max(calc(.95*var(--u)),10px)/1.3 var(--serif);color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.evgrow span{display:block;margin-top:calc(.2*var(--u));font-size:max(calc(.8*var(--u)),9px);line-height:1.4;color:#E8CFC8}

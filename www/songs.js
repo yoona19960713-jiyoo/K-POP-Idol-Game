@@ -459,6 +459,9 @@ function renderRec(){
    「匯出製作單」把這首的曲風、氣氛、製作團隊、段落秒數、逐句分配與歌詞、killing part、編舞強弱交給音樂生成對話
    (網頁版下載 JSON,APK 複製到剪貼簿)。回傳時沿用同樣的段落名稱與句子順序。 */
 function sheetOf(T){ const C=computeTrack(T), CH=window.choreoSections?.(T)||null;
+  /* 2026-11-25(② R-02):有定案音檔的歌,製作單帶實際時間(每段起點、每句起唱秒數、音檔全長);sec、lengthSec 照舊是企劃秒數 */
+  let TL=null; try{ if(!T.inst&&audioSynced(T)&&window.songTimeline) TL=window.songTimeline(T) }catch(e){ TL=null }
+  const evAt=(si,li)=>TL?.ev.find(e=>e.si===si&&e.li===li), r2=v=>Math.round(v*100)/100;
   if(T.inst){ const ti=R.tracks.find(x=>x.id===R.title&&!x.inst)||vocalTracks()[0];   // 純音樂的製作單:沒有歌詞,交代在專輯裡的位置與跟主打的關係
     return {app:"kpop-song-sheet",ver:1,game:"完美女團",exportedAt:new Date().toISOString(),code:T.id,title:T.name||INSTK[T.inst],instrumental:true,part:INSTK[T.inst],
       release:R.name||"",releaseType:RTYPES[R.type]?.n||"",year:R.year,genres:[GENRES[T.g[0]]?.n||T.g[0]],mood:T.mood,producer:PRODS[T.prod]?.n||T.prod,lengthSec:[60,100],
@@ -466,15 +469,15 @@ function sheetOf(T){ const C=computeTrack(T), CH=window.choreoSections?.(T)||nul
       tracklist:R.tracks.map(x=>x.inst?`(${INSTK[x.inst]})`:x.name||"未命名"),
       note:T.inst==="intro"?"純音樂 INTRO:專輯第一軌,沒有人聲(可以有不成句的哼唱或環境音)。用主打歌的主題動機或和聲做預告,結尾自然接到第二軌。長度 60~100 秒。":"純音樂 OUTRO:專輯最後一軌,沒有人聲。把整張專輯的情緒收起來,可以回到主打歌的旋律片段,用漸弱或餘韻結束。長度 60~100 秒。"} }
   return {app:"kpop-song-sheet",ver:1,game:"完美女團",exportedAt:new Date().toISOString(),
-    code:T.id,title:T.name||"",isTitle:R.title===T.id,bpm:+T.bpm||null,release:R.name||"",releaseType:RTYPES[R.type||R.rtype]?.n||"",year:R.year,
+    code:T.id,title:T.name||"",isTitle:R.title===T.id,bpm:+T.bpm||null,...(TL?{audioSec:r2(+SONG_LIST?.[T.id]?.dur||+T.sync?.end||TL.total),timing:"有定案音檔:sec、lengthSec 是企劃秒數;實際時間看 audioSec、每段 startSec、每句 start(秒)。不要回 bpm,不要改句數與段落;只改字幕時每句只寫 ko、zh。"}:{}),release:R.name||"",releaseType:RTYPES[R.type||R.rtype]?.n||"",year:R.year,
     genres:T.g.filter(Boolean).map(k=>GENRES[k]?.n||k),mood:T.mood,producer:PRODS[T.prod]?.n||T.prod,lengthSec:Math.round(C.LN.t),
     note:"段落 sections 照遊戲的 name 與順序回傳;企劃(音樂生成對話)定的結構不一樣時,回傳完整的段落(name 與順序,可以多段、可以有同名的段落,例如第二個導歌),遊戲匯入時會照回傳的結構重建(先試算給使用者確認)。錄音室對話可以重排每段的句子(句數、who、type、sec、difficulty、killing、ko、zh),這段的人聲秒數就是匯入句子 sec 的總和(遊戲照給的,不縮放);合唱段可以給 center。只寫歌詞時沿用每段 lines 的順序。用同樣的結構回傳,遊戲在錄音室按「匯入歌詞與分配」貼上。who 是成員代號:ys 藝瑟、tr 泰梨、hy 日和、he 夏恩、hr 河嵐。type 是唱法(主唱句、高音、和聲、即興、Rap、唸白)。sec 是這句的秒數(1~12),difficulty 1~5,instSec 是這段的伴奏秒數(0~40,在企劃階段由音樂生成對話規劃;要改時在段落上寫 instSec),killing 是 killing part,dance 是這段的編舞(動作、強度 1~5、焦點成員)。members 是成員現在的能力與應有分量,analysis 是遊戲對目前分配的評估,releaseShares 是整張專輯到目前為止各人的分量(%)。",
     members:M.map(m=>({id:m.id,name:m.n,vocal:m.vocal,dance:m.dance,rap:m.rap,expr:m.expr,kor:m.kor,expectedShare:Math.round(m.exp*100)})),
     analysis:{score:Math.round(C.score),shares:Object.fromEntries(M.map(m=>[m.id,Math.round((C.shares[m.id]||0)*100)])),warnings:C.warns.filter(w=>w[0]!=="g").map(w=>w[1])},
     releaseShares:(()=>{ try{ const RL=computeRelease(); return Object.fromEntries(M.map(m=>[m.id,Math.round((RL.sharesAll[m.id]||0)*100)])) }catch(e){ return null } })(),
-    sections:T.secs.map((s,si)=>({name:s.n,chorus:!!s.chorus,instSec:instOf(s),center:s.c||null,
+    sections:T.secs.map((s,si)=>({name:s.n,chorus:!!s.chorus,instSec:instOf(s),center:s.c||null,...(TL?.secs[si]?{startSec:r2(TL.secs[si].t0)}:{}),
       dance:CH?.[si]?{move:CH[si].move,energy:CH[si].energy,focus:CH[si].focus||null}:null,
-      lines:s.lines.map(l=>({who:l.who,type:TYPES[l.t]||l.t,sec:+l.s,difficulty:+l.d,killing:!!l.k,zh:l.zh||"",ko:l.ko||""}))}))} }
+      lines:s.lines.map((l,li)=>({who:l.who,type:TYPES[l.t]||l.t,sec:+l.s,difficulty:+l.d,killing:!!l.k,zh:l.zh||"",ko:l.ko||"",...(evAt(si,li)?{start:r2(evAt(si,li).t0)}:{})}))}))} }
 async function exportSheet(T){ const o=sheetOf(T), txt=JSON.stringify(o,null,1), d=new Date();
   const name=`完美女團_製作單_${(T.name||"未命名").replace(/[\\/:*?"<>|]/g,"")}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`;
   if(isNative){ toast2(await copyText(txt)?"已複製這首的製作單,可以直接貼到音樂生成對話":"複製失敗"); return }
@@ -495,24 +498,28 @@ function allocSec(s,lines){ const before=s.lines.reduce((x,l)=>x+(+l.s||0),0);
 /* 2026-11-03(第四個大腦,〈LETTER〉):企劃(音樂生成對話)定的結構和遊戲的樣板不一樣時(例如抒情樣板只有 9 段,企劃排了 11 段、有間奏和第二個導歌),
    回傳的 JSON 寫完整的段落(name 與順序),匯入時照它重建段落:同名的段落沿用原本的句子,新的段落先放一句,再照回傳的句子換掉。
    試算視窗會先說段落要怎麼變;逐句對拍要重點;「還原匯入前」可以換回原本的結構 */
-const secDiff=(T,secs)=>secs.length>0&&secs.every(x=>x&&x.name)&&(secs.length!==T.secs.length||secs.some((x,i)=>String(x.name)!==T.secs[i]?.n));
+/* 2026-11-25(第九個大腦,② R-03):只寫部分段落(名字都在這首裡、順序一樣)時不算「段落重建」,照名字對;以前少寫一段就會整首只剩那幾段 */
+const secSubset=(T,secs)=>{ let j=0; for(const x of secs){ while(j<T.secs.length&&T.secs[j].n!==String(x.name)) j++; if(j>=T.secs.length) return false; j++ } return true };
+const secDiff=(T,secs)=>secs.length>0&&secs.every(x=>x&&x.name)&&(secs.length!==T.secs.length||secs.some((x,i)=>String(x.name)!==T.secs[i]?.n))&&!(secs.length<T.secs.length&&secSubset(T,secs));
+/* 有定案音檔、遊戲已經照音檔對拍的歌:匯入不收 bpm,段落表以音檔為準 */
+const audioSynced=T=>!!(T&&(T.sync?.src==="audio"||SONG_LIST?.[T.id]?.sync));
 function restructure(T,secs){ const old=T.secs.map(s=>({s,u:0}));
   T.secs=secs.map(x=>{ const o=old.find(y=>!y.u&&y.s.n===String(x.name)); if(o) o.u=1; const chorus=x.chorus!=null?!!x.chorus:/副歌/.test(x.name);
     const sec={n:String(x.name),lines:o?o.s.lines:[L("main",5,3)]}; if(chorus) sec.chorus=1; if(o?.s.inst!=null) sec.inst=o.s.inst; if(chorus&&o?.s.c) sec.c=o.s.c; return sec });
   if(T.sync) delete T.sync }   // 段落換了,逐句對拍整首重點
-function applyLyrics(T,src){ let n=0,ko=0,zh=0,miss=0,alloc=0,vchg=0,inst=0,re=""; const secs=Array.isArray(src.sections)?src.sections:[], used=new Set();
+function applyLyrics(T,src){ let n=0,ko=0,zh=0,miss=0,alloc=0,vchg=0,inst=0,re=""; const resync=[], secs=Array.isArray(src.sections)?src.sections:[], used=new Set();
   if(secDiff(T,secs)){ re=`${T.secs.length} 段 → ${secs.length} 段`; restructure(T,secs) }
-  T.secs.forEach((s,si)=>{ let xi=secs.findIndex((y,yi)=>!used.has(yi)&&y?.name===s.n); if(xi<0&&secs[si]&&!used.has(si)) xi=si;
+  T.secs.forEach((s,si)=>{ let xi=secs.findIndex((y,yi)=>!used.has(yi)&&y?.name===s.n); if(xi<0&&secs.length===T.secs.length&&secs[si]&&!used.has(si)) xi=si;
     if(xi<0){ miss+=s.lines.length; return } used.add(xi); const x=secs[xi];
     if(x.instSec!=null&&isFinite(+x.instSec)){ const v=Math.max(0,Math.min(40,half(+x.instSec))); if(v!==instOf(s)){ s.inst=v; inst++ } }   // 2026-10-31:伴奏秒數(音樂生成對話規劃時給)
     if(!Array.isArray(x.lines)&&!x.ko&&!x.zh) return;
     const lines=Array.isArray(x.lines)?x.lines:Array.from({length:Math.max(x.ko?.length||0,x.zh?.length||0)},(_,i)=>({ko:x.ko?.[i],zh:x.zh?.[i]}));
-    if(lines.length&&lines.some(y=>y&&y.who!=null)){ const r=allocSec(s,lines); s.lines=r.L2; alloc++; if(T.sync?.lines) delete T.sync.lines[si];   /* 句子換了,這段的逐句對拍要重點 */ if(Math.abs(r.after-r.before)>.25) vchg++;
+    if(lines.length&&lines.some(y=>y&&y.who!=null)){ const n0=s.lines.length, r=allocSec(s,lines); s.lines=r.L2; alloc++; if(T.sync?.lines?.[si]&&r.L2.length!==n0){ delete T.sync.lines[si]; resync.push(s.n) }   /* 句數變了,這段的逐句對拍要重點;句數一樣就保留(2026-11-25) */ if(Math.abs(r.after-r.before)>.25) vchg++;
       if(s.chorus&&x.center!==undefined) s.c=byId(x.center)?x.center:""; n+=r.L2.length; ko+=r.L2.filter(l=>l.ko).length; zh+=r.L2.filter(l=>l.zh).length; return }
     s.lines.forEach((l,li)=>{ const y=lines[li]; if(!y){ miss++; return } if(y.ko){ l.ko=String(y.ko).trim(); ko++ } if(y.zh){ l.zh=String(y.zh).trim(); zh++ } n++ });
     if(lines.length>s.lines.length) miss+=lines.length-s.lines.length });
-  if(+src.bpm>=50&&+src.bpm<=240) T.bpm=Math.round(+src.bpm*100)/100;   // 2026-11-01:企劃或錄音室給的 BPM
-  T.lyricsAt=Date.now(); return {n,ko,zh,miss,alloc,vchg,inst,re} }
+  if(+src.bpm>=50&&+src.bpm<=240&&!audioSynced(T)) T.bpm=Math.round(+src.bpm*100)/100;   // 2026-11-01:企劃或錄音室給的 BPM(有定案音檔以後不收,2026-11-25)
+  T.lyricsAt=Date.now(); return {n,ko,zh,miss,alloc,vchg,inst,re,resync} }
 const shareTxt=C=>M.map(m=>`${m.n} ${Math.round((C.shares[m.id]||0)*100)}%`).join("、");
 function importLyricsUI(T){ const box=document.createElement("div"); box.className="sfmodal";
   box.innerHTML=`<div class="sfm-card"><h3>匯入歌詞與分配</h3><p>把錄音室對話(或音樂生成對話)回傳的 JSON 貼在下面,也可以選檔案。有分配(誰唱)的段落會整段換成新的分配;只有歌詞的段落照句子順序放進韓文與中文。</p>
@@ -528,11 +535,11 @@ function importLyricsUI(T){ const box=document.createElement("div"); box.classNa
       if(!t){ skip++; continue }
       const hasAlloc=sg.sections.some(x=>Array.isArray(x?.lines)&&x.lines.some(y=>y&&y.who!=null)), hasInst=sg.sections.some(x=>x?.instSec!=null), hasRe=secDiff(t,sg.sections);
       if(hasAlloc||hasInst||hasRe){ /* 先試算給使用者看,確認才換;換之前留一份,錄音室可以「還原匯入前」 */
-        const C0=computeTrack(t), trial={...t,secs:JSON.parse(JSON.stringify(t.secs)),sync:t.sync?JSON.parse(JSON.stringify(t.sync)):t.sync}; applyLyrics(trial,sg); const C1=computeTrack(trial);
+        const C0=computeTrack(t), trial={...t,secs:JSON.parse(JSON.stringify(t.secs)),sync:t.sync?JSON.parse(JSON.stringify(t.sync)):t.sync}; const rT=applyLyrics(trial,sg); const C1=computeTrack(trial);
         const L0=lengthOf(t), L1=lengthOf(trial);
-        if(!confirm(`《${t.name||"未命名"}》${hasAlloc?"會換成錄音室對話的分配":"會改伴奏秒數"}。${hasRe?`\n段落會照匯入的結構重建(${t.secs.length} 段 → ${sg.sections.length} 段:${sg.sections.map(x=>x.name).join("、")});逐句對拍要重點,編過的舞要重新對段落。`:""}\n分數 ${Math.round(C0.score)} → ${Math.round(C1.score)},全長 ${Math.abs(L1.t-L0.t)>.4?`${fmt(L0.t)} → ${fmt(L1.t)}`:`${fmt(L0.t)}(不變)`}\n${shareTxt(C1)}\n要套用嗎?(之後可以在錄音室按「還原匯入前」)`)){ skip++; continue }
+        if(!confirm(`《${t.name||"未命名"}》${hasAlloc?"會換成錄音室對話的分配":"會改伴奏秒數"}。${hasRe?`\n段落會照匯入的結構重建(${t.secs.length} 段 → ${sg.sections.length} 段:${sg.sections.map(x=>x.name).join("、")});逐句對拍要重點,編過的舞要重新對段落。${audioSynced(t)?"\n⚠ 這首已經有定案音檔,段落以音檔為準,通常不需要重建段落。":""}`:""}${!hasRe&&rT.resync?.length?`\n這幾段的句數變了,逐句對拍要重點:${rT.resync.join("、")}`:""}\n分數 ${Math.round(C0.score)} → ${Math.round(C1.score)},全長 ${Math.abs(L1.t-L0.t)>.4?`${fmt(L0.t)} → ${fmt(L1.t)}`:`${fmt(L0.t)}(不變)`}\n${shareTxt(C1)}\n要套用嗎?(之後可以在錄音室按「還原匯入前」)`)){ skip++; continue }
         t.secsBak=JSON.parse(JSON.stringify(t.secs)) }
-      const r=applyLyrics(t,sg); done.push(`《${t.name||"未命名"}》${r.re?`段落 ${r.re}、`:""}${r.alloc?`換了 ${r.alloc} 段的分配、`:""}${r.inst?`${r.inst} 段的伴奏秒數、`:""}${r.n} 句(韓文 ${r.ko}、中文 ${r.zh}${r.miss?`,${r.miss} 句對不上`:""}${r.vchg?`,${r.vchg} 段的人聲秒數改了`:""})`) }
+      const r=applyLyrics(t,sg); done.push(`《${t.name||"未命名"}》${r.re?`段落 ${r.re}、`:""}${r.alloc?`換了 ${r.alloc} 段的分配、`:""}${r.inst?`${r.inst} 段的伴奏秒數、`:""}${r.n} 句(韓文 ${r.ko}、中文 ${r.zh}${r.miss?`,${r.miss} 句對不上`:""}${r.vchg?`,${r.vchg} 段的人聲秒數改了`:""}${r.resync?.length?`;要重新對拍:${r.resync.join("、")}`:""})`) }
     if(!done.length){ toast2(skip?"沒有套用":"沒有對上任何一首歌:請確認 code 或曲名"); return }
     save(); close(); render(); toast2("已匯入歌詞:"+done.join(";")+(skip?`;略過 ${skip} 份`:"")) } }
 /* 給 choreo.js(練習室)用 */
@@ -559,7 +566,10 @@ function audioSync(){ const LS=SONG_LIST; if(!LS||!R?.tracks) return 0; let n=0;
     if(newer&&T.sync) T.syncPrev=JSON.parse(JSON.stringify(T.sync));
     T.sync={downbeat:+a.downbeat||0,bars,...(+a.end>0?{end:+a.end}:{}),src:"audio",...(+a.rev?{rev:+a.rev}:{}),...(lines?{lines}:{})}; if(+a.bpm>=50&&+a.bpm<=240) T.bpm=+a.bpm; n++ }
   return n }
-songListP.then(()=>{ try{ if(audioSync()) save() }catch(e){ window.logErr?.("歌曲對拍",e) } });
+/* 2026-11-25:曲名統一(11/03 定〈LETTER〉全大寫;使用者沒有自己改過名字才換) */
+function nameFix(){ if(!R?.tracks) return 0; let n=0; const fix=T=>{ if(T&&T.id==="tmvdsymiw1"&&T.name==="Letter"){ T.name="LETTER"; n++ } };
+  R.tracks.forEach(fix); (R.archive||[]).forEach(a=>(a.tracks||[]).forEach(fix)); return n }
+songListP.then(()=>{ try{ const a=audioSync(), b=nameFix(); if(a||b) save() }catch(e){ window.logErr?.("歌曲對拍",e) } });
 window.songsAudioSync=()=>{ try{ if(audioSync()) save() }catch(e){} };   // 舞台預覽、動態 MV 算時間軸前先套(choreo.js songTimeline)
 /* 2026-11-03:錄音室的全長原本是企劃的秒數(人聲+伴奏);有定案音檔時改顯示音檔的實際長度,企劃的放在括號裡(〈Chase〉企劃 3:39、音檔 3:48) */
 window.songHasAudio=T=>!!(T&&(T.audio||SONG_LIST?.[T.id]?.file));

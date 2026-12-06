@@ -71,7 +71,7 @@ async function openMotionMV(T){ close(); const A=API(), L=(window.songTimeline?.
     P.style.transform=`scaleX(${(t/L.total).toFixed(4)})`;
     const ttl=$("#mvTitle"), endT=t>L.total-4; ttl.classList.toggle("show",t<3.8||endT); ttl.classList.toggle("end",endT);   // 開頭片名、最後結尾卡
     const si=SH.findIndex(s=>t>=s.t0&&t<s.t1); if(si>=0&&si!==curShot){ curShot=si; show(si) }
-    const ei=L.ev.findIndex(e=>t>=e.t0&&t<e.t1); if(ei!==lastEv){ lastEv=ei; sub(ei) }
+    const ei=window.songLineAt?window.songLineAt(L,t,1.5):L.ev.findIndex(e=>t>=e.t0&&t<e.t1); if(ei!==lastEv){ lastEv=ei; sub(ei) }   // 2026-11-25:字幕最少停 1.5 秒
     const s1=Math.floor(t); if(s1!==lastS){ lastS=s1; TM.textContent=`${A.fmt(t)} / ${A.fmt(L.total)}` }
     if(playing) CUR.raf=requestAnimationFrame(frame) };
   const seek=t=>{ t=Math.max(0,Math.min(L.total-.05,t)); if(au) au.currentTime=t; else { off=t; base=performance.now() } curShot=lastEv=-2 };

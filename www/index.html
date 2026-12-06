@@ -709,6 +709,19 @@ h3.msep{margin-top:calc(2.2*var(--u));padding-top:calc(1*var(--u));border-top:ca
 /* 覆蓋率的表很多(2026-10-29 加了活動表):畫面外的表先不排版、不繪製(.mtbl 本來就 overflow:auto,不會有東西超出) */
 #makerFac .mtbl{content-visibility:auto;contain-intrinsic-size:auto 420px}
 
+/* 2026-11-30(第十個大腦):一鍵效能自測(bench.js) */
+#benchOv{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;background:rgba(8,6,14,.55)}
+#benchOv.dim{background:transparent;align-items:flex-start;pointer-events:none}
+.bench-box{min-width:min(70vw,420px);padding:14px 18px;border-radius:12px;background:rgba(20,14,28,.92);color:#F5ECF2;font:500 13px/1.5 system-ui,sans-serif;text-align:center}
+#benchOv.dim .bench-box{min-width:0;margin-top:6px;padding:3px 12px;background:rgba(20,14,28,.6)}#benchOv.dim .bench-box p,#benchOv.dim .bench-bar,#benchOv.dim .bench-box small{display:none}
+.bench-box small{display:block;letter-spacing:.15em;color:#F3D9A4}.bench-box b{display:block;font-size:15px;margin:2px 0}.bench-box p{margin:4px 0 0;color:#D9CBD3;font-size:12px}
+.bench-bar{height:4px;border-radius:2px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:8px}.bench-bar i{display:block;height:100%;width:0;background:#F3D9A4;transition:width .4s}
+.bench-t{width:100%;border-collapse:collapse;font-size:max(calc(.85*var(--u)),10px);margin:calc(.4*var(--u)) 0}
+.bench-t th,.bench-t td{padding:calc(.3*var(--u)) calc(.4*var(--u));border-bottom:1px solid rgba(243,217,164,.2);text-align:center;white-space:nowrap}
+.bench-t th{color:#F3D9A4;font-weight:600}.bench-t td:first-child{text-align:left}
+.bench-n{font-size:max(calc(.8*var(--u)),9px);color:#E8CFC8;margin:0 0 calc(.6*var(--u))}
+.bench-btns{display:flex;gap:calc(.6*var(--u));justify-content:flex-end;align-items:center}
+
 /* ===== 待機室:電視台後台(霓虹、提詞卡、ON AIR 燈) ===== */
 .chnote{margin:calc(-.4*var(--u)) 0 calc(.2*var(--u));text-align:center;font-size:max(calc(1*var(--u)),10px);color:var(--glassSoft)}
 .th-stage{--gold:#FF4FA3;--gold2:#5CE1FF;--ink:#F2EEFF;--soft:#A39CC4;color:var(--ink)}
@@ -1185,6 +1198,12 @@ h3.msep{margin-top:calc(2.2*var(--u));padding-top:calc(1*var(--u));border-top:ca
 .memcard .ddates{display:flex;flex-wrap:wrap;gap:calc(.3*var(--u)) calc(.7*var(--u));justify-content:center;font-size:max(calc(.7*var(--u)),8px);opacity:.8;max-height:calc(5*var(--u));overflow:hidden}
 .memcard .dnote{text-align:center;font-size:max(calc(.75*var(--u)),9px);opacity:.75;margin:calc(.6*var(--u)) 0 calc(1*var(--u))}
 
+/* 2026-11-30(2B):宣傳期結算卡的「這次宣傳期的成長」 */
+.evgh{margin:0 0 calc(.4*var(--u));font:700 max(calc(.85*var(--u)),9px)/1.2 var(--serif);letter-spacing:.12em;color:#F3D9A4}
+.evgrow{display:grid;grid-template-columns:repeat(5,1fr);gap:calc(.5*var(--u));margin:0 0 calc(1*var(--u))}
+.evgrow div{padding:calc(.5*var(--u)) calc(.3*var(--u));border-radius:calc(.5*var(--u));background:rgba(255,255,255,.07);border-top:calc(.18*var(--u)) solid var(--c);text-align:center;min-width:0}
+.evgrow b{display:block;font:700 max(calc(.95*var(--u)),10px)/1.3 var(--serif);color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.evgrow span{display:block;margin-top:calc(.2*var(--u));font-size:max(calc(.8*var(--u)),9px);line-height:1.4;color:#E8CFC8}
 
 /* ===== 對話介面的精緻化(D8/D9,2026-10-24):香檳金細線、星形飾點、按下回饋。整檔拿掉即可還原 ===== */
 
@@ -3020,15 +3039,18 @@ dialog.set.sqzd{width:min(820px,96vw);max-height:96vh}
     <div class="row"><button class="b pri" id="makerBtn">進入製作者模式</button></div>
     <p class="hint">流暢度檢測:在畫面左下角顯示每秒幾格(60 最順)、最低的一秒、卡頓次數(一格超過 0.05 秒)、最長的一格、長任務次數,和現在在哪個畫面。在手機上打歌、演唱會、下雨天時打開截圖,就知道實際哪裡卡;點那個小框可以歸零。開著會多一點點負擔,量完記得關。</p>
     <div class="row"><select id="fpsSel"><option value="off">流暢度檢測:關</option><option value="on">流暢度檢測:開(畫面左下角)</option></select></div>
+    <p class="hint">一鍵效能自測:自動跑地圖、下雨、五人對話、打歌轉播、演唱會、過場,大約 1 分半,最後一張結果卡(截圖或複製給大腦)。不影響存檔。<br>一鍵匯出給大腦:內容庫、衣櫃清單、製作單、編舞單、錯誤紀錄、存檔摘要打包成一個 ZIP(不含金鑰)。手機 App 不能存 ZIP,請在網頁版按。</p>
+    <div class="row"><button class="b" id="benchBtn">一鍵效能自測</button><button class="b" id="brainExpBtn">一鍵匯出給大腦</button></div>
 
     <h3>AI 生圖(造型室的設計工作台)</h3>
     <p class="hint">用 OpenAI 的 GPT Image 自動替造型生圖,按張計費,費用從你的 OpenAI 帳戶扣。金鑰只存在這台裝置。</p>
     <div id="oaiBox">
       <div class="row"><input type="text" id="oaiKey" placeholder="OpenAI API 金鑰(sk-…)" autocomplete="off"></div>
-      <div class="row qrow"><span class="qlbl">出圖品質</span><div class="seg" id="oaiQSeg" role="radiogroup" aria-label="出圖品質"><button class="b" data-q="low" role="radio">低<small>約 US$0.02/張</small></button><button class="b" data-q="medium" role="radio">中<small>約 US$0.06/張</small></button><button class="b" data-q="high" role="radio">高<small>約 US$0.22/張</small></button></div></div>
+      <div class="row qrow"><span class="qlbl">出圖品質</span><div class="seg" id="oaiQSeg" role="radiogroup" aria-label="出圖品質"><button class="b" data-q="low" role="radio">低<small>約 US$0.02/張</small></button><button class="b" data-q="medium" role="radio">中<small>約 US$0.06/張</small></button><button class="b" data-q="high" role="radio">高<small>約 US$0.22/張</small></button><button class="b" data-q="xhigh" role="radio" hidden>特高<small>只有 2.6,看帳單</small></button></div></div>
       <p class="hint">點了就生效,設計工作台裡也可以切換。高品質細節最好,但每張約貴 3~4 倍、生得比較慢。</p>
       <div class="row qrow"><span class="qlbl">生圖模型</span><div class="seg" id="oaiMSeg" role="radiogroup" aria-label="生圖模型"><button class="b" data-m="gpt-image-2" role="radio">gpt-image-2<small>2027/02/10 停用</small></button><button class="b" data-m="gpt-image-2.6-sunburst" role="radio">2.6 Sunburst<small>細節、一致性最好</small></button><button class="b" data-m="gpt-image-2.6-flare" role="radio">2.6 Flare<small>比較快</small></button></div></div>
       <p class="hint" id="oaiModelNote"></p>
+      <div class="row"><select id="oaiCxSel"><option value="">規劃程度:不指定(2.6 預設 high)</option><option value="low">規劃程度:low(只換衣服,改最少;試用)</option><option value="medium">規劃程度:medium(試用)</option><option value="high">規劃程度:high</option></select></div>
       <div class="row"><select id="oaiBgSel"><option value="gray">背景:淺灰底,收下時由遊戲去背(照舊)</option><option value="transparent">背景:透明(只有 2.6 可選,試用)</option></select></div>
       <div class="row"><button class="b pri" id="oaiSave">儲存</button><button class="b" id="oaiClear">清除金鑰</button></div>
     </div>
@@ -3084,5 +3106,6 @@ dialog.set.sqzd{width:min(820px,96vw);max-height:96vh}
 <script src="refine.js"></script>
 <script src="gpick.js"></script>
 <script src="chart.js"></script>
+<script src="bench.js"></script>
 </body>
 </html>

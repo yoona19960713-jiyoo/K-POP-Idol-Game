@@ -138,7 +138,7 @@ function render(){ if(!MT) return; const {id,el}=MT, pan=el.querySelector(".mt-p
   el.querySelectorAll("[data-pg]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); actPage(1) });
   el.querySelectorAll("[data-mt]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); act(b.dataset.mt) });
   el.querySelectorAll("[data-ca]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); play(b.dataset.ca) }) }
-function say(line,expr,narr){ if(!MT) return; const t=MT.el.querySelector(".mt-line"); t.classList.toggle("narr",!!narr); t.classList.remove("in"); void t.offsetWidth;
+function say(line,expr,narr){ if(!MT) return; if(window.punZh) line=window.punZh(line); const t=MT.el.querySelector(".mt-line");   // 2026-11-25:標點統一 t.classList.toggle("narr",!!narr); t.classList.remove("in"); void t.offsetWidth;
   t.textContent=narr?line:`「${line}」`; t.classList.add("in"); if(!narr&&expr) setFace(expr) }
 function setFace(e){ const p=MT?.el.querySelector(".mt-por"); if(!p) return; const u=portraitUrl(MT.id,e), cur=p.querySelector("i:last-child");
   if(cur&&cur.dataset.u===u) return; const n=document.createElement("i"); n.dataset.u=u; n.style.backgroundImage=`url("${u}")`; p.appendChild(n);

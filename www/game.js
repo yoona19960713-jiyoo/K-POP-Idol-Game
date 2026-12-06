@@ -369,6 +369,13 @@ function fillVars(sn){ if(!varsOf(sn).length) return sn;
     L=a=>(a||[]).map(l=>[l[0],rep(l[1]),...l.slice(2)]);
   const nodes={}; for(const [k,n] of Object.entries(sn.nodes||{})) nodes[k]={...n,L:L(n.L),C:(n.C||[]).map(c=>({...c,t:rep(c.t),...(c.r?{r:L(c.r)}:{})}))};
   return {...sn,sc:rep(sn.sc),nodes} }
+/* 2026-11-25(⑦ 健檢 K-14):標點統一成遊戲內建文字的寫法(半形 , ! ? : ;)。Gemini 多用全形、⑦ 和內建都用半形,同一個畫面會交錯;只在顯示時換,內容庫本身不改 */
+const PUN_RE=/[\uff0c\uff01\uff1f\uff1a\uff1b]/g, PUN={"\uff0c":",","\uff01":"!","\uff1f":"?","\uff1a":":","\uff1b":";"};
+const punZh=t=>typeof t==="string"?t.replace(PUN_RE,c=>PUN[c]):t;
+function punctSn(sn){ if(!sn?.nodes) return sn; const L=a=>(a||[]).map(l=>Array.isArray(l)&&l[0]!=="@"?[l[0],punZh(l[1]),...l.slice(2)]:l);
+  const nodes={}; for(const [k,n] of Object.entries(sn.nodes)) nodes[k]={...n,L:L(n.L),C:(n.C||[]).map(c=>({...c,t:punZh(c.t),...(c.r?{r:L(c.r)}:{})}))};
+  return {...sn,sc:punZh(sn.sc),nodes} }
+window.punZh=punZh;
 window.eventSnip=(ev,fallback)=>{ const list=snips().filter(sn=>sn.type==="event"&&sn.ev===ev&&sn.nodes?.start&&(!sn.period||sn.period===periodNow())&&reqOk(sn));
   if(!list.length) return fallback; const fresh=list.filter(sn=>S.seen[sn.code]==null), sn=pickW(fresh.length?fresh:list);
   return {...sn,who:sn.who?.length?sn.who:M.map(m=>m.id),member:sn.member||"ys"} };
@@ -514,7 +521,7 @@ const SPOTS=[
   {id:"tv",n:"電視台",kind:"locked",rect:[53,10.5,17.5,10.5],pin:[62.5,14],note:"出道後的打歌期開放"},
   {id:"dorm",n:"宿舍",kind:"building",rect:[67.3,27,21.4,33.5],pin:[77.8,28],rooms:["living","kitchen","bed_ys","bed_tr","bed_hy","bed_he","bed_hr"]},
   {id:"store",n:"便利商店",kind:"place",rect:[47.4,52,17.6,19],pin:[56.2,51.5]},
-  {id:"river",n:"漢江公園",kind:"place",rect:[44,74,56,26],pin:[76,79]},
+  {id:"river",n:"漢江公園",kind:"place",rect:[44,74,55.2,25],pin:[76,79]},   // 2026-11-30:右下角留 1%(以前剛好貼齊 100%,畫面在動的那一瞬間會多出 3px)
   {id:"center",n:"製作中心",kind:"building",rect:[1.8,62.3,20.5,25.2],pin:[12,66],rooms:["planning","meeting","vocal","design","lobby","photo"]}];
 /* 剖面圖的房間:r=[左,上,寬,高],feet=腳底高度,h=168 公分的人在畫面上的高度(%) */
 const INSIDE={
@@ -746,7 +753,7 @@ function slotEnd(){
   const r=rng(seedOf(S.day,S.slot,"end"));
   S.absent=absentReports(r); window.sickAbsent?.(S.absent);
   /* 壓力(改版 1.0 第 5 輪):平日上午個人課 +3、下午團體練習 +4(評估日再 +4)、清晨與晚上 +1、睡覺 −6;週日與中秋連假整天往下 */
-  const hol=dateOf(S.day).getDay()===0||window.mileHoliday?.(S.day), evalD=window.isEvalDay?.(dateOf(S.day));
+  const hol=dateOf(S.day).getDay()===0||window.mileHoliday?.(S.day), evalD=window.evalOn?.(S.day);
   const dS=hol?[-2,-4,-4,-3,-5][S.slot]:[1,3,4+(evalD?4:0),1,-6][S.slot];   /* 一週約打平(平日 +3、週日 −18),評估日多 +4 */
   for(const m of M){const s=S.m[m.id], ill=window.sickIs?.(m.id);s.stress=clamp(s.stress+(ill?[-3,-5,-5,-4,-6][S.slot]:dS),0,100);s.mood=clamp(s.mood+Math.sign((window.moodBase?.(m.id)??60)-s.mood)-(s.stress>=75&&S.slot===2?1:0),0,100)}   // 被冷落時基準點變低(miss.js)
   window.sickOnSlotEnd?.();   // 1.1 第 3 輪第 2 包:白天壓力到 85 以上就記下來(隔天早上微燒)
@@ -940,7 +947,7 @@ window.testPlay=function(sn,onDone){
 };
 /* ---- 對話引擎:劇本工坊的節點格式 {start:{L:[[說話者,台詞,表情?]],C:[{t,s,to,g,next,r,set,mood,stress,heart}]}} ---- */
 function play(sn,onEnd,cost){
-  sn=fillVars(sn);   // {變數} 換成真正的名稱
+  sn=punctSn(fillVars(sn));   // {變數} 換成真正的名稱;全形標點顯示成和內建文字一樣的半形
   if(window.addBond&&!V?.test&&(sn.who||[]).length>1) addBond(sn.who,sn.type==="friction"?2.5:1.5);
   if(!sn.demoLine&&!String(sn.code).startsWith("demo-line")) S.seen[sn.code]=S.day;
   stageReset();

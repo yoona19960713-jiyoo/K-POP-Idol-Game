@@ -1,0 +1,136 @@
+
+/* =====================================================================
+   造型室(精品服裝店主題:奶油紙、香檳金燙線、明體)
+   ===================================================================== */
+.fac-wrap{position:absolute;inset:0;z-index:40;color:#3A2C2E;--gold:#B8955A;--gold2:#E4CC97;--paper:#FBF6EE;--paper2:#F3EADC;--ink:#3A2C2E;--soft:#8A7670;transition:opacity .35s}
+.fac-wrap.hide{opacity:0;pointer-events:none}
+.fac-bg{position:absolute;inset:calc(-3*var(--u));background:center/cover;will-change:transform;filter:blur(calc(.9*var(--u))) saturate(.95) brightness(.95);transform:scale(1.05)}
+.fac-veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(251,246,238,.62),rgba(243,234,220,.8)),repeating-linear-gradient(90deg,rgba(184,149,90,.05) 0 calc(.1*var(--u)),transparent calc(.1*var(--u)) calc(2.4*var(--u)))}
+.fac-head{position:absolute;left:0;right:0;top:0;height:calc(8.6*var(--u));display:flex;align-items:center;gap:calc(3*var(--u));padding:0 calc(2.4*var(--u));border-bottom:calc(.12*var(--u)) solid var(--gold);
+  background:linear-gradient(180deg,rgba(255,252,246,.95),rgba(251,246,238,.85))}
+.fac-head::after{content:"";position:absolute;left:calc(2.4*var(--u));right:calc(2.4*var(--u));bottom:calc(-.55*var(--u));height:calc(.08*var(--u));background:var(--gold2)}
+.fac-title small{display:block;font:600 max(calc(.85*var(--u)),9px)/1 var(--num);letter-spacing:.4em;color:var(--gold)}
+.fac-title b{font:700 calc(2.6*var(--u))/1.2 var(--serif);letter-spacing:.35em}
+.fac-tabs{display:flex;gap:calc(.6*var(--u));flex:1}
+.fac-tabs button{position:relative;font:600 max(calc(1.35*var(--u)),12px)/1 var(--serif);letter-spacing:.25em;padding:calc(1*var(--u)) calc(2*var(--u));color:var(--soft);border-bottom:calc(.22*var(--u)) solid transparent}
+.fac-tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--gold)}
+.fac-tabs i{position:absolute;top:calc(.2*var(--u));right:calc(.3*var(--u));min-width:calc(1.6*var(--u));height:calc(1.6*var(--u));border-radius:calc(1*var(--u));background:#C0485A;color:#fff;font:700 max(calc(.9*var(--u)),9px)/calc(1.6*var(--u)) var(--num);font-style:normal;padding:0 calc(.4*var(--u))}
+.fac-tabs i:empty{display:none}
+.fac-close{font:600 max(calc(1.05*var(--u)),11px)/1 var(--serif);letter-spacing:.2em;padding:calc(.8*var(--u)) calc(1.6*var(--u));border:calc(.1*var(--u)) solid var(--gold);border-radius:calc(3*var(--u));color:var(--ink);background:rgba(255,255,255,.6)}
+.fac-body{position:absolute;left:0;right:0;top:calc(9.4*var(--u));bottom:0;overflow:auto;padding:calc(1.4*var(--u)) calc(2.4*var(--u)) calc(2.4*var(--u))}
+.fbar{display:flex;flex-direction:column;gap:calc(.7*var(--u));margin-bottom:calc(.8*var(--u))}
+.fchips{display:flex;flex-wrap:wrap;gap:calc(.6*var(--u))}
+.fchip{font-size:max(calc(1.05*var(--u)),11px);letter-spacing:.12em;padding:calc(.45*var(--u)) calc(1.3*var(--u));border-radius:calc(2*var(--u));border:calc(.1*var(--u)) solid rgba(184,149,90,.55);color:var(--ink);background:rgba(255,255,255,.55)}
+.fchip.on{background:var(--mc,var(--gold));border-color:var(--mc,var(--gold));color:#fff}
+.fsum{font-size:max(calc(1*var(--u)),10px);color:var(--soft);letter-spacing:.08em;margin:calc(.2*var(--u)) 0 calc(1*var(--u))}
+.fempty{color:var(--soft);font-size:max(calc(1.1*var(--u)),11px)}
+/* 收藏卡 */
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(13.4*var(--u)),1fr));gap:calc(1.4*var(--u))}
+.wcard{position:relative;aspect-ratio:2/3.15;border-radius:calc(.9*var(--u));background:linear-gradient(170deg,#fffdf8,#f1e7d6);box-shadow:0 calc(.5*var(--u)) calc(1.4*var(--u)) rgba(80,55,30,.22);overflow:hidden;text-align:left;transition:transform .2s}
+.wcard:hover{transform:translateY(calc(-.4*var(--u))) rotate(-.3deg)}
+.wimg{position:absolute;left:calc(.7*var(--u));right:calc(.7*var(--u));top:calc(.7*var(--u));bottom:calc(5.6*var(--u));border-radius:calc(.5*var(--u));background:#e9e3da center 8%/cover no-repeat;display:grid;place-items:center}
+.wnone{font-size:max(calc(1*var(--u)),10px);color:var(--soft);letter-spacing:.15em;writing-mode:vertical-rl}
+.wframe{position:absolute;inset:0;border-radius:calc(.9*var(--u));pointer-events:none;z-index:2;border:calc(.25*var(--u)) solid var(--fc,#c9c2b8);box-shadow:inset 0 0 0 calc(.14*var(--u)) rgba(255,255,255,.8)}
+.wwho{position:absolute;z-index:3;top:calc(1.1*var(--u));right:calc(1.1*var(--u));font-size:max(calc(.9*var(--u)),9px);color:#fff;background:var(--mc);padding:calc(.25*var(--u)) calc(.7*var(--u));border-radius:calc(1*var(--u));letter-spacing:.1em}
+.wname{position:absolute;left:calc(1*var(--u));right:calc(1*var(--u));bottom:calc(2.5*var(--u));font:700 max(calc(1.2*var(--u)),11px)/1.3 var(--serif);letter-spacing:.06em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wmeta{position:absolute;left:calc(1*var(--u));right:calc(1*var(--u));bottom:calc(1*var(--u));font-size:max(calc(.9*var(--u)),9px);color:var(--soft);letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wcard{--fc:var(--gold)}
+.wcard::after{content:"";position:absolute;z-index:3;left:50%;bottom:calc(4.9*var(--u));width:calc(1*var(--u));height:calc(1*var(--u));transform:translateX(-50%) rotate(45deg);background:var(--gold2);border:calc(.08*var(--u)) solid var(--gold)}
+.dcard{--fc:var(--gold)}
+/* 設計工作台 */
+.fdesk{display:grid;grid-template-columns:calc(24*var(--u)) 1fr;gap:calc(1.6*var(--u));align-items:start}
+.fpanel{background:rgba(255,253,248,.85);border:calc(.1*var(--u)) solid rgba(184,149,90,.45);border-radius:calc(1*var(--u));padding:calc(1.4*var(--u)) calc(1.6*var(--u));box-shadow:0 calc(.4*var(--u)) calc(1.4*var(--u)) rgba(80,55,30,.12)}
+.fpanel h3{margin:0 0 calc(.6*var(--u));font:700 max(calc(1.4*var(--u)),13px)/1.2 var(--serif);letter-spacing:.25em;color:var(--ink)}
+.fpanel h3 small{font:500 max(calc(1*var(--u)),10px) "PGG Sans","PGG Serif","PGG Kai X","Iansui","LXGW WenKai TC","Noto Sans TC";color:var(--soft);letter-spacing:.1em}
+.fpanel .big{font:800 calc(4*var(--u))/1 var(--num);margin:calc(.4*var(--u)) 0;color:var(--gold)}
+.fpanel .big small{font:600 max(calc(1.1*var(--u)),11px) "PGG Sans","PGG Serif","PGG Kai X","Iansui","LXGW WenKai TC","Noto Sans TC";color:var(--soft)}
+.fnote{font-size:max(calc(1*var(--u)),10px);color:var(--soft);line-height:1.6;margin:calc(.6*var(--u)) 0}
+.frow{display:flex;gap:calc(.6*var(--u));flex-wrap:wrap;margin:calc(.8*var(--u)) 0}
+.fbtn{font:600 max(calc(1.05*var(--u)),11px)/1 var(--serif);letter-spacing:.15em;padding:calc(.75*var(--u)) calc(1.4*var(--u));border-radius:calc(2*var(--u));border:calc(.1*var(--u)) solid var(--gold);color:var(--ink);background:#fff}
+.fbtn.pri{background:linear-gradient(180deg,#c9a56a,#a8834a);color:#fff;border-color:#a8834a}
+.fbtn.ghost{border-color:transparent;color:var(--soft);background:transparent}
+.fbtn:disabled{opacity:.45}
+.flink{font-size:max(calc(.95*var(--u)),10px);color:#a8834a;text-decoration:underline}
+.ferrs{font-size:max(calc(.95*var(--u)),10px);color:#9A3D47;line-height:1.5;border-top:calc(.08*var(--u)) dashed rgba(184,149,90,.5);padding-top:calc(.6*var(--u))}
+.ferrs p{margin:calc(.3*var(--u)) 0}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(14*var(--u)),1fr));gap:calc(1.2*var(--u))}
+.rcard{background:#fff;border-radius:calc(.8*var(--u));overflow:hidden;box-shadow:0 calc(.3*var(--u)) calc(1*var(--u)) rgba(80,55,30,.15);border:calc(.1*var(--u)) solid rgba(184,149,90,.35)}
+.rcard img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;object-position:center 10%}
+.rinfo{display:flex;justify-content:space-between;gap:calc(.6*var(--u));padding:calc(.6*var(--u)) calc(.9*var(--u)) 0;font-size:max(calc(1*var(--u)),10px)}
+.rinfo b{font-family:var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.racts{display:flex;gap:calc(.4*var(--u));padding:calc(.6*var(--u)) calc(.7*var(--u)) calc(.8*var(--u))}
+.racts .fbtn{padding:calc(.55*var(--u)) calc(.9*var(--u))}
+/* 卡片詳情 */
+.fac-detail{position:absolute;inset:0;z-index:5;background:rgba(40,28,24,.55);display:grid;place-items:center;-webkit-backdrop-filter:blur(calc(.6*var(--u)));backdrop-filter:blur(calc(.6*var(--u)))}
+.fac-detail.hide{display:none}
+.dcard{position:relative;width:calc(78*var(--u));height:calc(47*var(--u));display:grid;grid-template-columns:calc(26*var(--u)) 1fr;gap:calc(2.4*var(--u));padding:calc(2*var(--u));background:linear-gradient(170deg,#fffdf8,#f1e7d6);border-radius:calc(1.2*var(--u));border:calc(.3*var(--u)) solid var(--fc);box-shadow:0 calc(1.6*var(--u)) calc(4*var(--u)) rgba(30,15,10,.45)}
+.dimg{border-radius:calc(.8*var(--u));background:#e9e3da center 6%/cover no-repeat;display:grid;place-items:center}
+.dtext{overflow:auto;padding-right:calc(1*var(--u))}
+.dtext small{font:600 max(calc(.95*var(--u)),10px)/1 var(--num);letter-spacing:.2em;color:var(--gold)}
+.dtext h2{margin:calc(.6*var(--u)) 0 calc(.4*var(--u));font:700 calc(2.4*var(--u))/1.3 var(--serif);letter-spacing:.12em}
+.dtags{font-size:max(calc(1.05*var(--u)),11px);color:var(--soft);margin:0 0 calc(1*var(--u));letter-spacing:.1em}
+.dcon{font-size:max(calc(1.15*var(--u)),11px);line-height:1.7;margin:calc(1*var(--u)) 0}
+.dout{font-size:max(calc(1*var(--u)),10px);color:var(--soft);line-height:1.6}
+details summary{font-size:max(calc(1*var(--u)),10px);color:var(--gold);cursor:pointer;letter-spacing:.1em}
+.dx{position:absolute;top:calc(1.2*var(--u));right:calc(1.2*var(--u));z-index:2}
+.room.fac .hl{box-shadow:inset 0 0 0 calc(.18*var(--u)) rgba(228,204,151,.65)}
+/* 委託設計、編輯、成員底模 */
+.fdesk2{display:grid;grid-template-columns:calc(34*var(--u)) 1fr;gap:calc(1.6*var(--u));align-items:start}
+.fh{margin:calc(1*var(--u)) 0 calc(.45*var(--u));font:700 max(calc(1.05*var(--u)),11px)/1.2 var(--serif);letter-spacing:.2em;color:var(--gold)}
+.fh small{font:400 max(calc(.85*var(--u)),9px) "PGG Sans","PGG Serif","PGG Kai X","Iansui","LXGW WenKai TC","Noto Sans TC";color:var(--soft);margin-left:calc(.6*var(--u));letter-spacing:.05em}
+.ftext{width:100%;min-height:calc(6*var(--u));font:max(calc(1.05*var(--u)),12px)/1.5 "PGG Sans","PGG Serif","PGG Kai X","Iansui","LXGW WenKai TC","Noto Sans TC",sans-serif;padding:calc(.6*var(--u)) calc(.8*var(--u));border:calc(.1*var(--u)) solid rgba(184,149,90,.5);border-radius:calc(.4*var(--u));background:#fff;color:var(--ink);resize:vertical}
+.ftext.sm{min-height:calc(5*var(--u));font-size:max(calc(.95*var(--u)),11px)}.ftext.one{min-height:0}
+.fthumb{position:relative;width:calc(4.6*var(--u));height:calc(4.6*var(--u));border-radius:calc(.4*var(--u));background:center/cover;display:inline-block}
+.fthumb button{position:absolute;top:calc(-.5*var(--u));right:calc(-.5*var(--u));width:calc(1.8*var(--u));height:calc(1.8*var(--u));border-radius:50%;background:#3A2C2E;color:#fff;font-size:max(calc(1*var(--u)),10px)}
+.draft{display:flex;flex-direction:column;gap:calc(.6*var(--u))}
+.dname{font:700 max(calc(2*var(--u)),16px)/1.3 var(--serif);letter-spacing:.1em;border:0;border-bottom:calc(.12*var(--u)) dashed var(--gold);background:transparent;color:var(--ink);padding:calc(.3*var(--u)) 0;width:100%}
+.dmem{border-left:calc(.35*var(--u)) solid var(--mc);padding:calc(.5*var(--u)) 0 calc(.5*var(--u)) calc(1*var(--u));background:rgba(255,255,255,.55);border-radius:0 calc(.4*var(--u)) calc(.4*var(--u)) 0;display:flex;flex-direction:column;gap:calc(.35*var(--u))}
+.dmem b{font:700 max(calc(1.15*var(--u)),12px)/1.3 var(--serif);color:var(--mc)}.dmem small{font-size:max(calc(.95*var(--u)),10px);color:var(--soft)}
+.flab{font-size:max(calc(1*var(--u)),11px);color:var(--soft);display:inline-flex;gap:calc(.5*var(--u));align-items:center}
+.flab.block{display:flex;flex-direction:column;align-items:stretch;margin:calc(.6*var(--u)) 0}
+.flab select{font-size:max(calc(1*var(--u)),11px);padding:calc(.3*var(--u)) calc(.5*var(--u));border:calc(.1*var(--u)) solid rgba(184,149,90,.5);border-radius:calc(.3*var(--u));background:#fff;color:var(--ink)}
+.dx2{position:absolute;top:calc(1.2*var(--u));right:calc(9*var(--u));z-index:2}
+.dcard.edit{grid-template-columns:1fr}.dtext.full{display:flex;flex-direction:column;gap:calc(.6*var(--u))}
+.fnote.dark{color:#5A4A42;background:rgba(255,253,248,.85);padding:calc(.8*var(--u)) calc(1.2*var(--u));border-radius:calc(.5*var(--u))}
+.bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:calc(1.2*var(--u));margin-top:calc(1*var(--u))}
+.bcard{background:rgba(255,253,248,.92);border-radius:calc(.8*var(--u));padding:calc(.8*var(--u));display:flex;flex-direction:column;gap:calc(.5*var(--u));align-items:center;border-top:calc(.35*var(--u)) solid var(--mc);box-shadow:0 calc(.4*var(--u)) calc(1.2*var(--u)) rgba(80,55,30,.15)}
+.bcard b{font:700 max(calc(1.3*var(--u)),12px)/1.2 var(--serif);color:var(--mc)}
+.bimg{width:100%;aspect-ratio:2/3;border-radius:calc(.5*var(--u));background:#e9e3da center 10%/cover no-repeat;display:grid;place-items:center}
+.bcard details{width:100%}.bcard summary{font-size:max(calc(.9*var(--u)),10px);color:var(--gold);cursor:pointer}
+.dsp{margin:calc(1*var(--u)) 0;padding:calc(.8*var(--u)) calc(1*var(--u));border-radius:calc(.6*var(--u));background:rgba(255,255,255,.6);font-size:max(calc(1*var(--u)),10px);display:flex;flex-wrap:wrap;gap:calc(.6*var(--u));align-items:center}
+.dsp b{font-family:var(--serif);letter-spacing:.15em}.dsp .ok{color:#3E7A52}.dsp .no{color:#9A3D47}
+.dspr{flex-basis:100%;display:flex;gap:calc(.4*var(--u))}.dspr img{height:calc(9*var(--u));background:#e9e3da;border-radius:calc(.3*var(--u))}
+.rpair{position:relative}
+.rold{position:absolute;right:calc(.5*var(--u));bottom:calc(.5*var(--u));width:30%;aspect-ratio:2/3;border-radius:calc(.3*var(--u));background:#e9e3da center 10%/cover;border:calc(.15*var(--u)) solid #fff;box-shadow:0 calc(.2*var(--u)) calc(.6*var(--u)) rgba(0,0,0,.3)}
+.rold i{position:absolute;left:0;right:0;bottom:0;font-style:normal;font-size:max(calc(.75*var(--u)),9px);text-align:center;background:rgba(0,0,0,.55);color:#fff}
+.rmodel{padding:0 calc(.9*var(--u));font-size:max(calc(.8*var(--u)),9px);color:var(--soft)}
+.wmod{position:absolute;z-index:3;top:calc(1.1*var(--u));left:calc(1.1*var(--u));font:700 max(calc(.8*var(--u)),9px)/1 var(--num);color:#fff;background:#9A3D47;padding:calc(.25*var(--u)) calc(.5*var(--u));border-radius:calc(.3*var(--u))}
+.fh2{margin:calc(2*var(--u)) 0 calc(.6*var(--u));font:700 max(calc(1.5*var(--u)),14px)/1.2 var(--serif);letter-spacing:.25em;color:#3A2C2E}
+.pbgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(1*var(--u));margin-top:calc(1*var(--u))}
+.pbcat{grid-column:1/-1;margin:calc(.6*var(--u)) 0 0;font:700 max(calc(1*var(--u)),11px)/1 var(--serif);letter-spacing:.3em;color:var(--gold)}
+.pbcard{background:rgba(255,253,248,.92);border-radius:calc(.7*var(--u));padding:calc(.6*var(--u));display:flex;flex-direction:column;gap:calc(.35*var(--u));align-items:center;box-shadow:0 calc(.3*var(--u)) calc(.9*var(--u)) rgba(80,55,30,.12)}
+.pbcard b{font:700 max(calc(1*var(--u)),11px)/1.2 var(--serif)}.pbcard small{font-size:max(calc(.8*var(--u)),9px);color:var(--soft)}
+.pbact{display:flex;gap:calc(.6*var(--u))}
+#pbAll{margin-left:auto}
+
+/* 卡片很多時,畫面外的卡片先不排版、不繪製(開衣櫃更快) */
+.wcard,.rcard,.bcard{content-visibility:auto}
+
+/* ===== 手機(舞台寬度 < 900px):設施標題列不換行,分頁可以左右滑 ===== */
+@container (max-width:899px){
+  .fac-head{gap:calc(1.4*var(--u))}
+  .fac-title{flex:none}
+  .fac-title small{letter-spacing:.2em}
+  .fac-title b{letter-spacing:.2em}
+  .fac-tabs{min-width:0;overflow-x:auto;scrollbar-width:none;gap:calc(.2*var(--u));-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  .fac-tabs::-webkit-scrollbar{display:none}
+  .fac-tabs button{flex:none;white-space:nowrap;letter-spacing:.08em;padding:calc(.8*var(--u)) calc(1*var(--u))}
+  .fac-close{flex:none;white-space:nowrap}
+}
+/* 衣櫃:總數那一行右邊的「匯出造型清單」(給服裝批次設計對話比對用) */
+.fsumrow{display:flex;align-items:center;justify-content:space-between;gap:calc(1*var(--u));margin:calc(.2*var(--u)) 0 calc(1*var(--u))}
+.fsumrow .fsum{margin:0;min-width:0}
+.fac-wrap .fsumrow .fbtn{flex:none;padding:calc(.5*var(--u)) calc(1.1*var(--u));font-size:max(calc(.92*var(--u)),10.5px);letter-spacing:.1em}
+/* 衣櫃的小分類列與專輯欄(2026-10-29) */
+.fbar .fchips.sub{opacity:.95}.fbar .fchips.sub .fchip{font-size:max(calc(.85*var(--u)),11px)}
+.dalb{display:flex;align-items:center;gap:calc(.6*var(--u));margin:calc(.4*var(--u)) 0}.dalb b{font-size:max(calc(.9*var(--u)),12px)}.dalb select{max-width:100%;font-size:max(calc(.9*var(--u)),12px)}

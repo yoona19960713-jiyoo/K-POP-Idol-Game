@@ -21,6 +21,13 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   宣傳期    試玩存檔跳到「宣傳期第 2 週」→ 待機室打一場歌 → 看結果 → 結束試玩回到正式存檔
   榜單      出道後手機主畫面最下面變成名次 → 榜單三頁(音源、專輯、MV)、新聞與粉絲站的句子、獎盃牆的紀錄、企劃室的同期對手
   平衡      每場打歌漲多少粉絲、年末頒獎的門檻(growth.js 的 BALANCE)
+  出道日    試玩存檔跳到出道日:出道、宣傳期開始,地圖與手機,一路過時段到晚上
+  年末頒獎  跳到 2017/12/1 再過一天:大賞門檻剛好過時拿 4 個獎、頒獎卡片的版面
+  跳年      跳到 2019 年底:地圖、手機榜單,再過一天
+  舊存檔    拿掉後來才有的欄位(榜單、記憶、日記…)重新開機,玩半天、開手機
+  雲端同步  假的雲端:第一次上傳、兩台裝置進度不同時選雲端/選這台、讀雲端前先備份、回到前景接上(2026-11-30)
+  存檔備份  手動備份 → 回到那一份(回去前先另外備份目前的進度)(2026-11-30)
+  紀錄與一鍵工具  出道後不辦月評、三冠王/大滿貫/一週全殺、獎盃牆「紀錄」、一鍵效能自測不動存檔、一鍵匯出給大腦的 ZIP(2026-11-30)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
 之後每做一包新功能,就在最下面的 GROUPS 加一項。在大腦的工作環境也是跑這一支(不用另外開伺服器)。
@@ -663,9 +670,9 @@ async def g_balance(r):
         for(const [win,v] of [[false,100],[false,300],[false,900],[true,400]]){ const f0=S.stats.fans; onShowResult(mk(win,v)); out.push(+(S.stats.fans-f0).toFixed(2)) } return out }""")
     r.bad_if(fans != [1.2, 2.2, 2.5, 8], f"每場打歌漲的粉絲不對(沒拿一位觀看 100/300/900、一位觀看 400 應該是 1.2/2.2/2.5/8 萬,現在是 {fans})")
     aw = await pg.evaluate("""async()=>{ let d=DEBUT_DAY; while(!(dateOf(d).getMonth()===11&&dateOf(d).getDate()===2)) d++; const out=[];
-        for(const [w,f] of [[4,500],[5,50],[12,100],[20,299],[20,300]]){ S.stats.awards=[]; S.stats.winsByYear={[dateOf(d).getFullYear()]:w}; S.stats.fans=f; S.awardYear=null; S.day=d; S.min=360;
+        for(const [w,f] of [[4,500],[5,50],[12,100],[30,419],[30,420]]){ S.stats.awards=[]; S.stats.winsByYear={[dateOf(d).getFullYear()]:w}; S.stats.fans=f; S.awardYear=null; S.day=d; S.min=360;
           window.timelineOnDayStart(); await new Promise(q=>setTimeout(q,1400)); out.push((S.stats.awards[0]?.got||[]).length) } return out }""")
-    r.bad_if(aw != [1, 2, 3, 3, 4], f"年末頒獎的門檻不對(一位 4/5/12/20/20 次、粉絲 500/50/100/299/300 萬應該拿 1/2/3/3/4 個獎,現在是 {aw})")
+    r.bad_if(aw != [1, 2, 3, 3, 4], f"年末頒獎的門檻不對(一位 4/5/12/30/30 次、粉絲 500/50/100/419/420 萬應該拿 1/2/3/3/4 個獎,現在是 {aw};2026-11-25 大賞收緊成一位 30 次+粉絲 420 萬)")
     try:
         async with pg.expect_navigation(timeout=20000):
             await pg.evaluate("window.sandboxExit(false)")
@@ -673,6 +680,245 @@ async def g_balance(r):
         raise Fail("結束試玩回不去")
     await pg.wait_for_function(READY, timeout=90000)
 
+
+# ── 2026-11-25(第九個大腦,健檢 B-02):出道日、年末頒獎、跳年、舊存檔(以前是一次性腳本 hc_flows.py) ──
+from datetime import date as _date
+_D0 = _date(2016, 1, 13)
+_dayof = lambda y, m, d: (_date(y, m, d) - _D0).days
+_CLEAN = "document.querySelector('#welc')?.click(); document.querySelectorAll('.cine,.bigev,#cgView').forEach(e=>e.remove()); for(const k of [...pausers]) setPause(k,false)"
+
+
+async def _enter(r, day, label):
+    pg = r.pg
+    try:
+        async with pg.expect_navigation(timeout=60000):
+            await pg.evaluate(f"window.sandboxEnter({day},{json.dumps(label)})")
+    except Exception:
+        raise Fail(f"試玩存檔跳不到 {label}")
+    await pg.wait_for_function(READY, timeout=120000)
+    await pg.evaluate("window.introSkip?.()")
+    await pg.wait_for_timeout(600)
+    await pg.evaluate("document.querySelector('#ttStart').click()")
+    await pg.wait_for_timeout(3000)
+    await pg.evaluate(_CLEAN)
+    await pg.wait_for_timeout(400)
+
+
+async def _leave(r):
+    try:
+        async with r.pg.expect_navigation(timeout=30000):
+            await r.pg.evaluate("window.sandboxExit(false)")
+    except Exception:
+        raise Fail("結束試玩回不去")
+    await r.pg.wait_for_function(READY, timeout=90000)
+
+
+async def g_debut(r):
+    await r.boot(); await r.start()
+    await r.pg.evaluate("S.day=40; save(true)")
+    dd = await r.pg.evaluate("window.DEBUT_DAY")
+    await _enter(r, dd, "出道日")
+    st = await r.pg.evaluate("({debuted:!!S.debuted,promo:!!S.promo})")
+    r.bad_if(not st["debuted"] or not st["promo"], f"出道日的狀態不對 {st}")
+    await r.audit("出道日的地圖")
+    await r.pg.evaluate("openPhone()"); await r.pg.wait_for_timeout(600)
+    await r.audit("出道日的手機", "#phone")
+    await r.pg.evaluate("closePhone()")
+    for _ in range(6):
+        await r.pg.evaluate("S.min=Math.min(S.min+150,1750); " + _CLEAN)
+        await r.pg.wait_for_timeout(900)
+    await _leave(r)
+
+
+async def g_awards(r):
+    await r.boot(); await r.start()
+    await r.pg.evaluate("S.day=40; save(true)")
+    await _enter(r, _dayof(2017, 12, 1), "2017 年末")
+    pg = r.pg
+    await pg.evaluate("S.stats.winsByYear={2017:BALANCE.daesang+1}; S.stats.fans=Math.max(S.stats.fans||0,BALANCE.daesangFans+10); S.awardYear=null; S.day+=1; S.min=360; window.timelineOnDayStart()")
+    await pg.wait_for_timeout(2500)
+    got = await pg.evaluate("(S.stats.awards||[]).map(a=>(a.got||[]).length)")
+    r.bad_if(not got or got[-1] != 4, f"一位和粉絲都過大賞門檻應該拿 4 個獎,現在是 {got}")
+    await r.audit("頒獎卡片")
+    await pg.evaluate(_CLEAN + "; document.querySelectorAll('#evOk,.cardOk').forEach(b=>b.click())")
+    await pg.wait_for_timeout(500)
+    await _leave(r)
+
+
+async def g_years(r):
+    await r.boot(); await r.start()
+    await r.pg.evaluate("S.day=40; save(true)")
+    await _enter(r, _dayof(2019, 12, 20), "2019 年底")
+    await r.audit("2019 年底的地圖")
+    await r.pg.evaluate("openPhone()"); await r.pg.wait_for_timeout(600)
+    await r.pg.evaluate("document.querySelector('#phone .pchw,#phone [data-app=chart]')?.click()"); await r.pg.wait_for_timeout(800)
+    await r.audit("2019 年底的手機", "#phone")
+    await r.pg.evaluate("closePhone()")
+    await r.pg.evaluate("S.day+=1; S.min=360; window.timelineOnDayStart()")
+    await r.pg.wait_for_timeout(1500)
+    await _leave(r)
+
+
+async def g_oldsave(r):
+    await r.boot(); await r.start()
+    pg = r.pg
+    await pg.evaluate("S.day=40; save(true)")
+    keys = await pg.evaluate("Object.keys(S)")
+    drop = [k for k in ["chart", "pubx", "mem", "memo", "diary", "album", "weekly", "news", "real", "pending", "memx"] if k in keys]
+    await pg.evaluate("ks=>{ const s=JSON.parse(localStorage['kpopGame.save']); for(const k of ks) delete s[k]; s.updatedAt=(s.updatedAt||0)+1; localStorage['kpopGame.save']=JSON.stringify(s) }", drop)
+    await pg.reload()
+    await pg.wait_for_function(READY, timeout=90000)
+    await pg.evaluate("window.introSkip?.()"); await pg.wait_for_timeout(500)
+    await pg.evaluate("document.querySelector('#ttStart').click()"); await pg.wait_for_timeout(2500)
+    await pg.evaluate(_CLEAN)
+    for _ in range(4):
+        await pg.evaluate("S.min=Math.min(S.min+180,1700); " + _CLEAN)
+        await pg.wait_for_timeout(700)
+    await pg.evaluate("openPhone()"); await pg.wait_for_timeout(600)
+    await r.audit("舊存檔的手機", "#phone")
+    await pg.evaluate("closePhone()")
+    r.notes.append(f"拿掉的欄位 {drop}")
+
+
+
+# ── 2026-11-30(第十個大腦,健檢 B-03):雲端同步(假的 Firestore)與存檔備份 ──
+def _fs_mock():
+    import time as _t
+    from urllib.parse import urlparse, parse_qs, unquote
+    M = {"store": {}, "clk": [0], "pre": []}
+    def newut():
+        M["clk"][0] += 1
+        return f"2026-10-26T12:00:00.{M['clk'][0]:06d}Z"
+    async def sec(route):
+        await route.fulfill(json={"id_token": "T", "refresh_token": "R", "expires_in": "3600"})
+    async def fs(route):
+        rq = route.request; u = urlparse(rq.url); path = unquote(u.path)[len("/v1/"):]; q = parse_qs(u.query); ST = M["store"]
+        if path.endswith(":runQuery"):
+            sq = json.loads(rq.post_data)["structuredQuery"]; col = sq["from"][0]["collectionId"]
+            since = int(sq["where"]["fieldFilter"]["value"]["integerValue"]); pre = path[:-len(":runQuery")] + "/" + col + "/"
+            docs = [d for k, d in ST.items() if k.startswith(pre) and "/" not in k[len(pre):] and int(d["fields"].get("updatedAt", {}).get("integerValue", "0")) > since]
+            docs.sort(key=lambda d: (int(d["fields"]["updatedAt"]["integerValue"]), d["name"]))
+            if "startAt" in sq:
+                v = sq["startAt"]["values"]; key = (int(v[0]["integerValue"]), v[1]["referenceValue"])
+                docs = [d for d in docs if (int(d["fields"]["updatedAt"]["integerValue"]), d["name"]) > key]
+            if "limit" in sq: docs = docs[:sq["limit"]]
+            return await route.fulfill(json=[{"document": d} for d in docs] or [{"readTime": "x"}])
+        if rq.method == "GET":
+            d = ST.get(path)
+            return await route.fulfill(json=d) if d else await route.fulfill(status=404, json={"error": {"code": 404, "status": "NOT_FOUND", "message": "nf"}})
+        if rq.method == "PATCH":
+            body = json.loads(rq.post_data); p = q.get("currentDocument.updateTime", [None])[0]; cur = ST.get(path)
+            if p is not None and (not cur or cur["updateTime"] != p):
+                M["pre"].append(path.split("/")[-1])
+                return await route.fulfill(status=400, json={"error": {"code": 400, "status": "FAILED_PRECONDITION", "message": "precondition"}})
+            d = {"name": path, "fields": body["fields"], "updateTime": newut()}; ST[path] = d
+            return await route.fulfill(json=d)
+        await route.fulfill(json={})
+    def other(day):   # 另一台裝置存了進度
+        k = "projects/p/databases/(default)/documents/users/U/game/state"; d = M["store"][k]; o = json.loads(d["fields"]["json"]["stringValue"])
+        o["day"] = day; o["updatedAt"] = int(_t.time() * 1000) + 5000
+        M["store"][k] = {"name": d["name"], "fields": {"json": {"stringValue": json.dumps(o)}, "updatedAt": {"integerValue": str(o["updatedAt"])}}, "updateTime": newut()}
+    def cloud_day():
+        d = M["store"].get("projects/p/databases/(default)/documents/users/U/game/state")
+        return json.loads(d["fields"]["json"]["stringValue"])["day"] if d else None
+    return M, sec, fs, other, cloud_day
+
+
+async def g_cloud(r):
+    """雲端同步(假的 Firestore):第一次上傳、兩台裝置進度不同時讓你選(選雲端、選這台)、讀雲端前先備份、回到前景自動接上另一台的進度。"""
+    M, sec, fs, other, cloud_day = _fs_mock()
+    await r.ctx.route("https://securetoken.googleapis.com/**", sec)
+    await r.ctx.route("https://firestore.googleapis.com/**", fs)
+    await r.ctx.add_init_script("localStorage.setItem('kpopSync.cfg',JSON.stringify({apiKey:'k',projectId:'p'}));localStorage.setItem('kpopSync.auth',JSON.stringify({uid:'U',email:'a@b.c',refreshToken:'R'}))")
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    await pg.evaluate("(async()=>{ S.day=2; save(true); await pushSave() })()"); await pg.wait_for_timeout(400)
+    r.bad_if(cloud_day() != 2, f"第一次上傳後雲端的日子不對({cloud_day()})")
+    other(50)
+    await pg.evaluate("(async()=>{ S.day=3; save(true); await pushSave() })()"); await pg.wait_for_timeout(600)
+    if not await pg.evaluate("!!document.querySelector('#syConf')"):
+        raise Fail("另一台裝置進度比較新時,沒有跳出「用哪一份」")
+    await r.audit("雲端進度不同的選擇")
+    await pg.click('#syConf [data-k="cloud"]'); await pg.wait_for_timeout(900)
+    r.bad_if(await pg.evaluate("S.day") != 50, "選「用雲端的」之後,進度沒有換成雲端的")
+    bak = await pg.evaluate("(async()=>(await IDB.get('saveBackups')||[]).map(b=>b.day))()")
+    r.bad_if(3 not in bak, f"讀雲端前沒有先備份這台的進度({bak})")
+    other(60)
+    await pg.evaluate("hiddenAt=Date.now()-30000; document.dispatchEvent(new Event('visibilitychange'))"); await pg.wait_for_timeout(900)
+    r.bad_if(await pg.evaluate("S.day") != 60, "回到前景時沒有接上另一台的進度")
+    other(70)
+    await pg.evaluate("(async()=>{ S.day=61; save(true); await pushSave() })()"); await pg.wait_for_timeout(600)
+    try:
+        await pg.click('#syConf [data-k="here"]', timeout=4000)
+    except Exception:
+        raise Fail("第二次進度不同時沒有跳出選擇")
+    await pg.wait_for_timeout(1100)
+    r.bad_if(cloud_day() != 61, f"選「用這台的」之後,雲端沒有換成這台的進度({cloud_day()})")
+    r.notes.append(f"雲端:上傳、衝突選雲端/選這台、前景接上都正常;備份 {len(bak)} 份")
+
+
+async def g_backup(r):
+    """存檔備份:手動備份 → 進度往前 → 從選單「存檔備份」回到那一份(回去前會先另外備份目前的進度)。"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    await pg.evaluate("(async()=>{ S.day=30; save(true); await backupTick(JSON.stringify(S),true,'自動檢查') })()"); await pg.wait_for_timeout(300)
+    await pg.evaluate("S.day=45; save(true)"); await pg.wait_for_timeout(300)
+    i = await pg.evaluate("(async()=>{ await renderBak(); const L=await IDB.get('saveBackups')||[]; return L.findIndex(b=>b.day===30) })()")
+    if i is None or i < 0:
+        raise Fail("備份清單裡找不到剛剛的備份")
+    try:
+        async with pg.expect_navigation(timeout=20000):
+            await pg.evaluate(f"document.querySelector('#bakList [data-bak=\"{i}\"]').click()")
+    except Exception:
+        raise Fail("按「回到這份備份」沒有反應")
+    await pg.wait_for_function(READY, timeout=90000)
+    d = await pg.evaluate("S.day")
+    r.bad_if(d != 30, f"回到備份後日子不對({d})")
+    days = await pg.evaluate("(async()=>(await IDB.get('saveBackups')||[]).map(b=>b.day))()")
+    r.bad_if(45 not in days, f"回到備份前沒有先備份目前的進度({days})")
+    r.notes.append("備份與回到備份正常")
+
+
+async def g_records(r):
+    """第二十四包(2026-11-30):出道後不再月評、結算卡的成長、三冠王/大滿貫/一週全殺/大賞連霸(新聞、粉絲站、獎盃牆)、一鍵效能自測不動存檔、一鍵匯出給大腦。"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    e = await pg.evaluate(f"[evalOn({_dayof(2016,1,30)}),evalOn({_dayof(2016,12,30)}),evalOn({_dayof(2017,1,28)}),evalOn({_dayof(2018,3,31)})]")
+    r.bad_if(e != [True, True, False, False], f"月評的日子不對({e}):出道前照舊,出道後不辦")
+    await _enter(r, _dayof(2017, 1, 17), "紀錄")
+    await pg.evaluate("window.confirm=()=>true; window.alert=()=>{}")
+    o = await pg.evaluate("""(()=>{ const sh=STAGE_SHOWS; S.stats=S.stats||{fans:0,wins:0,winsByYear:{},awards:[]};
+        for(let wk=0;wk<3;wk++) for(let j=0;j<sh.length;j++) onShowResult({win:true,auto:true,sh:{n:sh[j]},i:wk*sh.length+j,views:100});
+        const k=(S.stats.rec||[]).map(x=>x.k); return {c3:k.filter(x=>x==='crown3').length,sl:k.filter(x=>x==='slam').length,ak:k.filter(x=>x==='allkill').length,n:sh.length,
+          news:JSON.stringify(newsOf((S.pubx||[]).find(x=>x.k==='slam'))||{})} })()""")
+    r.bad_if(o["c3"] != o["n"] or o["sl"] != 1 or o["ak"] != 3, f"連勝紀錄算錯({o})")
+    r.bad_if("大滿貫" not in o["news"], "新聞沒有大滿貫")
+    await pg.evaluate("openRecords()"); await pg.wait_for_timeout(900)
+    r.bad_if(not await pg.evaluate("(document.querySelector('.tw-rec')?.innerText||'').includes('三冠王')"), "獎盃牆沒有「紀錄」")
+    await r.audit("獎盃牆・紀錄")
+    await pg.evaluate("document.querySelector('#recRoom .fac-close')?.click()"); await pg.wait_for_timeout(400)
+    before = await pg.evaluate("JSON.stringify({d:S.day,m:Math.round(S.min),xp:M.map(m=>Math.round(S.m[m.id].xp)),f:Math.round(S.stats?.fans||0),c:(S.concerts||[]).length})")
+    await pg.evaluate("window.BENCH_FAST=1; benchRun()")
+    try:
+        await pg.wait_for_selector("#benchRes", timeout=60000)
+    except Exception:
+        raise Fail("一鍵效能自測沒有跑完")
+    rows = await pg.evaluate("benchLast()?.rows||[]")
+    r.bad_if(len(rows) != 6 or any(x.get("skip") for x in rows), f"效能自測有畫面沒跑到({[x.get('n') for x in rows if x.get('skip')]})")
+    await r.audit("效能自測結果")
+    after = await pg.evaluate("JSON.stringify({d:S.day,m:Math.round(S.min),xp:M.map(m=>Math.round(S.m[m.id].xp)),f:Math.round(S.stats?.fans||0),c:(S.concerts||[]).length})")
+    r.bad_if(before != after, f"效能自測動到存檔:{before} → {after}")
+    await pg.evaluate("document.querySelector('#benchRes .cardOk')?.click()")
+    names = await pg.evaluate("""(async()=>{ let blob=null; const o=URL.createObjectURL; URL.createObjectURL=b=>{ blob=b; return o(b) }; await exportForBrain(); URL.createObjectURL=o; if(!blob) return [];
+        const u=new Uint8Array(await blob.arrayBuffer()), dv=new DataView(u.buffer); let p=u.length-22; while(p>0&&dv.getUint32(p,true)!==0x06054b50) p--;
+        const n=dv.getUint16(p+10,true); let q=dv.getUint32(p+16,true); const out=[], dec=new TextDecoder();
+        for(let i=0;i<n;i++){ const ln=dv.getUint16(q+28,true), le=dv.getUint16(q+30,true), lc=dv.getUint16(q+32,true); out.push(dec.decode(u.slice(q+46,q+46+ln))); q+=46+ln+le+lc } return out })()""")
+    need = ["內容庫.json", "衣櫃清單.json", "錯誤紀錄.json", "存檔摘要.json", "說明.txt"]
+    r.bad_if(not all(n in names for n in need), f"給大腦的 ZIP 少了檔案({names})")
+    r.notes.append(f"紀錄 {o['c3']}+{o['sl']}+{o['ak']}、效能自測 6 個畫面、ZIP {len(names)} 個檔")
 
 GROUPS = [
     ("開機", g_boot),
@@ -687,6 +933,13 @@ GROUPS = [
     ("宣傳期", g_promo),
     ("榜單", g_chart),
     ("平衡", g_balance),
+    ("出道日", g_debut),
+    ("年末頒獎", g_awards),
+    ("跳年", g_years),
+    ("舊存檔", g_oldsave),
+    ("雲端同步", g_cloud),
+    ("存檔備份", g_backup),
+    ("紀錄與一鍵工具", g_records),
 ]
 
 

@@ -139,7 +139,7 @@ function whereAt(m,slot){ const w=WHERE[m.id][slot], r=rng(seedOf(S.day,slot,m.i
 const WEEK=[["日","休假日・上午補眠、下午放假","rest"],["一","上午 個人課・下午 團體練習(舞蹈)",""],["二","上午 個人課・下午 團體練習(聲樂)",""],["三","上午 個人課・下午 團體練習(舞蹈)",""],["四","上午 個人課・下午 錄音",""],["五","上午 個人課・下午 評估",""],["六","上午 個人課・下午 補強最弱的項目",""]];
 function sched(){ const d=dateOf(S.day);
   const lastSat=(()=>{const x=new Date(d.getFullYear(),d.getMonth()+1,0); while(x.getDay()!==6) x.setDate(x.getDate()-1); return x.getDate()})();
-  const days=[...Array(7)].map((_,i)=>{const day=S.day+i, x=dateOf(day); const w=WEEK[x.getDay()]; const eva=window.isEvalDay?isEvalDay(x):(x.getDay()===6&&x.getDate()===lastSat);
+  const days=[...Array(7)].map((_,i)=>{const day=S.day+i, x=dateOf(day); const w=WEEK[x.getDay()]; const eva=window.evalOn?window.evalOn(day):(x.getDay()===6&&x.getDate()===lastSat);
     const show=window.promoShowOn?.(day), deb=day===window.DEBUT_DAY, cb=S.comeback===day, pw=window.promoWeekText?.(day);   // 1.2 第 2 包:宣傳期的簽售會、廣播、週一行程、春節停播
     const txt=deb?"<em>出道日</em>・Showcase":cb?"<em>回歸日</em>・回歸 Showcase":pw?pw.html:show?`<em>打歌</em>・${show}`:eva?"<em>月評</em>・全天 月末評估":w[1];
     return `<div class="pcal${i===0?" today":""}${w[2]==="rest"&&!show?" rest":""}${pw?.stop?" stop":""}${eva||show||deb||cb?" eva":""}"><b>${x.getMonth()+1}/${x.getDate()}<small>週${w[0]}</small></b><span>${txt}</span></div>`}).join("");

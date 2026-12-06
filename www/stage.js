@@ -188,7 +188,7 @@ function perform(){ syncSkill();
      準備得非常好約 12 次(7~17)。多年的走向、粉絲成長與頒獎門檻見 growth.js 的 BALANCE。 */
   const fame=Math.min(1,(window.fansNow?.()||0)/420), reach=Math.min(1,fame+(S.hype||0)/65);
   const us={digital:SONG.score*decay*(.6+.4*reach),sales:21+74*fame,views:Math.min(100,views*(.45+.55*reach)/3.4),social:Math.min(100,social*(.45+.55*reach)*.95),stage};
-  const RV=rivalOf(i,S.promoStart), pw=(RV.pw||1)*(1+(window.BALANCE?.rivalGrow??.01)*Math.max(0,(+S.year||2017)-2017));   // 對手每年變強 1%(2026-11-15 第 2 包之二,growth.js BALANCE)
+  const RV=rivalOf(i,S.promoStart), B=window.BALANCE||{}, pw=(RV.pw||1)*(1+(B.rivalFame??0)*fame+(B.rivalGrow??.01)*Math.max(0,(+S.year||2017)-2017));   // 對手:名氣越大,同週撞上的越強(最多 +6.5%),另外每年 +0.5%(2026-11-30 第十個大腦 3B;growth.js BALANCE)
   const rv={digital:Math.min(100,(79+rnd()*12)*([0,1,.96,.88,.78,.74][Math.min(5,wk)])*pw),sales:Math.min(100,82*pw),views:Math.min(100,(58+rnd()*24)*pw),social:Math.min(100,(52+rnd()*28)*pw),stage:Math.min(100,(70+rnd()*14)*pw)};
   const pts=o=>Math.round(Object.entries(sh.w).reduce((x,[k,w])=>x+o[k]*w,0)*100);
   const up=pts(us), rp=pts(rv), win=up>rp;

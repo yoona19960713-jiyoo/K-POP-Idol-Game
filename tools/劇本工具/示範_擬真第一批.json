@@ -1,0 +1,204 @@
+[
+ {
+  "type": "walkin",
+  "member": "tr",
+  "room": "practice",
+  "hour": [
+   23,
+   26
+  ],
+  "band": "B",
+  "hint": "light",
+  "sc": "(練習室的門縫透出一條光。推開門,只有泰梨一個人,音樂開得很小聲。)",
+  "nodes": [
+   {
+    "key": "start",
+    "lines": [
+     {
+      "who": "tr",
+      "text": "……你怎麼還沒回去。",
+      "expr": "surprise"
+     },
+     {
+      "who": "tr",
+      "text": "我再一遍就好。真的。",
+      "expr": "serious"
+     }
+    ],
+    "choices": [
+     {
+      "text": "那我陪妳跳最後一遍。",
+      "style": "陪著",
+      "g": 2,
+      "set": "trWkLastRun",
+      "tone": "溫暖",
+      "w": 2,
+      "memv": {
+       "song": "Chase"
+      },
+      "next": "stay",
+      "reply": [
+       {
+        "who": "tr",
+        "text": "……你要跟就跟。",
+        "expr": "pout"
+       }
+      ]
+     },
+     {
+      "text": "去吃點東西再回來,我請客。",
+      "style": "出手幫忙",
+      "g": 2,
+      "set": "trWkNightSnack",
+      "tone": "好笑",
+      "w": 1,
+      "next": "snack"
+     },
+     {
+      "text": "(先不打擾她,輕輕把門帶上。)",
+      "style": "陪著",
+      "g": 0
+     }
+    ]
+   },
+   {
+    "key": "stay",
+    "lines": [
+     {
+      "who": "tr",
+      "text": "……隨便你。跟不上我不等你。",
+      "expr": "pout"
+     },
+     {
+      "text": "她把音樂調大了一格。"
+     },
+     {
+      "who": "tr",
+      "text": "最後那個轉身,你看到了嗎。",
+      "expr": "smile"
+     }
+    ],
+    "choices": []
+   },
+   {
+    "key": "snack",
+    "lines": [
+     {
+      "who": "tr",
+      "text": "你請?那我要兩碗。",
+      "expr": "smile"
+     },
+     {
+      "who": "tr",
+      "text": "……走吧。燈我來關。",
+      "expr": "shy"
+     },
+     {
+      "text": "她關燈前回頭看了一眼鏡子。"
+     }
+    ],
+    "choices": []
+   }
+  ]
+ },
+ {
+  "type": "recall",
+  "member": "tr",
+  "need": {
+   "mem": "trWkLastRun",
+   "anniv": "memyear"
+  },
+  "room": "practice",
+  "hour": [
+   22,
+   26
+  ],
+  "band": "B",
+  "lines": [
+   {
+    "who": "tr",
+    "text": "{mem.ago}的今天,你在這裡陪我跳到最後一遍。",
+    "expr": "shy"
+   },
+   {
+    "who": "tr",
+    "text": "{mem.song}那個轉身,我現在閉著眼睛都會。",
+    "expr": "smile"
+   }
+  ]
+ },
+ {
+  "type": "recall",
+  "member": "he",
+  "heard": true,
+  "need": {
+   "mem": "trWkLastRun"
+  },
+  "wait": [
+   2,
+   20
+  ],
+  "room": "kitchen",
+  "hour": [
+   18,
+   23
+  ],
+  "band": "B",
+  "lines": [
+   {
+    "who": "he",
+    "text": "聽說你半夜陪泰梨練舞?",
+    "expr": "laugh"
+   },
+   {
+    "who": "he",
+    "text": "下次也陪我做宵夜嘛,我不會讓你跳舞的。",
+    "expr": "smile"
+   }
+  ]
+ },
+ {
+  "type": "recall",
+  "member": "hy",
+  "turn": "心動",
+  "room": "living",
+  "hour": [
+   20,
+   24
+  ],
+  "band": "B",
+  "lines": [
+   {
+    "who": "hy",
+    "text": "我最近一直在想……是從什麼時候開始的呢。",
+    "expr": "shy"
+   },
+   {
+    "who": "hy",
+    "text": "大概是那次,你說不用改腔調的時候。",
+    "expr": "moved"
+   }
+  ]
+ },
+ {
+  "type": "diary",
+  "member": "tr",
+  "need": {
+   "mem": "trWkLastRun"
+  },
+  "band": "B",
+  "text": "今天練到很晚。他說陪我跳最後一遍,結果跳了三遍。我沒說謝謝。明天再說吧,反正他會懂。"
+ },
+ {
+  "type": "diary",
+  "member": "hy",
+  "tone": "溫暖",
+  "band": "B",
+  "text": "{mem.slot}在{mem.room}的那件事,我想記下來。被好好看著的感覺,原來是這樣的。"
+ },
+ {
+  "type": "weekly",
+  "part": "best",
+  "text": "這週最亮的一刻,是{mem.slot}的{mem.room},{member}笑得像什麼都不用擔心。"
+ }
+]

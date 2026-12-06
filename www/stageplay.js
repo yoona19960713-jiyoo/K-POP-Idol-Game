@@ -203,7 +203,7 @@ window.openStagePlay=async(T,opts={})=>{ if(!T) return; closeSP(); const A=API()
     const sec=L.secs[si], b=Math.max(0,(t-sec.t0)/bs), st=CS.has?CS.at(si,b):(fbCache[si]||(fbCache[si]=fallback(si)));
     const fnow=st.foc, mvName=CS.MV?.[st.mv[fnow||"ys"]]?.n||"", stxt=sec.n+(mvName?`・${mvName}`:"");
     if(stxt!==lastSecTxt){ lastSecTxt=stxt; SEC.textContent=stxt }
-    let ei=lastEv>=0&&L.ev[lastEv]&&t>=L.ev[lastEv].t0&&t<L.ev[lastEv].t1?lastEv:L.ev.findIndex(e=>t>=e.t0&&t<e.t1); if(ei!==lastEv){ lastEv=ei; singer(ei) }
+    let ei=window.songLineAt?window.songLineAt(L,t,1.5):(lastEv>=0&&L.ev[lastEv]&&t>=L.ev[lastEv].t0&&t<L.ev[lastEv].t1?lastEv:L.ev.findIndex(e=>t>=e.t0&&t<e.t1)); if(ei!==lastEv){ lastEv=ei; singer(ei) }
     /* KEY POINT 與小亮點 */
     const kw=kpw.find(w=>t>=w.t0-.12&&t<w.t1+.45)||null, bi=kw?cl(Math.floor((t-kw.t0)/bs),-1,Math.round(kw.len)-1):-9;
     if(kw!==lastKP||bi!==lastBeat){ if(BC&&kw!==lastKP) bcKP(kw); ribbon(kw,bi); lastKP=kw; lastBeat=bi }

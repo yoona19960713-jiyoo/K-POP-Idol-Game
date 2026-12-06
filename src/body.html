@@ -1,0 +1,161 @@
+<div class="stage" id="stage" data-time="dawn">
+  <!-- 主地圖 -->
+  <div class="scene" id="world"><div class="art" id="worldArt"></div><div class="art next" id="worldArt2"></div><div class="vign"></div><canvas class="wx" id="wxWorld" aria-hidden="true"></canvas><div id="worldHot"></div></div>
+  <!-- 建築剖面 -->
+  <div class="scene hide" id="inside"><div class="art" id="insideArt"></div><div class="art next" id="insideArt2"></div><div class="vign"></div><div id="rooms"></div></div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="icGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9CF8F"/><stop offset=".5" stop-color="#B98A43"/><stop offset="1" stop-color="#7E5A26"/></linearGradient></defs></svg>
+  <div class="topbar">
+    <div class="tcard">
+      <div class="tdate"><b id="date">01.13</b><span id="wday">2016・星期三</span><span id="dayN">出道 D-366</span></div>
+      <div class="tslot">
+        <div class="row1"><span class="sn" id="slotName">清晨</span><span class="hm" id="hm">06:00</span><span class="wxic" id="wxIc" hidden></span><span class="pz">暫停中</span></div>
+        <div class="segs" id="segs"><i style="flex:6"><b></b></i><i style="flex:7"><b></b></i><i style="flex:9"><b></b></i><i style="flex:9"><b></b></i><i style="flex:5"><b></b></i></div>
+      </div>
+    </div>
+    <span class="tplus" id="tplus" aria-hidden="true"></span>
+    <div class="ibtns">
+      <button class="ibtn" id="memBtn" aria-label="成員"><svg viewBox="0 0 24 24"><circle cx="9.2" cy="8.6" r="3.3"/><path d="M3.2 19.6c.7-3.4 3-5.3 6-5.3s5.3 1.9 6 5.3"/><circle cx="16.6" cy="9.6" r="2.5"/><path d="M15.4 14.4c2.6-.2 4.6 1.4 5.3 4.4"/><path class="fillg" d="M19.6 2.6l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z"/></svg>成員</button>
+      <button class="ibtn" id="phoneBtn" aria-label="手機"><svg viewBox="0 0 24 24"><rect x="6.4" y="2.6" width="11.2" height="18.8" rx="2.6"/><path d="M10.3 5.1h3.4"/><path class="fillg" d="M12 10.2l.75 1.9 1.9.75-1.9.75-.75 1.9-.75-1.9-1.9-.75 1.9-.75z"/><path d="M10.6 18.4h2.8"/></svg>手機<span class="badge" id="badge"></span></button>
+      <button class="ibtn" id="menuBtn" aria-label="選單"><svg viewBox="0 0 24 24"><path d="M5 7h14M7.5 12h9M5 17h14"/><circle class="fillg" cx="3.4" cy="12" r=".9"/><circle class="fillg" cx="20.6" cy="12" r=".9"/></svg>選單</button>
+    </div>
+  </div>
+  <div class="sync-dot" id="syncDot"></div>
+
+  <div class="where" id="where"></div>
+  <section class="news hide" id="news" aria-live="polite"></section>
+
+  <!-- 成員抽屜 -->
+  <aside class="drawer" id="drawer" aria-label="成員">
+    <header><b>成員</b><button class="x" id="drawerX">關閉</button></header>
+    <div class="body" id="drawerBody"></div>
+  </aside>
+
+  <!-- 拜訪與對話 -->
+  <div class="visit" id="visit" role="dialog" aria-label="拜訪">
+    <div class="vbg" id="vbg"></div><canvas class="wx" id="wxVisit" aria-hidden="true"></canvas>
+    <div class="vppl" id="vppl"></div>
+    <div class="vtint"></div>
+    <div class="vhead"><b id="vtitle">練習室</b><span id="vsub"></span></div>
+    <div class="fx" id="fx"></div>
+    <div class="vopts" id="vopts"></div>
+    <div class="vbox" id="vbox">
+      <div class="panel"></div>
+      <div class="vname" id="vname">旁白</div>
+      <div class="dia"><button class="dbtn" id="autoBtn" aria-pressed="false"><span><b>▶</b>Auto</span></button><button class="dbtn" id="logBtn"><span><b>≡</b>Log</span></button></div>
+      <div class="vtext" id="vtext"></div>
+      <div class="vnext">▼</div>
+    </div>
+    <div class="vlog" id="vlog"></div>
+  </div>
+
+  <!-- 手機 -->
+  <section class="phone2" id="phone" aria-label="手機"></section>
+
+  <div class="toast" id="toast"><b id="toastT">上午</b><span id="toastS"></span></div>
+  <div class="boot" id="boot">讀取中…</div>
+  <section class="title" id="title" aria-label="完美女團">
+    <div class="tt-bg"></div><div class="tt-shade"></div><div class="tt-spark"></div>
+    <div class="tt-logo"><small>ENTERTAINMENT ・ IDOL MANAGEMENT</small><h1><span class="gl" aria-hidden="true">完美女團</span><span class="fc">完美女團</span></h1><p>PERFECT GIRL GROUP</p></div>
+    <button class="tt-start" id="ttStart" disabled><span id="ttMsg">讀取中…</span></button>
+    <p class="tt-sync" id="ttSync"></p>
+  </section>
+</div>
+
+<div class="rotate">請把手機轉成橫向來玩<br><span style="font-size:14px;opacity:.7">完美女團是橫向畫面</span></div>
+<div class="toast2" id="toast2"></div>
+
+<!-- 選單 -->
+<dialog class="set" id="setDlg">
+  <header><b>選單</b><span class="hbtns"><button class="b" id="quitBtn">離開遊戲</button><button class="b" id="setClose">關閉</button></span></header>
+  <div class="in">
+    <h3>雲端同步</h3>
+    <p class="hint">登入後,遊戲存檔、劇情內容庫、造型、歌曲與打歌資料都會存在雲端,手機和電腦可以接著玩。</p>
+    <div id="cfgBox">
+      <textarea id="cfgIn" placeholder="貼上 firebaseConfig 整段"></textarea>
+      <div class="row"><button class="b" id="cfgSave">儲存設定</button><span class="st" id="cfgInfo"></span></div>
+    </div>
+    <div id="inBox" class="row"><input type="text" id="syEmail" placeholder="Email" autocomplete="username"><input type="password" id="syPw" placeholder="密碼" autocomplete="current-password"><button class="b pri" id="signIn">登入</button></div>
+    <div id="outBox" class="row hidden"><span id="who"></span><button class="b pri" id="syncBtn">立即同步</button><button class="b" id="signOut">登出</button></div>
+    <p class="st" id="syStatus"></p>
+    <div class="row" id="useRow"><button class="b" id="useBtn">雲端用量</button><span class="st">圖片、劇情、存檔各用了多少,離免費的 1 GiB 還有多遠</span></div>
+    <div id="usePanel" class="usep hidden"></div>
+
+    <h3>資料來源</h3>
+    <ul id="srcList"></ul>
+
+    <h3>聲音</h3>
+    <div class="vol"><label>總音量<input type="range" id="volMaster" min="0" max="100"></label><label>音樂<input type="range" id="volMusic" min="0" max="100"></label><label>音效<input type="range" id="volSfx" min="0" max="100"></label><label>語音<input type="range" id="volVoice" min="0" max="100"></label></div>
+    <label class="row chk"><input type="checkbox" id="blipOn" checked><span>說話時的提示音<small>每位成員音色不同</small></span></label>
+    <p class="hint" id="bgmNote"></p>
+
+    <h3>閱讀</h3>
+    <div class="row"><span>文字速度</span><select id="rdSpeed" class="b"><option value="slow">慢</option><option value="normal">普通</option><option value="fast">快</option><option value="instant">瞬間</option></select>
+      <span>Auto 速度</span><select id="rdAuto" class="b"><option value="slow">慢</option><option value="normal">普通</option><option value="fast">快</option></select></div>
+
+    <h3>震動</h3>
+    <label class="row chk"><input type="checkbox" id="hapOn" checked><span>重要時刻手機輕輕震動<small>關係升階、拿下一位、解鎖 CG、出道與回歸、演唱會</small></span></label>
+
+    <h3>存檔備份</h3>
+    <p class="hint">遊玩時每 30 分鐘自動備份一次,保留最近 6 份,再加上最近幾天每天一份。存檔出問題時可以回到其中一份。</p>
+    <ul id="bakList" class="bak"></ul>
+    <div class="row"><button class="b" id="bakNow">立即備份</button><button class="b" id="v0Dl" hidden>下載改版前的存檔</button></div>
+
+    <h3>錯誤紀錄 <small id="errN"></small></h3>
+    <p class="hint">遊戲出錯時會記在這台裝置(最多 60 筆,同樣的錯誤只記一次並計次)。遇到怪事時按「複製」,貼給 Claude。</p>
+    <ul id="errList" class="bak"></ul>
+    <div class="row"><button class="b" id="errCopy">複製</button><button class="b" id="errClear">清除</button></div>
+
+    <h3>日常衣櫃</h3>
+    <p class="hint">遊戲依地點換穿:練習室、錄音室、辦公室穿練習服;宿舍穿居家服(深夜有睡衣就穿睡衣);外面穿外出服。某一類還沒有衣服時穿白 T 立繪。</p>
+    <ul id="wardList"></ul>
+    <p class="hint" id="reprocNote" hidden></p>
+    <div class="row" id="reprocRow" hidden><button class="b" id="reprocAll">更新舊版日常立繪</button></div>
+    <p class="hint">高品質去背:處理立繪時改用 Hugging Face 的動漫人物去背模型(anime-seg,免費、在這台裝置上跑,不傳到任何伺服器)。第一次會下載約 176 MB 的模型,之後存在瀏覽器裡。頭髮邊緣、淺色衣服的邊會更乾淨;每張多花幾秒。手機記憶體比較吃緊,「自動」只在電腦上用。</p>
+    <div class="row"><select id="hqcutSel"><option value="auto">高品質去背:自動(電腦用)</option><option value="on">高品質去背:一律使用</option><option value="off">高品質去背:不使用</option></select></div>
+
+    <h3>環境音</h3>
+    <p class="hint">下雨天的雨聲、下雪天的風聲、夏天夜晚的蟲鳴。在地圖上最清楚,進到房間和對話時會像隔著窗戶變小聲;音量跟「音效」一起調。</p>
+    <div class="row"><select id="ambSel"><option value="on">環境音:開(預設)</option><option value="off">環境音:關</option></select></div>
+
+    <h3>擬真模式</h3>
+    <p class="hint">打開時,對話中不再跳出「好感 +15」「信任 +1」這類數字,關係的變化從她的稱呼、口氣、回訊息的樣子、有沒有穿你挑的衣服感覺出來。數字還在,成員檔案頁隨時看得到。</p>
+    <div class="row"><select id="realSel"><option value="on">擬真模式:開(預設)</option><option value="off">擬真模式:關(顯示數字)</option></select></div>
+
+    <h3>製作者模式</h3>
+    <p class="hint">產生日常片段、審稿、試玩、收進內容庫。打開時遊戲時間暫停。</p>
+    <div class="row"><button class="b pri" id="makerBtn">進入製作者模式</button></div>
+    <p class="hint">流暢度檢測:在畫面左下角顯示每秒幾格(60 最順)、最低的一秒、卡頓次數(一格超過 0.05 秒)、最長的一格、長任務次數,和現在在哪個畫面。在手機上打歌、演唱會、下雨天時打開截圖,就知道實際哪裡卡;點那個小框可以歸零。開著會多一點點負擔,量完記得關。</p>
+    <div class="row"><select id="fpsSel"><option value="off">流暢度檢測:關</option><option value="on">流暢度檢測:開(畫面左下角)</option></select></div>
+    <p class="hint">一鍵效能自測:自動跑地圖、下雨、五人對話、打歌轉播、演唱會、過場,大約 1 分半,最後一張結果卡(截圖或複製給大腦)。不影響存檔。<br>一鍵匯出給大腦:內容庫、衣櫃清單、製作單、編舞單、錯誤紀錄、存檔摘要打包成一個 ZIP(不含金鑰)。手機 App 不能存 ZIP,請在網頁版按。</p>
+    <div class="row"><button class="b" id="benchBtn">一鍵效能自測</button><button class="b" id="brainExpBtn">一鍵匯出給大腦</button></div>
+
+    <h3>AI 生圖(造型室的設計工作台)</h3>
+    <p class="hint">用 OpenAI 的 GPT Image 自動替造型生圖,按張計費,費用從你的 OpenAI 帳戶扣。金鑰只存在這台裝置。</p>
+    <div id="oaiBox">
+      <div class="row"><input type="text" id="oaiKey" placeholder="OpenAI API 金鑰(sk-…)" autocomplete="off"></div>
+      <div class="row qrow"><span class="qlbl">出圖品質</span><div class="seg" id="oaiQSeg" role="radiogroup" aria-label="出圖品質"><button class="b" data-q="low" role="radio">低<small>約 US$0.02/張</small></button><button class="b" data-q="medium" role="radio">中<small>約 US$0.06/張</small></button><button class="b" data-q="high" role="radio">高<small>約 US$0.22/張</small></button><button class="b" data-q="xhigh" role="radio" hidden>特高<small>只有 2.6,看帳單</small></button></div></div>
+      <p class="hint">點了就生效,設計工作台裡也可以切換。高品質細節最好,但每張約貴 3~4 倍、生得比較慢。</p>
+      <div class="row qrow"><span class="qlbl">生圖模型</span><div class="seg" id="oaiMSeg" role="radiogroup" aria-label="生圖模型"><button class="b" data-m="gpt-image-2" role="radio">gpt-image-2<small>2027/02/10 停用</small></button><button class="b" data-m="gpt-image-2.6-sunburst" role="radio">2.6 Sunburst<small>細節、一致性最好</small></button><button class="b" data-m="gpt-image-2.6-flare" role="radio">2.6 Flare<small>比較快</small></button></div></div>
+      <p class="hint" id="oaiModelNote"></p>
+      <div class="row"><select id="oaiCxSel"><option value="">規劃程度:不指定(2.6 預設 high)</option><option value="low">規劃程度:low(只換衣服,改最少;試用)</option><option value="medium">規劃程度:medium(試用)</option><option value="high">規劃程度:high</option></select></div>
+      <div class="row"><select id="oaiBgSel"><option value="gray">背景:淺灰底,收下時由遊戲去背(照舊)</option><option value="transparent">背景:透明(只有 2.6 可選,試用)</option></select></div>
+      <div class="row"><button class="b pri" id="oaiSave">儲存</button><button class="b" id="oaiClear">清除金鑰</button></div>
+    </div>
+
+    <h3>遊戲</h3>
+    <p class="hint">遊戲一天等於現實 36 分鐘(深夜走得比較快),開著才會走;讀對話、打開設施、手機、選單或事件時,時間會暫停,做完一件事會扣掉它花的遊戲時間。</p>
+    <div class="row"><button class="b warn" id="resetBtn">從第一天重新開始</button></div>
+
+    <h3>版本</h3>
+    <div class="row"><span id="verNote"></span><button class="b" id="updCheck">檢查更新</button></div>
+  </div>
+</dialog>
+
+<dialog class="set" id="updDlg">
+  <header><b>有新版本</b></header>
+  <div class="in">
+    <p id="updInfo"></p><p class="hint" id="updNotes"></p><p class="hint" id="updHow"></p>
+    <div class="row"><button class="b pri" id="updGo">立即更新</button><button class="b" id="updLater">稍後</button></div>
+  </div>
+</dialog>

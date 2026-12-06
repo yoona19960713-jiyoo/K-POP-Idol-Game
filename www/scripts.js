@@ -141,6 +141,8 @@ const TYPES={
 const PAIRS=[];for(let i=0;i<MB.length;i++)for(let j=i+1;j<MB.length;j++)PAIRS.push(MB[i].id+"-"+MB[j].id);PAIRS.push("all");
 const pairName=p=>p==="all"?"全團":p.split("-").map(x=>mb(x).n).join("×");
 const SINGLE_TYPES=Object.keys(TYPES).filter(k=>TYPES[k].kind==="single"), PAIR_TYPES=Object.keys(TYPES).filter(k=>TYPES[k].kind==="pair");
+/* 2026-11-25(⑦ K-25):「雙人長對話」沒有全團版(全團的長篇是事件與長對話),進度表和缺口摘要不列這一格(以前顯示 0/100,把整體進度拉低) */
+const noCell=(k,p)=>k==="pairlong"&&p==="all";
 /* ---------- 劇本工坊 v3(2026-10-26):近況片段(出場條件 req)與事件劇本(ev);台詞裡的 {變數} 在遊戲裡換成真正的名稱 ---------- */
 TYPES.situ={n:"近況",kind:"situ",len:"1~3 個來回,她跟代表聊最近發生的事",places:["practice","dorm","office","studio","out","styling"],target:3,batch:3};
 TYPES.event={n:"事件",kind:"event",len:"依事件說明",places:["practice","dorm","office","studio"],target:6,batch:3};
@@ -174,7 +176,7 @@ ${o.card?"這是事件卡:每個片段只有 start 一個節點,lines 放 3~5 �
 const v3Label=sn=>sn.ev?EVENTS[sn.ev]?.n||sn.ev:sn.req?SITU[sn.req]?.n||sn.req:"";
 
 /* ---------- 世界設定(依《世界設定與時間軸》;只能用這些原創名稱) ---------- */
-const WORLD_BASE="公司:星環娛樂(老牌大公司)、黑鑽(嘻哈 girl crush)、晨光(親民、選秀組團)、方舟音樂(粉絲經營崛起)、楓葉娛樂(藝瑟的前公司)。打歌節目:週二 SHOW PULSE、週三 CHAMPION LIVE、週四 COUNTDOWN M、週五 MUSIC VAULT、週六 CORE STAGE、週日 STAR GAYO。頒獎:NOTE AWARDS(12 月,海外舉辦)、旋律音樂獎(12 月)、金盤獎(1 月)、首爾歌謠大賞(1 月)。音源平台 Melodi,排行榜圓音榜,入口網站 Nexa(熱搜與留言),八卦媒體 D-Scope。頂級製作人團隊 Lighthouse。";
+const WORLD_BASE="公司:星環娛樂(老牌大公司)、黑曜娛樂(嘻哈 girl crush,女團 CARAT NOIR 的公司)、晨光(親民、選秀組團)、方舟音樂(粉絲經營崛起)、楓葉娛樂(藝瑟的前公司)。「黑鑽」只是女團 CARAT NOIR 的中文暱稱(2016 年 8 月出道),不是公司,也不是我們的風格。打歌節目:週二 SHOW PULSE、週三 CHAMPION LIVE、週四 COUNTDOWN M、週五 MUSIC VAULT、週六 CORE STAGE、週日 STAR GAYO。頒獎:NOTE AWARDS(12 月,海外舉辦)、旋律音樂獎(12 月)、金盤獎(1 月)、首爾歌謠大賞(1 月)。音源平台 Melodi,排行榜圓音榜,入口網站 Nexa(熱搜與留言),八卦媒體 D-Scope。頂級製作人團隊 Lighthouse。";
 const WORLD_PERIOD={
  練習生期:window.DAILY.WORLD_2016,
  出道與上升期:"2017 年 1 月 13 日出道(冬天出道)。活躍的女團:GLOW、TWINKLE(2016 年最紅)、VELVET ROSE、HARMONY、PRISM 9(2016 年 5 月由選秀節目 SPOTLIGHT 99 選出的期間限定團)、CARAT NOIR(黑鑽 2016 年 8 月出道,藝瑟的舊同伴是成員)。粉絲名在 2017 年 2 月 14 日才公布,這個時期的片段不要提粉絲名。BLAZE、WONDER POP、SUNNY DAY 在 2016 底到 2017 年陸續解散。2016 年底起中國市場關閉(限韓令)。2017 年 NOVA 在美國頒獎典禮得獎,西方市場打開。",
@@ -228,6 +230,7 @@ const DETAIL={ys:"粉紅色小物、兔子玩偶、追女團的周邊收藏本�
 const STAGE_VOICE={戒備:"用敬語、句子短、不太看代表的眼睛,說完正事就想走。",信任:"開始會多說一兩句工作上的煩惱,偶爾開個小玩笑,但不談私事。",
  夥伴:"會說私事、會抱怨、會撒一點嬌、會主動找代表;偶爾露出脆弱的一面再自己收回去。",心動:"欲言又止、偷看、話說到一半改口、被碰到會僵住;絕對不說破喜歡。",
  戀人:"私下語氣變軟、會撒嬌、會吃醋、會怕被別人發現;人前裝沒事,人後只對代表說真心話。",親密:"自然的親暱與默契,枕邊話、清晨的慵懶;親密場面一律淡出帶過。",多人親密:"三人之間有默契也有小小的醋意,彼此照顧;親密場面一律淡出帶過。"};
+const MEM_TONES=["溫暖","好笑","心動","驕傲","心疼"];   // 記憶的感覺(growth.js 的日記照這個挑)
 const CRAFT=`【寫作守則(最重要)】
 1. 台詞要短:大多 25 字以內,最長不超過 45 字;一句只講一件事。真人說話會停頓(……)、說半句、改口、用語氣詞,不會一口氣講完整段道理。
 2. 不說教、不解說情緒:不要寫「其實我想說的是」「你讓我覺得很溫暖」「謝謝你一直陪著我」這類把感覺直接講出來的台詞。用動作和小細節表現:旁白(who 用 narr)寫她的動作,例如(她把毛巾蓋在頭上)(耳朵紅了)。每個節點最多一兩句旁白。
@@ -237,7 +240,11 @@ const CRAFT=`【寫作守則(最重要)】
 6. 用錯方式時,她用自己的方式反應,不會直接說「你讓我不舒服」:泰梨會沉默或轉回去練舞,河嵐會突然安靜,日和會笑著帶過,夏恩會笑得更用力,藝瑟會把話題轉到別人身上。
 7. 不要每段都用「代表,你來了」開頭;不要每段都在稱讚代表;不要每段都以擁抱或道謝收尾。
 8. 時期要對:練習生期還沒出道,不能有打歌、粉絲見面會、一位;練習生的日常是月評、宵禁、體重管理、手機上繳、宿舍。
-9. 表情要跟那一句的情緒一致:苦笑用 smile 或 sad,不要用 laugh;害羞用 shy;生悶氣用 angry。旁白的表情一律填 neutral。`;
+9. 表情要跟那一句的情緒一致:苦笑用 smile 或 sad,不要用 laugh;害羞用 shy;生悶氣用 angry。旁白的表情一律填 neutral。
+10. 口頭禪一個片段最多出現一次,也可以完全不用;「說話樣本」只學語氣,不要整句照抄。這幾句最近用得太多,這批盡量不用:日和「大丈夫」、河嵐「交給我」、泰梨「……知道了」、夏恩「先吃飯再說」、藝瑟「我是隊長嘛」。
+11. 一律用繁體中文與台灣的說法:著、麼、裡、這(不是着、麽、裏、这);喉嚨(不是嗓子)、冷氣(不是空調)、外送、宵夜、很好或蠻好(不是挺好);不要用「來著」「唄」「咋」。
+12. 固定事實(不要改寫):藝瑟 2013 年在楓葉娛樂,出道前三個月被撤銷出道(團沒有解散),以前的同伴後來在 CARAT NOIR 出道;我們的出道概念是「夜曲・黑色電影」;河嵐的家人叫「奶奶」;新人獎是出道那一年(2017 年底)才有機會;不寫真實的品牌(泡麵就寫泡麵)。
+13. 選項有 set(旗標)時,同時填 tone(這段記憶的感覺:溫暖、好笑、心動、驕傲、心疼 其中一個)和 w(重要程度:1 普通、2 她會記得、3 很重要)。`;
 const EX_SINGLE={at:"practice",sl:[4],who:["tr"],sc:"深夜十二點,練習室只亮著鏡子前那排燈。泰梨一個人對著鏡子,把同一段八拍重複了第十幾次。",w:3,cd:4,nodes:[
  {key:"start",lines:[{who:"narr",text:"(音樂停了。她在鏡子裡看到你,動作頓了一下。)",expr:"neutral"},{who:"tr",text:"……代表。這麼晚還沒走?",expr:"neutral"},{who:"tr",text:"再五分鐘就好。這個轉身,一直慢半拍。",expr:"sad"}],
   choices:[{text:"「我幫妳數拍子。」",style:"陪著",to:"tr",g:2,next:"b"},
@@ -253,8 +260,8 @@ const EX_PAIR={at:"dorm",sl:[3,4],who:["hr","hy"],sc:"深夜的宿舍廚房,河�
 /* 回傳格式:用 Gemini 的 responseSchema 鎖住(選項、說話者、表情、地點都是固定的值),不會再有格式錯誤 */
 function SCHEMA(places,who,ref){   // ref:AI 修訂一次送好幾個時,用來對回原本的片段
   const line={type:"OBJECT",properties:{who:{type:"STRING",enum:[...who,"narr"]},text:{type:"STRING"},expr:{type:"STRING",enum:EXPRS},dir:{type:"STRING"}},required:["who","text","expr"],propertyOrdering:["who","text","expr","dir"]};
-  const choice={type:"OBJECT",properties:{text:{type:"STRING"},style:{type:"STRING",enum:STYLES},to:{type:"STRING",enum:who},g:{type:"INTEGER"},mood:{type:"INTEGER"},stress:{type:"INTEGER"},heart:{type:"INTEGER"},set:{type:"STRING"},bw:{type:"STRING",enum:who},bv:{type:"INTEGER"},next:{type:"STRING"},reply:{type:"ARRAY",items:line}},
-    required:["text","style","to","g"],propertyOrdering:["text","style","to","g","mood","stress","heart","set","bw","bv","next","reply"]};
+  const choice={type:"OBJECT",properties:{text:{type:"STRING"},style:{type:"STRING",enum:STYLES},to:{type:"STRING",enum:who},g:{type:"INTEGER"},mood:{type:"INTEGER"},stress:{type:"INTEGER"},heart:{type:"INTEGER"},set:{type:"STRING"},tone:{type:"STRING",enum:MEM_TONES},w:{type:"INTEGER"},bw:{type:"STRING",enum:who},bv:{type:"INTEGER"},next:{type:"STRING"},reply:{type:"ARRAY",items:line}},
+    required:["text","style","to","g"],propertyOrdering:["text","style","to","g","mood","stress","heart","set","tone","w","bw","bv","next","reply"]};
   const node={type:"OBJECT",properties:{key:{type:"STRING"},lines:{type:"ARRAY",items:line},choices:{type:"ARRAY",items:choice}},required:["key","lines"],propertyOrdering:["key","lines","choices"]};
   const sn={type:"OBJECT",properties:{at:{type:"STRING",enum:places},sl:{type:"ARRAY",items:{type:"INTEGER"}},who:{type:"ARRAY",items:{type:"STRING",enum:who}},sc:{type:"STRING"},w:{type:"INTEGER"},cd:{type:"INTEGER"},nodes:{type:"ARRAY",items:node}},
     required:["at","sl","who","sc","nodes"],propertyOrdering:["at","sl","who","sc","w","cd","nodes"]};
@@ -271,7 +278,7 @@ function toInternal(s0,main,stage){
   const keys=new Set(), N={}; arr.forEach((n,i)=>{ let k=String(n?.key||"").trim()||("n"+i); if(i===0&&!arr.some(x=>x?.key==="start")) k="start"; while(keys.has(k)) k+="_"; keys.add(k);
     N[k]={L:(n.lines||[]).map(ln).filter(Boolean),C:(n.choices||[]).map(c=>{ const o={t:String(c?.text||"").trim(),s:STYLES.includes(c?.style)?c.style:"陪著",to:ids.has(c?.to)?c.to:main,g:clamp(c?.g,-2,4)};
       if(c?.mood) o.mood=clamp(c.mood,-6,6); if(c?.stress) o.stress=clamp(c.stress,-6,6);
-      if(c?.heart&&!["戒備"].includes(stage)) o.heart=clamp(c.heart,0,2); if(c?.set&&/^[a-zA-Z][a-zA-Z0-9]{1,30}$/.test(c.set)) o.set=c.set;
+      if(c?.heart&&!["戒備"].includes(stage)) o.heart=clamp(c.heart,0,2); if(c?.set&&/^[a-zA-Z][a-zA-Z0-9]{1,30}$/.test(c.set)){ o.set=c.set; if(MEM_TONES.includes(c?.tone)) o.tone=c.tone; if(c?.w) o.w=clamp(c.w,1,3) }
       if(c?.bw&&ids.has(c.bw)&&c.bw!==o.to&&c?.bv) o.bw=c.bw, o.bv=clamp(c.bv,-2,3);
       if(c?.next) o.next=String(c.next).trim(); const r=(c?.reply||[]).map(ln).filter(Boolean); if(r.length) o.r=r; return o }).filter(c=>c.t)} });
   for(const n of Object.values(N)) for(const c of n.C) if(c.next&&!N[c.next]) delete c.next;    // 指向不存在的節點 → 在這裡結束
@@ -536,8 +543,8 @@ ${JSON.stringify({snippets:demoOf(p)})}
 只回覆 JSON,格式同上。` }
 function SCHEMA10(p){ const k=p.type, all=p.member==="all", ids=MB.map(m=>m.id), E=a=>({type:"STRING",enum:a});
   const line={type:"OBJECT",properties:{who:E([...ids,"narr"]),text:{type:"STRING"},expr:E(EXPRS),dir:{type:"STRING"}},required:["who","text","expr"],propertyOrdering:["who","text","expr","dir"]};
-  const choice={type:"OBJECT",properties:{text:{type:"STRING"},style:E(STYLES),to:E(ids),g:{type:"INTEGER"},mood:{type:"INTEGER"},stress:{type:"INTEGER"},heart:{type:"INTEGER"},set:{type:"STRING"},bw:E(ids),bv:{type:"INTEGER"},next:{type:"STRING"},reply:{type:"ARRAY",items:line}},
-    required:["text","style","to","g"],propertyOrdering:["text","style","to","g","mood","stress","heart","set","bw","bv","next","reply"]};
+  const choice={type:"OBJECT",properties:{text:{type:"STRING"},style:E(STYLES),to:E(ids),g:{type:"INTEGER"},mood:{type:"INTEGER"},stress:{type:"INTEGER"},heart:{type:"INTEGER"},set:{type:"STRING"},tone:{type:"STRING",enum:MEM_TONES},w:{type:"INTEGER"},bw:E(ids),bv:{type:"INTEGER"},next:{type:"STRING"},reply:{type:"ARRAY",items:line}},
+    required:["text","style","to","g"],propertyOrdering:["text","style","to","g","mood","stress","heart","set","tone","w","bw","bv","next","reply"]};
   const node={type:"OBJECT",properties:{key:{type:"STRING"},lines:{type:"ARRAY",items:line},choices:{type:"ARRAY",items:choice}},required:["key","lines"],propertyOrdering:["key","lines","choices"]};
   const st=E(["any",...(DY.BANDS[p.band]||[])]), hour={type:"ARRAY",items:{type:"NUMBER"}}, seas=E(["any","春","夏","秋","冬"]), wx=E(["any","clear","rain","snow"]), state=E(["normal","tired","after_practice","sleepy","bright"]);
   let pr, req;
@@ -617,7 +624,7 @@ function usage(){let u={};try{u=JSON.parse(localStorage.getItem(AK+".use")||"{}"
 function setUsage(u){try{localStorage.setItem(AK+".use",JSON.stringify(u))}catch(e){window.logErr?.("scripts",e)}}
 /* 額度用完就換下一個模型(每個模型的免費額度分開算):主模型 → 設定裡的備用模型 → Flash-Lite */
 const modelList=()=>{ const m=localStorage.getItem(KEY_M)||DEFAULT_MODEL, main=RETIRED.includes(m)?DEFAULT_MODEL:m;
-  return [...new Set([main,...(A.fallback?String(A.extra||"").split(/[,,、\s]+/).map(x=>x.trim()).filter(Boolean):[]),...(A.fallback?["gemini-flash-lite-latest"]:[])])] };
+  return [...new Set([main,...(A.fallback?String(A.extra||"").split(/[,,、\s]+/).map(x=>x.trim()).filter(x=>x&&!RETIRED.includes(x)):[]),...(A.fallback?["gemini-flash-lite-latest"]:[])])] };
 function pickModel(u){ u.outM=u.outM||{}; const L=modelList(), m=L.find(x=>!u.outM[x]); modelOverride=m&&m!==L[0]?m:""; return m||"" }
 function msToReset(){const now=new Date(); const pt=new Date(now.toLocaleString("en-US",{timeZone:"America/Los_Angeles"})); const nx=new Date(pt); nx.setHours(24,0,30,0); return nx-pt}
 /* 各關係階段在各時期的比例(戒備多在早期,戀人多在後期) */
@@ -758,7 +765,19 @@ function slimSn(sn){ const o={code:sn.code}; for(const f of SLIM_S) o[f]=sn[f]||
   for(const f of ["ver","hour","date","hear","need","wait"]) if(sn[f]!=null&&sn[f]!=="") o[f]=sn[f]; return o }
 window.slimSnip=slimSn;
 function toGame(sn){ if(sn.status==="ok"||sn.status==="auto") SCRIPTS[sn.code]=slimSn(sn); else delete SCRIPTS[sn.code]; window.scriptsRev=(window.scriptsRev||0)+1 }   // 1.1 第 3 輪第 2 包:內容庫變了(act.js 的活動索引要重建)
-async function saveItem(it,checkDup){ const body={...it,updatedAt:Date.now()}; if(body.nodes) cleanExpr(body.nodes); if(checkDup) markDup(body);
+/* 2026-11-25(⑦ 健檢 K-12、K-13):收進內容庫前,簡體字與幾個大陸用語換成台灣的寫法。
+   只換一定不會換錯的字(不用整段簡轉繁:「不准」會被改成「不準」、「只有」改成「隻有」);有假名的句子(日和的日文)不動 */
+const ZH_PAIR=[["什么","什麼"],["怎么","怎麼"],["这么","這麼"],["那么","那麼"],["多么","多麼"],["手里","手裡"],["嘴里","嘴裡"],["眼里","眼裡"],["心里","心裡"],["退后","退後"],["以后","以後"],["然后","然後"],
+  ["嗓子","喉嚨"],["空調","冷氣"],["外賣","外送"],["夜宵","宵夜"],["屏幕","螢幕"],["反饋","回饋"]];
+const ZH_FIX={"着":"著","麽":"麼","裏":"裡","这":"這","会":"會","时":"時","来":"來","说":"說","习":"習","练":"練","顺":"順","两":"兩","办":"辦","见":"見","额":"額","没":"沒","给":"給","脸":"臉","翘":"翹","装":"裝",
+  "编":"編","温":"溫","刚":"剛","够":"夠","诶":"欸","词":"詞","闻":"聞","围":"圍","结":"結","传":"傳","剥":"剝","个":"個","点":"點","气":"氣","盘":"盤"};
+const ZH_RE=new RegExp("["+Object.keys(ZH_FIX).join("")+"]","g"), KANA=/[\u3040-\u30ff]/;
+function fixZh(t){ if(typeof t!=="string"||!t||KANA.test(t)) return t; let o=t; for(const [a,b] of ZH_PAIR) if(o.includes(a)) o=o.split(a).join(b); return o.replace(ZH_RE,c=>ZH_FIX[c]) }
+function fixItemText(it){ let n=0; const f=v=>{ const w=fixZh(v); if(w!==v) n++; return w }, fl=l=>{ if(Array.isArray(l)&&l[0]!=="@"&&typeof l[1]==="string") l[1]=f(l[1]) };
+  const walk=N=>{ for(const nd of Object.values(N||{})){ (nd.L||[]).forEach(fl); for(const c of nd.C||[]){ if(typeof c.t==="string") c.t=f(c.t); (c.r||[]).forEach(fl) } } };
+  for(const k of ["sc","text","head","memo"]) if(typeof it[k]==="string") it[k]=f(it[k]);
+  (it.hear||[]).forEach(fl); (it.lines||[]).forEach(fl); walk(it.nodes); if(it.join?.nodes) walk(it.join.nodes); return n }
+async function saveItem(it,checkDup){ const body={...it,updatedAt:Date.now()}; if(body.nodes) cleanExpr(body.nodes); if(checkDup) markDup(body); fixItemText(body);
   const i=items.findIndex(x=>x.code===body.code); if(i>=0) items[i]=body; else items.push(body);
   await persist(); toGame(body); await IDB.set("scripts",SCRIPTS); spPut(body); renderAll() }
 async function removeItem(code){ items=items.filter(x=>x.code!==code); await persist(); delete SCRIPTS[code]; window.scriptsRev=(window.scriptsRev||0)+1; await IDB.set("scripts",SCRIPTS);
@@ -767,7 +786,7 @@ async function removeItem(code){ items=items.filter(x=>x.code!==code); await per
 let BULK=false;
 async function okMany(list,label){
   if(BULK||!list.length) return; BULK=true; const now=Date.now(), idx=new Map(items.map((x,i)=>[x.code,i])), done=[];
-  for(const sn of list){ const body={...sn,status:"ok",updatedAt:now}; if(body.nodes) cleanExpr(body.nodes);
+  for(const sn of list){ const body={...sn,status:"ok",updatedAt:now}; if(body.nodes) cleanExpr(body.nodes); fixItemText(body);
     const i=idx.get(body.code); if(i===undefined) continue; items[i]=body; toGame(body); done.push(body) }
   await persist(); await IDB.set("scripts",SCRIPTS); BULK=false; renderAll(); toast2(`${label} ${done.length} 個,正在同步到雲端…`);
   let off=0; for(const b of done){ try{ if(!(await spPut(b))) off++ }catch(e){off++} }
@@ -907,6 +926,7 @@ window.scriptsUsage=async()=>{ await itemsReady; await spIdx(); const packs=Obje
 window.scriptsRemove=code=>removeItem(code);
 window.__seasonOffers=()=>{ const out=[]; offer10((s,o)=>{ if(o.season||o.wx) out.push({s:+s.toFixed(3),...o}) },[...lib(),...reviewQ_()]); return out };   // 測試用:季節天氣格
 window.__prompt10=t=>buildPrompt10(t,[]);   // 測試用
+window.__textFix={fixZh:t=>fixZh(t),item:it=>{ const b=JSON.parse(JSON.stringify(it)); const n=fixItemText(b); return {n,b} },toInternal:(s0,main,stage)=>toInternal(s0,main,stage),craft:()=>CRAFT,world:()=>WORLD_BASE};   // 測試用(2026-11-25)
 window.scriptsCompactNow=async()=>{ if(spMode()!=="packs") return 0; await spIdx(); let r=await spCompact(true); if(r==="retry"){ await applyChanges([...await spPullPacks(),...await spPullLoose()]); r=await spCompact(true) } await spSave(); return r };
 /* 匯入連結(#import)送來的劇本:直接收進本機(待審馬上看得到),雲端照上面的方式寫 */
 window.scriptsImport=async list=>{ await itemsReady; let n=0, off=0;
@@ -952,7 +972,7 @@ function autoHTML(){
     <p class="mnote">依覆蓋率由最常用的開始補:改版 1.0 的新種類優先(隨口互動 → 1.0 的通用活動 → 深夜),再來是原本的片段;關係由淺到深、五位成員輪流。專屬活動與里程碑事件由長對話劇本對話寫,這裡不自動產生。會自己控管每分鐘次數與每日上限,碰到上限就等待,額度重置後自動繼續。製作者模式關掉後仍會在背景繼續,但遊戲要保持開著。長對話改由 Claude 創作室負責。</p>
     <div class="mrow"><label>每分鐘最多<input type="number" id="aRpm" min="1" max="60" value="${A.rpm}">次</label><label>每天最多<input type="number" id="aDay" min="1" max="10000" value="${A.day}">次</label></div>
     <label class="mck"><input type="checkbox" id="aFb" ${A.fallback?"checked":""}> 今天額度用完或 Google 太忙時自動換模型繼續(主模型 → 備用模型 → Flash-Lite;每個模型的免費額度分開算)</label>
-    <div class="mrow"><span class="mnote">備用模型</span><input id="aExtra" class="grow" value="${esc(A.extra||"")}" placeholder="例如 gemini-2.5-flash, gemini-2.5-flash-lite(用逗號分隔)"></div>
+    <div class="mrow"><span class="mnote">備用模型</span><input id="aExtra" class="grow" value="${esc(A.extra||"")}" placeholder="例如 gemini-4-hydrogen, gemini-flash-lite-latest(用逗號分隔;已停用的模型會自動跳過)"></div>
     <label class="mck"><input type="checkbox" id="aAuto" ${A.autoAccept?"checked":""}> 通過的直接收進內容庫(標為「未審」);和內容庫太像、格式或品質檢查沒過的一律淘汰重寫(每格最多重寫兩次,不會進待審)</label>
     <label class="mck"><input type="checkbox" id="aScore" ${A.score?"checked":""}> 寫完再請 Gemini 照守則評分(每批多用一次額度):7 分以上自動收下、6 分進待審、5 分以下淘汰重寫</label>
     <button class="mbtn ${running?"danger":"pri"} big" id="mkAuto">${running?"停止自動生產":"開始自動生產"}</button></div>
@@ -1186,7 +1206,7 @@ function coverHTML(){ const L=lib().filter(x=>!CP||x.period===CP), cnt={}; for(c
   for(const m of MB) for(const s of STAGES){ h+=`<tr><td style="color:${m.c}">${m.n}</td><td>${s}</td>`+SINGLE_TYPES.map(k=>{const n=cnt[k+"|"+m.id+"|"+s]||0,t=tgtOf(k,s); total+=t; done+=Math.min(n,t);
       return `<td><button class="cell" style="${heat(n,t)}" data-cell="${k}|${m.id}|${s}">${n}/${t}</button></td>`}).join("")+`</tr>` }
   h+=`</tbody></table></div><h3>雙人與全團</h3><div class="mtbl"><table><thead><tr><th>組合</th>${PAIR_TYPES.map(k=>`<th>${TYPES[k].n}</th>`).join("")}</tr></thead><tbody>`;
-  for(const p of PAIRS){ h+=`<tr><td>${pairName(p)}</td>`+PAIR_TYPES.map(k=>{const n=cnt[k+"|"+p+"|"]||0,t=tgtOf(k,"",p); total+=t; done+=Math.min(n,t);
+  for(const p of PAIRS){ h+=`<tr><td>${pairName(p)}</td>`+PAIR_TYPES.map(k=>{ if(noCell(k,p)) return `<td>—</td>`; const n=cnt[k+"|"+p+"|"]||0,t=tgtOf(k,"",p); total+=t; done+=Math.min(n,t);
       return `<td><button class="cell" style="${heat(n,t)}" data-pcell="${k}|${p}">${n}/${t}</button></td>`}).join("")+`</tr>` }
   h+=`</tbody></table></div><h3>事件劇本(各事件的版本數)</h3><div class="mtbl"><table><thead><tr><th>事件</th><th>版本</th></tr></thead><tbody>`
     +Object.keys(EVENTS).map(k=>{ const n=L.filter(x=>x.type==="event"&&x.ev===k).length,t=TYPES.event.target; total+=t; done+=Math.min(n,t);
@@ -1202,7 +1222,7 @@ function coverHTML(){ const L=lib().filter(x=>!CP||x.period===CP), cnt={}; for(c
 window.mkGapCopy=async()=>{ const L=lib(), cnt={}; for(const x of L){const k=cellKey(x); cnt[k]=(cnt[k]||0)+1}
   const cells=[]; let total=0,done=0; const add=(label,n,t)=>{ total+=t; done+=Math.min(n,t); if(n<t) cells.push({label,n,t,gap:t-n,r:(t-n)/t}) };
   for(const m of MB) for(const st of STAGES) for(const k of SINGLE_TYPES) add(`單人・${TYPES[k].n}・${m.n}・${st}`,cnt[k+"|"+m.id+"|"+st]||0,tgtOf(k,st));
-  for(const p of PAIRS) for(const k of PAIR_TYPES) add(p==="all"?`全團・${TYPES[k].n}`:`雙人・${TYPES[k].n}・${pairName(p)}`,cnt[k+"|"+p+"|"]||0,tgtOf(k,"",p));
+  for(const p of PAIRS) for(const k of PAIR_TYPES) if(!noCell(k,p)) add(p==="all"?`全團・${TYPES[k].n}`:`雙人・${TYPES[k].n}・${pairName(p)}`,cnt[k+"|"+p+"|"]||0,tgtOf(k,"",p));
   for(const k of Object.keys(EVENTS)) add(`事件・${EVENTS[k].n}`,L.filter(x=>x.type==="event"&&x.ev===k).length,TYPES.event.target);
   for(const k of Object.keys(SITU)) for(const m of MB) add(`近況・${SITU[k].n}・${m.n}`,L.filter(x=>x.type==="situ"&&x.req===k&&x.member===m.id).length,TYPES.situ.target*SITU[k].per.length);
   cells.sort((a,b)=>b.r-a.r||b.gap-a.gap);
@@ -1317,6 +1337,15 @@ const RENAMES=[[/NOXVEIL|Noxveil|LUMI[ÈE]RE|Lumi[èe]re/g,"CARAT NOIR"]], RENAM
 async function renameOld(){ try{ if(localStorage.getItem("kpopScripts.renamed")===RENAME_V) return;
   for(const it of [...items]){ const s=JSON.stringify(it); let t=s; for(const [re,to] of RENAMES) t=t.replace(re,to); if(t!==s) await saveItem(JSON.parse(t)) }
   localStorage.setItem("kpopScripts.renamed",RENAME_V) }catch(e){ window.logErr?.("對手改名",e) } }
-const itemsReady=(async()=>{ for(let i=0;i<40&&!IDB.db;i++) await new Promise(r=>setTimeout(r,100)); items=Object.values(await IDB.get("scriptsAll")||{}); await renameOld() })();
+/* 2026-11-25:內容庫已經有的片段一次修好(簡體字與用語,同上);早期手寫示範 4 則(demo-ys-1 這種)移回待審(= 停用,⑦ K-26) */
+const TEXTFIX_V="textfix-20261125";
+async function textFixOld(){ try{ if(localStorage.getItem("kpopScripts.textfix")===TEXTFIX_V) return; const now=Date.now(), done=[];
+  items.forEach((it,i)=>{ const b=JSON.parse(JSON.stringify(it)); let ch=fixItemText(b);
+    if(/^demo-(ys|tr|hy|he|hr)-\d+$/.test(b.code||"")&&(b.status==="ok"||b.status==="auto")){ b.status="review"; ch++ }
+    if(ch){ b.updatedAt=now; items[i]=b; toGame(b); done.push(b) } });
+  if(done.length){ await persist(); await IDB.set("scripts",SCRIPTS); for(const b of done){ try{ await spPut(b) }catch(e){} } }
+  localStorage.setItem("kpopScripts.textfix",TEXTFIX_V) }catch(e){ window.logErr?.("內容庫用字",e) } }
+window.libItems=()=>items.slice();   // 2026-11-30:一鍵匯出給大腦用(全部片段,跟「匯出全部片段」一樣)
+const itemsReady=(async()=>{ for(let i=0;i<40&&!IDB.db;i++) await new Promise(r=>setTimeout(r,100)); items=Object.values(await IDB.get("scriptsAll")||{}); await renameOld(); await textFixOld() })();
 
 })();

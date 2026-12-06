@@ -8,9 +8,11 @@
 - 製作者模式(選單):用 Gemini 產生日常劇情片段、審稿、內容庫
 - 手機:訊息、群組、行程、STARLOG、相簿(戀愛紀念 CG)
 
-程式在 www/:index.html(畫面與樣式;樣式與 body 由交接包的「建置來源」重建)、game.js(核心)與各模組。
+程式在 www/:index.html(畫面與樣式;樣式與 body 由 src/ 重建,見 src/README.md)、game.js(核心)與各模組。
 
 - 網頁版:推送到 main 後,由 GitHub Actions 發布到 GitHub Pages
 - 安裝版:同一次流程打包 APK(KPOP-Game.apk),放在 Releases 與網頁版
 - 簽章:KEYSTORE_B64 Secret
 - 雲端同步:Firebase(Email 登入),資料在 users/{uid}/
+
+其他資料夾:src/(index.html 的建置來源)、tests/(GitHub 自動檢查 ci_smoke.py)、tools/(大腦用的測試、模擬、素材處理與劇本工具,見 tools/README.md)。
