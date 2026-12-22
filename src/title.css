@@ -19,5 +19,5 @@
   border:.1cqw solid rgba(243,217,164,.7);border-radius:3cqw;background:rgba(40,8,18,.35);-webkit-backdrop-filter:blur(.4cqw);backdrop-filter:blur(.4cqw);animation:ttpulse 2.4s ease-in-out infinite}
 .tt-start:disabled{animation:none;opacity:.7}
 @keyframes ttpulse{50%{box-shadow:0 0 1.6cqw rgba(243,217,164,.45);border-color:#F3D9A4}}
-.tt-sync{position:absolute;left:0;right:0;bottom:2.6cqw;text-align:center;font-size:max(.9cqw,10px);letter-spacing:.2em;color:rgba(255,230,236,.7)}
+.tt-sync{position:absolute;left:0;right:0;bottom:1.3cqw;text-align:center;font-size:max(.9cqw,10px);letter-spacing:.2em;color:rgba(255,230,236,.7)}
 @media (prefers-reduced-motion:reduce){.tt-bg,.tt-spark,.tt-start,.tt-logo{animation:none}}

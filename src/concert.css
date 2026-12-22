@@ -10,7 +10,8 @@
   -webkit-mask:linear-gradient(180deg,#000 30%,transparent);mask:linear-gradient(180deg,#000 30%,transparent);animation:cnbeam 7s ease-in-out infinite alternate}
 @keyframes cnbeam{from{rotate:-7deg}to{rotate:7deg}}
 .cnview.dark .cnbeams{opacity:.08}
-.cnsticks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cnsticks{position:absolute;left:0;bottom:0;width:100%;height:62%;pointer-events:none}   /* 手燈只在下面六成,上面不用畫 */
+.cnsticks canvas{position:absolute;inset:0;width:100%;height:100%;will-change:transform}
 .cnscreen{position:absolute;top:calc(4*var(--u));right:calc(3*var(--u));width:calc(19*var(--u));aspect-ratio:16/10;border-radius:calc(.6*var(--u));overflow:hidden;background:#000;
   box-shadow:0 0 0 calc(.15*var(--u)) rgba(255,255,255,.7),0 0 calc(3*var(--u)) var(--c,#FF2E63);opacity:0;transform:scale(.94);transition:opacity .5s,transform .5s}
 .cnscreen.on{opacity:1;transform:none}
@@ -33,8 +34,8 @@
 .cnline p b{margin-right:calc(.8*var(--u));font-family:var(--serif)}
 .cnconf{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1s;
   background-image:radial-gradient(circle,#FFD36E 0 1.6px,transparent 2.2px),radial-gradient(circle,#FF8FB3 0 1.6px,transparent 2.2px),radial-gradient(circle,#fff 0 1.1px,transparent 1.6px);
-  background-size:120px 170px,90px 140px,70px 110px;animation:cnconf 5s linear infinite}
-.cnview.finale .cnconf{opacity:1}
+  background-size:120px 170px,90px 140px,70px 110px}
+.cnview.finale .cnconf{opacity:1;animation:cnconf 5s linear infinite}   /* 2026-12-22:看不到的時候不動,免得每一格都重畫 */
 @keyframes cnconf{to{background-position:20px 170px,-30px 140px,10px 110px}}
 .cnskip{position:absolute;z-index:3;top:calc(1.2*var(--u));right:calc(1.4*var(--u));padding:calc(.45*var(--u)) calc(1.4*var(--u));border-radius:calc(2*var(--u));background:rgba(28,20,36,.55);
   border:calc(.1*var(--u)) solid rgba(243,226,174,.55);color:#fff;font:600 max(calc(1*var(--u)),11px)/1.3 var(--serif);letter-spacing:.12em;opacity:.8}

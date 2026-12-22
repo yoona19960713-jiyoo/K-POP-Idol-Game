@@ -93,23 +93,23 @@ async function runConcert(c){
   let cur=L.find(x=>x.looks)?.looks||Object.fromEntries(M.map(m=>[m.id,lookFor(c,m.id)]));
   const el=document.createElement("div"); el.id="cnView"; el.className="cnview";
   const figIds=M.map(m=>m.id).filter(id=>lookFor(c,id)||L.some(x=>x.looks?.[id])), real=bg===V0.art;
-  el.innerHTML=`<div class="cnbg" style="background-image:url(${bg})"></div>${figIds.length?`<div class="cnstage" style="--sb:${real?V0.sb:44}%;--sh:${real?V0.sh:22}%">${figIds.map(id=>`<img class="cnfig" data-id="${id}" src="${spr(id,cur[id],"smile")}" alt="">`).join("")}</div>`:""}<div class="cnbeams"></div><canvas class="cnsticks"></canvas>
+  el.innerHTML=`<div class="cnbg" style="background-image:url(${bg})"></div>${figIds.length?`<div class="cnstage" style="--sb:${real?V0.sb:44}%;--sh:${real?V0.sh:22}%">${figIds.map(id=>`<img class="cnfig" data-id="${id}" src="${spr(id,cur[id],"smile")}" alt="">`).join("")}</div>`:""}<div class="cnbeams"></div><div class="cnsticks">${"<canvas></canvas>".repeat(6)}</div>
     <div class="cnscreen"><span></span></div><div class="cntitle"><small></small><b></b></div><div class="cnline"><span class="pface"></span><p></p></div>
     <div class="cnconf"></div><button class="cnskip">略過 ›</button><p class="cntap">點一下畫面繼續</p>`;
   $("#stage").appendChild(el); setPause("concert",true);
-  const cv=el.querySelector(".cnsticks"), ctx=cv.getContext("2d"); let col=LIGHT[0], wave=1, raf=0, t0=performance.now();
-  /* 2.0 第七個大腦:畫布大小每 30 格才讀一次(以前每一格讀 clientWidth,畫面有變動時會強制重算樣式與排版)。
-     (試過依亮度分組一次填色:測起來沒有比較快、重疊處亮度也會不同,所以畫法照舊) */
-  const sticks=[]; let fc=0, cw=0, chh=0;
-  const draw=t=>{ const dpr=Math.min(2,devicePixelRatio||1); if(!cw||fc++%30===0){ cw=cv.clientWidth; chh=cv.clientHeight } const w=cw, h=chh;
-    if(cv.width!==Math.round(w*dpr)){ cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); sticks.length=0;
-      const n=Math.round(w*h/260); for(let i=0;i<n;i++){ const y=Math.pow(Math.random(),.7); sticks.push({x:Math.random(),y,ph:Math.random()*6.28,s:.4+y*1.1}) } }
-    const W=cv.width,H=cv.height; ctx.clearRect(0,0,W,H); ctx.globalCompositeOperation="lighter"; ctx.fillStyle=col;
-    const tt=(t-t0)/1000;
-    for(const p of sticks){ const yy=H*(.42+p.y*.58)+Math.sin(tt*2.4*wave+p.ph+p.x*6)*4*dpr*p.s, xx=p.x*W+Math.cos(tt*1.2+p.ph)*2*dpr;
-      ctx.globalAlpha=.35+.45*p.y; ctx.beginPath(); ctx.arc(xx,yy,(1+p.s*1.6)*dpr,0,6.283); ctx.fill() }
-    ctx.globalAlpha=1; ctx.globalCompositeOperation="source-over"; raf=requestAnimationFrame(draw) };
-  raf=requestAnimationFrame(draw);
+  /* 觀眾席手燈(2026-12-22 健檢重做):以前每一格重畫一千多顆,演唱會的負擔幾乎都在這裡。
+     改成分 6 層(遠近 2 × 節奏 3),每層只畫一次,擺動交給瀏覽器移動整層;畫面大小或顏色變了才重畫 */
+  const STK=[...el.querySelectorAll(".cnsticks canvas")], dotsL=STK.map(()=>[]); let col=LIGHT[0], stW=0, stH=0;
+  const paintSticks=()=>{ const box=STK[0].parentNode, w=box.clientWidth, vis=box.clientHeight, dpr=Math.min(2,devicePixelRatio||1); if(!w||!vis) return; const h=vis/.62;   // 這一層只蓋畫面下面 62%
+    if(w!==stW||vis!==stH){ stW=w; stH=vis; dotsL.forEach(d=>d.length=0); const n=Math.round(w*h/260);
+      for(let i=0;i<n;i++){ const y=Math.pow(Math.random(),.7); dotsL[(y>.5?3:0)+Math.floor(Math.random()*3)].push([Math.random()*w,h*(.42+y*.58)-(h-vis),y]) } }
+    STK.forEach((c,k)=>{ c.width=Math.round(w*dpr); c.height=Math.round(vis*dpr); const x=c.getContext("2d"); x.scale(dpr,dpr); x.globalCompositeOperation="lighter"; x.fillStyle=col;
+      for(const [px,py,y] of dotsL[k]){ x.globalAlpha=.35+.45*y; x.beginPath(); x.arc(px,py,1+(.4+y*1.1)*1.6,0,6.283); x.fill() } }) };
+  const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const sways=still?[]:STK.map((c,k)=>{ const amp=(k<3?.68:1.22)*4, ph=k*2.1, N=24;   // 5.24 秒一輪:上下擺兩次、左右晃一次
+    return c.animate(Array.from({length:N+1},(_,i)=>{ const a=i/N*6.2832; return {transform:`translate3d(${(Math.cos(a+ph)*2).toFixed(2)}px,${(Math.sin(a*2+ph)*amp).toFixed(2)}px,0)`} }),{duration:5236,iterations:Infinity}) });
+  const wave=v=>sways.forEach(a=>a.updatePlaybackRate(v));
+  const stRO=new ResizeObserver(paintSticks); stRO.observe(STK[0].parentNode);
   const $c=s=>el.querySelector(s), T=$c(".cntitle"), LN=$c(".cnline"), SCR=$c(".cnscreen");
   let i=0, timer=0, skip=false; const songs=[];
   const say=(id,text,ex="smile")=>{ const m=byId(id); LN.querySelector(".pface").style.cssText=`--c:${m.c};background-image:url(${spr(id,null,ex)})`; LN.querySelector("p").innerHTML=`<b style="color:${m.c}">${m.n}</b>${esc(text)}`; LN.classList.add("on") };
@@ -119,22 +119,22 @@ async function runConcert(c){
   const step=()=>{ clearTimeout(timer); if(i>=L.length) return finish(); const s=L[i++]; LN.classList.remove("on"); T.classList.remove("on"); el.classList.remove("dark","encore");
     if(s.looks) cur=s.looks;
     stage(s.k==="song"||s.k==="solo"||s.k==="mc"||s.k==="end",s.k==="solo"?s.id:null);
-    if(s.k==="vcr2"){ el.classList.add("dark"); screen(null); wave=.3; T.querySelector("small").textContent="VCR"; T.querySelector("b").textContent="換裝中……"; T.classList.add("on"); timer=setTimeout(step,2600); return }
-    if(s.k==="vcr"){ el.classList.add("dark"); T.querySelector("small").textContent=`PERFECT GIRL GROUP ${c.first?"1ST ":""}CONCERT`; T.querySelector("b").textContent=`〈${c.title}〉`; T.classList.add("on","big"); wave=.3; timer=setTimeout(step,3200); return }
+    if(s.k==="vcr2"){ el.classList.add("dark"); screen(null); wave(.3); T.querySelector("small").textContent="VCR"; T.querySelector("b").textContent="換裝中……"; T.classList.add("on"); timer=setTimeout(step,2600); return }
+    if(s.k==="vcr"){ el.classList.add("dark"); T.querySelector("small").textContent=`PERFECT GIRL GROUP ${c.first?"1ST ":""}CONCERT`; T.querySelector("b").textContent=`〈${c.title}〉`; T.classList.add("on","big"); wave(.3); timer=setTimeout(step,3200); return }
     T.classList.remove("big");
-    if(s.k==="song"||s.k==="solo"){ col=s.fan?"#FF2E63":LIGHT[songs.length%LIGHT.length]; songs.push(s); wave=s.fan?.6:1.2;
+    if(s.k==="song"||s.k==="solo"){ col=s.fan?"#FF2E63":LIGHT[songs.length%LIGHT.length]; paintSticks(); songs.push(s); wave(s.fan?.6:1.2);
       el.style.setProperty("--beam",col); T.querySelector("small").textContent=s.k==="solo"?`SOLO STAGE ・ ${byId(s.id).n}`:s.fan?"ENCORE ・ 粉絲之歌":`SONG ${songs.filter(x=>x.k==="song"&&!x.fan).length}`;   // 個人舞台不算進團體歌的編號
       T.querySelector("b").textContent=`〈${s.t}〉`; T.classList.add("on");
       const focus=s.k==="solo"?s.id:M[(songs.length*2)%M.length].id; setTimeout(()=>screen(focus),900);
       if(s.fan) setTimeout(()=>say("ys","這首歌,要送給一路陪著我們的你們。","smile"),1200);
       timer=setTimeout(()=>{screen(null);step()},s.fan?6000:4400); return }
-    if(s.k==="mc"){ screen(null); wave=.4; let j=0; const nx=()=>{ if(j>=s.who.length){ step(); return } const id=s.who[j++]; say(id,(c.first?MC:MC2)[id],"smile"); timer=setTimeout(nx,3600) }; LN.onclick=e=>{e.stopPropagation(); clearTimeout(timer); nx()}; nx(); return }
-    if(s.k==="encore"){ el.classList.add("dark","encore"); wave=2; col="#FF2E63"; T.querySelector("small").textContent="燈暗了,台下的手燈卻沒有一支熄滅"; T.querySelector("b").textContent="安可!安可!"; T.classList.add("on"); timer=setTimeout(step,3600); return }
-    if(s.k==="end"){ el.classList.add("finale"); wave=.8; T.querySelector("small").textContent="THANK YOU"; T.querySelector("b").textContent=`${window.groupName?.()||"完美女團"},謝謝大家!`; T.classList.add("on"); timer=setTimeout(step,3800) } };
+    if(s.k==="mc"){ screen(null); wave(.4); let j=0; const nx=()=>{ if(j>=s.who.length){ step(); return } const id=s.who[j++]; say(id,(c.first?MC:MC2)[id],"smile"); timer=setTimeout(nx,3600) }; LN.onclick=e=>{e.stopPropagation(); clearTimeout(timer); nx()}; nx(); return }
+    if(s.k==="encore"){ el.classList.add("dark","encore"); wave(2); col="#FF2E63"; paintSticks(); T.querySelector("small").textContent="燈暗了,台下的手燈卻沒有一支熄滅"; T.querySelector("b").textContent="安可!安可!"; T.classList.add("on"); timer=setTimeout(step,3600); return }
+    if(s.k==="end"){ el.classList.add("finale"); wave(.8); T.querySelector("small").textContent="THANK YOU"; T.querySelector("b").textContent=`${window.groupName?.()||"完美女團"},謝謝大家!`; T.classList.add("on"); timer=setTimeout(step,3800) } };
   el.onclick=e=>{ if(e.target.closest(".cnskip")) return; step() };
   $c(".cnskip").onclick=e=>{ e.stopPropagation(); skip=true; i=L.length; step() };
   step();
-  async function finish(){ cancelAnimationFrame(raf);
+  async function finish(){ stRO.disconnect();
     if(c.bench){ el.remove(); setPause("concert",false); return }   // 2026-11-30:效能自測(bench.js)只看畫面,不結算、不加粉絲
     const G=c.first?null:grade(c), att=Math.min(V0.cap,Math.round(fansMan()*40)), sold=att>=V0.cap, gain=Math.max(2,Math.round(att/500*(sold?1.3:1)*(G?G.mult:1)));
     const res={day:c.day,venue:c.venue,title:c.title,att,sold,gain,songs:songs.length,first:!!c.first,...(G?{grade:G.g,score:G.score}:{})};

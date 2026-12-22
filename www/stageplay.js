@@ -227,6 +227,7 @@ window.openStagePlay=async(T,opts={})=>{ if(!T) return; closeSP(); const A=API()
       const dv=tg-S.va, mx=560*dt; S.va=camSnap?tg:S.va+(Math.abs(dv)<=mx?dv:Math.sign(dv)*mx);
       let spin=0; if(mv==="spin"&&!walking){ const qq=((ph%4)+4)%4; if(qq<1.5) spin=360*sm(qq/1.5) }
       F.el.style.transform=`translate3d(${(X-F.w/2).toFixed(1)}px,${(Y-F.h).toFixed(1)}px,0) scale(${s.toFixed(4)})`;
+      const ry=S.va+spin, rm=((ry%360)+360)%360, bk=rm>80&&rm<280; if(bk!==S.bk){ S.bk=bk; F.card.classList.toggle("bk",bk) }   // 背面只有轉過去時才放進畫面(2026-12-22 健檢)
       F.card.style.transform=`translate3d(0,${dy.toFixed(2)}px,0) rotate(${sw.toFixed(2)}deg) rotateY(${(S.va+spin).toFixed(1)}deg)`;
       const z=Math.round((1-p[1])*100)+10; if(z!==S.z){ S.z=z; F.el.style.zIndex=String(z) }
       S.X=X; S.Y=Y; S.s=s;
