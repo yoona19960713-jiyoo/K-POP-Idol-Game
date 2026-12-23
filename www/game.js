@@ -1197,13 +1197,13 @@ async function sqzCompare(go){ const dlg=document.createElement("dialog"); dlg.c
 $("#useBtn")&&($("#useBtn").onclick=()=>{ const el=$("#usePanel"); if(!el.classList.contains("hidden")&&!USE_BUSY){ el.classList.add("hidden"); return } renderUse() });
 /* 日常立繪更新(2026-10-27):只有還是舊版處理方式的立繪才提醒;更新完就不再出現 */
 async function outdatedSprites(){ const jobs=[]; if(!window.spriteOutdated) return jobs;
-  for(const l of Object.values(ITEMS)){ if(!l||l.deleted||!(l.occasion==="練習"||l.occasion==="節日"||String(l.occasion).startsWith("日常"))) continue;
+  for(const l of Object.values(ITEMS)){ if(!l||l.deleted) continue;   // 打歌服、舞台服做過立繪的也算(沒做過立繪的 spriteOutdated 會跳過)
     for(const [slot,o] of Object.entries(l.members||{})) if(o?.img&&WMEM[slot]&&await spriteOutdated(o,l,slot)) jobs.push([l.code,slot]) }
   return jobs }
 let REPROC_BUSY=false;
 async function renderReproc(){ const row=$("#reprocRow"), note=$("#reprocNote"); if(!row||REPROC_BUSY) return;
   const jobs=await outdatedSprites(); row.hidden=note.hidden=!jobs.length;
-  if(jobs.length){ $("#reprocAll").textContent=`更新 ${jobs.length} 張舊版日常立繪`; note.textContent=`立繪處理改版過(白色、淺色的衣服不會再被去背吃掉;手伸出去的姿勢會完整保留、去背與清晰度更好);這 ${jobs.length} 張還是舊的處理方式,按一次就會換成新版(更新過的不會再出現)。` } }
+  if(jobs.length){ $("#reprocAll").textContent=`更新 ${jobs.length} 張舊版立繪`; note.textContent=`立繪處理改版過(衣服邊緣不會再留灰邊、低領的衣服不會露出白色領口,淺色衣服和伸出去的手也會完整保留);這 ${jobs.length} 張還是舊的處理方式,按一次就會換成新版(更新過的不會再出現)。` } }
 /* ---- 流暢度檢測(2.0 第七個大腦):選單「製作者模式」裡的開關。畫面左下角的小字:現在每秒幾格、歸零後最低的一秒、
    卡頓次數(一格超過 50 毫秒)、最長的一格、主執行緒長任務(超過 50 毫秒的工作)次數,和現在在哪個畫面。點一下歸零。
    用來在實機(A55)上量真實的流暢度;關掉時完全不跑 ---- */
@@ -1228,8 +1228,8 @@ $("#fpsSel")&&(()=>{ const s=$("#fpsSel"); let v="off"; try{ v=localStorage.getI
   s.onchange=()=>{ try{ localStorage.setItem("kpopGame.fps",s.value) }catch(e){} fpsSet(s.value==="on"); toast2(s.value==="on"?"流暢度檢測已打開(畫面左下角)":"流暢度檢測已關閉") } })();
 $("#hqcutSel")&&(()=>{ const s=$("#hqcutSel"); try{ s.value=localStorage.getItem("kpopGame.hqcut")||"auto" }catch(e){} s.onchange=()=>{ try{ localStorage.setItem("kpopGame.hqcut",s.value) }catch(e){} toast2(s.value==="off"?"高品質去背已關閉":window.hqCutOn?.()?"之後處理立繪會用高品質去背":"這台裝置目前不會用(自動只在電腦上用)") } })();   // 高品質去背(sprites.js)
 $("#reprocAll")&&($("#reprocAll").onclick=async()=>{ const b=$("#reprocAll"); if(!window.processSprites||REPROC_BUSY) return;
-  const jobs=await outdatedSprites(); if(!jobs.length){ toast2("日常立繪都是新版了"); renderReproc(); return }
-  if(!confirm(`更新 ${jobs.length} 張舊版日常立繪?手機上每張約 5~10 秒,處理時可以繼續玩。`)) return;
+  const jobs=await outdatedSprites(); if(!jobs.length){ toast2("立繪都是新版了"); renderReproc(); return }
+  if(!confirm(`更新 ${jobs.length} 張舊版立繪?手機上每張約 5~10 秒,處理時可以繼續玩。`)) return;
   REPROC_BUSY=true; b.disabled=true; let ok=0;
   for(const [i,[code,slot]] of jobs.entries()){ b.textContent=`處理中 ${i+1}/${jobs.length}…`; try{ await processSprites(code,slot); ok++ }catch(e){window.logErr?.("game",e)} }
   REPROC_BUSY=false; b.disabled=false; toast2(`完成:${ok}/${jobs.length} 張已更新`); renderReproc() });

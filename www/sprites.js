@@ -46,7 +46,8 @@ function keyOut2(ctx,W,H){
   const step=(a,b)=>{const i=a*4,j=b*4; return Math.abs(d[i]-d[j])+Math.abs(d[i+1]-d[j+1])+Math.abs(d[i+2]-d[j+2])};
   const FLOOR=Math.floor(H*.8);
   const shadow=n=>{ if(n<FLOOR*W) return false; const i=n*4; const L=(d[i]+d[i+1]+d[i+2])/3, bL=(bgc(n,0)+bgc(n,1)+bgc(n,2))/3;
-    const ch=Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]); return L<=bL+4&&L>bL-95&&ch<22 };
+    const ch=Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]); const bc=Math.max(bgc(n,0),bgc(n,1),bgc(n,2))-Math.min(bgc(n,0),bgc(n,1),bgc(n,2));
+    return L<=bL+4&&L>bL-95&&(ch<22||bc>14&&ch<bc+8) };   // 底色偏藍時,影子也偏藍
   const fill=(tol)=>{ const bg=new Uint8Array(N), q=new Int32Array(N); let qh=0,qt=0;
     const seed=p=>{if(!bg[p]&&dist(p)<tol){bg[p]=1;q[qt++]=p}};
     for(let x=0;x<W;x++){seed(x);seed((H-1)*W+x)} for(let y=0;y<H;y++){seed(y*W);seed(y*W+W-1)}
@@ -92,7 +93,8 @@ function keyOut2(ctx,W,H){
     let added=0;
     for(let p=0;p<N;p++){ if(bg[p]||dd[p]>36) continue; const i=p*4;
       const ch=Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]);
-      if(dist(p)<TB&&ch<20&&gradAt(p)<12){bg[p]=1;added++} }
+      const bc=Math.max(bgc(p,0),bgc(p,1),bgc(p,2))-Math.min(bgc(p,0),bgc(p,1),bgc(p,2));
+      if(dist(p)<TB&&ch<Math.max(20,bc+6)&&gradAt(p)<12){bg[p]=1;added++} }
     if(!added) break }
   if(DBG) DBG.s3b=bg.slice();
   // ---- 4. 邊緣摳像:輪廓 36px 內、顏色介於底色與前景之間的像素(邊緣、髮絲之間透出的底色)
@@ -165,6 +167,15 @@ async function fuseWithPrior(B,rawD,Bf,W,H,pos,cw,ch,f,face,pose,nD){
   const DP=new Uint8Array(cw*ch).fill(255); { const q=new Int32Array(cw*ch); let h=0,t=0;
     for(let p=0;p<cw*ch;p++) if(P[p*4+3]<128){ DP[p]=0; q[t++]=p }
     while(h<t){ const p=q[h++], x=p%cw; for(const n of [x>0?p-1:-1,x<cw-1?p+1:-1,p-cw,p+cw]){ if(n<0||n>=cw*ch||DP[n]!==255) continue; DP[n]=DP[p]+1; if(DP[n]<60) q[t++]=n } } }
+  /* 2026-12-23(使用者回報灰邊):衣服比白 T 窄、姿勢圖的灰底又偏藍時,露出來的底色「顏色跟白 T 的陰影很像」,被當成白 T 留下來。
+     每個像素改問:附近一小塊比較像底模,還是比較像底色?明顯比較像底色的就是底色 */
+  const EP=new Float32Array(cw*ch), EB=new Float32Array(cw*ch);
+  for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ const X=x+pos.x, Y=y+pos.y, p=y*cw+x; if(X<0||Y<0||X>=W||Y>=H) continue; const q=Y*W+X, j=q*4, i=p*4, k=P[i+3]/255; let e=0,b=0;
+    for(let c=0;c<3;c++){ const v=rawD[j+c], bb=Bf[q*3+c]; e+=Math.abs(v-(P[i+c]*k+bb*(1-k))); b+=Math.abs(v-bb) } EP[p]=e; EB[p]=b }
+  const box=(A,r)=>{ const T=new Float32Array(cw*ch), O=new Float32Array(cw*ch);
+    for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ let s=0,n=0; for(let k=-r;k<=r;k++) if(x+k>=0&&x+k<cw){ s+=A[y*cw+x+k]; n++ } T[y*cw+x]=s/n }
+    for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ let s=0,n=0; for(let k=-r;k<=r;k++) if(y+k>=0&&y+k<ch){ s+=T[(y+k)*cw+x]; n++ } O[y*cw+x]=s/n } return O };
+  const SP=box(EP,1), SB=box(EB,1), BGM=new Uint8Array(cw*ch);
   for(let y=0;y<ch;y++){ const Y=y+pos.y; for(let x=0;x<cw;x++){ const X=x+pos.x, i=(y*cw+x)*4;
     if(X<0||Y<0||X>=W||Y>=H){B[i+3]=0;continue}
     const q=Y*W+X, j=q*4, r=rawD[j],g=rawD[j+1],b=rawD[j+2], br=Bf[q*3],bg=Bf[q*3+1],bb=Bf[q*3+2];
@@ -173,14 +184,33 @@ async function fuseWithPrior(B,rawD,Bf,W,H,pos,cw,ch,f,face,pose,nD){
        現在只有「跟底色一樣近」(去背量到的雜訊門檻)才算底色;灰色影子只在畫面最下面兩成(腳下的影子)才算 */
     const R=Bf.row, dr=R?Math.hypot(r-R[Y*3],g-R[Y*3+1],b-R[Y*3+2]):db;   // 身體裡面:用邊緣的每列底色比(不受誤吃的衣服影響)
     const deep=DP[y*cw+x]>16, bc=R?Math.max(R[Y*3],R[Y*3+1],R[Y*3+2])-Math.min(R[Y*3],R[Y*3+1],R[Y*3+2]):2;   // 身體深處;底色本身的彩度(灰底可能偏冷或偏暖)
-    const bgLike=deep?(Math.max(db,dr)<BGT*.6&&chr<Math.min(5,bc+3)):(Math.max(db,P[i+3]>=200?dr-4:0)<BGT&&chr<Math.min(12,bc+5))||(Y>H*.8&&chr<14&&L<bL-4&&L>bL-70);   // 比底色多一點顏色(白衣服陰影常帶紫灰)就不是底色
+    const bgLike=deep?(Math.max(db,dr)<BGT*.6&&(bc>12?Math.abs(chr-bc)<6:chr<Math.min(5,bc+3))):(Math.max(db,P[i+3]>=200?dr-4:0)<BGT&&(bc>8?chr<bc+6:chr<Math.min(12,bc+5)))||(Y>H*.8&&(chr<14&&bc<=14||bc>14&&chr>bc*.45&&chr<bc+6)&&L<bL-4&&L>bL-70);   // 比底色多一點顏色(白衣服陰影常帶紫灰)就不是底色
     const Pa=P[i+3], diff=Math.abs(r-P[i])+Math.abs(g-P[i+1])+Math.abs(b-P[i+2]);
     let a, cr=B[i],cg=B[i+1],cb=B[i+2];
-    if(Pa>=8&&diff<45){ a=Pa; cr=r;cg=g;cb=b;                        // 同一張畫:用底模的透明度,並扣掉邊緣的灰
+    const p=y*cw+x, toBg=Pa>=60&&bgLike&&SB[p]<BGT*1.7&&SB[p]<SP[p]*.75;   // 這一塊明顯是底色,不是底模
+    if(toBg){ a=0; BGM[p]=1 }
+    else if(Pa>=8&&diff<45){ a=Pa; cr=r;cg=g;cb=b;                        // 同一張畫:用底模的透明度,並扣掉邊緣的灰
       if(a<250){const k=a/255; cr=br+(r-br)/k; cg=bg+(g-bg)/k; cb=bb+(b-bb)/k} }
-    else if(Pa>=8){ a=bgLike&&B[i+3]<128?0:(Pa>=200&&!bgLike)?255:(B[i+3]>0?B[i+3]:(db>40?255:0)); if(a===255&&B[i+3]===0){cr=r;cg=g;cb=b} }   // 衣服變了:身體裡面(底模幾乎不透明)不是底色的就留下
+    else if(Pa>=8){ if(bgLike&&B[i+3]<128) BGM[p]=1; a=bgLike&&B[i+3]<128?0:(Pa>=200&&!bgLike)?255:(B[i+3]>0?B[i+3]:(db>40?255:0)); if(a===255&&B[i+3]===0){cr=r;cg=g;cb=b} }   // 衣服變了:身體裡面(底模幾乎不透明)不是底色的就留下
     else a=bgLike&&B[i+3]<128?0:B[i+3];                                // 底模這裡沒有人:造型多出來的部分(裙擺等);去背(或高品質去背)說是人的就留
     B[i]=Math.max(0,Math.min(255,cr)); B[i+1]=Math.max(0,Math.min(255,cg)); B[i+2]=Math.max(0,Math.min(255,cb)); B[i+3]=a } }
+  /* 從透明的地方往裡走:緊貼外面、跟底色一樣近的像素也是底色(只走底模身體邊緣 16px 內,不會走進淺色衣服中間) */
+  { const q=[]; for(let p=0;p<cw*ch;p++) if(B[p*4+3]<8) q.push(p);
+    for(let h=0;h<q.length;h++){ const p=q[h], x=p%cw; for(const n of [x>0?p-1:-1,x<cw-1?p+1:-1,p-cw,p+cw]){ if(n<0||n>=cw*ch||B[n*4+3]<8||DP[n]>16||EB[n]>BGT*2.2||SB[n]>BGT*1.9) continue;
+      if(P[n*4+3]>=60&&SP[n]<SB[n]) continue; B[n*4+3]=0; BGM[n]=1; q.push(n) } }
+    /* 下半身以外的零星碎點(跟人物沒有連在一起、不到 90 px)清掉;頭髮附近不動 */
+    const seen=new Uint8Array(cw*ch); for(let p0=(face[1]+60)*cw;p0<cw*ch;p0++){ if(seen[p0]||B[p0*4+3]<8) continue; const c=[p0]; seen[p0]=1;
+      for(let h=0;h<c.length;h++){ const p=c[h], x=p%cw; for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ const n=p+dy*cw+dx; if(x+dx<0||x+dx>=cw||n<0||n>=cw*ch||seen[n]||B[n*4+3]<8) continue; seen[n]=1; c.push(n) } }
+      if(c.length<90) for(const p of c){ B[p*4+3]=0; BGM[p]=1 } } }
+  /* 新露出來的輪廓(在底模身體裡面):邊緣 3px 是「衣服和底色的混色」,算出透明度並把灰色扣掉,不留灰邊 */
+  const E=new Uint8Array(cw*ch).fill(9), q=[]; for(let p=0;p<cw*ch;p++) if(BGM[p]){ E[p]=0; q.push(p) }
+  for(let h=0;h<q.length;h++){ const p=q[h], x=p%cw; if(E[p]>=3) continue; for(const n of [x>0?p-1:-1,x<cw-1?p+1:-1,p-cw,p+cw]) if(n>=0&&n<cw*ch&&E[n]===9&&B[n*4+3]>0){ E[n]=E[p]+1; q.push(n) } }
+  const S=B.slice(); for(const p of q){ if(!E[p]) continue; const x=p%cw, y=(p/cw)|0, i=p*4, X=x+pos.x, Y=y+pos.y; if(X<0||Y<0||X>=W||Y>=H) continue; const Q=Y*W+X, j=Q*4;
+    let F=[0,0,0],n=0; for(let yy=Math.max(0,y-5);yy<=Math.min(ch-1,y+5);yy++) for(let xx=Math.max(0,x-5);xx<=Math.min(cw-1,x+5);xx++){ const u=yy*cw+xx; if(E[u]!==9||S[u*4+3]<250) continue; const v=((yy+pos.y)*W+xx+pos.x)*4; for(let c=0;c<3;c++) F[c]+=rawD[v+c]; n++ }
+    if(!n){ if(S[i+3]>200&&EB[p]<BGT*2) B[i+3]=0; continue }
+    let ff=0,cf=0; for(let c=0;c<3;c++){ const f=F[c]/n-Bf[Q*3+c]; ff+=f*f; cf+=f*(rawD[j+c]-Bf[Q*3+c]) } if(ff<400) continue;
+    const a=Math.max(0,Math.min(1,cf/ff)); if(a>.96) continue; if(a<.08){ B[i+3]=0; continue }
+    for(let c=0;c<3;c++) B[i+c]=Math.max(0,Math.min(255,Bf[Q*3+c]+(rawD[j+c]-Bf[Q*3+c])/a)); B[i+3]=Math.round(a*255) }
 }
 const POSE_CUT=(f,pose)=>!!(window.POSE_ASSETS||{})[f+"_"+pose];
 
@@ -249,6 +279,16 @@ async function makeSprites(mid,imgURL,pose){
   const base=canvas(cw,ch), bx=base.getContext("2d",{willReadFrequently:true}); bx.drawImage(oc,-pos.x,-pos.y);
   const bD=bx.getImageData(0,0,cw,ch);
   if(keyed) await fuseWithPrior(bD.data,rawD,Bf,W,H,pos,cw,ch,f,face,pose,nD);
+  /* 2026-12-23(使用者回報日和領口有白塊):頭部以下(下巴往下)疊表情組時,表情組是白 T 站姿。白 T 和膚色只差一點點,會被當成「同一張畫」而疊上白領口;
+     姿勢不同時,站姿的肩膀也會疊到旁邊的空白處。先比對一小塊的平均顏色,確定真的是同一張畫才疊 */
+  const NECK=face[1]+55, HB=Math.min(ch,face[1]+171), KEEP=new Uint8Array(cw*ch); if(keyed){
+    const M=[0,1,2].map(()=>new Float32Array(cw*HB)), N=new Uint8Array(cw*HB), k=3;
+    for(let p=0;p<cw*HB;p++){ const i=p*4; if(bD.data[i+3]>=200&&nD[i+3]>=200){ N[p]=1; for(let c=0;c<3;c++) M[c][p]=bD.data[i+c]-nD[i+c] } }
+    for(let y=NECK;y<HB;y++) for(let x=0;x<cw;x++){ const p=y*cw+x, i=p*4, ba=bD.data[i+3], ea=nD[i+3]; if(ea<8) continue;
+      if(ba<8){ KEEP[p]=1; continue }                        // 造型圖這裡沒有人:不要把站姿的肩膀疊上來
+      if(gray(nD,i)<150) continue;                           // 頭髮照舊
+      let n=0,s=[0,0,0]; for(let yy=Math.max(0,y-k);yy<=Math.min(HB-1,y+k);yy++) for(let xx=Math.max(0,x-k);xx<=Math.min(cw-1,x+k);xx++){ const u=yy*cw+xx; if(!N[u]) continue; n++; for(let c=0;c<3;c++) s[c]+=M[c][u] }
+      if(!n||(Math.abs(s[0])+Math.abs(s[1])+Math.abs(s[2]))/n>20) KEEP[p]=1 } }
   // 膚色對齊用:遮罩中心區、夠亮的像素
   const skin=(D)=>{let r=0,g=0,b=0,n=0; for(let p=0;p<cw*ch;p++){ if(mask[p]<.8) continue; const i=p*4; if(D[i+3]<200) continue; const L=gray(D,i); if(L<150) continue; r+=D[i];g+=D[i+1];b+=D[i+2];n++} return n?[r/n,g/n,b/n]:null};
   const sB=skin(bD.data), out={}, faces={}; let fat=null;
@@ -262,7 +302,7 @@ async function makeSprites(mid,imgURL,pose){
     // 顏色不一樣的(耳環、髮飾等造型自己的東西,或對位差一點)保留造型圖。往下 40px 漸變回造型圖自己的去背
     const HY=face[1]+150;
     for(let y=0;y<Math.min(ch,HY+20);y++){ const w=y<HY-20?1:(HY+20-y)/40; for(let x=0;x<cw;x++){ const p=y*cw+x, i=p*4;
-      if(mask[p]>=.999) continue; const ea=eD[i+3], ba=R[i+3]; if(ea<8&&ba<8) continue;
+      if(mask[p]>=.999||KEEP[p]) continue; const ea=eD[i+3], ba=R[i+3]; if(ea<8&&ba<8) continue;
       const diff=Math.abs(R[i]-eD[i])+Math.abs(R[i+1]-eD[i+1])+Math.abs(R[i+2]-eD[i+2]);
       if(ba>=250&&ea>=250&&diff>=60) continue;            // 兩邊都是實心但顏色不同:造型自己的東西
       if(ba>=250&&ea<250&&diff>=90) continue;             // 造型圖在這裡有東西(例如耳環),表情組是空的:保留
@@ -279,7 +319,7 @@ async function makeSprites(mid,imgURL,pose){
       // 頭髮也用高清表情組:頭部那一段(臉中心往下 150px 以上,再 40px 漸變),顏色一致的像素換成 2 倍表情組
       const HY=face[1]+150, hb=Math.min(H2,(HY+20)*K), HE=ex2.getImageData(0,0,W2,hb).data, Hd=x2.getImageData(0,0,W2,hb), HD=Hd.data;
       for(let y=0;y<hb;y++){ const y1=y/K, w=y1<HY-20?1:(HY+20-y1)/40; if(w<=0) continue;
-        for(let x=0;x<W2;x++){ const i=(y*W2+x)*4; if(mask[((y1)|0)*cw+((x/K)|0)]>=.999) continue;
+        for(let x=0;x<W2;x++){ const i=(y*W2+x)*4; const p0=(y1|0)*cw+((x/K)|0); if(mask[p0]>=.999||KEEP[p0]) continue;
           const ea=HE[i+3], ba=HD[i+3]; if(ea<8&&ba<8) continue;
           const diff=Math.abs(HD[i]-HE[i])+Math.abs(HD[i+1]-HE[i+1])+Math.abs(HD[i+2]-HE[i+2]);
           if(diff>=45&&ba>=200) continue;                       // 造型自己的東西(耳環、髮飾)保留
@@ -351,7 +391,7 @@ window.refsOf=refsOf;
 /* ---- 立繪處理版本(2026-10-27):目前是第 4 版(精準遮罩去背+2 倍輸出、臉用高清表情組)。
    新處理的會記 spriteV;以前處理、沒記版本的,看立繪高度判斷:2 倍輸出高約 2900px,舊版約 1480px。
    判斷只讀圖檔開頭的尺寸欄位(不解碼整張圖),結果記在這台裝置(kpopGame.sprOK),選單只在真的有舊版時才出現更新鍵 ---- */
-const SPRITE_V=6; window.SPRITE_V=SPRITE_V;   /* 5(2026-10-29):手伸出表情組的框時左右留邊,手不會被切掉。6(2026-11-08):淺灰底上的白衣服、淺色衣服不會被清成透明 */
+const SPRITE_V=7; window.SPRITE_V=SPRITE_V;   /* 5(2026-10-29):手伸出表情組的框時左右留邊,手不會被切掉。6(2026-11-08):淺灰底上的白衣服、淺色衣服不會被清成透明。7(2026-12-23):衣服比白 T 窄的地方不留灰邊、低領不會出現白 T 的領口 */
 /* 第 5 版處理過的:只有「身體深處有破洞」(白衣服被吃掉)的才算舊版。身體深處 = 白 T 立繪裡離輪廓 24px 以上(手臂太細不算),
    破洞 = 那裡透明的超過 1%。檢查結果記在這台裝置(kpopGame.holeChk),不會每次打開選單都重查 */
 const CORE={}, HOLE_K="kpopGame.holeChk"; let HOLE=null;
@@ -374,6 +414,7 @@ function imgSize(u){ try{ const b64=String(u).split(",")[1]||""; const bin=atob(
 const SOK_K="kpopGame.sprOK"; let SOK=null;
 const sokGet=()=>SOK||(SOK=new Set((()=>{try{return JSON.parse(localStorage.getItem(SOK_K)||"[]")}catch(e){return []}})()));
 window.spriteOutdated=async(o,lk,slot)=>{ if(!o?.sprites) return false; if((o.spriteV||0)>=SPRITE_V) return false;
+  if((o.spriteV||0)===6) return true;   // 第 6 版有灰邊和白領口
   if((o.spriteV||0)===5){ const ref=o.sprites.neutral, mid=WMEM[slot], f=mid&&byId(mid)?.f; if(!ref||!f) return false; const H=holeGet(); if(ref in H) return !!H[ref];
     const u=await getBlob(ref); if(!u) return false; let bad=false; try{ bad=await holey(u,f) }catch(e){ return false }
     H[ref]=bad?1:0; try{ localStorage.setItem(HOLE_K,JSON.stringify(H)) }catch(e){} return bad }

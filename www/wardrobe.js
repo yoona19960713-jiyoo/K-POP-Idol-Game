@@ -506,7 +506,7 @@ async function approve(id,quiet){
   const p=PENDING[id]; if(!p) return; const lk=JSON.parse(JSON.stringify(ITEMS[p.code]||{})); if(!lk.code) return;
   // 還原其他成員已有的圖片參照即可(pushDoc 只會上傳 data: 開頭的新圖)
   const old=lk.members[p.slot]||{};
-  const prev=old.img?{img:old.img,model:old.model||"",sprites:old.sprites||null,at:old.spriteAt||0,outfit:old.redo?(old.prevOutfit||""):(old.outfit||""),...(old.iq?{iq:old.iq}:{})}:(old.prev||null);   // 舊圖不刪,可以改回
+  const prev=old.img?{img:old.img,model:old.model||"",sprites:old.sprites||null,at:old.spriteAt||0,outfit:old.redo?(old.prevOutfit||""):(old.outfit||""),...(old.iq?{iq:old.iq}:{})}:(old.prev||null);   // 舊圖不刪,可以改回;原本就有遊戲立繪的(打歌服也是),收下新圖後自動重做立繪
   lk.members[p.slot]={...old,img:p.img,model:p.model||"",status:1,prev}; delete lk.members[p.slot].sprites; delete lk.members[p.slot].redo; delete lk.members[p.slot].prevOutfit; delete lk.members[p.slot].iq;
   if(p.glove){ const t=lk.members[p.slot].outfit||""; if(!/fingerless/i.test(t)) lk.members[p.slot].outfit=t.replace(/\bglove\b/i,"fingerless glove (index fingertip fully bare)") }   // 描述一起改,以後整張重生也會是露指
   if(p.iq) lk.members[p.slot].iq="blob:"+await wHash(p.img);   /* 原圖已經壓縮過(iq 等於現在這張圖的參照):「原圖壓縮」會跳過 */ lk.updatedAt=Date.now();
@@ -514,7 +514,7 @@ async function approve(id,quiet){
   const ok=await saveDoc("items",lk); if(!quiet) toast2(ok?"已收進衣櫃,並同步到雲端":"已收進衣櫃(還沒同步,登入後會自動上傳)");
   JOBS=JOBS.filter(j=>j.id!==id); renderFacility();
   let spriteFail=false;
-  if(wWear(lk.occasion)&&window.processSprites){ if(!quiet) toast2("正在處理成遊戲立繪…");
+  if((wWear(lk.occasion)||old.sprites)&&window.processSprites){ if(!quiet) toast2("正在處理成遊戲立繪…");
     try{ await processSprites(p.code,p.slot); if(!quiet) toast2(`${byId(midOf(p.slot))?.n}換上「${lk.name}」了:已去背並做好換臉層,可在卡片詳情看六種表情`) }
     catch(e){ spriteFail=true; if(!quiet) toast2("立繪處理失敗:"+(e.message||"請在卡片詳情按「處理成遊戲立繪」再試")) } renderFacility() }
   const replaced=await checkReplaces(p.code,quiet).catch(e=>{ window.logErr?.("改版取代",e); return 0 });
@@ -861,32 +861,37 @@ function regenPanel(code,slot,btn){ const lk=ITEMS[code]; if(!lk) return; const 
   draw(); box.after(p) }
 /* 只改一個地方(2026-12-23):圈出要改的位置,用現在這張圖去改;收到以後只把圈裡的部分貼回原圖,圈外不動。
    團體服只要改一個人的小地方時用這個,不用整張重生,換了生圖模型也不會和其他人不搭 */
-const partPrompt=note=>`Edit only one small area of the attached image. Requested change: ${note}\nEverything else must stay exactly the same as in the attached image: the same person, face, hair, expression, body, pose, position, scale, framing, clothes, colors, art style, line work, lighting and background. Do not move, crop or resize anything. Hands must have five natural fingers.`;
+const partPrompt=note=>`Edit only the small area (or areas) named in the request. Requested change: ${note}\nEverything else must stay exactly the same as in the attached image: the same person, face, hair, expression, body, pose, position, scale, framing, clothes, colors, art style, line work, lighting and background. Do not move, crop or resize anything. Hands must have five natural fingers.`;
 const loadImg=u=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>no({code:"server",msg:"圖片讀不出來"}); i.src=u });
 async function mergePart(cur,raw,p){ const [A,B]=await Promise.all([loadImg(cur),loadImg(raw)]), w=A.naturalWidth, h=A.naturalHeight, mk=()=>{ const c=document.createElement("canvas"); c.width=w; c.height=h; return c };
   const n=mk(), g=n.getContext("2d"); g.drawImage(B,0,0,w,h); g.globalCompositeOperation="destination-in";
-  const r=p.r*w, G=g.createRadialGradient(p.x*w,p.y*h,r*.82,p.x*w,p.y*h,r); G.addColorStop(0,"#000"); G.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle=G; g.fillRect(0,0,w,h);
+  const K=mk(), k=K.getContext("2d");   // 可以圈好幾個圈(2026-12-23):先把每個圈畫在同一張遮罩上,再一起套用
+  for(const c of p.cs||[p]){ const r=c.r*w, G=k.createRadialGradient(c.x*w,c.y*h,r*.82,c.x*w,c.y*h,r); G.addColorStop(0,"#000"); G.addColorStop(1,"rgba(0,0,0,0)"); k.fillStyle=G; k.fillRect(0,0,w,h) }
+  g.drawImage(K,0,0);
   const o=mk(), x=o.getContext("2d"); x.drawImage(A,0,0); x.drawImage(n,0,0); const u=o.toDataURL("image/webp",.95); return u.startsWith("data:image/webp")?u:o.toDataURL("image/png") }
 window.__mergePart=mergePart;   // 測試用
 const GLOVE="Make the glove fingerless, cut off at the base of the fingers: all five fingers, especially the index fingertip, are bare skin with natural nails. Keep the same glove color, material and cuff.";
 async function openPart(code,slot){ const lk=ITEMS[code], o=lk?.members?.[slot]; if(!o?.img) return; const u=await getBlob(o.img); if(!u){ toast2("這張圖還沒下載到這台裝置"); return }
-  document.getElementById("rcmp")?.remove(); const el=document.createElement("div"); el.id="rcmp"; el.className="rcmp rpart"; let P=null, R=.13, glove=false; const m=byId(midOf(slot));
-  el.innerHTML=`<div class="rcmp-head"><b>${esc(lk.name||code)}・<span style="color:${m?.c}">${m?.n||""}</span></b><small>點一下圖上要改的位置</small><button class="fac-close" data-x>關閉</button></div>
-    <div class="rpb"><div class="rpv"><div class="rpi"><img alt="" src="${u}"><i hidden></i></div></div><div class="rpf">
-      <div class="frow"><span>範圍</span>${[["小",.08],["中",.13],["大",.2]].map(([n,v])=>`<button class="fbtn${v===R?" pri":""}" data-r="${v}">${n}</button>`).join("")}</div>
+  document.getElementById("rcmp")?.remove(); const el=document.createElement("div"); el.id="rcmp"; el.className="rcmp rpart"; let Ps=[], R=.13, glove=false; const m=byId(midOf(slot));
+  el.innerHTML=`<div class="rcmp-head"><b>${esc(lk.name||code)}・<span style="color:${m?.c}">${m?.n||""}</span></b><small>點一下圖上要改的位置,可以圈好幾個</small><button class="fac-close" data-x>關閉</button></div>
+    <div class="rpb"><div class="rpv"><div class="rpi"><img alt="" src="${u}"></div></div><div class="rpf">
+      <div class="frow"><span>範圍</span>${[["小",.08],["中",.13],["大",.2]].map(([n,v])=>`<button class="fbtn${v===R?" pri":""}" data-r="${v}">${n}</button>`).join("")}<button class="fbtn ghost" data-clr disabled>清掉圈圈</button></div>
       <textarea maxlength="300" placeholder="要改成什麼樣子,例如:戒指拿掉、鞋帶改成黑色"></textarea>
       <div class="frow"><button class="fbtn" data-gl>手套改成露出手指</button></div>
-      <p>圈外面會維持原本的圖。收下以前可以新舊對照,不滿意就捨棄。</p>
+      <p>再點一次圈的中間可以拿掉那個圈。圈外面會維持原本的圖。收下以前可以新舊對照,不滿意就捨棄。</p>
       <div class="frow"><button class="fbtn pri" data-go disabled>只改這裡(約 US$${qCost("high").toFixed(2)})</button></div></div></div>`;
   el.addEventListener("click",e=>e.stopPropagation());   // 底下卡片的下拉選單是看點的位置打開的(gpick.js),不要穿過去
-  ($("#facility")||$("#stage")).appendChild(el); const box=el.querySelector(".rpi"), dot=box.querySelector("i"), ta=el.querySelector("textarea"), go=el.querySelector("[data-go]");
-  const upd=()=>{ go.disabled=!P||!ta.value.trim(); if(P){ dot.hidden=false; const w=box.clientWidth, h=box.clientHeight; dot.style.cssText=`left:${P.x*w}px;top:${P.y*h}px;width:${R*2*w}px;height:${R*2*w}px` } };
-  box.onclick=e=>{ const b=box.getBoundingClientRect(); P={x:clamp((e.clientX-b.left)/b.width,0,1),y:clamp((e.clientY-b.top)/b.height,0,1)}; upd() };
-  el.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ R=+b.dataset.r; el.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("pri",x===b)); upd() });
+  ($("#facility")||$("#stage")).appendChild(el); const box=el.querySelector(".rpi"), clr=el.querySelector("[data-clr]"), ta=el.querySelector("textarea"), go=el.querySelector("[data-go]");
+  const upd=()=>{ go.disabled=!Ps.length||!ta.value.trim(); clr.disabled=!Ps.length; box.querySelectorAll("i").forEach(x=>x.remove()); const w=box.clientWidth, h=box.clientHeight;
+    for(const P of Ps){ const i=document.createElement("i"); i.style.cssText=`left:${P.x*w}px;top:${P.y*h}px;width:${P.r*2*w}px;height:${P.r*2*w}px`; box.appendChild(i) } };
+  box.onclick=e=>{ const b=box.getBoundingClientRect(), P={x:clamp((e.clientX-b.left)/b.width,0,1),y:clamp((e.clientY-b.top)/b.height,0,1),r:R};
+    const hit=Ps.findIndex(c=>Math.hypot((c.x-P.x)*b.width,(c.y-P.y)*b.height)<c.r*b.width*.45); if(hit>=0) Ps.splice(hit,1); else if(Ps.length>=6){ toast2("最多圈 6 個地方"); return } else Ps.push(P); upd() };
+  clr.onclick=()=>{ Ps=[]; upd() };
+  el.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ R=+b.dataset.r; if(Ps.length) Ps[Ps.length-1].r=R; el.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("pri",x===b)); upd() });
   ta.oninput=()=>{ glove=false; upd() }; el.querySelector("[data-gl]").onclick=()=>{ ta.value=GLOVE; glove=true; upd() };
   el.querySelector("[data-x]").onclick=()=>el.remove();
   go.onclick=()=>{ if(!oai().key){ toast2(OAI_ERR.no_key); return } const id=jobId(code,slot); if(PENDING[id]){ toast2("這位已經有一張在待審,先收下或捨棄"); return } if(JOBS.some(j=>j.id===id&&j.state==="run")){ toast2("這位正在生圖"); return }
-    JOBS=JOBS.filter(j=>j.id!==id); JOBS.push({id,code,slot,state:"wait",q:"high",note:ta.value.trim(),part:{...P,r:R},glove}); runQueue(); toast2("開始改了,好了會出現在設計工作台的待審"); el.remove() } }
+    JOBS=JOBS.filter(j=>j.id!==id); JOBS.push({id,code,slot,state:"wait",q:"high",note:ta.value.trim(),part:{cs:Ps},glove}); runQueue(); toast2("開始改了,好了會出現在設計工作台的待審"); el.remove() } }
 /* 待審的新舊對照:左舊右新,點一下圖放大 2.4 倍(點的位置為中心),再點一下還原 */
 async function openCompare(id){ const pv=PENDING[id]; if(!pv) return; const lk=ITEMS[pv.code], m=byId(midOf(pv.slot)), oldRef=lk?.members?.[pv.slot]?.img;
   document.getElementById("rcmp")?.remove();
