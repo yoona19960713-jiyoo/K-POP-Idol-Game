@@ -406,11 +406,12 @@ window.addEventListener("hashchange",takeImport);
 /* ---------- OpenAI 生圖 ---------- */
 const OAI_KEY="kpopGame.openai";
 /* 2026-11-11:OpenAI 通知 gpt-image-2 在 2027/02/10 停用,換成 GPT Image 2.6(Sunburst 重細節與連續修改的一致性、Flare 較快)。
-   使用者在選單選模型(預設先維持 gpt-image-2,試過 2.6 滿意再換);2.6 可以直接輸出透明背景(試用開關,預設關)。失敗不會自動換模型 */
+   使用者在選單選模型(預設先維持 gpt-image-2,試過 2.6 滿意再換);2.6 可以直接輸出透明背景(試用開關,預設關)。失敗不會自動換模型;
+   只有一種例外(2026-12-22):2027/02/10 以後還選著 gpt-image-2 的,自動改用 2.6 Sunburst */
 const OAI_MODELS={"gpt-image-2":"gpt-image-2(2027/02/10 停用)","gpt-image-2.6-sunburst":"GPT Image 2.6 Sunburst","gpt-image-2.6-flare":"GPT Image 2.6 Flare"};
 const G2_END=Date.UTC(2027,1,10);
 const OAI_DEF="gpt-image-2.6-sunburst";   // 2026-11-15:預設換成 2.6 Sunburst(使用者試生過,沒跑掉);gpt-image-2 在 2027/02/10 停用以前還可以在選單選回去
-const oai=()=>{try{const o={model:OAI_DEF,quality:"medium",...JSON.parse(localStorage.getItem(OAI_KEY)||"{}")}; if(!OAI_MODELS[o.model]) o.model=OAI_DEF; return o}catch(e){return {model:OAI_DEF,quality:"medium"}}};
+const oai=()=>{try{const o={model:OAI_DEF,quality:"medium",...JSON.parse(localStorage.getItem(OAI_KEY)||"{}")}; if(!OAI_MODELS[o.model]||(o.model==="gpt-image-2"&&Date.now()>=G2_END)) o.model=OAI_DEF; return o}catch(e){return {model:OAI_DEF,quality:"medium"}}};
 const is26=m=>/^gpt-image-2\.6/.test(m||"");
 const setOai=o=>localStorage.setItem(OAI_KEY,JSON.stringify({...oai(),...o}));
 const OAI_PRICE={low:.02,medium:.06,high:.22};

@@ -281,7 +281,8 @@ dialog.set::backdrop{background:rgba(10,8,16,.6)}
   border-radius:calc(3*var(--u));box-shadow:var(--shadow);color:var(--glassInk);font:600 max(calc(1.25*var(--u)),11px)/1 var(--serif);letter-spacing:.15em}
 .back svg{width:calc(1.4*var(--u));height:calc(1.4*var(--u));stroke:var(--acc);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .btitle{color:#fff;text-shadow:0 calc(.15*var(--u)) calc(.8*var(--u)) rgba(20,10,30,.7)}
-.btitle b{display:block;font:700 calc(2.6*var(--u))/1.1 var(--serif);letter-spacing:.3em}
+.btitle{display:flex;align-items:baseline;gap:calc(.8*var(--u));padding-bottom:calc(.5*var(--u))}   /* 2026-12-22:標題和說明排成一行,不再蓋到「1F 客廳」的名牌 */
+.btitle b{font:700 calc(2.2*var(--u))/1.1 var(--serif);letter-spacing:.2em}
 .btitle span{font-size:max(calc(1.1*var(--u)),11px);letter-spacing:.2em;opacity:.9}
 
 /* 成員抽屜 */
@@ -831,7 +832,7 @@ h3.msep{margin-top:calc(2.2*var(--u));padding-top:calc(1*var(--u));border-top:ca
   border:.1cqw solid rgba(243,217,164,.7);border-radius:3cqw;background:rgba(40,8,18,.35);-webkit-backdrop-filter:blur(.4cqw);backdrop-filter:blur(.4cqw);animation:ttpulse 2.4s ease-in-out infinite}
 .tt-start:disabled{animation:none;opacity:.7}
 @keyframes ttpulse{50%{box-shadow:0 0 1.6cqw rgba(243,217,164,.45);border-color:#F3D9A4}}
-.tt-sync{position:absolute;left:0;right:0;bottom:2.6cqw;text-align:center;font-size:max(.9cqw,10px);letter-spacing:.2em;color:rgba(255,230,236,.7)}
+.tt-sync{position:absolute;left:0;right:0;bottom:1.3cqw;text-align:center;font-size:max(.9cqw,10px);letter-spacing:.2em;color:rgba(255,230,236,.7)}
 @media (prefers-reduced-motion:reduce){.tt-bg,.tt-spark,.tt-start,.tt-logo{animation:none}}
 
 /* =====================================================================
@@ -1438,7 +1439,8 @@ canvas.wx.on{display:block}
   -webkit-mask:linear-gradient(180deg,#000 30%,transparent);mask:linear-gradient(180deg,#000 30%,transparent);animation:cnbeam 7s ease-in-out infinite alternate}
 @keyframes cnbeam{from{rotate:-7deg}to{rotate:7deg}}
 .cnview.dark .cnbeams{opacity:.08}
-.cnsticks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cnsticks{position:absolute;left:0;bottom:0;width:100%;height:62%;pointer-events:none}   /* 手燈只在下面六成,上面不用畫 */
+.cnsticks canvas{position:absolute;inset:0;width:100%;height:100%;will-change:transform}
 .cnscreen{position:absolute;top:calc(4*var(--u));right:calc(3*var(--u));width:calc(19*var(--u));aspect-ratio:16/10;border-radius:calc(.6*var(--u));overflow:hidden;background:#000;
   box-shadow:0 0 0 calc(.15*var(--u)) rgba(255,255,255,.7),0 0 calc(3*var(--u)) var(--c,#FF2E63);opacity:0;transform:scale(.94);transition:opacity .5s,transform .5s}
 .cnscreen.on{opacity:1;transform:none}
@@ -1461,8 +1463,8 @@ canvas.wx.on{display:block}
 .cnline p b{margin-right:calc(.8*var(--u));font-family:var(--serif)}
 .cnconf{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1s;
   background-image:radial-gradient(circle,#FFD36E 0 1.6px,transparent 2.2px),radial-gradient(circle,#FF8FB3 0 1.6px,transparent 2.2px),radial-gradient(circle,#fff 0 1.1px,transparent 1.6px);
-  background-size:120px 170px,90px 140px,70px 110px;animation:cnconf 5s linear infinite}
-.cnview.finale .cnconf{opacity:1}
+  background-size:120px 170px,90px 140px,70px 110px}
+.cnview.finale .cnconf{opacity:1;animation:cnconf 5s linear infinite}   /* 2026-12-22:看不到的時候不動,免得每一格都重畫 */
 @keyframes cnconf{to{background-position:20px 170px,-30px 140px,10px 110px}}
 .cnskip{position:absolute;z-index:3;top:calc(1.2*var(--u));right:calc(1.4*var(--u));padding:calc(.45*var(--u)) calc(1.4*var(--u));border-radius:calc(2*var(--u));background:rgba(28,20,36,.55);
   border:calc(.1*var(--u)) solid rgba(243,226,174,.55);color:#fff;font:600 max(calc(1*var(--u)),11px)/1.3 var(--serif);letter-spacing:.12em;opacity:.8}
@@ -1986,9 +1988,12 @@ dialog.set.sqzd{width:min(820px,96vw);max-height:96vh}
 .sp2-fig{position:absolute;left:0;top:0;transform-origin:50% 100%;perspective:1800px;perspective-origin:50% 55%;will-change:transform}
 .sp2-card{position:absolute;inset:0;transform-origin:50% 100%;transform-style:preserve-3d;will-change:transform}
 .sp2-card canvas{position:absolute;inset:0;width:100%;height:100%;-webkit-backface-visibility:hidden;backface-visibility:hidden}
-.sp2-card canvas.b{transform:rotateY(180deg)}
-.sp2-card canvas.g{left:-6%;top:-3%;width:112%;height:106%;opacity:0;transform:translateZ(-1px);transition:opacity .3s}
-.sp2-fig.sing canvas.g{opacity:.9}
+/* 2026-12-22 健檢:正面、背面差半個像素,不會在同一個平面上互相蓋;看不到的那面、沒在唱的光暈整個收起來,合成時不用算 */
+.sp2-card canvas.f{transform:translateZ(.5px)}
+.sp2-card canvas.b{transform:rotateY(180deg) translateZ(.5px)}
+.sp2-card:not(.bk) canvas.b{display:none}
+.sp2-card canvas.g{left:-6%;top:-3%;width:112%;height:106%;opacity:0;visibility:hidden;transform:translateZ(-1px);transition:opacity .3s,visibility 0s .3s}
+.sp2-fig.sing canvas.g{opacity:.9;visibility:visible;transition:opacity .3s}
 .sp2-sh{position:absolute;left:13%;right:13%;bottom:-2%;height:5%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,.26) 62%,transparent);pointer-events:none}
 .sp2-glow{position:absolute;left:-6%;right:-6%;bottom:-4.5%;height:10%;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .3s;
   background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 55%,#fff),color-mix(in srgb,var(--c) 50%,transparent) 48%,transparent)}

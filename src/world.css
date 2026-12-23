@@ -101,7 +101,8 @@
   border-radius:calc(3*var(--u));box-shadow:var(--shadow);color:var(--glassInk);font:600 max(calc(1.25*var(--u)),11px)/1 var(--serif);letter-spacing:.15em}
 .back svg{width:calc(1.4*var(--u));height:calc(1.4*var(--u));stroke:var(--acc);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .btitle{color:#fff;text-shadow:0 calc(.15*var(--u)) calc(.8*var(--u)) rgba(20,10,30,.7)}
-.btitle b{display:block;font:700 calc(2.6*var(--u))/1.1 var(--serif);letter-spacing:.3em}
+.btitle{display:flex;align-items:baseline;gap:calc(.8*var(--u));padding-bottom:calc(.5*var(--u))}   /* 2026-12-22:標題和說明排成一行,不再蓋到「1F 客廳」的名牌 */
+.btitle b{font:700 calc(2.2*var(--u))/1.1 var(--serif);letter-spacing:.2em}
 .btitle span{font-size:max(calc(1.1*var(--u)),11px);letter-spacing:.2em;opacity:.9}
 
 /* 成員抽屜 */
