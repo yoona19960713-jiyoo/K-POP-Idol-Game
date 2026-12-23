@@ -38,6 +38,7 @@ function libOk(sn,pair,room){ if(sn.type!=="overhear"||!sn.hear?.length||pairOf(
   if(Array.isArray(sn.hour)?!hourSpan(sn):(sn.sl?.length&&!sn.sl.includes(S.slot))) return false;
   if(sn.period&&sn.period!==periodNow()) return false; if(sn.wx&&sn.wx!==wxNow()) return false; if(sn.season&&sn.season!==seasonOf(dateOf(S.day))) return false;
   if(!reqOk(sn)||!reqOk(hearSn(sn))) return false;
+  if(window.SNFIT&&!SNFIT.ok(sn)) return false;
   return S.seen[sn.code]==null||S.day-S.seen[sn.code]>=(sn.cd||5) }
 /* 這兩人在這個房間、這個時間可以演的內容:內容庫優先,沒有才用內建 */
 function pick(pair,room,r){ const L=snips().filter(sn=>libOk(sn,pair,room)); if(L.length){ const F=L.filter(sn=>S.seen[sn.code]==null), sn=pickW(F.length?F:L,r); return {code:sn.code,h:Array.isArray(sn.hour)?hourSpan(sn):null} }

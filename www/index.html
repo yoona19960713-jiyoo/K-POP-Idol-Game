@@ -2346,6 +2346,9 @@ dialog.set.sqzd{width:min(820px,96vw);max-height:96vh}
 .mname .mnErr{min-height:1.2em;margin:0;font-size:max(calc(.9*var(--u)),12px);color:#F2A0A0}
 .cine .cn-bg .cn-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s ease}
 .cine .cn-bg .cn-vid.on{opacity:1}
+/* 2026-12-23:中秋的滿月(過場鏡頭與頂樓的對話背景共用) */
+.cine .cn-moon,.visit[data-mile="chuseok"] .vbg::before{content:"";position:absolute;width:calc(3.4*var(--u));aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 62% 38%,rgba(206,186,140,.35) 0 9%,transparent 15%),radial-gradient(circle at 36% 60%,rgba(206,186,140,.3) 0 13%,transparent 20%),radial-gradient(circle at 46% 42%,#FFFDF2 0 40%,#FBEFC9 74%,#F3DFA4);box-shadow:0 0 calc(1.2*var(--u)) calc(.3*var(--u)) rgba(255,244,205,.6),0 0 calc(5*var(--u)) calc(1.6*var(--u)) rgba(255,232,170,.26)}
+.visit[data-mile="chuseok"] .vbg::before{left:62%;top:13%}
 /* ===== MV(mvplay.js,2026-10-27):動態 MV 與 AI 影片 MV 的播放 ===== */
 .mvp,.mvv{position:absolute;inset:0;z-index:92;overflow:hidden;background:#07060A;color:#F6EEDF;font-family:var(--sans);container-type:inline-size}
 .mvv video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
@@ -3169,6 +3172,8 @@ dialog.set.sqzd{width:min(820px,96vw);max-height:96vh}
 <script src="phone.js"></script>
 <script src="growth.js"></script>
 <script src="promo.js"></script>
+<script src="fit.js"></script>
+<script src="lines.js"></script>
 <script src="tease_text.js"></script>
 <script src="tease.js"></script>
 <script src="cg.js"></script>

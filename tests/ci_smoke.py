@@ -881,6 +881,66 @@ async def g_backup(r):
     r.notes.append("備份與回到備份正常")
 
 
+async def g_import(r):
+    """2026-12-23:製作者模式一次匯入幾百個片段(分批修訂檔):要快、遊戲裡馬上看得到;沒登入時全部留在待上傳區,登入後全部上傳。"""
+    M, sec, fs, other, cloud_day = _fs_mock()
+    await r.ctx.route("https://securetoken.googleapis.com/**", sec)
+    await r.ctx.route("https://firestore.googleapis.com/**", fs)
+    await r.boot()
+    await r.start()
+    pg = r.pg; n = 300
+    f = [{"code": f"ci-imp-{i}", "type": "chat", "k": "閒聊", "member": "ys", "stage": "信任", "at": "practice", "sl": [2], "who": ["ys"], "status": "ok",
+          "nodes": {"start": {"l": [["ys", "smile", f"測試第 {i} 段。" + "練習" * 60]], "end": True}}} for i in range(n)]
+    await pg.evaluate("window.confirm=()=>true; localStorage.setItem('kpopGame.sp.mode','packs'); openMaker()"); await pg.wait_for_timeout(500)
+    tab = await pg.evaluate("(()=>{ for(const b of document.querySelectorAll('#mkTabs button')){ b.click(); if(document.querySelector('#mkImportF')) return b.textContent } return '' })()")
+    if not tab:
+        raise Fail("製作者模式找不到「匯入修訂後的片段」")
+    up = {"name": "a.json", "mimeType": "application/json", "buffer": json.dumps({"app": "kpop-scripts", "items": f}, ensure_ascii=False).encode()}
+    t = time.time(); await pg.set_input_files("#mkImportF", up)
+    q = "(async()=>Object.keys(await IDB.get('spOut')||{}).filter(k=>k.startsWith('ci-imp-')).length)()"
+    while time.time() - t < 30 and await pg.evaluate(q) < n:
+        await pg.wait_for_timeout(100)
+    dt = time.time() - t; got = await pg.evaluate(q); inn = await pg.evaluate("Object.keys(SCRIPTS).filter(k=>k.startsWith('ci-imp-')).length")
+    r.bad_if(got != n or inn != n, f"匯入 {n} 段:待上傳 {got}、遊戲裡 {inn}")
+    r.bad_if(dt > 15, f"匯入 {n} 段花了 {dt:.1f} 秒,太慢")
+    await pg.evaluate("localStorage.setItem('kpopSync.cfg',JSON.stringify({apiKey:'k',projectId:'p'}));localStorage.setItem('kpopSync.auth',JSON.stringify({uid:'U',email:'a@b.c',refreshToken:'R'}))")
+    await pg.set_input_files("#mkImportF", []); await pg.set_input_files("#mkImportF", up)
+    up_n = lambda: sum("/scripts2/ci-imp-" in k for k in M["store"])
+    t = time.time()
+    while time.time() - t < 30 and (up_n() < n or await pg.evaluate(q)):
+        await pg.wait_for_timeout(200)
+    r.bad_if(up_n() != n, f"登入後只上傳了 {up_n()}/{n} 段")
+    r.bad_if(await pg.evaluate(q) != 0, "上傳完,待上傳區沒有清空")
+    r.notes.append(f"匯入 {n} 段 {dt:.1f} 秒,登入後全部上傳")
+
+
+async def g_fit(r):
+    """2026-12-23:文字對得上現場(fit.js):寫廚房的片段在她房間演時換背景、演完換回;月評的說法照日期;深夜、下雪的只在對的時候;
+    沒看過的優先、看過的隔三週;短句不重複;中秋不下雨、對話時是夜空;手機訊息照樣收得到。"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    o = await pg.evaluate("""(()=>{ const out={}, mk=(code,sc,x={})=>SCRIPTS[code]=slimSnip({code,type:'chat',k:'閒聊',member:'hr',stage:'',at:'dorm',sl:[],who:['hr'],sc,status:'ok',nodes:{start:{L:[['hr','明天月評一定沒問題!','smile']],C:[{t:'拍拍她的肩膀「加油。」',s:'鼓勵',r:[]}]}},...x});
+      for(const k of Object.keys(SCRIPTS)) delete SCRIPTS[k];
+      mk('ci-a','深夜的宿舍廚房裡,她對著冰箱發呆。'); mk('ci-b','外面下雪的客廳,她貼著窗戶。'); window.scriptsRev=(window.scriptsRev||0)+1;
+      const at=(d,m)=>{ S.day=d; S.min=m; S.slot=SLOTS.findIndex(x=>m<x.to); S.whereKey=''; S.where={}; assign(); S.where.hr='bed_hr' };
+      at(5,1110); out.early=SNFIT.ok(SCRIPTS['ci-a']); at(5,1400); out.late=SNFIT.ok(SCRIPTS['ci-a']); out.snow=SNFIT.ok(SCRIPTS['ci-b'])===(wxNow()==='snow');
+      out.w=[5,14,16].map(d=>{ S.day=d; return SNFIT.words('明天月評一定沒問題') });
+      at(5,1400); S.entered=['bed_hr']; RD.speed='instant'; visit('bed_hr'); D=null; play(SCRIPTS['ci-a'],menu,'talk'); out.title=$('#vtitle').textContent; out.bg=$('#vbg').style.backgroundImage;
+      const L=[]; let g=0; while(D&&g++<20){ const c=document.querySelector('#vopts .choice'); if(c){ L.push(c.firstChild.textContent); c.click() } else step() } out.ch=L; out.back=$('#vtitle').textContent;
+      out.cool=[1,20,21].map(n=>{ S.seen['ci-a']=S.day-n; return coolOk(SCRIPTS['ci-a']) }); S.seen['ci-a']=1; out.fresh=Array.from({length:30},()=>pickW([SCRIPTS['ci-a'],SCRIPTS['ci-b']]).code).every(c=>c==='ci-b');
+      const T=Array.from({length:12},()=>demoSnip('hr').nodes.start.L[0][1]); out.small=new Set(T).size; out.moon=weatherOf(mileDays.chuseok);
+      V=null; D=null; document.querySelector('#visit').classList.remove('on'); pausers.delete('visit'); phoneSay('hr',[['hr','明天月評加油!','smile']]); out.msg=S.phone.threads.hr.slice(-1)[0].t; return out })()""")
+    r.bad_if(o["early"] or not o["late"] or not o["snow"], f"寫深夜、下雪的片段演的時間不對({o['early']},{o['late']},{o['snow']})")
+    r.bad_if(o["w"] != ["下週的月評一定沒問題", "這週的月評一定沒問題", "明天月評一定沒問題"], f"月評的說法不對({o['w']})")
+    r.bad_if(o["title"] != "廚房" or "kitchen" not in o["bg"] or o["back"] != "河嵐的房間", f"背景沒有跟著劇情換({o['title']},{o['back']})")
+    r.bad_if(o["ch"] != ["(拍拍她的肩膀。)「加油。」"], f"動作選項沒有加括號({o['ch']})")
+    r.bad_if(o["cool"] != [False, False, True] or not o["fresh"], f"看過的太快又演,或沒有先演沒看過的({o['cool']},{o['fresh']})")
+    r.bad_if(o["small"] < 12, f"短句太快重複(12 次只有 {o['small']} 句)")
+    r.bad_if(o["moon"] != "clear" or "月評" not in o["msg"], f"中秋天氣或手機訊息不對({o['moon']},{o['msg']})")
+    r.notes.append("背景、月評說法、時段天氣、冷卻、短句都對")
+
+
 async def g_records(r):
     """第二十四包(2026-11-30):出道後不再月評、結算卡的成長、三冠王/大滿貫/一週全殺/大賞連霸(新聞、粉絲站、獎盃牆)、一鍵效能自測不動存檔、一鍵匯出給大腦。"""
     await r.boot()
@@ -982,6 +1042,8 @@ GROUPS = [
     ("舊存檔", g_oldsave),
     ("雲端同步", g_cloud),
     ("存檔備份", g_backup),
+    ("匯入片段", g_import),
+    ("文字對現場", g_fit),
     ("紀錄與一鍵工具", g_records),
 ]
 

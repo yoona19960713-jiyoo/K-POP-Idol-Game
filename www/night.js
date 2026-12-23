@@ -63,7 +63,7 @@ function fallback(k,id,room){ const F=FB[k]; if(!F||!F.s[id]) return null;
   return {code:`fbnight-${k}-${id}`,type:"night",nk:k,member:id,who:[id],cd:0,sc:F.sc[room]||Object.values(F.sc)[0],
     nodes:{start:{L:[N(F.in),[id,...F.s[id]]],C:F.C.map(([t,s,g])=>({t,s,to:id,g,next:"b"}))},b:{L:[N(F.out),[id,...F.e[id]]],C:[]}}} }
 function fromLib(k,id,room){ const band=DY.bandOf(stageOf(id)), h=S.min/60;
-  const L=snips().filter(sn=>sn.type==="night"&&sn.nk===k&&(sn.member===id||sn.who?.[0]===id)&&(!sn.band||sn.band===band)&&(!sn.room||!room||sn.room===room)
+  const L=snips().filter(sn=>sn.type==="night"&&sn.nk===k&&(!window.SNFIT||SNFIT.ok(sn))&&(sn.member===id||sn.who?.[0]===id)&&(!sn.band||sn.band===band)&&(!sn.room||!room||sn.room===room)
     &&(!sn.hour||(h>=sn.hour[0]&&h<sn.hour[1]))&&dateOk(sn)&&(!sn.season||sn.season===seasonOf(dateOf(S.day)))&&(!sn.wx||sn.wx===wxNow())&&(S.seen[sn.code]==null||S.day-S.seen[sn.code]>=(sn.cd||5))&&sn.nodes?.start);
   const wxs=L.filter(sn=>sn.wx), sea=L.filter(sn=>sn.season&&!sn.wx), P=wxs.length&&Math.random()<.65?wxs:sea.length&&Math.random()<.45?sea:L;   // 1.1 第 2 輪:今天的天氣、這個季節優先
   return P.length?fillVars(pickW(P)):null }

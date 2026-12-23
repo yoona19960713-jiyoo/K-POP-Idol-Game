@@ -24,6 +24,7 @@ function shotEl(sh){ const L=mk("div","cn-shot");
   if(sh.bg){ const b=mk("div","cn-bg"), k=sh.kb||[1.04,1.12,0,0,0,0]; b.style.transform=`translate(${k[2]}%,${k[4]}%) scale(${k[0]})`;
     const bi=mk("img","cn-bgi"); bi.alt=""; bi.decoding="async"; bi.src=sh.bg; if(sh.pos) bi.style.objectPosition=sh.pos; b.appendChild(bi); L.appendChild(b); L._bg=b;
     if(sh.video){ const v=mk("video","cn-vid"); Object.assign(v,{src:sh.video,muted:true,loop:true,playsInline:true,preload:"auto"}); v.setAttribute("playsinline",""); v.addEventListener("playing",()=>v.classList.add("on"),{once:true}); b.appendChild(v); L._vid=v } }   // 會動的 CG(載不到就看背景圖);鏡頭開始時才播
+  if(sh.moon&&L._bg){ const o=mk("i","cn-moon"); o.style.cssText=`left:${sh.moon[0]}%;top:${sh.moon[1]}%`; L._bg.appendChild(o) }   // 滿月(中秋)
   if(sh.fx) L.appendChild(mk("div","cn-fx "+sh.fx,Array.from({length:sh.fx==="snow"?26:14},(_,i)=>`<i style="--i:${i};--x:${(i*37)%100}%;--d:${(i*7)%10}"></i>`).join("")));
   L._figs=(sh.figs||[]).map(f=>{ const w=mk("div","cn-fig"); w.style.cssText=`left:${f.x}%;top:${f.top??10}%;height:${f.h??124}%;--c:${byId(f.id)?.c||"#fff"}`; const im=mk("img"); im.alt=""; im.decoding="async"; im.src=figSrc(f); w.appendChild(im); L.appendChild(w); return [w,f] });
   if(sh.cap){ const c=mk("div","cn-cap "+(sh.cap.at||"b"),esc(sh.cap.t)); L.appendChild(c); L._cap=c }
@@ -135,8 +136,8 @@ window.CINE={
     {dur:4400,bg:SC("map","evening"),kb:[1.02,1.14,0,-4,0,1],date:["2016.09.15 THU","20:00"],cap:{t:"中秋連假,首爾空了一半。",at:"c",delay:800},trans:"slow"},
     {dur:4200,bg:BG("living","evening"),kb:[1.04,1.1,1,-1,0,0],cap:{t:"宿舍很安靜。大家都回家了。",delay:700}},
     {dur:4800,bg:BG("living","evening"),kb:[1.1,1.14,0,0,0,0],figs:[{id:"hy",x:44,h:124,from:"l",e:"smile",drift:1,outfit:v.hyLook,room:"living",slot:3}],plate:{id:"hy",side:"r"},cap:{t:"只有日和,沒有回大阪。",delay:1300}},
-    {dur:4800,bg:BG("roof","night"),kb:[1.02,1.12,0,0,-2,1],fx:"dust",cap:{t:"頂樓,看得到今年最圓的月亮。",at:"c",delay:900},trans:"slow"},
-    {dur:5200,bg:BG("roof","night"),kb:[1.12,1.18,0,0,0,0],figs:[{id:"hy",x:56,h:118,from:"up",e:"shy",drift:1,outfit:v.hyLook,room:"roof",slot:3}],cap:{t:"「……代表,要一起賞月嗎?」",delay:1500}},
+    {dur:4800,bg:BG("roof","night"),kb:[1.02,1.12,0,0,-2,1],fx:"dust",moon:[60,24],cap:{t:"頂樓,看得到今年最圓的月亮。",at:"c",delay:900},trans:"slow"},
+    {dur:5200,bg:BG("roof","night"),kb:[1.12,1.18,0,0,0,0],moon:[30,24],figs:[{id:"hy",x:56,h:118,from:"up",e:"shy",drift:1,outfit:v.hyLook,room:"roof",slot:3}],cap:{t:"「……代表,要一起賞月嗎?」",delay:1500}},
     {dur:4200,trans:"black",title:{small:"CHUSEOK",big:"中秋夜"}}]}),
   /* 概念照與 MV 拍攝(約 36 秒):有出道概念照造型的圖就用照片、可穿的立繪就用立繪 */
   concept_shoot:v=>({shots:[
@@ -154,8 +155,8 @@ window.CINE={
     {dur:4200,trans:"black",title:{small:"D-53",big:"出道日公開"}}]}),
   /* Showcase 彩排(約 37 秒):舞台 → 後台 → 出道前五分鐘的 CG → 兩個人 → 燈亮 */
   rehearsal:v=>({shots:[
-    {dur:4600,bg:"assets/bg/ev_stage.webp",kb:[1.02,1.12,0,0,0,0],fx:"dust",date:["2017.01.11 WED","15:00"],cap:{t:"Showcase 的場地。",at:"c",delay:900},trans:"slow"},
-    {dur:4200,bg:BG("backstage","day"),kb:[1.04,1.1,-1,1,0,0],cap:{t:"兩天後,這裡會坐滿人。",delay:700}},
+    {dur:4600,bg:"assets/bg/ev_stage.webp",kb:[1.02,1.12,0,0,0,0],fx:"dust",date:["2017.01.11 WED","15:00"],cap:{t:"兩天後,這裡會坐滿人。",at:"c",delay:900},trans:"slow"},
+    {dur:4200,bg:BG("backstage","day"),kb:[1.04,1.1,-1,1,0,0],cap:{t:"Showcase 的後台,第一次這麼安靜。",delay:700}},
     {dur:5200,bg:"assets/cg/g_debut.webp",video:window.CG_VIDEO?.g_debut,kb:[1.02,1.08,0,0,0,0],cap:{t:"最後一次彩排。",delay:1400},trans:"slow"},
     {dur:4300,bg:BG("backstage","day"),kb:[1.12,1.16,0,0,0,0],figs:[{id:"ys",x:44,h:124,from:"l",e:"serious",drift:1,outfit:v.look||undefined,room:"practice",slot:2}],cap:{t:"藝瑟沒有笑。她在記每一個走位。",delay:1300}},
     {dur:4300,bg:BG("backstage","day"),kb:[1.14,1.18,0,0,0,0],figs:[{id:"hr",x:56,h:124,from:"r",e:"shy",drift:1,outfit:v.look||undefined,room:"practice",slot:2}],cap:{t:"河嵐的手心,全是汗。",delay:1300}},

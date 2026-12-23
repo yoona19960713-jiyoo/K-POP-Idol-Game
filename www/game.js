@@ -399,7 +399,9 @@ function pool({sp,room,slot,present,types,member,back}){
 function poolAt({sp,room,slot,present,types,member},stOk){
   return snips().filter(sn=>sn.at===sp&&(!sn.room||sn.room===room)&&types.includes(sn.type)&&(!sn.sl?.length||sn.sl.includes(slot))&&hourOk(sn)&&sn.who?.length
     &&sn.who.every(id=>present.includes(id))&&(!member||(sn.member||sn.who[0])===member)&&stOk(sn)&&reqOk(sn)&&arcOk(sn)&&(!sn.period||sn.period===periodNow())&&(!sn.wx||sn.wx===wxNow())&&(!sn.season||sn.season===seasonOf(dateOf(S.day)))
-    &&(S.seen[sn.code]==null||S.day-S.seen[sn.code]>=(sn.cd||4))&&sn.nodes?.start)}
+    &&coolOk(sn)&&(!window.SNFIT||SNFIT.ok(sn))&&sn.nodes?.start)}
+/* 2026-12-23:完整的片段看過後至少隔三週才會再演(以前三四天就再演一次);連續劇情是只發生一次的事,一年內不重演。沒有別的可演時用內建短句 */
+function coolOk(sn){ const d=S.seen[sn.code]; return d==null||S.day-d>=(sn.arc?365:Math.max(21,+sn.cd||0)) }
 /* 擬真第一階段 ③(2026-11-09):最貼切的優先。地點、時段、天氣等必要條件由各自的篩選處理;這裡替每則算「貼切分」,
    只在分數最高的那一層(最高分減 1 以內)裡照原本的權重挑。記憶 +4、近況 +3、指定成員 +3、天氣 +2、季節節日日期 +2、細到關係階段 +2、衣服類別 +1;
    prefer 是「偏好條件」:符合才加分,不符合也照樣能出現 */
@@ -407,6 +409,7 @@ function wearCatNow(id){ try{ const of=outfitAt(id,S.where?.[id],S.slot); return
 function salience(sn){ let s=0; const P=sn.prefer||{}, id=sn.member||sn.who?.[0];
   if(sn.need?.flag||sn.need?.mem||(P.mem&&(S.flags?.[P.mem]||S.memx?.[P.mem]))) s+=4;
   if(sn.req) s+=3;
+  if(V&&window.SNFIT){ const m=sn.room?1:SNFIT.match(sn,V.pid); s+=m>0?2:m<0?-3:0 }   // 場景寫的就是這個房間的優先(fit.js)
   if(sn.member||sn.who?.length===1) s+=3;
   if(sn.wx||(P.wx&&P.wx===wxNow())) s+=2;
   if(sn.season||sn.date||(P.season&&P.season===seasonOf(dateOf(S.day)))) s+=2;
@@ -415,9 +418,13 @@ function salience(sn){ let s=0; const P=sn.prefer||{}, id=sn.member||sn.who?.[0]
   return s }
 window.salience=salience;
 /* 近況片段(有出場條件)只在情境成立時出現,出現時權重 ×3;連續劇情的下一段 ×4,讓故事接得上 */
+/* 2026-12-23(出道前健檢):還沒看過的一律優先。以前沒看過的只是機會兩倍,又先照貼切分篩過,同一段兩個月內會演到五次;
+   全部看過時,越久沒看的機會越大(剛過冷卻的 0.5 倍,一個月以上 4 倍) */
+const ageW=sn=>{ const d=S.seen[sn.code]; return d==null?2:Math.max(.5,Math.min(4,(S.day-d)/7)) };
 function pickW(list,r=Math.random){if(!list.length) return null;
+  const fresh=list.filter(sn=>S.seen[sn.code]==null); if(fresh.length&&fresh.length<list.length) list=fresh;
   if(list.length>1){ const sc=list.map(salience), top=Math.max(...sc); if(sc.some(v=>v<top-1)) list=list.filter((sn,i)=>sc[i]>=top-1) }
-  const w=list.map(sn=>(sn.w||3)*(S.seen[sn.code]==null?2:1)*(sn.req?3:1)*(+sn.part>1&&S.seen[sn.code]==null?4:1)); let x=r()*w.reduce((a,b)=>a+b,0);
+  const w=list.map(sn=>(sn.w||3)*ageW(sn)*(sn.req?3:1)*(+sn.part>1&&S.seen[sn.code]==null?4:1)); let x=r()*w.reduce((a,b)=>a+b,0);
   for(let i=0;i<list.length;i++){x-=w[i];if(x<=0) return list[i]} return list[list.length-1]}
 
 /* ---------- 衣櫃 ---------- */
@@ -777,6 +784,9 @@ let V=null, D=null, typing=null, auto=false, autoT=0, logLines=[];
 /* 聊天扣多少遊戲時間:依這段對話裡實際做了幾次選擇(長對話 40~60 分;進房間時撞見的小片段 5~10 分) */
 function costMin(sn,cp,kind){ if(sn?.demoLine) return 5; if(sn?.type==="long"||sn?.type==="pairlong") return Math.min(60,40+2*cp);
   if(kind==="entry"&&cp<=2) return cp?10:5; return cp===0?5:cp<=2?15:cp<=5?20:30 }
+/* 2026-12-23:片段寫的是同一棟的別的房間(例如在她房門口,演的卻是廚房)→ 演的時候背景、標題跟著換,演完換回來 */
+function sceneRoom(r){ if(!V) return; const cur=V.sceneAt||"", to=r?.pid||""; if(cur===to&&!r) return; V.sceneAt=to; const pid=to||V.pid;
+  $("#vbg").style.backgroundImage=`url(${seasonArt("bg",pid,SLOTS[S.slot].light)})`; $("#vtitle").textContent=r?.n||PL[pid]?.n||"" }
 function vsubSet(add){ const el=$("#vsub"); if(!el) return; el.innerHTML=`${SLOTS[S.slot].n}・${hm()}${add?`<span class="vplus">+${fmtMin(add)}</span>`:""}`;
   const v=el.querySelector(".vplus"); if(v&&!RM.matches) v.animate([{opacity:0,translate:"0 30%"},{opacity:1,translate:"0 0"}],{duration:420,easing:"ease-out"}) }
 /* 互動面板的「聊天」:進她在的房間,直接跟她聊(不演進場的小片段) */
@@ -791,12 +801,13 @@ window.scriptsPool=({types=["promo"],ev,member}={})=>snips().filter(sn=>types.in
 window.scriptsPick=list=>{ if(!list?.length) return null; const fresh=list.filter(sn=>S.seen[sn.code]==null); return pickW(fresh.length?fresh:list) };
 window.visitScene=(pid,sc)=>visit(pid,{scene:sc});   // 1.2 第 2 包:宣傳期跟去(簽售會、廣播、待機室的安慰):指定背景、標題、在場的人與片段   // 里程碑(mile.js):在那個地點演   // 日常活動(act.js):兩個人一起到活動的地點
 function visit(pid,o={}){
+  $("#visit").dataset.mile=o.mile?.k||"";   // 里程碑的背景裝飾(中秋的月亮)
   const p=(o.scene&&PL[pid])?{...PL[pid],n:o.scene.n||PL[pid].n}:PL[pid]||(o.mile||o.scene?{n:o.scene?.n||{backstage:"Showcase 場地"}[pid]||pid,open:[0,1,2,3,4],g:"外面"}:null); if(!p||(!o.mile&&!o.scene&&!p.open.includes(S.slot))||V) return;
   const snap=JSON.stringify(S), first=!S.entered.includes(pid);
   if(first) S.entered.push(pid); save(true); setPause("visit",true);
   const ppl=o.scene?o.scene.who:o.mile?o.mile.who:o.act?(o.act.all?[o.act.id,...M.map(m=>m.id).filter(x=>x!==o.act.id)]:[o.act.id]):pid==="office"?[]:who(pid).map(m=>m.id);
   V={pid,room:pid,present:ppl,talked:new Set(o.mile?o.mile.who:o.act||o.scene?ppl:[]),summoned:null,snap,spent:0,act:o.act||null,mile:o.mile||null,scene:o.scene||null}; logLines=[]; setBack();
-  $("#vbg").style.backgroundImage=`url(${o.scene?.bg||seasonArt("bg",pid,SLOTS[S.slot].light)})`;
+  $("#vbg").style.backgroundImage=`url(${o.scene?.bg||seasonArt("bg",pid,o.mile?.k==="chuseok"?"night":SLOTS[S.slot].light)})`;   // 中秋夜接著過場的夜空,不會跳回夕陽
   $("#vtitle").textContent=p.n; vsubSet(0); if(o.scene?.sub) $("#vsub").textContent=o.scene.sub;
   drawPeople(); $("#visit").classList.add("on"); $("#vopts").innerHTML=""; wxUpdate();
   if(o.mile){ if(o.mile.hold){ V.resume=()=>{ if(V) V.resume=null; window.milePlay?.(o.mile.k,pid) }; return }   // 2.0 第七個大腦:過場最後的字卡時先在底下搭好,過場淡出後才開始第一句
@@ -818,7 +829,7 @@ function visit(pid,o={}){
   if(fsn){ play(fsn,menu,"entry"); return }
   if(!ppl.length){narr(wl+(PL[pid].owner?`${byId(PL[pid].owner).n}不在房間裡。${EMPTY.bedroom.replace("寢室裡沒有人,","")}`:byTime(EMPTY[pid]))); menu(); return}
   const all=first?pool({sp:p.sp,room:pid,slot:S.slot,present:ppl,types:ENTRY}):pool({sp:p.sp,room:pid,slot:S.slot,present:ppl,types:TIMED}).filter(x=>Array.isArray(x.hour)), wxs=all.filter(x=>x.wx);   // 進場的小片段:這個時段第一次進來才演;寫了 hour 的長對話,那段時間再走進來也會演
-  const sn=pickW(wxs.length&&Math.random()<.75?wxs:all);   // 對應天氣的片段優先
+  const sn=pickW(wxs.length&&(wxs.some(x=>S.seen[x.code]==null)||!all.some(x=>S.seen[x.code]==null))&&Math.random()<.75?wxs:all);   // 對應天氣的片段優先
   if(sn) play(wl&&!sn.sc&&!sn.wx?{...sn,sc:wl}:sn,menu,"entry"); else {narr(wl+(PL[pid].owner?`你敲了敲${byId(PL[pid].owner).n}房間的門。`:byTime(SCN[baseOf(pid)]))+(ppl.length===1?`${byId(ppl[0]).n}在這裡。`:`${ppl.map(id=>byId(id).n).join("、")}都在這裡。`)); menu()}
 }
 /* 在場的人怎麼站(2026-10-29 使用者:多人時不要疊在一起、身體不要被切掉):
@@ -864,7 +875,7 @@ function swapExpr(img,src){ // 舊表情留一層殘影淡出,新表情解碼好
     requestAnimationFrame(()=>requestAnimationFrame(()=>{g.style.opacity=0; setTimeout(()=>g.remove(),280)}))})}
 function narr(t){showText("",t,true)}
 function menu(){
-  D=null; $("#vbox").classList.add("locked"); $("#vbox").classList.remove("wait");
+  sceneRoom(null); D=null; $("#vbox").classList.add("locked"); $("#vbox").classList.remove("wait");
   const opts=[];
   for(const id of V.present) if(!V.talked.has(id)) opts.push(`<button class="vopt${window.recallReady?.(id,V.pid)?" rc":""}" data-talk="${id}">跟${byId(id).n}聊聊<small>${window.recallReady?.(id,V.pid)?"她好像有話想說・":""}約 15~30 分鐘</small></button>`);
   if(V.pid==="office"&&!V.summoned){const inCo=M.filter(m=>["practice","studio"].includes(S.where[m.id]));
@@ -874,7 +885,14 @@ function menu(){
   $("#vopts").querySelectorAll("[data-talk]").forEach(b=>b.onclick=()=>talk(b.dataset.talk));
   $("#vopts").querySelectorAll("[data-sum]").forEach(b=>b.onclick=()=>summon(b.dataset.sum));
   $("#leave").onclick=leave; $("#vopts button")?.focus({preventScroll:true})}
-function demoSnip(id){const pool=LINES[id],[t,e]=pool[Math.floor(Math.random()*pool.length)];
+/* 內建短句(2026-12-23):除了上面的 LINES,還有 lines.js 的 window.SMALL[id]=[{t,e,r:[房間],s:[時段],st:[階段]}];
+   只挑說得通的,越貼近現在情境的機會越大;同一句輪完一圈才會再說 */
+function demoSnip(id){ const st=stageOf(id), rm=baseOf(V?.pid||""), ok=(a,v)=>!a?.length||a.includes(v);
+  const all=[...LINES[id].map(([t,e])=>({t,e})),...(window.SMALL?.[id]||[])].filter(x=>(ok(x.r,rm)||ok(x.r,V?.pid))&&ok(x.s,S.slot)&&ok(x.st,st)), last=S.smallAt=S.smallAt||{};
+  const key=x=>id+"|"+x.t.slice(0,14), never=all.filter(x=>last[key(x)]==null); let L=never;
+  if(!L.length){ const old=Math.min(...all.map(x=>last[key(x)])); L=all.filter(x=>last[key(x)]<=old+1) }
+  const w=L.map(x=>1+(x.r?.length?2:0)+(x.s?.length?1:0)); let k=Math.random()*w.reduce((a,b)=>a+b,0), i=0; while(i<L.length-1&&(k-=w[i])>0) i++;
+  const {t,e}=L[i]; last[key(L[i])]=S.day;
   return {code:"demo-line-"+id,type:"topic",who:[id],member:id,nodes:{start:{L:[[id,t,e]],C:[]}},demoLine:true}}
 function talk(id){V.talked.add(id); setBack(); const p=PL[V.pid]; S.lastTalk={id,day:S.day};
   const inv=window.lifeInviteScene?.(id,V.pid);   // 真人化:她約你來的,就演約會的片段
@@ -955,6 +973,7 @@ window.testPlay=function(sn,onDone){
 };
 /* ---- 對話引擎:劇本工坊的節點格式 {start:{L:[[說話者,台詞,表情?]],C:[{t,s,to,g,next,r,set,mood,stress,heart}]}} ---- */
 function play(sn,onEnd,cost){
+  if(window.SNFIT&&V&&!V.test&&!V.mile&&!V.scene&&SCRIPTS[sn.code]){ if(!V.act) sceneRoom(SNFIT.room(sn,V.pid)); sn=SNFIT.adapt(sn) }   // 文字對得上現場:背景、時段、月評的說法
   sn=punctSn(fillVars(sn));   // {變數} 換成真正的名稱;全形標點顯示成和內建文字一樣的半形
   if(window.addBond&&!V?.test&&(sn.who||[]).length>1) addBond(sn.who,sn.type==="friction"?2.5:1.5);
   if(!sn.demoLine&&!String(sn.code).startsWith("demo-line")) S.seen[sn.code]=S.day;
@@ -1339,7 +1358,8 @@ function titleReady(){
 /* ===== 天氣(2026-10-24):每天一種,依日期固定(重讀存檔也一樣)=====
    冬天(12~2 月)會下雪或下雨、夏天(6~8 月)梅雨與颱風季雨多、春秋偶爾下雨。
    主地圖與漢江邊畫雨絲或雪花,畫面略帶陰天色調;時間卡顯示天氣小圖示。之後劇情與行程可以讀 weatherOf(S.day) */
-function weatherOf(day){ const mo=dateOf(day).getMonth()+1, r=rng(seedOf(day,"wx"))();
+const WX_DAY={246:"clear"};   // 劇情講好的天氣(2026-12-23):2016/9/15 中秋夜要看得到月亮
+function weatherOf(day){ if(WX_DAY[day]) return WX_DAY[day]; const mo=dateOf(day).getMonth()+1, r=rng(seedOf(day,"wx"))();
   if(mo===12||mo<=2) return r<.26?"snow":r<.36?"rain":"clear";
   if(mo>=6&&mo<=8) return r<.32?"rain":"clear";
   if(mo>=3&&mo<=5) return r<.18?"rain":"clear";

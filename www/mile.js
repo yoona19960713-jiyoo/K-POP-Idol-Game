@@ -87,7 +87,8 @@ function askName(done){ const el=document.createElement("div"); el.className="bi
   <p class="lead">白板上寫滿了被劃掉的名字。五個人都看著你——最後的決定,在代表手上。<br><small>之後的台詞、打歌畫面、社群都會用這個名字;取了就不能改。</small></p>
   <input id="mnIn" maxlength="14" placeholder="輸入團名" autocomplete="off"><p class="mnErr" id="mnErr"></p><button class="fbtn pri cardOk" id="mnOk">就是這個名字</button></div>`;
   $("#stage").appendChild(el); setPause("card",true); const ip=el.querySelector("#mnIn"); setTimeout(()=>ip.focus(),300);
-  el.querySelector("#mnOk").onclick=()=>{ const v=ip.value.trim(); if(!v){ el.querySelector("#mnErr").textContent="請輸入團名"; return }
+  el.querySelector("#mnOk").onclick=()=>{ if(el.classList.contains("out")) return;   // 關閉中又點到:不重複演
+    const v=ip.value.trim(); if(!v){ el.querySelector("#mnErr").textContent="請輸入團名"; return }
     if(!confirm(`團名就是「${v}」?之後不能改。`)) return; S.groupName=v; save(true); el.classList.add("out"); setTimeout(()=>el.remove(),600); setPause("card",false); done() } }
 /* ---------- 演出 ---------- */
 async function run(k){ if(RUNNING) return; RUNNING=true; const m=MS[k];

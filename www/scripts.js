@@ -850,8 +850,18 @@ async function spUp(b){ const f=docFields(b);
 async function spPut(b){ if(!syAuth()||!syCfg()){ await spQueue(b); return false }
   try{ await spUp(b); return true }catch(e){ if(e?.code!=="queued"){ window.logErr?.("劇情上傳",e); await spQueue(b) } return false } }
 async function spQueue(b){ const q=await IDB.get("spOut")||{}; q[b.code]=b; await IDB.set("spOut",q) }
-async function spFlush(){ const q=await IDB.get("spOut")||{}, ks=Object.keys(q); if(!ks.length) return; const left={};
-  for(const k of ks){ try{ await spUp(q[k]) }catch(e){ if(e?.code!=="queued") left[k]=q[k] } } await IDB.set("spOut",left) }
+/* 待上傳區 → 雲端:一次傳 4 個;傳的時候又排進來的新版本不會被清掉;同時只跑一輪。回傳還沒傳上去的數量 */
+let spFl=null;
+function spFlush(prog){ return spFl||(spFl=(async()=>{ const q=await IDB.get("spOut")||{}, ks=Object.keys(q); if(!ks.length||!syAuth()||!syCfg()) return ks.length; let n=0, bad=0; const done=[];
+  const save=async()=>{ if(!done.length) return; const d=done.splice(0), now=await IDB.get("spOut")||{}; for(const k of d) if(now[k]?.updatedAt===q[k].updatedAt) delete now[k]; await IDB.set("spOut",now) };
+  const one=async()=>{ while(ks.length&&bad<6){ const k=ks.shift(); try{ await spUp(q[k]); done.push(k); bad=0 }catch(e){ if(e?.code==="queued") done.push(k); else { bad++; if(bad===1) window.logErr?.("劇情上傳",e) } } prog?.(++n) } };
+  await Promise.all((spMode()==="packs"?[1,2,3,4]:[1]).map(one)); await save(); return Object.keys(await IDB.get("spOut")||{}).length })().finally(()=>{ spFl=null })) }
+/* 2026-12-23:一次匯入很多片段(以前每個片段都把整個內容庫重寫一次,718 個在電腦上要三分鐘以上)。
+   先整批寫進本機和待上傳區(中途關掉遊戲也不會漏),再在背景上傳 */
+async function bulkIn(list){ const now=Date.now(), idx=new Map(items.map((x,i)=>[x.code,i])), q=await IDB.get("spOut")||{}; let n=0;
+  for(const it of list){ const i=idx.get(it.code), body={...it,updatedAt:now}; if(body.nodes) cleanExpr(body.nodes); fixItemText(body);
+    if(i===undefined){ idx.set(body.code,items.length); items.push(body) } else items[i]=body; toGame(body); q[body.code]=body; n++ }
+  await persist(); await IDB.set("scripts",SCRIPTS); await IDB.set("spOut",q); if(OPEN) renderAll(); return n }
 async function legacyTombs(){ const t=await IDB.get("scriptsTombs")||[]; if(!t.length) return; const left=[];   // 舊版留下、還沒送出的刪除
   for(const code of t){ try{ await spUp({code,deleted:true,updatedAt:Date.now()}) }catch(e){ left.push(code) } } await IDB.set("scriptsTombs",left) }
 async function spMeta(){ const d=await syGet(SP_META); if(!d) return null; let m={}; try{ m=JSON.parse(d.fields.json.stringValue) }catch(e){} return {...m,_ut:d.updateTime} }
@@ -929,10 +939,7 @@ window.__prompt10=t=>buildPrompt10(t,[]);   // 測試用
 window.__textFix={fixZh:t=>fixZh(t),item:it=>{ const b=JSON.parse(JSON.stringify(it)); const n=fixItemText(b); return {n,b} },toInternal:(s0,main,stage)=>toInternal(s0,main,stage),craft:()=>CRAFT,world:()=>WORLD_BASE};   // 測試用(2026-11-25)
 window.scriptsCompactNow=async()=>{ if(spMode()!=="packs") return 0; await spIdx(); let r=await spCompact(true); if(r==="retry"){ await applyChanges([...await spPullPacks(),...await spPullLoose()]); r=await spCompact(true) } await spSave(); return r };
 /* 匯入連結(#import)送來的劇本:直接收進本機(待審馬上看得到),雲端照上面的方式寫 */
-window.scriptsImport=async list=>{ await itemsReady; let n=0, off=0;
-  for(const it of list){ if(!it?.code) continue; const body={...it,status:it.status||"review",updatedAt:Date.now()}; if(body.nodes) cleanExpr(body.nodes);
-    const i=items.findIndex(x=>x.code===body.code); if(i>=0) items[i]=body; else items.push(body); toGame(body); if(!(await spPut(body))) off++; n++ }
-  await persist(); await IDB.set("scripts",SCRIPTS); if(OPEN) renderAll(); return {n,off} };
+window.scriptsImport=async list=>{ await itemsReady; const n=await bulkIn(list.filter(it=>it?.code).map(it=>({...it,status:it.status||"review"}))); return {n,off:await spFlush()} };
 
 
 /* =====================================================================
@@ -1263,9 +1270,10 @@ function bind(B){
     q("#mkRevise").onclick=()=>{ if(!apiKey()){ toast2("先設定 Gemini API 金鑰"); return } revRunning=!revRunning; if(revRunning){ revState=""; reviseLoop() } else revGen++; renderAll() };
     q("#mkImportF").onchange=async e=>{ const f=e.target.files?.[0]; if(!f) return; let o; try{ o=JSON.parse(await f.text()) }catch(_){ toast2("檔案不是正確的 JSON"); return }
       const list=(Array.isArray(o)?o:o.items||[]).filter(x=>x?.code&&x?.nodes?.start); if(!list.length){ toast2("檔案裡沒有可用的片段"); return }
-      if(!confirm(`匯入 ${list.length} 個片段?同代號的會被覆蓋。`)) return; let n=0;
-      for(const it of list){ const old=items.find(x=>x.code===it.code); await saveItem({...(old||{}),...it,status:it.status||old?.status||"ok"}); n++ }
-      toast2(`已匯入 ${n} 個片段`) } }
+      if(!confirm(`匯入 ${list.length} 個片段?同代號的會被覆蓋。`)) return; 
+      const old=new Map(items.map(x=>[x.code,x])), n=await bulkIn(list.map(it=>{ const o=old.get(it.code); return {...(o||{}),...it,status:it.status||o?.status||"ok"} }));
+      toast2(`已匯入 ${n} 個片段,遊戲裡馬上看得到`+(syAuth()?",正在背景同步到雲端…":"(登入雲端後會自動上傳)"));
+      if(syAuth()) spFlush().then(left=>toast2(left?`還有 ${left} 個片段沒同步,之後會自動再傳`:`${n} 個片段都同步到雲端了`)).catch(e=>window.logErr?.("劇情上傳",e)) } }
   if(q("#mkAuto")){ q("#mkAuto").onclick=()=>{ running=!running; if(running){aState="";autoLoop()} renderAll() };
     q("#aRpm").onchange=e=>{A.rpm=Math.max(1,Math.min(60,+e.target.value||1));saveA()}; q("#aDay").onchange=e=>{A.day=Math.max(1,+e.target.value||1);saveA()};
     q("#aAuto").onchange=e=>{A.autoAccept=e.target.checked;saveA()}; q("#aFb").onchange=e=>{A.fallback=e.target.checked;saveA()}; q("#aExtra").onchange=e=>{A.extra=e.target.value.trim();saveA()}; q("#aScore").onchange=e=>{A.score=e.target.checked;saveA()} }

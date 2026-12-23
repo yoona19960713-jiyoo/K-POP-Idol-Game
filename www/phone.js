@@ -21,9 +21,9 @@ const unreadOf=k=>{const p=ph(), n=(p.threads[k]||[]).length; return Math.max(0,
 function recount(){ const p=ph(); let n=0; for(const k of Object.keys(p.threads)) n+=unreadOf(k); n+=p.feed.filter(f=>!f.seen).length; S.unread=n; renderHud() }
 
 /* ---------- 時段切換時:收到訊息、群組、社群貼文 ---------- */
-function okSnip(sn){ return (!sn.sl?.length||sn.sl.includes(S.slot))&&dateOk(sn)&&stageOk(sn)&&(!sn.period||sn.period===periodNow())&&(S.seen[sn.code]==null||S.day-S.seen[sn.code]>=(sn.cd||4))&&sn.nodes?.start }
+function okSnip(sn){ return (!window.SNFIT||SNFIT.ok(sn))&&(!sn.sl?.length||sn.sl.includes(S.slot))&&dateOk(sn)&&stageOk(sn)&&(!sn.period||sn.period===periodNow())&&(S.seen[sn.code]==null||S.day-S.seen[sn.code]>=(sn.cd||4))&&sn.nodes?.start }
 function pushLines(key,lines){ const p=ph(), t=p.threads[key]=p.threads[key]||[], st=stamp();
-  for(const l of lines||[]) if(l&&l[1]&&l[0]!=="@") t.push({w:l[0]||"",t:l[1],e:EXN[l[2]]?l[2]:"",...st});
+  for(const l of lines||[]) if(l&&l[1]&&l[0]!=="@") t.push({w:l[0]||"",t:window.SNFIT?SNFIT.words(l[1]):l[1],e:EXN[l[2]]?l[2]:"",...st});
   if(t.length>80) t.splice(0,t.length-80) }
 /* 其他模組送來的訊息(真人化:生日、週年、邀約):lines=[[說話者,內容,表情]],key 是成員代號或 "group" */
 window.phoneSay=(key,lines)=>{ pushLines(key,lines); recount() };
