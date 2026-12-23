@@ -439,7 +439,7 @@ async function oaiEdit(prompt,baseURL,model,quality){
   fd.append("size","1024x1536"); fd.append("quality",qq); fd.append("n","1");
   if(is26(model)&&o.cx&&!oaiNoCx()) fd.append("complexity",o.cx);   // 2026-11-25(⑤ 健檢):規劃程度,沒送時 2.6 用 high;只換衣服的編輯可以試 low/medium
   fd.append("output_format","webp"); if(!noComp) fd.append("output_compression",String(OAI_COMP));
-  if(is26(model)&&o.bg==="transparent"&&!/white T-shirt and shorts|^Edit only one small area/.test(prompt)) fd.append("background","transparent");   // 2.6 試用:直接透明背景(姿勢底模照舊灰底)
+  if(is26(model)&&o.bg==="transparent"&&!/white T-shirt and shorts|^Edit only the small area/.test(prompt)) fd.append("background","transparent");   // 2.6 試用:直接透明背景(姿勢底模照舊灰底)
   let r; try{ r=await fetch("https://api.openai.com/v1/images/edits",{method:"POST",headers:{Authorization:"Bearer "+o.key},body:fd}) }catch(e){throw {code:"network"}}
   const j=await r.json().catch(()=>({}));
   if(!r.ok&&!noComp&&r.status===400&&/output_compression/i.test(String(j?.error?.message||"")+String(j?.error?.param||""))){ try{ localStorage.setItem(NOCOMP_K,"1") }catch(e){} return oaiEdit(prompt,baseURL,model,quality) }

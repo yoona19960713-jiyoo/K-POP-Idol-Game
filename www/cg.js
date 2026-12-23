@@ -115,7 +115,7 @@ every(1200,()=>{ try{ scan(); if(QUEUE.length&&!paused()&&!document.querySelecto
 /* ---------- 全螢幕顯示 ---------- */
 /* 會動的 CG(2026-10-30):Hugging Face 的 Wan 2.2 圖轉影片(免費額度)做的短片,正放+倒放接成無縫循環,放在 assets/cgv/(GitHub,不佔 Firebase)。
    有影片的就在圖上播(靜音、循環),播起來才淡入;載不到就照舊顯示圖 */
-const CG_VIDEO={g_debut:"assets/cgv/g_debut.mp4"};
+const CG_VIDEO={};
 window.CG_VIDEO=CG_VIDEO;
 /* 2026-10-30:每一張 CG 都可以有影片(戀愛紀念、多人親密、演唱會、團體回憶)。清單在 assets/cgv/list.json(CG 圖的檔名,例如 ["g_debut","tr_heart"]),
    影片是 assets/cgv/<檔名>.mp4;之後加新的只要放 mp4、更新清單,不用改程式 */
