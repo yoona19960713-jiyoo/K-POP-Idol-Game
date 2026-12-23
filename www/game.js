@@ -554,11 +554,12 @@ const facesHTML=ms=>!ms.length?"":`<div class="avs">${ms.map(m=>`<span class="fa
 const L=()=>SLOTS[S.slot].light;
 /* 季節版場景:春 3–5 月、秋 9–11 月、冬 12–2 月有專屬圖,夏季與還沒有圖的時段用原圖 */
 const SEASON_ART={map:["dawn","day","evening","night"],river:["dawn","day","evening","night"],roof:["dawn","day","evening","night"],street:["day","evening"]};
+const WINTER_ART=["dorm","company","center"];   // 2026-12-23:建築剖面圖只有冬天版(窗外的樹積雪),其他季節用原圖
 /* 1.1 第 3 輪:新地點只有部分時段的圖(卡拉 OK 包廂沒有窗戶,全天同一張) */
 const BG_ALIAS={tvroom:"backstage"};   // 1.2 第 2 包:電視台待機室借用 backstage 的四張
 const BG_LIGHT={fansign:{dawn:"day",night:"evening"},radio:{dawn:"day",evening:"night"},karaoke:{dawn:"night",day:"night",evening:"night"},cafe:{dawn:"day",night:"evening"},market:{dawn:"day",night:"evening"},street:{dawn:"day",night:"evening"},mart:{dawn:"day",night:"evening"},court:{evening:"day",night:"day"}};
 function seasonKey(){const m=dateOf(S.day).getMonth()+1;return m>=3&&m<=5?"spring":m>=9&&m<=11?"autumn":(m===12||m<=2)?"winter":""}
-function seasonArt(dir,name,light){if(dir==="bg"){ name=BG_ALIAS[name]||name; light=BG_LIGHT[name]?.[light]||light } const s=seasonKey();return `assets/${dir}/${name}_${light}${s&&(SEASON_ART[name]||[]).includes(light)?"_"+s:""}.webp`}
+function seasonArt(dir,name,light){if(dir==="bg"){ name=BG_ALIAS[name]||name; light=BG_LIGHT[name]?.[light]||light } const s=seasonKey(), has=(SEASON_ART[name]||[]).includes(light)||(s==="winter"&&dir==="scene"&&WINTER_ART.includes(name));return `assets/${dir}/${name}_${light}${s&&has?"_"+s:""}.webp`}
 window.seasonKey=seasonKey;
 /* 換圖:同一棟換時段時交叉淡入;換建築(instant)直接換,不會從上一棟的圖淡過去。淡入中再換圖會取消前一次 */
 const ART_T={};
@@ -619,7 +620,7 @@ function enter(b){clearTimeout(exitT); const sp=SPOTS.find(s=>s.id===b);
 function exitToMap(){const i=$("#inside"); i.classList.add("enter"); clearTimeout(exitT); exitT=setTimeout(()=>{i.classList.add("hide");i.classList.remove("enter")},350);
   view="map"; renderWorld(); $("#world").classList.remove("zoom"); renderWhere(); renderNews()}
 function renderInside(){if(view==="map") return; const B=INSIDE[view];
-  setArt("insideArt",`assets/scene/${view}_${L()}.webp`,lastInside!==view); lastInside=view;
+  setArt("insideArt",seasonArt("scene",view,L()),lastInside!==view); lastInside=view;
   $("#rooms").innerHTML=B.rooms.map((rm,ri)=>{
     const p=PL[rm.pid], open=p.open.includes(S.slot), vis=false;
     const ppl=open?who(rm.pid):[];
