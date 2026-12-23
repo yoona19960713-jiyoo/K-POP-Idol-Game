@@ -390,9 +390,14 @@ function stageOk(sn){if(PAIR_TYPES.includes(sn.type)) return true; if(!sn.stage|
    例如寫「下午五點,團體練習最後一小時」的長對話會在下午一點就演 */
 const hourOk=sn=>{ const h=sn.hour; if(!Array.isArray(h)) return true; const t=S.min/60; return t>=+h[0]&&t<+h[1] };
 const TIMED=["long","pairlong","arc"];   // 寫了 hour 的長對話:那段時間走進去就演(不限這個時段第一次進來)
-function pool({sp,room,slot,present,types,member}){
+/* 2026-12-23:夥伴、心動時,這個階段沒有片段可聊,先演沒看過的「信任」片段(心動先找夥伴的),再沒有才用內建短句 */
+const BACK={夥伴:["信任"],心動:["夥伴","信任"]};
+function pool({sp,room,slot,present,types,member,back}){
+  if(back){ const B=BACK[stageOf(member)]; if(!B) return []; for(const st of B){ const L=poolAt({sp,room,slot,present,types,member},sn=>sn.stage===st&&S.seen[sn.code]==null); if(L.length) return L } return [] }
+  return poolAt({sp,room,slot,present,types,member},stageOk) }
+function poolAt({sp,room,slot,present,types,member},stOk){
   return snips().filter(sn=>sn.at===sp&&(!sn.room||sn.room===room)&&types.includes(sn.type)&&(!sn.sl?.length||sn.sl.includes(slot))&&hourOk(sn)&&sn.who?.length
-    &&sn.who.every(id=>present.includes(id))&&(!member||(sn.member||sn.who[0])===member)&&stageOk(sn)&&reqOk(sn)&&arcOk(sn)&&(!sn.period||sn.period===periodNow())&&(!sn.wx||sn.wx===wxNow())&&(!sn.season||sn.season===seasonOf(dateOf(S.day)))
+    &&sn.who.every(id=>present.includes(id))&&(!member||(sn.member||sn.who[0])===member)&&stOk(sn)&&reqOk(sn)&&arcOk(sn)&&(!sn.period||sn.period===periodNow())&&(!sn.wx||sn.wx===wxNow())&&(!sn.season||sn.season===seasonOf(dateOf(S.day)))
     &&(S.seen[sn.code]==null||S.day-S.seen[sn.code]>=(sn.cd||4))&&sn.nodes?.start)}
 /* 擬真第一階段 ③(2026-11-09):最貼切的優先。地點、時段、天氣等必要條件由各自的篩選處理;這裡替每則算「貼切分」,
    只在分數最高的那一層(最高分減 1 以內)裡照原本的權重挑。記憶 +4、近況 +3、指定成員 +3、天氣 +2、季節節日日期 +2、細到關係階段 +2、衣服類別 +1;
@@ -500,8 +505,9 @@ function assign(){S.where={}; S.doing={}; const wk=typeof wxNow==="function"?wxN
     if(wk!=="clear") delete w.river;
     const ok=Object.fromEntries(Object.entries(w).filter(([k])=>k.startsWith("外出")||PL[k==="bedroom"?"bed_"+m.id:k]?.open.includes(S.slot)));
     let w2=pickKey(Object.keys(ok).length?ok:{practice:1},r); if(w2==="bedroom") w2="bed_"+m.id; S.where[m.id]=w2; S.doing[m.id]=doingOf(b,m.id,w2,wd) }
+  window.BASE_WHERE={...S.where};   // 作息表排的位置;之後被約會、深夜事件、生病等改過的人,成員之間不去動她(ovh.js)
   window.lifeWhere?.(); window.nightWhere?.(); window.recallWhere?.(); window.mileWhere?.(); window.sickWhere?.(); window.ovhWhere?.(); S.whereKey=whereKey() }   // 1.1 第 3 輪:紀念日的記得你(她在約好的地方等你)   // 第 2 包:生病那天整天在自己房間(sick.js)   // 成員之間(ovh.js)
-const whereKey=()=>blockAt().b.at+"|"+(window.lifeInvOn?.()?1:0)+"|"+(window.nightKey?.()||"")+"|"+(window.recallKey?.()||"");   // 深夜事件(night.js)開始、結束也換位置
+const whereKey=()=>blockAt().b.at+"|"+(window.lifeInvOn?.()?1:0)+"|"+(window.nightKey?.()||"")+"|"+(window.recallKey?.()||"")+"|"+(window.ovhKey?.()||"");   // 深夜事件(night.js)開始、結束也換位置
 let FIG_FADE=false;
 
 const stageOf=id=>window.stageOfXp?stageOfXp(id):"戒備";
@@ -874,13 +880,13 @@ function talk(id){V.talked.add(id); setBack(); const p=PL[V.pid]; S.lastTalk={id
   const sk=inv?null:window.sickTalk?.(id,V.pid);   // 1.1 第 3 輪第 2 包:她生病那天的聊天(sick.js)
   const pc=inv||sk?null:window.promoTalk?.(id,V.pid);   // 1.2 第 2 包:打歌失誤的那天,去安慰她(promo.js)
   const rc=inv||sk||pc?null:window.recallTake?.(id,V.pid);   // 1.1 第 2 輪:記得你(她有話想說,就先演這段)
-  const sn=inv||sk||pc||rc||pickW(pool({sp:p.sp,room:V.pid,slot:S.slot,present:[...V.present,...(V.summoned?[V.summoned]:[])],types:TALK,member:id}))||demoSnip(id);
+  const sn=inv||sk||pc||rc||pickW(pool({sp:p.sp,room:V.pid,slot:S.slot,present:[...V.present,...(V.summoned?[V.summoned]:[])],types:TALK,member:id}))||pickW(pool({sp:p.sp,room:V.pid,slot:S.slot,present:[...V.present,...(V.summoned?[V.summoned]:[])],types:TALK,member:id,back:true}))||demoSnip(id);
   if(sn.demoLine){const s=S.m[id];s.trust=clamp(s.trust+1,0,100);s.mood=clamp(s.mood+2,0,100);fx(id,"信任 +1")}
   if(!inv&&!rc&&!sk&&!pc) window.__opener=window.lifeOpener?.(id,sn)||null;   // 真人化:近況、回憶、身體狀態、紀念日的第一句
   window.missSeen?.(id);   // 冷落的心情:有來找她了
   play(sn,()=>{ window.lifeAfterTalk?.(id); menu() },"talk")}
 function summon(id){V.summoned=id; V.talked.add(id); setBack(); drawPeople(); S.lastTalk={id,day:S.day};
-  const sn=pickW(pool({sp:"office",room:"office",slot:S.slot,present:[id],types:OFFICE,member:id}))||demoSnip(id);
+  const sn=pickW(pool({sp:"office",room:"office",slot:S.slot,present:[id],types:OFFICE,member:id}))||pickW(pool({sp:"office",room:"office",slot:S.slot,present:[id],types:OFFICE,member:id,back:true}))||demoSnip(id);
   if(sn.demoLine){const s=S.m[id];s.trust=clamp(s.trust+1,0,100);fx(id,"信任 +1")}
   play(sn,menu,"talk")}
 function leave(){if(D) return; stageReset(); $("#visit").classList.remove("on","hear"); $("#visit .vhear")?.remove(); setTimeout(()=>window.missFlush?.(),500); $("#vlog").classList.remove("on"); setPause("visit",false); V=null; stopAuto(); stopSkip();
