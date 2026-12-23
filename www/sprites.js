@@ -392,37 +392,8 @@ window.refsOf=refsOf;
    新處理的會記 spriteV;以前處理、沒記版本的,看立繪高度判斷:2 倍輸出高約 2900px,舊版約 1480px。
    判斷只讀圖檔開頭的尺寸欄位(不解碼整張圖),結果記在這台裝置(kpopGame.sprOK),選單只在真的有舊版時才出現更新鍵 ---- */
 const SPRITE_V=7; window.SPRITE_V=SPRITE_V;   /* 5(2026-10-29):手伸出表情組的框時左右留邊,手不會被切掉。6(2026-11-08):淺灰底上的白衣服、淺色衣服不會被清成透明。7(2026-12-23):衣服比白 T 窄的地方不留灰邊、低領不會出現白 T 的領口 */
-/* 第 5 版處理過的:只有「身體深處有破洞」(白衣服被吃掉)的才算舊版。身體深處 = 白 T 立繪裡離輪廓 24px 以上(手臂太細不算),
-   破洞 = 那裡透明的超過 1%。檢查結果記在這台裝置(kpopGame.holeChk),不會每次打開選單都重查 */
-const CORE={}, HOLE_K="kpopGame.holeChk"; let HOLE=null;
-const holeGet=()=>HOLE||(HOLE=(()=>{try{return JSON.parse(localStorage.getItem(HOLE_K)||"{}")}catch(e){return {}}})());
-async function coreOf(f){ if(CORE[f]) return CORE[f]; const [cw,ch]=CROP[f], im=await loadImg(`assets/chara/${f}_neutral.webp`), c=canvas(cw,ch), x=c.getContext("2d",{willReadFrequently:true}); x.drawImage(im,0,0,cw,ch);
-  const d=x.getImageData(0,0,cw,ch).data, N=cw*ch, D=new Uint8Array(N).fill(255), q=new Int32Array(N); let h=0,t=0;
-  for(let p=0;p<N;p++) if(d[p*4+3]<128){ D[p]=0; q[t++]=p }
-  while(h<t){ const p=q[h++], xx=p%cw; for(const n of [xx>0?p-1:-1,xx<cw-1?p+1:-1,p-cw,p+cw]){ if(n<0||n>=N||D[n]!==255) continue; D[n]=D[p]+1; if(D[n]<40) q[t++]=n } }
-  const pts=[]; for(let p=0;p<N;p+=3) if(D[p]>24) pts.push(p); return CORE[f]={cw,ch,pts} }
-async function holey(u,f){ const C=await coreOf(f), im=await loadImg(u), K=Math.max(1,Math.round(im.naturalHeight/C.ch)), pad=Math.max(0,Math.round((im.naturalWidth/K-C.cw)/2));
-  const c=canvas(C.cw,C.ch), x=c.getContext("2d",{willReadFrequently:true}); x.drawImage(im,pad*K,0,C.cw*K,C.ch*K,0,0,C.cw,C.ch); const d=x.getImageData(0,0,C.cw,C.ch).data;
-  let n=0; for(const p of C.pts) if(d[p*4+3]<128) n++; return n/C.pts.length>.01 }
-window.__holey=holey;   // 測試用
-function imgSize(u){ try{ const b64=String(u).split(",")[1]||""; const bin=atob(b64.slice(0,80)), b=[...bin].map(c=>c.charCodeAt(0)), str=(i,n)=>String.fromCharCode(...b.slice(i,i+n));
-  if(str(1,3)==="PNG") return {w:(b[16]<<24|b[17]<<16|b[18]<<8|b[19])>>>0,h:(b[20]<<24|b[21]<<16|b[22]<<8|b[23])>>>0};
-  if(str(0,4)==="RIFF"&&str(8,4)==="WEBP"){ const k=str(12,4);
-    if(k==="VP8 ") return {w:(b[26]|b[27]<<8)&0x3fff,h:(b[28]|b[29]<<8)&0x3fff};
-    if(k==="VP8L") return {w:1+(((b[22]&0x3f)<<8)|b[21]),h:1+(((b[24]&0xf)<<10)|(b[23]<<2)|((b[22]&0xc0)>>6))};
-    if(k==="VP8X") return {w:1+(b[24]|b[25]<<8|b[26]<<16),h:1+(b[27]|b[28]<<8|b[29]<<16)} } }catch(e){} return null }
-const SOK_K="kpopGame.sprOK"; let SOK=null;
-const sokGet=()=>SOK||(SOK=new Set((()=>{try{return JSON.parse(localStorage.getItem(SOK_K)||"[]")}catch(e){return []}})()));
-window.spriteOutdated=async(o,lk,slot)=>{ if(!o?.sprites) return false; if((o.spriteV||0)>=SPRITE_V) return false;
-  if((o.spriteV||0)===6) return true;   // 第 6 版有灰邊和白領口
-  if((o.spriteV||0)===5){ const ref=o.sprites.neutral, mid=WMEM[slot], f=mid&&byId(mid)?.f; if(!ref||!f) return false; const H=holeGet(); if(ref in H) return !!H[ref];
-    const u=await getBlob(ref); if(!u) return false; let bad=false; try{ bad=await holey(u,f) }catch(e){ return false }
-    H[ref]=bad?1:0; try{ localStorage.setItem(HOLE_K,JSON.stringify(H)) }catch(e){} return bad }
-  if(lk?.pose&&lk.pose!=="stand") return true;   // 不是自然站姿的(揮手、比手勢…):舊的處理會把伸出去的手切掉,要重新處理
-  const ref=o.sprites.neutral||Object.values(o.sprites)[0]; if(!ref) return false; const ok=sokGet(); if(ok.has(ref)) return false;
-  const u=await getBlob(ref); if(!u) return false;   // 圖還沒下載到這台:先不算舊版,免得誤報
-  const sz=imgSize(u); if(sz&&sz.h>=2000){ ok.add(ref); try{ localStorage.setItem(SOK_K,JSON.stringify([...ok].slice(-2000))) }catch(e){} return false }
-  return !!sz };
+/* 2026-12-23:版本比現在舊的一律重做。以前第 5 版只查破洞、沒有版本的只看高度,灰邊和白領口都會漏掉 */
+window.spriteOutdated=async o=>!!o?.sprites&&(o.spriteV||0)<SPRITE_V;
 window.processSprites=async(code,slot,opts={})=>{
   const lk=JSON.parse(JSON.stringify(ITEMS[code]||{})), mid=WMEM[slot]; if(!lk.code||!mid) throw new Error("找不到這套造型");
   const oldRefs=new Set((JSON.stringify([lk.members?.[slot]?.sprites||{},lk.members?.[slot]?.faces||{}]).match(/blob:[0-9a-f]{8,}/g)||[]).map(x=>x.slice(5)));   // 被換掉的舊立繪(存完後刪,雲端不會越積越多)
