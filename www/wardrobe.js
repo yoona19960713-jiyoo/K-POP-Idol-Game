@@ -437,8 +437,9 @@ async function oaiEdit(prompt,baseURL,model,quality){
   const noComp=oaiNoComp(), fd=new FormData(); fd.append("model",model); fd.append("prompt",prompt); fd.append("image[]",await toPng(baseURL),"base.png");
   let qq=quality||o.quality||"medium"; if(qq==="xhigh"&&!is26(model)) qq="high";
   fd.append("size","1024x1536"); fd.append("quality",qq); fd.append("n","1");
-  if(is26(model)&&o.cx&&!oaiNoCx()) fd.append("complexity",o.cx);   // 2026-11-25(⑤ 健檢):規劃程度,沒送時 2.6 用 high;只換衣服的編輯可以試 low/medium fd.append("output_format","webp"); if(!noComp) fd.append("output_compression",String(OAI_COMP));
-  if(is26(model)&&o.bg==="transparent"&&!/white T-shirt and shorts/.test(prompt)) fd.append("background","transparent");   // 2.6 試用:直接透明背景(姿勢底模照舊灰底)
+  if(is26(model)&&o.cx&&!oaiNoCx()) fd.append("complexity",o.cx);   // 2026-11-25(⑤ 健檢):規劃程度,沒送時 2.6 用 high;只換衣服的編輯可以試 low/medium
+  fd.append("output_format","webp"); if(!noComp) fd.append("output_compression",String(OAI_COMP));
+  if(is26(model)&&o.bg==="transparent"&&!/white T-shirt and shorts|^Edit only one small area/.test(prompt)) fd.append("background","transparent");   // 2.6 試用:直接透明背景(姿勢底模照舊灰底)
   let r; try{ r=await fetch("https://api.openai.com/v1/images/edits",{method:"POST",headers:{Authorization:"Bearer "+o.key},body:fd}) }catch(e){throw {code:"network"}}
   const j=await r.json().catch(()=>({}));
   if(!r.ok&&!noComp&&r.status===400&&/output_compression/i.test(String(j?.error?.message||"")+String(j?.error?.param||""))){ try{ localStorage.setItem(NOCOMP_K,"1") }catch(e){} return oaiEdit(prompt,baseURL,model,quality) }
@@ -487,12 +488,14 @@ async function runQueue(){
   const o=oai(), model=o.model||OAI_DEF;   // 用選單選的模型(1.5 的畫風、臉、身材都會跑掉,所以沒有 1.5);失敗就停下來,不自動換模型
   while(!STOP){ const job=JOBS.find(j=>j.state==="wait"); if(!job) break; job.state="run"; renderFacility();
     try{ const lk=ITEMS[job.code], base=await baseFor(job.slot,lk.pose);
-      if(!base) throw {code:"no_base"};
+      if(!base&&!job.part) throw {code:"no_base"};
       const q=job.q||o.quality||"medium", note=String(job.note||"").trim();
-      const tp=is26(model)&&o.bg==="transparent";   // 透明背景試用:把「灰底照舊」改成「透明背景」
-      const prompt=(tp?wLookPrompt(lk,job.slot).replace("lighting and plain light gray background completely identical.","and lighting completely identical. Put her on a fully transparent background (no floor, no shadow), with clean natural edges around her hair."):wLookPrompt(lk,job.slot))+(note?`\n\nRevision request from the designer (apply it while keeping the same member, face, body, pose and overall outfit concept): ${note}`:"");
-      const img=await oaiEdit(prompt,base,model,q), used=model;
-      PENDING[job.id]={code:job.code,slot:job.slot,img,iq:1,model:used,quality:q,note:note||undefined,at:Date.now()};   // iq:這張已經是壓縮過的原圖 await IDB.set("pending",PENDING); job.state="done";
+      const part=job.part, cur=part?await getBlob(lk.members?.[job.slot]?.img):null; if(part&&!cur) throw {code:"server",msg:"找不到現在的圖"};   // 只改一個地方:拿現在這張圖去改
+      const tp=!part&&is26(model)&&o.bg==="transparent";   // 透明背景試用:把「灰底照舊」改成「透明背景」
+      const prompt=part?partPrompt(note):(tp?wLookPrompt(lk,job.slot).replace("lighting and plain light gray background completely identical.","and lighting completely identical. Put her on a fully transparent background (no floor, no shadow), with clean natural edges around her hair."):wLookPrompt(lk,job.slot))+(note?`\n\nRevision request from the designer (apply it while keeping the same member, face, body, pose and overall outfit concept): ${note}`:"");
+      const raw=await oaiEdit(prompt,cur||base,model,q), img=part?await mergePart(cur,raw,part):raw, used=model;
+      PENDING[job.id]={code:job.code,slot:job.slot,img,iq:1,model:used,quality:q,note:note||undefined,...(part?{part,glove:job.glove||undefined}:{}),at:Date.now()};   // iq:這張已經是壓縮過的原圖
+      await IDB.set("pending",PENDING); job.state="done";
     }catch(e){ job.state="err"; job.err=e.code==="no_base"?"還沒有這位成員的生圖底模(造型室 → 成員底模)":(OAI_ERR[e.code]||"失敗")+(e.msg?`:${String(e.msg).slice(0,80)}`:"");
       if(["no_key","bad_key","quota","verify","bad_model"].includes(e.code)){STOP=true; toast2(OAI_ERR[e.code])}
       if(e.code==="rate"){ job.state="wait"; await new Promise(r=>setTimeout(r,20000)) } }
@@ -505,6 +508,7 @@ async function approve(id,quiet){
   const old=lk.members[p.slot]||{};
   const prev=old.img?{img:old.img,model:old.model||"",sprites:old.sprites||null,at:old.spriteAt||0,outfit:old.redo?(old.prevOutfit||""):(old.outfit||""),...(old.iq?{iq:old.iq}:{})}:(old.prev||null);   // 舊圖不刪,可以改回
   lk.members[p.slot]={...old,img:p.img,model:p.model||"",status:1,prev}; delete lk.members[p.slot].sprites; delete lk.members[p.slot].redo; delete lk.members[p.slot].prevOutfit; delete lk.members[p.slot].iq;
+  if(p.glove){ const t=lk.members[p.slot].outfit||""; if(!/fingerless/i.test(t)) lk.members[p.slot].outfit=t.replace(/\bglove\b/i,"fingerless glove (index fingertip fully bare)") }   // 描述一起改,以後整張重生也會是露指
   if(p.iq) lk.members[p.slot].iq="blob:"+await wHash(p.img);   /* 原圖已經壓縮過(iq 等於現在這張圖的參照):「原圖壓縮」會跳過 */ lk.updatedAt=Date.now();
   delete PENDING[id]; await IDB.set("pending",PENDING);
   const ok=await saveDoc("items",lk); if(!quiet) toast2(ok?"已收進衣櫃,並同步到雲端":"已收進衣櫃(還沒同步,登入後會自動上傳)");
@@ -527,7 +531,7 @@ async function approveAll(){
   BULK=false; renderFacility();
   toast2(`已收下 ${n} 張`+(rd?`;刪除了 ${rd} 套被改版取代的舊造型`:"")+(off?`(${off} 張還沒同步,登入後會自動上傳)`:"")+(sf?`;${sf} 張立繪處理失敗,請到卡片詳情按「處理成遊戲立繪」`:""));
 }
-async function retry(id){ const pv=PENDING[id]; delete PENDING[id]; await IDB.set("pending",PENDING); const j=JOBS.find(x=>x.id===id); if(j){j.state="wait";j.err=""} else {const [code,slot]=id.split("@"); JOBS.push({id,code,slot,state:"wait",q:pv?.quality,note:pv?.note})} renderFacility(); runQueue() }
+async function retry(id){ const pv=PENDING[id]; delete PENDING[id]; await IDB.set("pending",PENDING); const j=JOBS.find(x=>x.id===id); if(j){j.state="wait";j.err=""} else {const [code,slot]=id.split("@"); JOBS.push({id,code,slot,state:"wait",q:pv?.quality,note:pv?.note,part:pv?.part,glove:pv?.glove})} renderFacility(); runQueue() }
 async function discard(id){ delete PENDING[id]; await IDB.set("pending",PENDING); JOBS=JOBS.filter(j=>j.id!==id); renderFacility() }
 
 
@@ -855,6 +859,34 @@ function regenPanel(code,slot,btn){ const lk=ITEMS[code]; if(!lk) return; const 
       if(added) runQueue();
       toast2(added?`已排進 ${added} 張(${QN[q]}品質)${busy?`;${busy} 張已經在待審`:""},好了會出現在設計工作台的待審`:"都已經在待審了"); p.remove(); btn.disabled=true; btn.textContent="生圖中…" }) };
   draw(); box.after(p) }
+/* 只改一個地方(2026-12-23):圈出要改的位置,用現在這張圖去改;收到以後只把圈裡的部分貼回原圖,圈外不動。
+   團體服只要改一個人的小地方時用這個,不用整張重生,換了生圖模型也不會和其他人不搭 */
+const partPrompt=note=>`Edit only one small area of the attached image. Requested change: ${note}\nEverything else must stay exactly the same as in the attached image: the same person, face, hair, expression, body, pose, position, scale, framing, clothes, colors, art style, line work, lighting and background. Do not move, crop or resize anything. Hands must have five natural fingers.`;
+const loadImg=u=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>no({code:"server",msg:"圖片讀不出來"}); i.src=u });
+async function mergePart(cur,raw,p){ const [A,B]=await Promise.all([loadImg(cur),loadImg(raw)]), w=A.naturalWidth, h=A.naturalHeight, mk=()=>{ const c=document.createElement("canvas"); c.width=w; c.height=h; return c };
+  const n=mk(), g=n.getContext("2d"); g.drawImage(B,0,0,w,h); g.globalCompositeOperation="destination-in";
+  const r=p.r*w, G=g.createRadialGradient(p.x*w,p.y*h,r*.82,p.x*w,p.y*h,r); G.addColorStop(0,"#000"); G.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle=G; g.fillRect(0,0,w,h);
+  const o=mk(), x=o.getContext("2d"); x.drawImage(A,0,0); x.drawImage(n,0,0); const u=o.toDataURL("image/webp",.95); return u.startsWith("data:image/webp")?u:o.toDataURL("image/png") }
+window.__mergePart=mergePart;   // 測試用
+const GLOVE="Make the glove fingerless, cut off at the base of the fingers: all five fingers, especially the index fingertip, are bare skin with natural nails. Keep the same glove color, material and cuff.";
+async function openPart(code,slot){ const lk=ITEMS[code], o=lk?.members?.[slot]; if(!o?.img) return; const u=await getBlob(o.img); if(!u){ toast2("這張圖還沒下載到這台裝置"); return }
+  document.getElementById("rcmp")?.remove(); const el=document.createElement("div"); el.id="rcmp"; el.className="rcmp rpart"; let P=null, R=.13, glove=false; const m=byId(midOf(slot));
+  el.innerHTML=`<div class="rcmp-head"><b>${esc(lk.name||code)}・<span style="color:${m?.c}">${m?.n||""}</span></b><small>點一下圖上要改的位置</small><button class="fac-close" data-x>關閉</button></div>
+    <div class="rpb"><div class="rpv"><div class="rpi"><img alt="" src="${u}"><i hidden></i></div></div><div class="rpf">
+      <div class="frow"><span>範圍</span>${[["小",.08],["中",.13],["大",.2]].map(([n,v])=>`<button class="fbtn${v===R?" pri":""}" data-r="${v}">${n}</button>`).join("")}</div>
+      <textarea maxlength="300" placeholder="要改成什麼樣子,例如:戒指拿掉、鞋帶改成黑色"></textarea>
+      <div class="frow"><button class="fbtn" data-gl>手套改成露出手指</button></div>
+      <p>圈外面會維持原本的圖。收下以前可以新舊對照,不滿意就捨棄。</p>
+      <div class="frow"><button class="fbtn pri" data-go disabled>只改這裡(約 US$${qCost("high").toFixed(2)})</button></div></div></div>`;
+  el.addEventListener("click",e=>e.stopPropagation());   // 底下卡片的下拉選單是看點的位置打開的(gpick.js),不要穿過去
+  ($("#facility")||$("#stage")).appendChild(el); const box=el.querySelector(".rpi"), dot=box.querySelector("i"), ta=el.querySelector("textarea"), go=el.querySelector("[data-go]");
+  const upd=()=>{ go.disabled=!P||!ta.value.trim(); if(P){ dot.hidden=false; const w=box.clientWidth, h=box.clientHeight; dot.style.cssText=`left:${P.x*w}px;top:${P.y*h}px;width:${R*2*w}px;height:${R*2*w}px` } };
+  box.onclick=e=>{ const b=box.getBoundingClientRect(); P={x:clamp((e.clientX-b.left)/b.width,0,1),y:clamp((e.clientY-b.top)/b.height,0,1)}; upd() };
+  el.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ R=+b.dataset.r; el.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("pri",x===b)); upd() });
+  ta.oninput=()=>{ glove=false; upd() }; el.querySelector("[data-gl]").onclick=()=>{ ta.value=GLOVE; glove=true; upd() };
+  el.querySelector("[data-x]").onclick=()=>el.remove();
+  go.onclick=()=>{ if(!oai().key){ toast2(OAI_ERR.no_key); return } const id=jobId(code,slot); if(PENDING[id]){ toast2("這位已經有一張在待審,先收下或捨棄"); return } if(JOBS.some(j=>j.id===id&&j.state==="run")){ toast2("這位正在生圖"); return }
+    JOBS=JOBS.filter(j=>j.id!==id); JOBS.push({id,code,slot,state:"wait",q:"high",note:ta.value.trim(),part:{...P,r:R},glove}); runQueue(); toast2("開始改了,好了會出現在設計工作台的待審"); el.remove() } }
 /* 待審的新舊對照:左舊右新,點一下圖放大 2.4 倍(點的位置為中心),再點一下還原 */
 async function openCompare(id){ const pv=PENDING[id]; if(!pv) return; const lk=ITEMS[pv.code], m=byId(midOf(pv.slot)), oldRef=lk?.members?.[pv.slot]?.img;
   document.getElementById("rcmp")?.remove();
@@ -862,6 +894,7 @@ async function openCompare(id){ const pv=PENDING[id]; if(!pv) return; const lk=I
   el.innerHTML=`<div class="rcmp-head"><b>${esc(lk?.name||pv.code)}・<span style="color:${m?.c}">${m?.n||""}</span></b><small>點圖可以放大;左右滑動看細節</small><button class="fac-close" data-x>關閉</button></div>
     <div class="rcmp-body">${oldRef?`<figure><figcaption>原本的圖</figcaption><div class="rcmp-pic"><img alt="" data-old></div></figure>`:""}<figure><figcaption>新圖${pv.quality?`・${QN[pv.quality]||pv.quality}品質`:""}</figcaption><div class="rcmp-pic"><img alt="" src="${pv.img}"></div></figure></div>
     <div class="rcmp-foot">${pv.note?`<span>附註:${esc(pv.note)}</span>`:"<span></span>"}<div class="frow"><button class="fbtn pri" data-a="ok">收下</button><button class="fbtn" data-a="retry">重生</button><button class="fbtn ghost" data-a="no">捨棄</button></div></div>`;
+  el.addEventListener("click",e=>e.stopPropagation());   // 底下卡片的下拉選單是看點的位置打開的(gpick.js),不要穿過去
   ($("#facility")||$("#stage")).appendChild(el);
   if(oldRef) getBlob(oldRef).then(u=>{ const im=el.querySelector("[data-old]"); if(im&&u) im.src=u });
   el.querySelector("[data-x]").onclick=()=>el.remove();
@@ -885,7 +918,7 @@ async function openDetail(code,slot){
       ${o.redo?`<p class="dcon drev">這套改版了:新的描述還沒生圖,遊戲裡先穿舊版。到「設計工作台」按「全部開始生圖」;收下新圖後舊圖會保留,可以改回。</p>`:""}
       ${(()=>{ const n=todoList().filter(t=>t.code===lk.code).length; return n?`<div class="dsp"><b>還沒生圖</b> 這套還有 ${n} 張<button class="fbtn pri" id="dGenLook">先生這套(${n} 張)</button></div>`:"" })()}
       ${o.img?`<div class="dsp"><b>生圖模型</b> <span id="dModel">${esc(o.model||"未記錄")}</span>
-        <button class="fbtn" id="dRegen">重新生圖…</button><button class="fbtn" id="dFull">全身照</button><button class="fbtn" id="dHalf">半身照</button>${o.prev?.img?`<button class="fbtn ghost" id="dRestore">改回舊圖${o.prev.model?`(${esc(o.prev.model)})`:""}</button>`:""}</div>`:""}
+        <button class="fbtn" id="dRegen">重新生圖…</button><button class="fbtn" id="dPart">只改一個地方…</button><button class="fbtn" id="dFull">全身照</button><button class="fbtn" id="dHalf">半身照</button>${o.prev?.img?`<button class="fbtn ghost" id="dRestore">改回舊圖${o.prev.model?`(${esc(o.prev.model)})`:""}</button>`:""}</div>`:""}
       ${(wCatOf(lk.occasion)==="song"||wCatOf(lk.occasion)==="photo")?`<p class="dalb"><b>專輯</b><select id="dAlbum">${albumOpts(lk.album)}</select></p>`:""}
       ${o.img?`<div class="dsp"><b>遊戲立繪</b> ${o.sprites?`<span class="ok">${wWear(lk.occasion)?"已處理,遊戲裡會依地點換穿":"已處理,過場與劇情會用到"}</span>`:`<span class="no">${wWear(lk.occasion)?"還沒處理":"還沒處理(打歌服、寫真要用在過場或劇情時再處理)"}</span>`}
         <button class="fbtn" id="dProc">${o.sprites?"重新處理":"處理成遊戲立繪"}</button><div class="dspr" id="dSpr"></div></div>`:""}
@@ -901,6 +934,7 @@ async function openDetail(code,slot){
     toast2(mine.length?`「${ITEMS[code]?.name||code}」排到最前面:${mine.length} 張`:"這套已經在生圖了"); runQueue(); renderFacility() };
   const da=$("#dAlbum"); if(da) da.onchange=async()=>{ lk.album=da.value; lk.updatedAt=Date.now(); const ok=await saveDoc("items",lk); toast2(ok?"已改專輯並同步":"已改專輯(還沒同步)"); renderFacility() };
   d.querySelectorAll("[data-ds]").forEach(b=>b.onclick=()=>openDetail(code,b.dataset.ds));
+  const pt=$("#dPart"); if(pt) pt.onclick=()=>openPart(code,slot);
   const rg=$("#dRegen"); if(rg) rg.onclick=()=>regenPanel(code,slot,rg);
   const fname=`完美女團_${lk.name||code}_${byId(midOf(slot))?.n||slot}`;
   // 全身照、半身照:在純圖檢視裡下載(存的就是畫面上看到的那張)

@@ -152,7 +152,8 @@ function newFromV0(old){ archiveV0(old); const n=fresh(), k=old.cgKeep||{}, mg=(
   n.cgKeep={cg,cgDuo:mg(k.cgDuo,old.cgDuo),cgEx:mg(k.cgEx,old.cgEx)}; n.fromV0={day:old.day||0,at:Date.now()}; return n }
 const START_XP={ys:920,tr:860,hy:900,he:940,hr:960};
 function fixV3(s){ s.gen=10;
-  if(s.m&&!s.flags?.startXp2){ for(const [id,x] of Object.entries(START_XP)) if(s.m[id]&&(s.m[id].xp==null||s.m[id].xp<x)) s.m[id].xp=x; (s.flags=s.flags||{}).startXp2=1 }   // 第 2 輪開的新遊戲:起點補到「快要信任」(只升不降) if(!(s.slot>=0&&s.slot<=4)) s.slot=0; if(!isFinite(+s.min)||s.min<SLOTS[s.slot].from) s.min=SLOTS[s.slot].from;
+  if(s.m&&!s.flags?.startXp2){ for(const [id,x] of Object.entries(START_XP)) if(s.m[id]&&(s.m[id].xp==null||s.m[id].xp<x)) s.m[id].xp=x; (s.flags=s.flags||{}).startXp2=1 }   // 第 2 輪開的新遊戲:起點補到「快要信任」(只升不降)
+  if(!(s.slot>=0&&s.slot<=4)) s.slot=0; if(!isFinite(+s.min)||s.min<SLOTS[s.slot].from) s.min=SLOTS[s.slot].from;
   if(!Array.isArray(s.entered)) s.entered=[]; delete s.t; delete s.acts; delete s.visited }
 const isV0=s=>!!s&&s.gen!==10&&(+s.v||1)<3;
 function migrate(s){ if(isV0(s)&&s.m){ const n=newFromV0(s); for(const k of Object.keys(s)) delete s[k]; Object.assign(s,n); return s }
