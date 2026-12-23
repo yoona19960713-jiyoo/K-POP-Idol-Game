@@ -25,6 +25,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   年末頒獎  跳到 2017/12/1 再過一天:大賞門檻剛好過時拿 4 個獎、頒獎卡片的版面
   跳年      跳到 2019 年底:地圖、手機榜單,再過一天
   舊存檔    拿掉後來才有的欄位(榜單、記憶、日記…)重新開機,玩半天、開手機
+  舊裝置    很久沒開的裝置第一次開新版,不會把雲端的新劇情蓋回舊版(2026-12-23)
   雲端同步  假的雲端:第一次上傳、兩台裝置進度不同時選雲端/選這台、讀雲端前先備份、回到前景接上(2026-11-30)
   存檔備份  手動備份 → 回到那一份(回去前先另外備份目前的進度)(2026-11-30)
   紀錄與一鍵工具  出道後不辦月評、三冠王/大滿貫/一週全殺、獎盃牆「紀錄」、一鍵效能自測不動存檔、一鍵匯出給大腦的 ZIP(2026-11-30)
@@ -881,6 +882,50 @@ async def g_backup(r):
     r.notes.append("備份與回到備份正常")
 
 
+async def g_olddev(r):
+    """2026-12-23:很久沒開的裝置第一次開新版:自動用字修正不能把雲端的新版本蓋回舊文字、不能改狀態;排隊很久的舊內容也不能蓋掉新的。"""
+    M, sec, fs, other, cloud_day = _fs_mock()
+    await r.ctx.route("https://securetoken.googleapis.com/**", sec)
+    await r.ctx.route("https://firestore.googleapis.com/**", fs)
+    base = "projects/p/databases/(default)/documents/users/U/"
+    T = 1766000000000
+    def it(code, text, up, **k):
+        return {"code": code, "type": "chat", "k": "閒聊", "member": "ys", "stage": "信任", "at": "practice", "sl": [2], "who": ["ys"], "status": "ok", "createdAt": 1, "updatedAt": up, "nodes": {"start": {"L": [["ys", text, "smile"]], "end": True}}, **k}
+    OLD, NEW = "舊版這個屏幕", "修訂版,很好。"
+    cloud = [it("ci-rev", NEW, T + 9000), it("demo-ys-1", NEW, T + 9000), it("ci-same", OLD, T), it("ci-queue", NEW, T + 9000)]
+    def put(path, o, up):
+        M["clk"][0] += 1
+        M["store"][base + path] = {"name": base + path, "fields": {"json": {"stringValue": json.dumps(o, ensure_ascii=False)}, "updatedAt": {"integerValue": str(up)}}, "updateTime": f"2026-10-26T12:00:00.{M['clk'][0]:06d}Z"}
+    put("scriptpacks/p0001", {"v": 1, "items": {x["code"]: x for x in cloud if x["code"] != "ci-queue"}, "del": {}}, T + 9500)
+    put("scripts2/ci-queue", cloud[3], T + 9000)
+    put("meta/scriptPacks", {"state": "done", "by": "x", "at": T, "packs": 1}, T)
+    await r.boot()
+    pg = r.pg
+    local = {x["code"]: {**x, "updatedAt": T, "nodes": {"start": {"L": [["ys", OLD, "smile"]], "end": True}}} for x in cloud}
+    await pg.evaluate("""async ([L,q])=>{ await IDB.set('scriptsAll',L); await IDB.set('scripts',L); await IDB.set('spOut',{'ci-queue':q}); await IDB.set('spIdx',{});
+      for(const k of ['kpopScripts.renamed','kpopScripts.textfix','kpopGame.sp.packCur','kpopGame.sp.looseCur','kpopGame.pull.scriptsAll','kpopGame.sp.mode']) localStorage.removeItem(k);
+      localStorage.setItem('kpopSync.cfg',JSON.stringify({apiKey:'k',projectId:'p'})); localStorage.setItem('kpopSync.auth',JSON.stringify({uid:'U',email:'a@b.c',refreshToken:'R'})) }""", [local, {**local["ci-queue"], "updatedAt": T + 5}])
+    await r.boot()
+    await pg.evaluate("scriptsPull()"); await pg.wait_for_timeout(800); await pg.evaluate("scriptsPull()"); await pg.wait_for_timeout(500)
+    def cl(code):
+        best = None
+        for k, d in M["store"].items():
+            if "/scriptpacks/" in k: x = json.loads(d["fields"]["json"]["stringValue"])["items"].get(code)
+            elif k.endswith("/scripts2/" + code): x = json.loads(d["fields"]["json"]["stringValue"])
+            else: continue
+            if x and (not best or x["updatedAt"] > best["updatedAt"]): best = x
+        return best or {}
+    here = await pg.evaluate("Object.fromEntries(libItems().map(x=>[x.code,x]))")
+    for name, get in (("雲端", cl), ("這台", lambda c: here.get(c, {}))):
+        for c in ("ci-rev", "demo-ys-1", "ci-queue"):
+            x = get(c); t = json.dumps(x, ensure_ascii=False)
+            r.bad_if(NEW not in t, f"{name}的 {c} 被舊文字蓋掉了")
+            r.bad_if(x.get("status") != "ok", f"{name}的 {c} 狀態被改成 {x.get('status')}")
+        r.bad_if("屏幕" in json.dumps(get("ci-same"), ensure_ascii=False), f"{name}的舊用字沒有修好")
+    r.bad_if(await pg.evaluate("(async()=>Object.keys(await IDB.get('spOut')||{}).length)()") != 0, "待上傳區沒有清空")
+    r.notes.append("舊裝置第一次開:新版本、狀態都保住,舊用字照樣修好")
+
+
 async def g_import(r):
     """2026-12-23:製作者模式一次匯入幾百個片段(分批修訂檔):要快、遊戲裡馬上看得到;沒登入時全部留在待上傳區,登入後全部上傳。"""
     M, sec, fs, other, cloud_day = _fs_mock()
@@ -1041,6 +1086,7 @@ GROUPS = [
     ("跳年", g_years),
     ("舊存檔", g_oldsave),
     ("雲端同步", g_cloud),
+    ("舊裝置", g_olddev),
     ("存檔備份", g_backup),
     ("匯入片段", g_import),
     ("文字對現場", g_fit),

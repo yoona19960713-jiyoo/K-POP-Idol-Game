@@ -852,7 +852,10 @@ async function spPut(b){ if(!syAuth()||!syCfg()){ await spQueue(b); return false
 async function spQueue(b){ const q=await IDB.get("spOut")||{}; q[b.code]=b; await IDB.set("spOut",q) }
 /* 待上傳區 → 雲端:一次傳 4 個;傳的時候又排進來的新版本不會被清掉;同時只跑一輪。回傳還沒傳上去的數量 */
 let spFl=null;
-function spFlush(prog){ return spFl||(spFl=(async()=>{ const q=await IDB.get("spOut")||{}, ks=Object.keys(q); if(!ks.length||!syAuth()||!syCfg()) return ks.length; let n=0, bad=0; const done=[];
+/* 排隊的這一版比本機(已經和雲端合併過)的舊,或那一段已經在別台刪掉:不送,免得舊的蓋掉新的 */
+async function spStale(){ const q=await IDB.get("spOut")||{}, at=new Map(items.map(x=>[x.code,x.updatedAt||0])); let n=0; await spIdx();
+  for(const [c,b] of Object.entries(q)){ const u=b.updatedAt||0; if((at.get(c)||0)>u||(!b.deleted&&(SPI.tomb[c]||0)>u)){ delete q[c]; n++ } } if(n) await IDB.set("spOut",q); return n }
+function spFlush(prog){ return spFl||(spFl=(async()=>{ await spStale(); const q=await IDB.get("spOut")||{}, ks=Object.keys(q); if(!ks.length||!syAuth()||!syCfg()) return ks.length; let n=0, bad=0; const done=[];
   const save=async()=>{ if(!done.length) return; const d=done.splice(0), now=await IDB.get("spOut")||{}; for(const k of d) if(now[k]?.updatedAt===q[k].updatedAt) delete now[k]; await IDB.set("spOut",now) };
   const one=async()=>{ while(ks.length&&bad<6){ const k=ks.shift(); try{ await spUp(q[k]); done.push(k); bad=0 }catch(e){ if(e?.code==="queued") done.push(k); else { bad++; if(bad===1) window.logErr?.("劇情上傳",e) } } prog?.(++n) } };
   await Promise.all((spMode()==="packs"?[1,2,3,4]:[1]).map(one)); await save(); return Object.keys(await IDB.get("spOut")||{}).length })().finally(()=>{ spFl=null })) }
@@ -914,17 +917,18 @@ async function spCompact(force){ const now=Date.now(), loose=Object.entries(SPI.
   return codes.length }
 async function applyChanges(ch){ if(!ch.length) return; const map=new Map(items.map(x=>[x.code,x]));
   for(const c of new Set(ch)){ const it=map.get(c); if(it) toGame(it); else delete SCRIPTS[c] } window.scriptsRev=(window.scriptsRev||0)+1;
-  await persist(); await IDB.set("scripts",SCRIPTS); await renameOld(); if(OPEN) renderAll() }
+  await persist(); await IDB.set("scripts",SCRIPTS); if(OPEN) renderAll() }
 async function spPullMain(){ if(!syAuth()||!syCfg()) return 0; await itemsReady; await spIdx();
-  await spFlush(); await legacyTombs();
+  const send=async()=>{ await fixOnce(true); await spFlush(); await legacyTombs() };   // 2026-12-23:先把雲端讀完、合併好,才送這台的東西,舊裝置不會先把雲端的新版本蓋掉
   let mode=spMode(); const ch=[];
   if(mode!=="packs"){ const m=await spMeta();
     if(m?.state==="done"){ localStorage.setItem(SPK.mode,"packs"); mode="packs"; if((+localStorage.getItem(SPK.gc)||0)<m.at) localStorage.setItem(SPK.gc,String(m.at)) }   // 別台已經遷移好:舊位置只看遷移之後的
     else { ch.push(...await spPullLegacy(false)); await applyChanges(ch);
-      if(items.length&&await spMigrate(m).catch(e=>{ window.logErr?.("劇情打包遷移",e); return false })){ await spSave(); return new Set(ch).size } } }   // 剛遷移完:全部都在本機了,這次不用再讀
-  if(mode==="packs"){ ch.push(...await spPullPacks(),...await spPullLoose(),...await spPullLegacy(true)); await applyChanges(ch); await spSave();
+      if(items.length&&await spMigrate(m).catch(e=>{ window.logErr?.("劇情打包遷移",e); return false })){ await send(); await spSave(); return new Set(ch).size } } }   // 剛遷移完:全部都在本機了,這次不用再讀
+  if(mode==="packs"){ ch.push(...await spPullPacks(),...await spPullLoose(),...await spPullLegacy(true)); await applyChanges(ch); await spSave(); await send();
     try{ let r=await spCompact(); if(r==="retry"){ const c2=[...await spPullPacks(),...await spPullLoose()]; ch.push(...c2); await applyChanges(c2); r=await spCompact(true) } }
     catch(e){ window.logErr?.("劇情併包",e) } }
+  else await send();
   await spSave(); return new Set(ch).size }
 let PULLING=null;
 window.scriptsPull=()=>PULLING||(PULLING=spPullMain().finally(()=>{ PULLING=null }));
@@ -1340,20 +1344,22 @@ function edit(sn){ const {nodes,sc,at,sl,who,w,cd}=sn; const d=$("#mkDlg");
 function renderAuto(){ if(OPEN&&tab==="auto") renderAll() }
 setInterval(()=>{ if(OPEN&&tab==="auto"&&!document.querySelector("#makerFac input:focus")) renderAll() },1000);
 /* 2026-10-31 對手女團改名 CARAT NOIR。之前(10/25)把 LUMIÈRE 改成 NOXVEIL 是誤會:NOXVEIL 是使用者自己團的預定團名(遊戲裡 6/17 自己輸入)、
-   LUMIÈRE 是粉絲名。內容庫裡把對手寫成 NOXVEIL 或 LUMIÈRE 的片段,每台裝置只換一次(做過就記在 localStorage),之後 LUMIÈRE 是粉絲名,不能再自動換 */
+   LUMIÈRE 是粉絲名。內容庫裡把對手寫成 NOXVEIL 或 LUMIÈRE 的片段,只換一次(fixOnce),之後 LUMIÈRE 是粉絲名,不能再自動換 */
 const RENAMES=[[/NOXVEIL|Noxveil|LUMI[ÈE]RE|Lumi[èe]re/g,"CARAT NOIR"]], RENAME_V="rival-carat-noir";
-async function renameOld(){ try{ if(localStorage.getItem("kpopScripts.renamed")===RENAME_V) return;
-  for(const it of [...items]){ const s=JSON.stringify(it); let t=s; for(const [re,to] of RENAMES) t=t.replace(re,to); if(t!==s) await saveItem(JSON.parse(t)) }
-  localStorage.setItem("kpopScripts.renamed",RENAME_V) }catch(e){ window.logErr?.("對手改名",e) } }
-/* 2026-11-25:內容庫已經有的片段一次修好(簡體字與用語,同上);早期手寫示範 4 則(demo-ys-1 這種)移回待審(= 停用,⑦ K-26) */
+/* 2026-11-25:內容庫已經有的片段一次修好(簡體字與用語,同上) */
 const TEXTFIX_V="textfix-20261125";
-async function textFixOld(){ try{ if(localStorage.getItem("kpopScripts.textfix")===TEXTFIX_V) return; const now=Date.now(), done=[];
-  items.forEach((it,i)=>{ const b=JSON.parse(JSON.stringify(it)); let ch=fixItemText(b);
-    if(/^demo-(ys|tr|hy|he|hr)-\d+$/.test(b.code||"")&&(b.status==="ok"||b.status==="auto")){ b.status="review"; ch++ }
-    if(ch){ b.updatedAt=now; items[i]=b; toGame(b); done.push(b) } });
-  if(done.length){ await persist(); await IDB.set("scripts",SCRIPTS); for(const b of done){ try{ await spPut(b) }catch(e){} } }
-  localStorage.setItem("kpopScripts.textfix",TEXTFIX_V) }catch(e){ window.logErr?.("內容庫用字",e) } }
+/* 每台裝置跑一次的自動修正(對手改名、用字)。2026-12-23 修:以前一開遊戲就先改這台的舊內容、時間寫成現在,
+   久沒開的裝置會把雲端的新版本蓋回舊文字。現在:
+   1. 有登入雲端的,等雲端讀完合併好才跑(synced);沒登入的先修本機,登入同步後再補跑一次
+   2. 時間只往後加 1 毫秒,不寫成現在:萬一別台有更新的版本,永遠是更新的那個贏
+   3. 不改狀態(以前會把早期示範移回待審,使用者已經自己收錄了) */
+const ONCE=[["kpopScripts.renamed",RENAME_V,b=>{ const s=JSON.stringify(b); let t=s; for(const [re,to] of RENAMES) t=t.replace(re,to); return t===s?null:JSON.parse(t) }],
+  ["kpopScripts.textfix",TEXTFIX_V,b=>{ const c=JSON.parse(JSON.stringify(b)); return fixItemText(c)?c:null }]];
+async function fixOnce(synced){ try{ const todo=ONCE.filter(([k,v])=>{ const h=localStorage.getItem(k); return h!==v&&(synced||h!==v+"-local") }); if(!todo.length) return 0;
+  const done=new Map(); items.forEach((it,i)=>{ let b=it; for(const [,,f] of todo) b=f(b)||b; if(b!==it){ b.updatedAt=(it.updatedAt||0)+1; items[i]=b; toGame(b); done.set(b.code,b) } });
+  if(done.size){ const q=await IDB.get("spOut")||{}; for(const [c,b] of done) q[c]=b; await persist(); await IDB.set("scripts",SCRIPTS); await IDB.set("spOut",q) }
+  for(const [k,v] of todo) localStorage.setItem(k,synced?v:v+"-local"); return done.size }catch(e){ window.logErr?.("內容庫自動修正",e); return 0 } }
 window.libItems=()=>items.slice();   // 2026-11-30:一鍵匯出給大腦用(全部片段,跟「匯出全部片段」一樣)
-const itemsReady=(async()=>{ for(let i=0;i<40&&!IDB.db;i++) await new Promise(r=>setTimeout(r,100)); items=Object.values(await IDB.get("scriptsAll")||{}); await renameOld(); await textFixOld() })();
+const itemsReady=(async()=>{ for(let i=0;i<40&&!IDB.db;i++) await new Promise(r=>setTimeout(r,100)); items=Object.values(await IDB.get("scriptsAll")||{}); if(!syAuth()||!syCfg()) await fixOnce(false) })();
 
 })();
