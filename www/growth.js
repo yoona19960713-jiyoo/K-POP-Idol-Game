@@ -186,7 +186,7 @@ window.gameState=()=>S;
 const st=()=>{ S.stats=S.stats||{fans:0,wins:0,winsByYear:{},firstWin:false,awards:[]}; return S.stats };
 const yr=()=>dateOf(S.day).getFullYear();
 window.fansNow=()=>+st().fans||0;   // 打歌一位計分用(stage.js)
-window.fansText=()=>{ const f=st().fans; return f>=10000?`${(f/10000).toFixed(1)} 億`:f>=1?`${Math.round(f)} 萬`:"還沒有粉絲" };
+window.fansText=()=>{ const f=st().fans; return f>=10000?`${(f/10000).toFixed(1)} 億`:f>=10?`${Math.round(f)} 萬`:f>=1?`${Math.round(f*10)/10} 萬`:f>0?`${(Math.round(f*100)*100).toLocaleString()} 人`:"還沒有粉絲" };
 /* 待機室每一場打歌的結果 */
 /* 長期平衡(2026-11-15,2.0 第 2 包之二)。以前不管成績如何,每次回歸都固定多 75~80 萬粉絲(沒拿一位每場也 +1~4 萬),知名度很快到頂,
    準備普通的團到第三年也會場場一位、年年大賞。現在粉絲跟著成績走:沒拿一位的場次漲得少、結算看一位次數與歌的分數;對手每年變強 1%;頒獎門檻重訂。

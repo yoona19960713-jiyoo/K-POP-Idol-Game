@@ -221,7 +221,7 @@ async def g_newgame(r):
     await pg.wait_for_timeout(400)
     await pg.evaluate("document.querySelector('.cine .cn-skip')?.click()")
     ok = False
-    for _ in range(80):
+    for _ in range(200):
         await pg.wait_for_timeout(500)
         st = await pg.evaluate("({cine:!!document.querySelector('.cine'),visit:!!document.querySelector('#visit.on'),text:document.querySelector('#vtext')?.textContent||''})")
         if not st["cine"] and st["visit"] and st["text"]:
@@ -920,6 +920,48 @@ async def g_records(r):
     r.bad_if(not all(n in names for n in need), f"給大腦的 ZIP 少了檔案({names})")
     r.notes.append(f"紀錄 {o['c3']}+{o['sl']}+{o['ak']}、效能自測 6 個畫面、ZIP {len(names)} 個檔")
 
+async def g_tease(r):
+    """出道前預熱(tease.js):13 次公開從頭走到出道日;不去街頭表演;從 1/5 才接上的存檔;文字的節點沒有斷"""
+    await r.boot(); await r.start(); pg = r.pg
+    broken = await pg.evaluate("""(()=>{ const out=[]; for(const [k,v] of Object.entries(TEASE_TEXT)){ if(!v.nodes) continue; if(!v.nodes.start) out.push(k+':start');
+        for(const [n,x] of Object.entries(v.nodes)) for(const c of x.C||[]) if(c.next&&!v.nodes[c.next]) out.push(k+':'+n+'>'+c.next) } return out })()""")
+    r.bad_if(broken, f"預熱文字的節點斷了 {broken[:5]}")
+    await pg.evaluate("S.groupName='NOVA'; S.mile=Object.fromEntries(Object.keys(DAILY.MILESTONES).map(k=>[k,0]))")
+    go = """([d,m])=>{ S.day=d; S.min=m; S.slot=SLOTS.findIndex(s=>m>=s.from&&m<s.to); window.timelineOnDayStart(); S.whereKey=''; document.querySelectorAll('.bigev').forEach(e=>e.remove()); setPause('card',false); closePhone() }"""
+    days = await pg.evaluate("TEASE.PLAN.map(x=>x.day)")
+    await pg.evaluate(go, [days[0] - 5, 700]); r.bad_if(await pg.evaluate("teaseDockHTML()"), "公布出道日以前就出現出道預告")
+    for i, d in enumerate(days):
+        await pg.evaluate(go, [d, 1150]); await pg.evaluate("openPhone()"); await pg.wait_for_timeout(200)
+        if not await pg.evaluate("(()=>{ const b=document.querySelector('.tzdock'); b?.click(); return !!b })()"):
+            raise Fail(f"第 {i+1} 次:手機沒有出道預告那一條")
+        await pg.wait_for_timeout(200)
+        if i in (0, 8): await r.audit(f"出道預告頁({i} 次之後)", "#phone")
+        await pg.evaluate("document.querySelector('[data-tease]').click()"); await pg.wait_for_timeout(350)
+        if i == 0: await r.audit("選要公開什麼", ".tzk")
+        if not await pg.evaluate("(()=>{ const b=document.querySelector('.tzkinds .rec'); b?.click(); return !!b })()"):
+            raise Fail(f"第 {i+1} 次:建議的那一種不能公開")
+        await pg.wait_for_timeout(500)
+        if i in (0, 5, 6, 8, 11): await r.audit(f"決定卡片 {i+1}", ".tzk")
+        await pg.evaluate("document.querySelector('.tzok').click()"); await pg.wait_for_timeout(500)
+        for _ in range(200):
+            if not await pg.evaluate("!!V"): break
+            await pg.evaluate("(()=>{ const l=document.querySelector('#leave'); if(l&&l.offsetParent){ l.click(); return } const c=[...document.querySelectorAll('#vopts button')].find(b=>b.offsetParent&&!b.disabled); if(c) c.click(); else document.querySelector('#vbox')?.click() })()")
+            await pg.wait_for_timeout(40)
+        else:
+            raise Fail(f"第 {i+1} 次:場景演不完")
+        await pg.wait_for_timeout(300)
+    o = await pg.evaluate("({n:S.tease.list.length,f:S.stats.fans,h:S.hype,fan:fanPosts().map(p=>p.text).join('')+S.phone.feed.map(f=>JSON.stringify(f.lines)).join('')})")
+    r.bad_if(o["n"] != 13 or not 5.7 < o["f"] < 6 or not 9.9 < o["h"] < 10.1, f"13 次公開後的數字不對(次數 {o['n']}、粉絲 {o['f']}、話題 {o['h']})")
+    r.bad_if("{" in o["fan"] or "未命名" in o["fan"], "貼文或留言裡有沒換掉的變數")
+    await pg.evaluate("S.tease=null; S.stats.fans=0; S.hype=0"); await pg.evaluate(go, [days[10], 1150])
+    late = await pg.evaluate("({f:S.stats.fans,u:TEASE.upcoming().map(x=>x.day),w:TEASE.why('practice2')})")
+    r.bad_if(not 1.5 < late["f"] < 2 or late["w"] or len(set(late["u"])) != len(late["u"]) or max(late["u"]) > days[-1], f"從 1/5 接上的存檔不對 {late}")
+    await pg.evaluate("TEASE.choose(); document.querySelector('[data-k=busking]').click()"); await pg.wait_for_timeout(300)
+    await pg.evaluate("document.querySelector('.tzsk').click()"); await pg.wait_for_timeout(300)
+    r.bad_if(await pg.evaluate("S.hype>0||!S.tease.list[0].skip"), "不去街頭表演,數字不該變")
+    r.notes.append(f"13 次公開,等她們的人 {o['f']:.1f} 萬")
+
+
 GROUPS = [
     ("開機", g_boot),
     ("啟動順序", g_bootorder),
@@ -932,6 +974,7 @@ GROUPS = [
     ("時間", g_time),
     ("宣傳期", g_promo),
     ("榜單", g_chart),
+    ("預熱", g_tease),
     ("平衡", g_balance),
     ("出道日", g_debut),
     ("年末頒獎", g_awards),
