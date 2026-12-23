@@ -143,7 +143,9 @@ window.memPreview=sn=>{ try{ const k=sn.need?.mem; let o=k&&S.memx?.[k]?memFill(
    ② 紀念日(need.anniv)那幾天,到了寫好的時間,她會在那個房間等你(像約好的一樣,蓋過作息表),紀念日的話不會因為剛好不在那裡就錯過。 */
 window.recallPending=id=>{ try{ const r=RC(); if(r.ids.includes(id)||r.n>=2) return []; return snips().filter(sn=>recallOk(sn,id,"",true)) }catch(e){ return [] } };
 const hourIn=sn=>{ const h=Array.isArray(sn.hour)?sn.hour:null, t=S.min/60; return h?t>=+h[0]&&t<+h[1]:(!sn.sl?.length||sn.sl.includes(S.slot)) };
-function annivNow(){ const out=[]; for(const m of M){ const sn=window.recallPending(m.id).find(x=>x.need?.anniv!=null&&x.room&&PL[x.room]?.open.includes(S.slot)&&hourIn(x)&&!(x.room.startsWith("bed_")&&x.room!=="bed_"+m.id)); if(sn) out.push([m.id,sn]) } return out }
+/* 每 0.25 秒會問一次(whereKey):內容庫有四千多則,先只挑出紀念日的,再逐人看條件(2026-12-23) */
+function annivNow(){ const out=[], r=RC(); if(r.n>=2) return out; const A=snips().filter(sn=>sn.type==="recall"&&sn.need?.anniv!=null); if(!A.length) return out;
+  for(const m of M){ if(r.ids.includes(m.id)) continue; const sn=A.find(x=>recallOk(x,m.id,"",true)&&x.room&&PL[x.room]?.open.includes(S.slot)&&hourIn(x)&&!(x.room.startsWith("bed_")&&x.room!=="bed_"+m.id)); if(sn) out.push([m.id,sn]) } return out }
 window.recallWhere=()=>{ try{ for(const [id,sn] of annivNow()){ S.where[id]=sn.room; if(S.doing) S.doing[id]="等你" } }catch(e){ window.logErr?.("記得你・紀念日",e) } };
 window.recallKey=()=>{ try{ return annivNow().map(([id,sn])=>id+sn.code).join(",") }catch(e){ return "" } };
 /* ---------- 擬真第一階段 ④(2026-11-09):等你處理的狀況 walkin ----------

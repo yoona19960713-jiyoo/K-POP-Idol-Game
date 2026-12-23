@@ -6,11 +6,14 @@
      加入她們(10 分):代表加入的小劇情,選項影響好感、可以讓兩人默契變好
      不打擾她們:留在房間,照常可以找人聊(不花時間)
    內容先找內容庫的 overhear(兩人、房間、時間、日期、時期、天氣、季節、冷卻 5 天),沒有才用內建版本(十組 × 公司、宿舍)。
-   兩人離開那個房間、或到了下一段,就沒了(沒去聽也不會怎樣)。資料:S.ovh = {day, n, key(作息段), e:{room,pair,code,done}}
+   兩人離開那個房間、或到了下一段,就沒了(沒去聽也不會怎樣)。資料:S.ovh = {day, n, key(作息段), e:{room,pair,code,done,pull,h}}
+   2026-12-23:內容庫 132 則,一年只演得到二十幾則(只看換段那一刻的時間,而且兩人要剛好排在同一間)。改成:
+     ① 片段的 hour 和這一段作息有重疊就能排,到了那個時間泡泡才出現、過了就收掉(時間不會對不上);
+     ② 自主練習、宿舍時間、休假時,兩人都沒事就到片段寫的地方聊天(e.pull),沒看過的優先。
    ===================================================================== */
 (()=>{
 const DY=window.DAILY;
-const CH=.38, CAP=d=>dateOf(d).getDay()===0?3:2, SKIP=new Set(["睡覺","補眠"]);
+const CH=.38, CAP=d=>dateOf(d).getDay()===0?3:2, SKIP=new Set(["睡覺","補眠"]), FREE=new Set(["自主練習","宿舍時間","休假"]);
 const pk=(a,b)=>[a,b].sort().join("-");
 /* ---------- 內建版本(品質照正式內容;H 旁聽、J 加入之後) ---------- */
 const FB={
@@ -28,28 +31,39 @@ function O(){ if(S.ovh?.day!==S.day) S.ovh={day:S.day,n:0,key:"",e:null}; return
 const keyNow=()=>S.day+"|"+blockAt().b.at;
 const pairOf=sn=>{ const w=(sn.pair&&sn.pair!=="all"?String(sn.pair).split("-"):sn.who||[]).filter(id=>byId(id)); return w.length===2?pk(w[0],w[1]):"" };
 const hearSn=sn=>({...sn,nodes:{start:{L:sn.hear||[],C:[]}}});
+/* 片段寫的時間和這一段作息(從現在到下一段)重疊的部分;沒有重疊、或剩不到 20 分鐘就不排 */
+function hourSpan(sn){ const {b,nx}=blockAt(), a=Math.max(+sn.hour[0]*60,b.at,S.min), z=Math.min(+sn.hour[1]*60,nx?.at??1800); return z-a>=20?[a,z]:null }
 function libOk(sn,pair,room){ if(sn.type!=="overhear"||!sn.hear?.length||pairOf(sn)!==pair) return false;
   if(sn.room?sn.room!==room:sn.at!==DY.ROOM_AT[room]) return false;
-  const h=Array.isArray(sn.hour)?sn.hour:null, t=S.min/60; if(h?!(t>=+h[0]&&t<+h[1]):(sn.sl?.length&&!sn.sl.includes(S.slot))) return false;
+  if(Array.isArray(sn.hour)?!hourSpan(sn):(sn.sl?.length&&!sn.sl.includes(S.slot))) return false;
   if(sn.period&&sn.period!==periodNow()) return false; if(sn.wx&&sn.wx!==wxNow()) return false; if(sn.season&&sn.season!==seasonOf(dateOf(S.day))) return false;
   if(!reqOk(sn)||!reqOk(hearSn(sn))) return false;
   return S.seen[sn.code]==null||S.day-S.seen[sn.code]>=(sn.cd||5) }
 /* 這兩人在這個房間、這個時間可以演的內容:內容庫優先,沒有才用內建 */
-function pick(pair,room,r){ const L=snips().filter(sn=>libOk(sn,pair,room)); if(L.length) return {code:pickW(L,r).code};
+function pick(pair,room,r){ const L=snips().filter(sn=>libOk(sn,pair,room)); if(L.length){ const F=L.filter(sn=>S.seen[sn.code]==null), sn=pickW(F.length?F:L,r); return {code:sn.code,h:Array.isArray(sn.hour)?hourSpan(sn):null} }
   const fb=(FB[pair]||[]).map((f,i)=>({f,code:`ovfb-${pair}-${i}`})).filter(({f,code})=>f.rooms.includes(room)&&f.sl.includes(S.slot)&&(S.seen[code]==null||S.day-S.seen[code]>=4));
   return fb.length?{code:fb[Math.floor(r()*fb.length)].code}:null }
+/* 這時候可以被帶去聊天嗎:外出、有約、深夜事件、紀念日、生病(位置被別的安排改過)的人不動 */
+const isFree=id=>{ const w=S.where[id]; return !!PL[w]&&w===window.BASE_WHERE?.[id]&&S.doing?.[id]!=="等你"&&!window.sickIs?.(id) };
+function pullTo(e){ const {b}=blockAt(), wd=dateOf(S.day).getDay(), two=e.pair.split("-"); if(!two.every(isFree)) return false;
+  for(const id of two){ if(S.where[id]===e.room) continue; S.where[id]=e.room; if(S.doing) S.doing[id]=doingOf(b,id,e.room,wd) } return true }
+const roomFor=(room,pair)=>{ const p=PL[room]; return !!p&&!p.facOnly&&room!=="office"&&p.open.includes(S.slot)&&(!p.owner||pair.split("-").includes(p.owner))&&!(room==="river"&&wxNow()!=="clear") };
 /* 作息換段時(game.js 的 assign 最後呼叫):決定這一段有沒有人在聊天 */
-window.ovhWhere=()=>{ try{ const o=O(), key=keyNow(); if(o.key===key) return; o.key=key; o.e=null;
+window.ovhWhere=()=>{ try{ const o=O(), key=keyNow(); if(o.key===key){ if(o.e?.pull) pullTo(o.e); return } o.key=key; o.e=null;
   const {b}=blockAt(); if(SKIP.has(b.n)||o.n>=CAP(S.day)) return;
   const r=rng(seedOf(S.day,b.at,"ovh")); if(r()>=CH) return;
   const rooms={}; for(const m of M){ const w=S.where[m.id]; if(PL[w]&&!PL[w].facOnly&&w!=="office") (rooms[w]=rooms[w]||[]).push(m.id) }
-  const cand=[]; for(const [room,ids] of Object.entries(rooms)) for(let i=0;i<ids.length;i++) for(let j=i+1;j<ids.length;j++){ const pair=pk(ids[i],ids[j]), c=pick(pair,room,r); if(c) cand.push({room,pair,code:c.code}) }
+  const cand=[]; for(const [room,ids] of Object.entries(rooms)) for(let i=0;i<ids.length;i++) for(let j=i+1;j<ids.length;j++){ const pair=pk(ids[i],ids[j]), c=pick(pair,room,r); if(c) cand.push({room,pair,...c}) }
+  if(FREE.has(b.n)){ const L=snips().filter(sn=>sn.type==="overhear"&&sn.room&&S.seen[sn.code]==null), one={};
+    for(const sn of L){ const pair=pairOf(sn); if(!pair||!roomFor(sn.room,pair)||!pair.split("-").every(isFree)||!libOk(sn,pair,sn.room)) continue; (one[pair]=one[pair]||[]).push(sn) }
+    for(const [pair,P] of Object.entries(one)){ const sn=pickW(P,r); cand.push({room:sn.room,pair,code:sn.code,pull:1,h:Array.isArray(sn.hour)?hourSpan(sn):null}) } }   // 每一對只推一則,輪流的機會才平均
   if(!cand.length) return; const last=S.ovhLast=S.ovhLast||{};   // 兩天內聊過的組合比較不會再被挑到(輪流)
   const w=cand.map(c=>S.day-(last[c.pair]??-99)<=2?.3:1); let k=r()*w.reduce((a,b)=>a+b,0), x=cand[cand.length-1];
   for(let i=0;i<cand.length;i++){ k-=w[i]; if(k<=0){ x=cand[i]; break } }
-  o.e={room:x.room,pair:x.pair,code:x.code,done:0}; o.n++; last[x.pair]=S.day }catch(e){ window.logErr?.("成員之間",e) } };
-const live=()=>{ const o=O(), e=o.e; if(!e||e.done||o.key!==keyNow()) return null; const [a,b]=e.pair.split("-");
+  o.e={room:x.room,pair:x.pair,code:x.code,done:0,...(x.pull?{pull:1}:{}),...(x.h?{h:x.h}:{})}; if(x.pull) pullTo(o.e); o.n++; last[x.pair]=S.day }catch(e){ window.logErr?.("成員之間",e) } };
+const live=()=>{ const o=O(), e=o.e; if(!e||e.done||o.key!==keyNow()||(e.h&&(S.min<e.h[0]||S.min>=e.h[1]))) return null; const [a,b]=e.pair.split("-");
   return S.where[a]===e.room&&S.where[b]===e.room?{...e,a,b}:null };
+window.ovhKey=()=>live()?1:0;   // 泡泡出現、收掉時重畫(game.js 的 whereKey)
 window.ovhAt=pid=>{ const e=live(); return e&&e.room===pid?e:null };
 function getSnip(e){ const [a,b]=e.pair.split("-");
   if(e.code.startsWith("ovfb-")){ const f=FB[e.pair]?.[+e.code.split("-").pop()]; return f?{code:e.code,type:"overhear",pair:e.pair,who:[a,b],sc:f.sc,hear:f.H,nodes:f.J}:null }
