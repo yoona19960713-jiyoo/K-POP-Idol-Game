@@ -166,7 +166,7 @@ async function priorOf(f,pose,nD,cw,ch,face){
 const boxer=(cw,ch)=>(A,r)=>{ const T=new Float32Array(cw*ch), O=new Float32Array(cw*ch);
   for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ let s=0,n=0; for(let k=-r;k<=r;k++) if(x+k>=0&&x+k<cw){ s+=A[y*cw+x+k]; n++ } T[y*cw+x]=s/n }
   for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ let s=0,n=0; for(let k=-r;k<=r;k++) if(y+k>=0&&y+k<ch){ s+=T[(y+k)*cw+x]; n++ } O[y*cw+x]=s/n } return O };
-async function fuseWithPrior(B,rawD,Bf,W,H,pos,cw,ch,f,face,pose,nD){
+async function fuseWithPrior(B,rawD,Bf,W,H,pos,cw,ch,f,face,pose,nD,hqM){
   const P=await priorOf(f,pose,nD,cw,ch,face);
   const BGT=Math.max(8,(Bf.tb||10)*1.1);
   /* 2.0 第七個大腦:底模身體裡面多深(離身體邊緣幾 px)。新造型露出底色只會在身體邊緣(衣服比白 T 窄的地方);
@@ -190,9 +190,16 @@ async function fuseWithPrior(B,rawD,Bf,W,H,pos,cw,ch,f,face,pose,nD){
   const A0=new Uint8Array(cw*ch), oN=new Float32Array(cw*ch), oC=new Float32Array(cw*ch), sL=new Float32Array(cw*ch), sA=new Float32Array(cw*ch);
   for(let p=0;p<cw*ch;p++){ const k=p*4, Pa=P[k+3]; A0[p]=B[k+3]; sA[p]=Pa; sL[p]=Pa*(P[k]*3+P[k+1]*6+P[k+2])/10; if(Pa<8){ oN[p]=1; if(A0[p]>200&&EB[p]>BGT*1.5) oC[p]=1 } }
   const bN=box(oN,4), bC=box(oC,4), bL=box(sL,3), bA=box(sA,3), covered=p=>bN[p]>.02&&bC[p]>bN[p]*.6, light=p=>bL[p]>bA[p]*175;
-  const IN=(()=>{ const T=new Uint8Array(cw*ch), O=new Uint8Array(cw*ch), at=(A,x,y)=>x>=0&&y>=0&&x<cw&&y<ch?A[y*cw+x]:0;
-    for(let y=0;y<ch;y++) for(let x=0;x<cw;x++) T[y*cw+x]=Math.min(at(A0,x-1,y),A0[y*cw+x],at(A0,x+1,y));
-    for(let y=0;y<ch;y++) for(let x=0;x<cw;x++) O[y*cw+x]=Math.min(at(T,x,y-1),T[y*cw+x],at(T,x,y+1)); return O })();
+  const erode=(A,r)=>{ const T=new Uint8Array(cw*ch), O=new Uint8Array(cw*ch);
+    for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ let m=255; for(let k=-r;k<=r;k++){ const v=x+k>=0&&x+k<cw?A[y*cw+x+k]:0; if(v<m) m=v } T[y*cw+x]=m }
+    for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ let m=255; for(let k=-r;k<=r;k++){ const v=y+k>=0&&y+k<ch?T[(y+k)*cw+x]:0; if(v<m) m=v } O[y*cw+x]=m } return O };
+  const IN=erode(A0,1);
+  /* 2026-12-24(使用者的淺藍牛仔褲、灰藍條紋短褲、銀色外套被挖掉一塊一塊):衣服顏色跟底色幾乎一樣時,光看顏色分不出衣服和底色,
+     下面「跟底色一樣就清掉」的兩步(toBg、從透明往裡走)會一路吃進衣服。有開高品質去背時改成相信它,但只信它「非常確定」的地方:
+     量過模型的原始分數,真的人(包括跟底色同色的衣服)九成五以上是 0.996 以上;它把手臂和身體之間的窄縫、偏胖的輪廓誤算成人時,
+     分數大多在 0.97~0.99。所以分數 0.995 以上、而且往內縮 3px 還是這麼高的地方不清,其他照舊看顏色(灰邊不會回來) */
+  let sure=null; if(hqM){ const C=new Uint8Array(cw*ch); for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ const X=x+pos.x, Y=y+pos.y; if(X>=0&&Y>=0&&X<W&&Y<H&&hqM[Y*W+X]>=.995) C[y*cw+x]=255 } sure=erode(C,3) }
+  const TRUST=p=>!!sure&&sure[p]===255;
   for(let y=0;y<ch;y++){ const Y=y+pos.y; for(let x=0;x<cw;x++){ const X=x+pos.x, i=(y*cw+x)*4;
     if(X<0||Y<0||X>=W||Y>=H){B[i+3]=0;continue}
     const q=Y*W+X, j=q*4, r=rawD[j],g=rawD[j+1],b=rawD[j+2], br=Bf[q*3],bg=Bf[q*3+1],bb=Bf[q*3+2];
@@ -204,7 +211,7 @@ async function fuseWithPrior(B,rawD,Bf,W,H,pos,cw,ch,f,face,pose,nD){
     const bgLike=deep?(Math.max(db,dr)<BGT*.6&&(bc>12?Math.abs(chr-bc)<6:chr<Math.min(5,bc+3))):(Math.max(db,P[i+3]>=200?dr-4:0)<BGT&&(bc>8?chr<bc+6:chr<Math.min(12,bc+5)))||(Y>H*.8&&(chr<14&&bc<=14||bc>14&&chr>bc*.45&&chr<bc+6)&&L<bL-4&&L>bL-70);   // 比底色多一點顏色(白衣服陰影常帶紫灰)就不是底色
     const Pa=P[i+3], diff=Math.abs(r-P[i])+Math.abs(g-P[i+1])+Math.abs(b-P[i+2]);
     let a, cr=B[i],cg=B[i+1],cb=B[i+2];
-    const p=y*cw+x, toBg=Pa>=60&&bgLike&&SB[p]<BGT*1.7&&SB[p]<SP[p]*.75;   // 這一塊明顯是底色,不是底模
+    const p=y*cw+x, toBg=Pa>=60&&bgLike&&SB[p]<BGT*1.7&&SB[p]<SP[p]*.75&&!TRUST(p);   // 這一塊明顯是底色,不是底模
     if(toBg){ a=0; BGM[p]=1 }
     else if(Pa>=8&&Pa<250&&!bgLike&&(covered(p)?A0[p]:light(p)?IN[p]:0)>Pa) a=covered(p)?A0[p]:IN[p];   // 底模的輪廓在衣服裡面:用造型圖自己的去背
     else if(Pa>=8&&diff<45){ a=Pa; cr=r;cg=g;cb=b;                        // 同一張畫:用底模的透明度,並扣掉邊緣的灰
@@ -214,7 +221,7 @@ async function fuseWithPrior(B,rawD,Bf,W,H,pos,cw,ch,f,face,pose,nD){
     B[i]=Math.max(0,Math.min(255,cr)); B[i+1]=Math.max(0,Math.min(255,cg)); B[i+2]=Math.max(0,Math.min(255,cb)); B[i+3]=a } }
   /* 從透明的地方往裡走:緊貼外面、跟底色一樣近的像素也是底色(只走底模身體邊緣 16px 內,不會走進淺色衣服中間) */
   { const q=[]; for(let p=0;p<cw*ch;p++) if(B[p*4+3]<8) q.push(p);
-    for(let h=0;h<q.length;h++){ const p=q[h], x=p%cw; for(const n of [x>0?p-1:-1,x<cw-1?p+1:-1,p-cw,p+cw]){ if(n<0||n>=cw*ch||B[n*4+3]<8||DP[n]>16||EB[n]>BGT*2.2||SB[n]>BGT*1.9) continue;
+    for(let h=0;h<q.length;h++){ const p=q[h], x=p%cw; for(const n of [x>0?p-1:-1,x<cw-1?p+1:-1,p-cw,p+cw]){ if(n<0||n>=cw*ch||B[n*4+3]<8||DP[n]>16||EB[n]>BGT*2.2||SB[n]>BGT*1.9||TRUST(n)) continue;
       if(P[n*4+3]>=60&&SP[n]<SB[n]) continue; B[n*4+3]=0; BGM[n]=1; q.push(n) } }
     /* 下半身以外的零星碎點(跟人物沒有連在一起、不到 90 px)清掉;頭髮附近不動 */
     const seen=new Uint8Array(cw*ch); for(let p0=(face[1]+60)*cw;p0<cw*ch;p0++){ if(seen[p0]||B[p0*4+3]<8) continue; const c=[p0]; seen[p0]=1;
@@ -275,8 +282,8 @@ async function makeSprites(mid,imgURL,pose){
   const oi=await loadImg(imgURL), W=oi.naturalWidth, H=oi.naturalHeight;
   const oc=canvas(W,H), ox=oc.getContext("2d",{willReadFrequently:true}); ox.drawImage(oi,0,0);
   const rawD=ox.getImageData(0,0,W,H).data.slice();       // 去背前的原色(邊緣用)
-  let keyed=false, Bf=null, hq=false; if(!hasAlpha(ox,W,H)){ Bf=keyOut2(ox,W,H); keyed=true;
-    if(window.hqCutOn()){ try{ const src=canvas(W,H); src.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(rawD),W,H),0,0); const m=await hqMask(src,W,H); hqCompose(ox,W,H,rawD,Bf,m); hq=true }catch(e){ window.logErr?.("高品質去背",e) } } }
+  let keyed=false, Bf=null, hq=false, hqM=null; if(!hasAlpha(ox,W,H)){ Bf=keyOut2(ox,W,H); keyed=true;
+    if(window.hqCutOn()){ try{ const src=canvas(W,H); src.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(rawD),W,H),0,0); const m=await hqMask(src,W,H); hqCompose(ox,W,H,rawD,Bf,m); hq=true; hqM=m }catch(e){ window.logErr?.("高品質去背",e) } } }
   const oD=ox.getImageData(0,0,W,H).data;
   // 表情組放大回原圖比例
   const ex={}, exI={}; for(const e of EXS){ const im=await loadImg(`assets/chara/${f}_${e}.webp`); exI[e]=im; const c=canvas(cw,ch); c.getContext("2d").drawImage(im,0,0,cw,ch); ex[e]=c }
@@ -296,7 +303,7 @@ async function makeSprites(mid,imgURL,pose){
   // 造型圖裁成表情組的框
   const base=canvas(cw,ch), bx=base.getContext("2d",{willReadFrequently:true}); bx.drawImage(oc,-pos.x,-pos.y);
   const bD=bx.getImageData(0,0,cw,ch);
-  if(keyed) await fuseWithPrior(bD.data,rawD,Bf,W,H,pos,cw,ch,f,face,pose,nD);
+  if(keyed) await fuseWithPrior(bD.data,rawD,Bf,W,H,pos,cw,ch,f,face,pose,nD,hqM);
   /* 2026-12-23(使用者回報日和領口有白塊):頭部以下(下巴往下)疊表情組時,表情組是白 T 站姿。白 T 和膚色只差一點點,會被當成「同一張畫」而疊上白領口;
      姿勢不同時,站姿的肩膀也會疊到旁邊的空白處。先比對一小塊的平均顏色,確定真的是同一張畫才疊 */
   const NECK=face[1]+55, HB=Math.min(ch,face[1]+171), KEEP=new Uint8Array(cw*ch); if(keyed){
@@ -409,7 +416,7 @@ window.refsOf=refsOf;
 /* ---- 立繪處理版本(2026-10-27):目前是第 4 版(精準遮罩去背+2 倍輸出、臉用高清表情組)。
    新處理的會記 spriteV;以前處理、沒記版本的,看立繪高度判斷:2 倍輸出高約 2900px,舊版約 1480px。
    判斷只讀圖檔開頭的尺寸欄位(不解碼整張圖),結果記在這台裝置(kpopGame.sprOK),選單只在真的有舊版時才出現更新鍵 ---- */
-const SPRITE_V=8, SPRITE_MIN=7; window.SPRITE_V=SPRITE_V;   /* 5(2026-10-29):手伸出表情組的框時左右留邊,手不會被切掉。6(2026-11-08):淺灰底上的白衣服、淺色衣服不會被清成透明。7(2026-12-23):衣服比白 T 窄的地方不留灰邊、低領不會出現白 T 的領口。8(2026-12-24):寬鬆的淺色衣服裡,不會沿著底模的身體輪廓留下透明細縫 */
+const SPRITE_V=9, SPRITE_MIN=7; window.SPRITE_V=SPRITE_V;   /* 5(2026-10-29):手伸出表情組的框時左右留邊,手不會被切掉。6(2026-11-08):淺灰底上的白衣服、淺色衣服不會被清成透明。7(2026-12-23):衣服比白 T 窄的地方不留灰邊、低領不會出現白 T 的領口。8(2026-12-24):寬鬆的淺色衣服裡,不會沿著底模的身體輪廓留下透明細縫。9(2026-12-24):有開高品質去背時,顏色跟底色幾乎一樣的衣服(淺藍牛仔褲、灰藍短褲、銀色外套)不會被挖掉一塊一塊 */
 /* 2026-12-23:第 6 版以前的一律重做(以前第 5 版只查破洞、沒有版本的只看高度,灰邊和白領口都會漏掉)。
    2026-12-24:第 7 版只有衣服比底模寬的淺色造型才有細縫,不必全部重做;要挑出來重做的用下面的 spriteHoleJobs */
 window.spriteOutdated=async o=>!!o?.sprites&&(o.spriteV||0)<SPRITE_MIN;
