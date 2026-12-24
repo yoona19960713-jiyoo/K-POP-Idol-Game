@@ -215,7 +215,7 @@ function settings(){ const p=ph();
 
 function bind(B){
   B.querySelectorAll("[data-app]").forEach(b=>b.onclick=()=>{ const a=b.dataset.app; if(a==="group"){APP="chat";CHAT="group"} else APP=a; if(a==="album") window.cgAlbumOpen?.(); render() });
-  B.querySelectorAll("[data-promo-go]").forEach(b=>b.onclick=()=>{ const k=b.dataset.promoGo; if(k==="tv"){ close(); window.openStageRoom?.() } else window.promoGo?.(k) });   // 1.2 第 2 包:跟去
+  B.querySelectorAll("[data-promo-go]").forEach(b=>b.onclick=()=>{ const k=b.dataset.promoGo; if(k==="tv"){ close(); (window.openTvRoom||window.openStageRoom)?.() } else if(k==="live") window.promoWatchLive?.(); else if(k.startsWith("van:")) window.promoVan?.(k.slice(4)); else window.promoGo?.(k) });   // 1.2 第 2 包:跟去
   B.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{APP=b.dataset.go;CHAT=null;render()});
   B.querySelectorAll("[data-chat]").forEach(b=>b.onclick=()=>{APP="chat";CHAT=b.dataset.chat;render()});
   B.querySelectorAll("[data-rep]").forEach(b=>b.onclick=()=>{B.querySelectorAll("[data-rep]").forEach(x=>x.disabled=true); reply(+b.dataset.rep)});

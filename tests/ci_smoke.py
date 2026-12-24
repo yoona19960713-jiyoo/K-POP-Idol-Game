@@ -492,9 +492,20 @@ async def g_promo(r):
     await pg.evaluate("""()=>{ const g={}; for(const b of document.querySelectorAll('#stageFac .topt')){ if(!b.offsetParent||b.disabled) continue; (g[b.dataset.g]=g[b.dataset.g]||[]).push(b) }
         for(const k in g){ if(!g[k].some(b=>b.classList.contains('on'))) g[k][g[k].length-1].click() } }""")
     await pg.wait_for_timeout(500)
-    r.bad_if(await pg.evaluate("(()=>{ const b=document.querySelector('#tvGo'); return !b||b.disabled })()"), "待機室的準備單都選了,還是不能上台")
+    # 2026-12-24 跟一整天:生放送照節目時間。還沒開始只能「確認準備單」,時間到了才能上台
+    early = await pg.evaluate("({go:!!document.querySelector('#tvGo'),ok:!!document.querySelector('#tvOk')&&!document.querySelector('#tvOk').disabled,wait:document.querySelector('.golive .tvwait')?.textContent||'',gate:window.promoLiveGate?.()})")
+    r.bad_if(early["go"] or not early["ok"] or "生放送" not in early["wait"], f"生放送還沒開始,待機室應該只能確認準備單({early})")
     await r.audit("待機室選好以後", "#stageFac")
-    await pg.evaluate("document.querySelector('#tvGo')?.click()")
+    await pg.evaluate("document.querySelector('#tvOk')?.click()")
+    await pg.wait_for_timeout(400)
+    r.bad_if(not await pg.evaluate("window.stagePlanOk?.()"), "按了「確認準備單」沒有記下來")
+    await pg.evaluate("document.querySelector('#tvClose')?.click()")
+    await pg.wait_for_timeout(600)
+    live = await pg.evaluate("(()=>{ const P=promoPhases(S.day); S.min=P.live+3; S.slot=slotOfMin(S.min); assign(); renderAll(); promoDayTick(); return {live:P.live,pill:document.querySelector('#pdPill')?.innerText||''} })()")
+    r.bad_if("生放送" not in live["pill"], f"生放送開始了,左上角沒有看轉播的提示({live})")
+    await pg.wait_for_timeout(3000)   # 等「生放送開始」的大字過去
+    await r.audit("生放送開始的地圖")
+    await pg.evaluate("document.querySelector('#pdPill')?.click()")
     try:
         await pg.wait_for_selector("#cfGo", timeout=6000)
     except Exception:
@@ -529,6 +540,8 @@ async def g_promo(r):
         if not await pg.evaluate(SHOWN, "#stageFac") and not await pg.evaluate("!!document.querySelector('#tvRank')"):
             break
     r.bad_if(await pg.evaluate("!!document.querySelector('#tvRank')"), "一位發表關不掉")
+    aft = await pg.evaluate("({min:Math.round(S.min),shown:S.pday?.shown,res:!!S.pday?.res})")
+    r.bad_if(abs(aft["min"] - (live["live"] + 75)) > 3 or not aft["shown"] or not aft["res"], f"看完轉播以後時間應該是一位發表之後({live['live'] + 75}),今天這場要記下來({aft})")
     r.notes.append("打了一場歌")
     await pg.evaluate("document.querySelectorAll('#evOk').forEach(b=>b.click()); document.querySelector('#cgView')?.remove()")
     await pg.wait_for_timeout(400)
@@ -728,6 +741,165 @@ async def g_debut(r):
     for _ in range(6):
         await r.pg.evaluate("S.min=Math.min(S.min+150,1750); " + _CLEAN)
         await r.pg.wait_for_timeout(900)
+    await _leave(r)
+
+
+_STEP = """async (ci)=>{ const q=s=>document.querySelector(s), out=[]; for(let i=0;i<90;i++){ const v=q('#visit'); if(!v||!v.classList.contains('on')) break;
+  const t=q('#vtext')?.textContent||''; if(t&&out[out.length-1]!==t) out.push(t);
+  const ch=[...document.querySelectorAll('#vopts .choice')];
+  if(ch.length) ch[Math.min(ci,ch.length-1)].click(); else if(q('#leave')){ q('#leave').click(); await new Promise(r=>setTimeout(r,450)); break } else q('#vbox').click();
+  await new Promise(r=>setTimeout(r,70)) } return out }"""
+_AT = "m=>{ S.min=m; S.slot=slotOfMin(m); assign(); renderAll(); promoDayTick() }"
+_PAN = "(document.querySelector('#tvRoom .pd-pan')?.innerText||'').replace(/\\n+/g,' / ')"
+
+
+async def g_promoday(r):
+    """宣傳期跟一整天(2026-12-24):打歌日的電視台待機室、保母車、生放送照節目時間、沒看的那場自動上台;出道日下午接上電視台。"""
+    await r.boot(); await r.start()
+    pg = r.pg
+    await pg.evaluate("S.day=40; save(true)")
+    dd = await pg.evaluate("window.DEBUT_DAY")
+    await _enter(r, dd + 5, "跟一整天")   # 2017/1/18 週三:CHAMPION LIVE 18:00,晚上簽售會
+    await pg.evaluate("RD.speed='instant'")
+    P = await pg.evaluate("promoPhases(S.day)")
+    r.bad_if(not P or P["live"] != 1080 or not P["ex"] or [x["k"] for x in P["list"]] != ["makeup", "reh", "lunch", "cam", "ready", "live", "after"], f"週三打歌日的流程不對({P})")
+    if not P:
+        raise Fail("打歌日沒有流程")
+    blocks = await pg.evaluate("promoBlocks(S.day).map(b=>b.at+':'+b.n).join('|')")
+    r.bad_if("390:出發" not in blocks or "1080:生放送" not in blocks or "簽售會" not in blocks, f"打歌日的作息沒有接上電視台({blocks})")
+    # 去程的保母車
+    await pg.evaluate(_AT, 400)
+    await pg.wait_for_timeout(3200)   # 「今天有打歌」的大字
+    await pg.evaluate(_CLEAN)
+    r.bad_if("保母車" not in await pg.evaluate("document.querySelector('#pdPill')?.innerText||''"), "早上保母車要出發,左上角沒有提示")
+    await r.audit("打歌日早上的地圖")
+    await pg.evaluate("document.querySelector('#pdPill')?.click()")
+    await pg.wait_for_timeout(900)
+    r.bad_if(not await pg.evaluate("document.querySelector('#visit').classList.contains('on')"), "按了保母車的提示沒有上車")
+    await r.audit("保母車", "#visit")
+    lines = await pg.evaluate(_STEP, 0)
+    r.bad_if(len(lines) < 4, f"保母車那一段太短({lines})")
+    await pg.wait_for_timeout(900)
+    st = await pg.evaluate("({min:Math.round(S.min),room:!!document.querySelector('#tvRoom'),figs:document.querySelectorAll('#tvRoom .pd-f').length,pan:" + _PAN + "})")
+    r.bad_if(not st["room"] or abs(st["min"] - P["arrive"]) > 3 or st["figs"] != 5, f"搭完車應該到電視台待機室,五個人都在({st})")
+    r.bad_if("妝髮" not in st["pan"] or "打歌準備單" not in st["pan"], f"待機室右邊少了今天的流程或準備單({st['pan']})")
+    await pg.wait_for_timeout(2600)   # 扣時間的小字
+    await r.audit("電視台待機室", "#tvRoom")
+    # 點成員:這個階段的一段(15 分);再點一次只有一句(5 分)
+    m0 = await pg.evaluate("Math.round(S.min)")
+    await pg.evaluate("document.querySelector('#tvRoom .pd-hit[data-m=tr]').click()")
+    await pg.wait_for_timeout(800)
+    await r.audit("待機室聊天", "#visit")
+    lines = await pg.evaluate(_STEP, 1)
+    await pg.wait_for_timeout(600)
+    m1 = await pg.evaluate("Math.round(S.min)")
+    r.bad_if(len(lines) < 4 or not 15 <= m1 - m0 <= 17, f"在待機室找泰梨聊天應該是一整段、花 15 分(台詞 {len(lines)} 句,花了 {m1 - m0} 分)")   # 時鐘照常在走,多一兩分是正常的
+    await pg.evaluate("document.querySelector('#tvRoom .pd-hit[data-m=tr]').click()")
+    await pg.wait_for_timeout(600)
+    lines = await pg.evaluate(_STEP, 0)
+    await pg.wait_for_timeout(600)
+    m2 = await pg.evaluate("Math.round(S.min)")
+    r.bad_if(len(lines) != 1 or not 5 <= m2 - m1 <= 7, f"同一個階段再點她應該只有一句、花 5 分(台詞 {len(lines)} 句,花了 {m2 - m1} 分)")
+    # 午餐
+    await pg.evaluate(_AT, 700)
+    await pg.wait_for_timeout(600)
+    r.bad_if(not await pg.evaluate("!!document.querySelector('#tvRoom [data-do=lunch]')"), "午餐時間待機室沒有「一起吃午餐」")
+    await r.audit("待機室的午餐時間", "#tvRoom")
+    await pg.evaluate("document.querySelector('#tvRoom [data-do=lunch]').click()")
+    await pg.wait_for_timeout(800)
+    lines = await pg.evaluate(_STEP, 0)
+    await pg.wait_for_timeout(600)
+    r.bad_if(len(lines) < 5 or not await pg.evaluate("promoDone('lunch')") or await pg.evaluate("!!document.querySelector('#tvRoom [data-do=lunch]')"), "一起吃午餐演完應該記下來,按鈕要收掉")
+    # 準備單:生放送前只能確認
+    await pg.evaluate("document.querySelector('#tvRoom [data-do=plan]').click()")
+    try:
+        await pg.wait_for_function(SHOWN, arg="#stageFac", timeout=8000)
+    except Exception:
+        raise Fail("從待機室打不開打歌準備單")
+    await pg.wait_for_timeout(700)
+    await pg.evaluate("""()=>{ const g={}; for(const b of document.querySelectorAll('#stageFac .topt')){ if(!b.offsetParent||b.disabled) continue; (g[b.dataset.g]=g[b.dataset.g]||[]).push(b) }
+        for(const k in g){ if(!g[k].some(b=>b.classList.contains('on'))) g[k][g[k].length-1].click() } }""")
+    await pg.wait_for_timeout(400)
+    await pg.evaluate("document.querySelector('#tvOk')?.click()")
+    await pg.wait_for_timeout(300)
+    await pg.evaluate("document.querySelector('#tvClose')?.click()")
+    await pg.wait_for_timeout(700)
+    r.bad_if("已確認" not in await pg.evaluate(_PAN), "準備單確認以後,待機室沒有顯示「已確認」")
+    # 上台前打氣:全員心情 +5
+    await pg.evaluate(_AT, 1030)
+    await pg.wait_for_timeout(600)
+    mood0 = await pg.evaluate("M.map(m=>S.m[m.id].mood)")
+    r.bad_if(not await pg.evaluate("!!document.querySelector('#tvRoom [data-do=huddle]')"), "準備上台的時候沒有「上台前打氣」")
+    await pg.evaluate("document.querySelector('#tvRoom [data-do=huddle]')?.click()")
+    await pg.wait_for_timeout(800)
+    await pg.evaluate(_STEP, 0)
+    await pg.wait_for_timeout(900)
+    mood1 = await pg.evaluate("M.map(m=>S.m[m.id].mood)")
+    r.bad_if(any(b - a != min(5, 100 - a) for a, b in zip(mood0, mood1)), f"上台前打氣應該全員心情 +5({mood0} → {mood1})")
+    # 生放送開始:待機室出現「看轉播」;沒看的話一位發表之後自動上台
+    await pg.evaluate(_AT, 1082)
+    await pg.wait_for_timeout(3000)
+    await pg.evaluate(_CLEAN)
+    st = await pg.evaluate("({live:!!document.querySelector('#tvRoom [data-do=live]'),figs:document.querySelectorAll('#tvRoom .pd-f').length,note:document.querySelector('#tvRoom .pd-note')?.textContent||''})")
+    r.bad_if(not st["live"] or st["figs"] or "上台" not in st["note"], f"生放送中的待機室不對({st})")
+    await r.audit("生放送中的待機室", "#tvRoom")
+    await pg.evaluate(_AT, 1157)
+    await pg.wait_for_timeout(3200)
+    await pg.evaluate(_CLEAN)
+    st = await pg.evaluate("({min:Math.round(S.min),shown:S.pday?.shown,res:!!S.pday?.res,done:stageDoneToday(),figs:document.querySelectorAll('#tvRoom .pd-f').length,pan:" + _PAN + "})")
+    r.bad_if(not st["shown"] or not st["res"] or not st["done"] or st["min"] > 1160 or st["figs"] != 5, f"沒看的那場應該在一位發表之後自動上台,而且不扣時間({st})")
+    r.bad_if("今天:" not in st["pan"] or "跟她們上車" not in st["pan"], f"下台後的待機室少了今天的結果或上車的按鈕({st['pan']})")
+    await r.audit("下台後的待機室", "#tvRoom")
+    # 跟她們上車 → 接著就是簽售會
+    await pg.evaluate("document.querySelector('#tvRoom [data-do=\"van:next\"]')?.click()")
+    await pg.wait_for_timeout(800)
+    await pg.evaluate(_STEP, 0)
+    await pg.wait_for_timeout(1600)
+    st = await pg.evaluate("({min:Math.round(S.min),room:!!document.querySelector('#tvRoom'),title:document.querySelector('#vtitle')?.textContent||'',on:document.querySelector('#visit').classList.contains('on')})")
+    r.bad_if(st["room"] or not st["on"] or "簽售" not in st["title"] or abs(st["min"] - P["ex"]["at"]) > 3, f"跟她們上車以後應該接著到簽售會({st})")
+    await pg.evaluate(_STEP, 0)
+    await pg.wait_for_timeout(1500)
+    await pg.evaluate(_CLEAN)
+    # 回程的保母車(手機行程上的按鈕)
+    await pg.evaluate("openPhone()")
+    await pg.wait_for_timeout(500)
+    await pg.evaluate("document.querySelector('#phone .papp[data-app=sched]')?.click()")
+    await pg.wait_for_timeout(700)
+    await r.audit("打歌日的手機行程", "#phone")
+    r.bad_if(not await pg.evaluate("!!document.querySelector('#phone [data-promo-go=\"van:back\"]:not([disabled])')"), "簽售會結束,手機行程上沒有回程保母車的「一起搭車」")
+    await pg.evaluate("document.querySelector('#phone [data-promo-go=\"van:back\"]')?.click()")
+    await pg.wait_for_timeout(900)
+    lines = await pg.evaluate(_STEP, 0)
+    await pg.wait_for_timeout(1000)
+    st = await pg.evaluate("({min:Math.round(S.min),done:S.promoGo?.done})")
+    r.bad_if(len(lines) < 4 or abs(st["min"] - P["back"]) > 3 or not (st["done"] or {}).get("van_back"), f"回程搭完車應該回到宿舍的時間({P['back']}),實際 {st}")
+    await _leave(r)
+    # 出道日:上午 Showcase,下午進電視台;文字要用下午那一組
+    await _enter(r, dd, "跟一整天・出道日")
+    await pg.evaluate("RD.speed='instant'")
+    P = await pg.evaluate("promoPhases(S.day)")
+    blocks = await pg.evaluate("(promoBlocks(S.day)||[]).map(b=>b.at+':'+b.n).join('|')")
+    r.bad_if(not P or not P["first"] or P["list"][0]["n"] != "補妝" or "Showcase" not in blocks or f"{P['live'] if P else 0}:生放送" not in blocks, f"出道日下午沒有接上電視台({P} / {blocks})")
+    if P:
+        await pg.evaluate(_AT, P["arrive"] - 20)
+        await pg.wait_for_timeout(3200)
+        await pg.evaluate(_CLEAN)
+        await pg.evaluate("document.querySelector('#pdPill')?.click()")
+        await pg.wait_for_timeout(900)
+        lines = await pg.evaluate(_STEP, 0)
+        r.bad_if(not lines or "Showcase" not in lines[0], f"出道日去電視台的車上應該演 Showcase 結束那一段({lines[:1]})")
+        await pg.wait_for_timeout(900)
+        await r.audit("出道日的待機室", "#tvRoom")
+        await pg.evaluate("document.querySelector('#tvRoom .pd-hit[data-m=hy]')?.click()")
+        await pg.wait_for_timeout(700)
+        lines = await pg.evaluate(_STEP, 0)
+        r.bad_if(any(k in "".join(lines) for k in ["早安", "早上", "おはよう"]), f"出道日下午在待機室不該出現早上的台詞({lines})")
+        await pg.wait_for_timeout(500)
+    await _leave(r)
+    # 週一沒有打歌:電視台照舊打開待機室(準備單),沒有保母車和轉播
+    await _enter(r, dd + 3, "跟一整天・週一")
+    st = await pg.evaluate("({ph:promoPhases(S.day),gate:promoLiveGate(),pill:!!document.querySelector('#pdPill')})")
+    r.bad_if(st["ph"] or st["gate"] or st["pill"], f"週一沒有打歌,不該出現打歌日的流程({st})")
     await _leave(r)
 
 
@@ -1078,6 +1250,7 @@ GROUPS = [
     ("選單", g_menu),
     ("時間", g_time),
     ("宣傳期", g_promo),
+    ("跟一整天", g_promoday),
     ("榜單", g_chart),
     ("預熱", g_tease),
     ("平衡", g_balance),

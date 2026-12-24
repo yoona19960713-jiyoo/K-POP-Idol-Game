@@ -34,7 +34,26 @@ const allW=place=>({all:{[place]:1}});
 const extraOn=day=>{ const P=on(day); if(!P) return null; const wd=dateOf(day).getDay(); return wd===1?{...MON[(weekN(day,P)+1)%2],mon:1}:EXTRA[wd]||null };
 window.promoExtraOn=extraOn;
 window.promoHoliday=day=>!!(P0(day)&&hol(day));
-window.promoBlocks=day=>{ const P=on(day); if(!P) return null; const wd=dateOf(day).getDay(), ex=extraOn(day);
+/* 2026-12-24「跟一整天」:打歌日在電視台的一天分成幾個階段(依生放送時間往前排),每個階段成員在待機室做的事不一樣(promoday.js)。
+   出道日、回歸日當天(那天有音樂節目的話):上午 Showcase,下午才進電視台,階段比較少 */
+const PHN={makeup:"妝髮",reh:"彩排",lunch:"午餐、待機",cam:"鏡頭彩排",ready:"準備上台",live:"生放送",after:"下台後"};
+const PDO={makeup:"妝髮",reh:"彩排",lunch:"午餐、待機",cam:"鏡頭彩排",ready:"在待機室等上台",after:"下台後"};
+function phasesOf(day){ const P=P0(day); if(!P||hol(day)) return null; const wd=dateOf(day).getDay(), L=LIVE[wd], show=window.promoShowOn?.(day); if(L==null||!show) return null;
+  const first=day===P.start;
+  const T=first?{makeup:L-180,cam:L-120,ready:L-60}:L>=1080?{makeup:450,reh:600,lunch:660,cam:840,ready:L-60}:L>=1020?{makeup:450,reh:570,lunch:630,cam:780,ready:L-60}:{makeup:450,reh:540,lunch:600,cam:720,ready:L-60};
+  const list=Object.entries(T).map(([k,at])=>({k,at,n:first&&k==="makeup"?"補妝":PHN[k]}));   /* 出道日、回歸日上午是 Showcase,下午進電視台只是補妝 */ list.push({k:"live",at:L,n:PHN.live},{k:"after",at:L+75,n:PHN.after});
+  const ex=first?null:extraOn(day), leave=ex?Math.min(L+120,ex.at-15):L+120;
+  return {day,first,show,live:L,list,arrive:list[0].at,leave,ex,back:ex?ex.at+ex.dur+30:L+150} }
+window.promoPhases=phasesOf;
+const WAKE={at:330,n:"起床",w:{ys:{bedroom:2,kitchen:1},tr:{bedroom:3},hy:{bedroom:2,kitchen:1},he:{kitchen:3},hr:{bedroom:3}},doing:{he:"做早餐",tr:"還沒睡醒",hr:"還沒睡醒"}};
+const VAN="外出:保母車", TVP="外出:電視台";
+window.promoBlocks=day=>{ const P=P0(day); if(!P||hol(day)) return null; const wd=dateOf(day).getDay(), PH=phasesOf(day);
+  if(day===P.start){ if(!PH) return null;   // 出道日、回歸日:上午 Showcase → 下午電視台的第一場(那天沒有音樂節目就照原本的安排)
+    const B=[WAKE,{at:420,n:"出發",w:allW(VAN),pdo:"往 Showcase 會場"},{at:480,n:"Showcase",w:allW("外出:Showcase"),pdo:"Showcase"},{at:PH.arrive-30,n:"移動",w:allW(VAN),pdo:"往電視台"}];
+    for(const p of PH.list) B.push({at:p.at,n:p.n,w:allW(TVP),pdo:p.k==="live"?PH.show+" 生放送":PH.first&&p.k==="makeup"?"補妝":PDO[p.k]});
+    B.push({at:PH.leave,n:"回宿舍",w:allW(VAN),pdo:"回宿舍的車上"},{at:PH.back,n:"宿舍時間",w:DORM,doing:{ys:"卸妝、休息",he:"卸妝、休息"}},{at:Math.max(1440,PH.back+60),n:"睡覺",w:{all:{bedroom:1}},doing:{tr:"還在寫詞"}});
+    return B }
+  const ex=extraOn(day);
   if(wd===1) return [
     {at:360,n:"補眠",w:{all:{bedroom:1}},doing:{he:"睡到自然醒",tr:"補眠"}},
     {at:600,n:"早午餐",w:{all:{kitchen:2,living:1}},doing:{he:"煮早午餐"}},
@@ -43,36 +62,40 @@ window.promoBlocks=day=>{ const P=on(day); if(!P) return null; const wd=dateOf(d
     {at:1080,n:"晚餐",w:{all:{kitchen:2,living:1},he:{kitchen:3}}},
     {at:1140,n:"自由時間",w:DORM},
     {at:1440,n:"睡覺",w:{all:{bedroom:1}},doing:{tr:"還在寫詞"}}];
-  const live=LIVE[wd], show=window.promoShowOn?.(day)||"音樂節目";
-  const B=[{at:330,n:"起床",w:{ys:{bedroom:2,kitchen:1},tr:{bedroom:3},hy:{bedroom:2,kitchen:1},he:{kitchen:3},hr:{bedroom:3}},doing:{he:"做早餐",tr:"還沒睡醒",hr:"還沒睡醒"}},
-    {at:390,n:"出發",w:allW("外出:保母車"),pdo:"往電視台"},
-    {at:450,n:"彩排、化妝",w:allW("外出:電視台"),pdo:"彩排、化妝"},
-    {at:live-60,n:"等待上台",w:allW("外出:電視台"),pdo:"在待機室等上台"},
-    {at:live,n:"生放送",w:allW("外出:電視台"),pdo:show+" 生放送"}];
-  let back=live+150;
-  if(ex){ B.push({at:live+75,n:"移動・晚餐",w:allW("外出:保母車"),pdo:"在車上吃晚餐"},{at:ex.at,n:ex.n,w:allW("外出:"+ex.out),pdo:ex.n}); back=ex.at+ex.dur+30 }
-  B.push({at:back,n:"宿舍時間",w:DORM,doing:{ys:"卸妝、休息",he:"卸妝、休息"}},{at:Math.max(1440,back+60),n:"睡覺",w:{all:{bedroom:1}},doing:{tr:"還在寫詞"}});
+  if(!PH) return null;
+  const B=[WAKE,{at:390,n:"出發",w:allW(VAN),pdo:"往電視台"}];
+  for(const p of PH.list) B.push({at:p.at,n:p.n,w:allW(TVP),pdo:p.k==="live"?PH.show+" 生放送":PH.first&&p.k==="makeup"?"補妝":PDO[p.k]});
+  if(ex) B.push({at:PH.leave,n:"移動・晚餐",w:allW(VAN),pdo:"在車上吃晚餐"},{at:ex.at,n:ex.n,w:allW("外出:"+ex.out),pdo:ex.n},{at:ex.at+ex.dur,n:"回宿舍",w:allW(VAN),pdo:"回宿舍的車上"});
+  else B.push({at:PH.leave,n:"回宿舍",w:allW(VAN),pdo:"回宿舍的車上"});
+  B.push({at:PH.back,n:"宿舍時間",w:DORM,doing:{ys:"卸妝、休息",he:"卸妝、休息"}},{at:Math.max(1440,PH.back+60),n:"睡覺",w:{all:{bedroom:1}},doing:{tr:"還在寫詞"}});
   return B };
 /* ---------- 手機「行程」:今天的行程 ---------- */
 const done=k=>S.promoGo?.day===S.day&&!!S.promoGo.done?.[k];
 const hm2=m=>{ m=((m%1440)+1440)%1440; return `${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}` };
+window.promoDone=done;
+const markDone=k=>{ (S.promoGo&&S.promoGo.day===S.day?S.promoGo:(S.promoGo={day:S.day,done:{}})).done[k]=1 };
+window.promoMark=markDone;
 window.promoItin=()=>{ const day=S.day, P=P0(day); if(!P) return null;
   const wk=weekN(day,P), head=`${P.kind==="debut"?"出道":"回歸"}宣傳期・第 ${wk} 週`;
   if(hol(day)){ const h=window.mileHolidayOf?.(day); return {head,rows:[{t:"",n:`${h?.n||"連假"}・停播`,sub:"各台播節日特輯,今天沒有行程",st:"now"}]} }
-  if(day===P.start) return {head,rows:[{t:"",n:P.kind==="debut"?"出道日":"回歸日",sub:"Showcase 與第一次打歌,照公司公告",st:"now"}]};
-  const B=window.promoBlocks(day), ex=extraOn(day), now=S.min, wd=dateOf(day).getDay(), rows=[];
+  const PH=phasesOf(day);
+  if(day===P.start&&!PH) return {head,rows:[{t:"",n:P.kind==="debut"?"出道日":"回歸日",sub:"Showcase,照公司公告",st:"now"}]};
+  const ex=extraOn(day), now=S.min, wd=dateOf(day).getDay(), rows=[];
   const st=(a,b)=>now>=b?"done":now>=a?"now":"";
-  if(wd===1){ rows.push({t:hm2(360),n:"補眠、早午餐",sub:"宿舍",st:st(360,ex.at)});
+  if(wd===1&&!PH){ rows.push({t:hm2(360),n:"補眠、早午餐",sub:"宿舍",st:st(360,ex.at)});
     rows.push({t:hm2(ex.at),n:ex.n,sub:ex.place,st:st(ex.at,ex.at+ex.dur),go:ex.k});
     rows.push({t:hm2(960),n:"練習",sub:"公司・練習室",st:st(960,1080)}); rows.push({t:hm2(1140),n:"自由時間",sub:"宿舍",st:st(1140,1800)}) }
-  else { const live=LIVE[wd], show=window.promoShowOn?.(day)||"", i=window.promoToday?.()?.idx;
-    rows.push({t:hm2(390),n:"出發",sub:"保母車・往電視台",st:st(390,450)});
-    rows.push({t:hm2(450),n:"彩排、化妝",sub:`${show}・待機室`,st:st(450,live),go:"tv"});
-    rows.push({t:hm2(live),n:"生放送",sub:`${show}${i!=null?`・〈${esc(P.title||"")}〉第 ${i-(window.promoFirstIdx?.(P)||0)+1} 場`:""}`,st:st(live,live+75),go:"tv"});
+  else { const L=PH.live, i=window.promoToday?.()?.idx, go0=PH.first?PH.arrive-30:390, bk0=ex?ex.at+ex.dur:PH.leave;
+    if(PH.first) rows.push({t:hm2(480),n:"Showcase",sub:P.kind==="debut"?"出道 Showcase":"回歸 Showcase",st:st(480,go0)});
+    rows.push({t:hm2(go0),n:"保母車",sub:"往電視台",st:st(go0,PH.arrive),go:"van:go",win:[go0-30,PH.arrive]});
+    rows.push({t:hm2(PH.arrive),n:"電視台・待機室",sub:`${esc(PH.show)}・上台前都在這裡`,st:st(PH.arrive,L),go:"tv"});
+    rows.push({t:hm2(L),n:"生放送",sub:`${esc(PH.show)}${i!=null?`・〈${esc(P.title||"")}〉第 ${i-(window.promoFirstIdx?.(P)||0)+1} 場`:""}`,st:st(L,L+75),go:"live"});
     if(ex) rows.push({t:hm2(ex.at),n:ex.n,sub:ex.place,st:st(ex.at,ex.at+ex.dur),go:ex.k});
-    const back=B[B.length-2].at; rows.push({t:hm2(back),n:"回宿舍",sub:wd===0?"明天休息一下":"明天 "+(window.promoShowOn?.(day+1)||"休息"),st:st(back,1800)}) }
+    rows.push({t:hm2(bk0),n:"保母車",sub:"回宿舍・"+(wd===0?"明天休息一下":"明天 "+(window.promoShowOn?.(day+1)||"休息")),st:st(bk0,PH.back),go:"van:back",win:[bk0-15,PH.back]}) }
   for(const r of rows){ if(!r.go) continue;
-    if(r.go==="tv"){ const tdone=window.stageDoneToday?.(); r.btn=tdone?{t:"打歌結束",off:1}:r.st==="done"?null:{t:"去電視台"}; continue }
+    if(r.go==="tv"){ r.btn=now>=PH.leave?null:{t:"去電視台"}; continue }
+    if(r.go==="live"){ const tdone=window.stageDoneToday?.(); r.btn=tdone?{t:"打歌結束",off:1}:now<PH.live?{t:`${hm2(PH.live)} 開始`,off:1}:{t:"看轉播"}; continue }
+    if(r.go.startsWith("van:")){ const k=r.go.replace(":","_"); r.btn=done(k)?{t:"一起搭了",off:1}:now>=r.win[1]?null:now>=r.win[0]?{t:"一起搭車"}:{t:`${hm2(r.win[0])} 起`,off:1}; continue }
     const e=ex; if(done(r.go)) r.btn={t:"跟去了",off:1}; else if(now>=e.at+e.dur) r.btn=null; else if(now>=e.at-30) r.btn={t:"跟去"}; else r.btn={t:`${hm2(e.at-30)} 起`,off:1} }
   return {head,rows} };
 window.promoWeekText=day=>{ const P=P0(day); if(!P) return null; const hn=esc(window.mileHolidayOf?.(day)?.n||"連假");
@@ -125,12 +148,12 @@ window.promoGo=async k=>{ const ex=extraOn(S.day); if(!ex||ex.k!==k||done(k)) { 
   let bg=null; const light=SLOTS[S.slot]?.light||"day";
   if(ex.room==="fansign"||ex.room==="radio"){ const u=bgFor(ex.room,light); bg=await probe(u)?u:FALLBACK[ex.room] }
   const stay=Math.max(30,end-Math.max(now,ex.at)), wait=Math.max(0,ex.at-now);
-  (S.promoGo&&S.promoGo.day===S.day?S.promoGo:(S.promoGo={day:S.day,done:{}})).done[k]=1; save(true);
+  markDone(k); save(true);
   const spk=speakers(sn).filter(x=>who.includes(x)), show=spk.length?spk:[id];   // 畫面上只站有台詞的人(五個人都站會太擠),效果算全員
   window.visitScene?.(ex.room,{sn,who:show,n:ex.n,sub:ex.place,bg,done:()=>{
     for(const x of who){ const s=S.m[x]; if(!s) continue; s.mood=clamp(s.mood+5,0,100) } who.forEach((x,j)=>setTimeout(()=>fx(x,"心情 +5"),j*200));
     window.applyGain?.(id,{s:"陪著",g:1,to:id},()=>{});
-    const used=window.spendTime?.(wait+stay,ex.n)||0; if(used) toast2(`「${ex.n}」・花了 ${fmtMin(used)}`); save(true) }}) };
+    const used=window.spendTime?.(wait+stay,ex.n)||0; if(used) toast2(`「${ex.n}」・花了 ${fmtMin(used)}${window.promoPhases?.(S.day)?"・回程可以一起搭車":""}`); save(true) }}) };
 /* 簽售會、待機室、綜藝穿當天的打歌服(待機室準備單上的那套);雜誌拍攝、廣播穿平常的外出服 */
 /* 2026-11-25(⑤ 健檢):雜誌拍攝穿寫真、綜藝錄影穿綜藝造型(當季、做好遊戲立繪的;沒有就照舊);打歌服沒做立繪時不硬穿(以前會變成白 T),改穿平常的衣服 */
 const wearOk=(c,mid)=>!!(c&&typeof ITEMS!=="undefined"&&ITEMS[c]&&!ITEMS[c].deleted&&(window.lookWearable?window.lookWearable(c,mid):true));
@@ -144,12 +167,13 @@ window.promoOutfit=(mid,room)=>{ if(room!=="fansign"&&room!=="tvroom"&&room!=="p
   if(live&&ex.k==="magazine") return occLook(mid,"寫真",S.day);
   if(live&&ex.k==="variety"){ const v=occLook(mid,"綜藝",S.day); if(v) return v }
   if(room==="photo") return undefined;
+  if(room==="tvroom"){ const PH=phasesOf(S.day), cam=PH?.list.find(p=>p.k==="cam"); if(cam&&S.min<cam.at&&!PH.first) return undefined }   // 2026-12-24:打歌日早上在待機室還穿自己的衣服,鏡頭彩排起才換上打歌服
   const L=window.stagePlanLooks?.()||{}, c=String(L[mid]||"").split("@")[0]; return wearOk(c,mid)?c:undefined };
 /* ---------- 打歌失誤之後:去安慰她 ---------- */
 const KIND={crack:"破音",slip:"跳錯"};
 window.promoSetDown=(id,kind,info={})=>{ if(!byId(id)||!KIND[kind]) return; const s=S.m[id]; if(s) s.mood=clamp(s.mood-6,0,100);
-  S.pdown={id,kind,day:info.day??S.day,show:info.show||"",auto:!!info.auto,done:0}; save(true) };
-const downNow=()=>{ const d=S.pdown; return d&&!d.done&&(d.day===S.day||(d.auto&&d.day===S.day-1))?d:null };   // 沒去的那場:當天或隔天找她聊都可以
+  S.pdown={id,kind,day:info.day??S.day,show:info.show||"",auto:!!info.auto,remote:!info.auto&&!!window.promoPhases?.(S.day)&&!window.promoAtTv?.(),done:0}; save(true) };   // remote:你是用手機看轉播的,人不在電視台(2026-12-24)
+const downNow=()=>{ const d=S.pdown; return d&&!d.done&&(d.day===S.day||((d.auto||d.remote)&&d.day===S.day-1))?d:null };   // 沒去的那場:當天或隔天找她聊都可以
 const CF={
  crack:{
   ys:{L:[N("(待機室的角落,藝瑟坐在化妝檯前,一直盯著鏡子裡的自己。)"),["ys","……代表。你聽到了吧,那個高音。隊長自己唱破了。","sad"],["ys","明明跟大家說要穩穩的……","sad"]],
@@ -180,13 +204,15 @@ const boost=d=>{ const s=S.m[d.id]; if(s){ s.mood=clamp(s.mood+10,0,100); s.stre
   setTimeout(()=>fx(d.id,"心情 +10"),400) };
 /* 結果畫面的卡(你在電視台的時候) */
 window.promoDownCard=()=>{ const d=downNow(); if(!d||d.auto) return ""; const m=byId(d.id);
-  const t=d.kind==="crack"?`${m.n}在${esc(d.show||"台上")}的高音破了。下台後她一直低著頭,沒有跟大家說話。`:`${m.n}那段跳錯的地方,已經被剪成影片。下台後她一個人坐在角落,一直重播那一段。`;
-  return `<div class="tcomf" style="--c:${m.c}"><span class="f" style="--c:${m.c};background-image:url(${spr(d.id,null,"sad")})"></span><div><small>下台以後</small><p>${t}</p></div><button id="tvComfort">去待機室找她</button></div>` };
+  const t=d.remote?(d.kind==="crack"?`轉播裡,${m.n}的高音破了。鏡頭帶到她的時候,她的笑容停了一下。`:`轉播裡,${m.n}有一段跳錯了。那幾秒已經被剪成影片。`)
+    :d.kind==="crack"?`${m.n}在${esc(d.show||"台上")}的高音破了。下台後她一直低著頭,沒有跟大家說話。`:`${m.n}那段跳錯的地方,已經被剪成影片。下台後她一個人坐在角落,一直重播那一段。`;
+  return `<div class="tcomf" style="--c:${m.c}"><span class="f" style="--c:${m.c};background-image:url(${spr(d.id,null,"sad")})"></span><div><small>${d.remote?"轉播結束以後":"下台以後"}</small><p>${t}</p></div>${d.remote?`<em class="tcomf-n">今天找她聊聊</em>`:`<button id="tvComfort">去待機室找她</button>`}</div>` };
 window.promoComfortNow=()=>{ const d=downNow(); if(!d) return; const sn=comfortSn(d); if(!sn) return;
   window.visitScene?.("tvroom",{sn,who:[d.id],n:"電視台・待機室",sub:`${d.show||""} 生放送之後`,bg:`assets/bg/backstage_${SLOTS[S.slot]?.light==="night"?"night":"evening"}.webp`,done:()=>boost(d)}) };
 /* 沒去的那天:當天跟她聊天就是安慰場景(game.js talk) */
 window.promoTalk=(id,pid)=>{ const d=downNow(); if(!d||d.id!==id) return null; const sn=comfortSn(d); if(!sn) return null;
-  const when=d.day<S.day?"昨天":"今天", pre=d.auto?[N(d.kind==="crack"?`(${when}的${d.show||"打歌"}你沒去。聽說她的高音破了。)`:`(${when}的${d.show||"打歌"}你沒去。聽說她跳錯了一段,已經被剪成影片。)`)]:[];
+  const when=d.day<S.day?"昨天":"今天", pre=d.auto?[N(d.kind==="crack"?`(${when}的${d.show||"打歌"}你沒去。聽說她的高音破了。)`:`(${when}的${d.show||"打歌"}你沒去。聽說她跳錯了一段,已經被剪成影片。)`)]
+    :d.remote&&(d.day<S.day||!window.promoAtTv?.())?[N(d.kind==="crack"?`(${when}的${d.show||"打歌"},你在轉播裡聽到她的高音破了。)`:`(${when}的${d.show||"打歌"},你在轉播裡看到她跳錯了一段。)`)]:[];
   boost(d); return {...sn,nodes:{...sn.nodes,start:{...sn.nodes.start,L:[...pre,...sn.nodes.start.L]}}} };   // 內容庫的片段有好幾個節點,其他節點要留著
 window.promoDownOf=id=>{ const d=downNow(); return d&&d.id===id?d:null };
 })();

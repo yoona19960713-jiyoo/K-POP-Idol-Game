@@ -608,22 +608,23 @@ function renderHud(){const d=dateOf(calDay()); warmArt();
 function renderWorld(){
   setArt("worldArt",seasonArt("scene","map",L()));
   $("#worldHot").innerHTML=SPOTS.map(sp=>{
-    const [x,y,w,h]=sp.rect, ppl=sp.kind==="locked"?[]:sp.kind==="place"?who(sp.id):inSpot(sp.id);
+    const tvp=sp.id==="tv"?window.tvPin?.():null;   // 2026-12-24 跟一整天:打歌日的電視台是可以待著的地點(promoday.js)
+    const [x,y,w,h]=sp.rect, ppl=tvp?tvp.ppl:sp.kind==="locked"?[]:sp.kind==="place"?who(sp.id):inSpot(sp.id);
     const open=sp.kind==="building"?sp.rooms.some(r=>PL[r].open.includes(S.slot)):sp.kind==="place"?PL[sp.id].open.includes(S.slot):false;
     const done=false;
-    const sub=sp.kind==="locked"?(sp.id==="tv"&&window.promoActive?.()?`<span class="sub">打歌期進行中</span>`:`<span class="lock">🔒 ${sp.id==="tv"&&S.day>=(window.DEBUT_DAY||1e9)?"宣傳期外":sp.note}</span>`):sp.kind==="place"?(!open?openText(PL[sp.id]):ppl.length?`${ppl.length} 人在這裡`:"沒有認識的人")
+    const sub=tvp?`<span class="sub">${tvp.sub}</span>`:sp.kind==="locked"?(sp.id==="tv"&&window.promoActive?.()?`<span class="sub">打歌期進行中</span>`:`<span class="lock">🔒 ${sp.id==="tv"&&S.day>=(window.DEBUT_DAY||1e9)?"宣傳期外":sp.note}</span>`):sp.kind==="place"?(!open?openText(PL[sp.id]):ppl.length?`${ppl.length} 人在這裡`:"沒有認識的人")
       :(!open?"現在沒有開放的房間":ppl.length?`${ppl.length} 人在裡面`:"沒有人");
     const dis=sp.kind==="place"&&!open;
     const label=`${sp.n},${sub.replace(/<[^>]+>/g,"")}`;
     const why=dis?openText(PL[sp.id]):"";
     return `<button class="hot${dis?" dis":""}" data-spot="${sp.id}" data-why="${why}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%" ${dis?'aria-disabled="true"':""} aria-label="${label}"></button>
-      <button class="pin${sp.kind==="locked"?" locked":""}${done?" done":""}${dis?" dis":""}" data-spot="${sp.id}" data-why="${why}" style="left:${sp.pin[0]}%;top:${sp.pin[1]}%" tabindex="-1" aria-hidden="true">
-        <span class="plate"><b>${sp.n}</b><small>${sub}</small>${sp.kind==="locked"?"":facesHTML(ppl)}</span></button>`}).join("");
+      <button class="pin${sp.kind==="locked"&&!tvp?" locked":""}${done?" done":""}${dis?" dis":""}" data-spot="${sp.id}" data-why="${why}" style="left:${sp.pin[0]}%;top:${sp.pin[1]}%" tabindex="-1" aria-hidden="true">
+        <span class="plate"><b>${sp.n}</b><small>${sub}</small>${sp.kind==="locked"&&!tvp?"":facesHTML(ppl)}</span></button>`}).join("");
   $("#worldHot").querySelectorAll("[data-spot]").forEach(b=>{const id=b.dataset.spot,pair=$("#worldHot").querySelectorAll(`[data-spot="${id}"]`);
     b.onmouseenter=()=>pair.forEach(x=>x.classList.add("lit")); b.onmouseleave=()=>pair.forEach(x=>x.classList.remove("lit"));
     b.onclick=()=>{ if(b.dataset.why){toast2(`${SPOTS.find(x=>x.id===id).n}:${b.dataset.why}`);return} openSpot(id)}})}
 function openSpot(id){const sp=SPOTS.find(s=>s.id===id); if(!sp) return;
-  if(sp.kind==="locked"){ if(sp.id==="tv"){ if(window.promoActive?.()) openStageRoom(); else tvChooser(); return} toast2(`${sp.n}:${sp.note}`);return}
+  if(sp.kind==="locked"){ if(sp.id==="tv"){ if(window.promoPhases?.(S.day)&&window.openTvRoom) openTvRoom(); else if(window.promoActive?.()) openStageRoom(); else tvChooser(); return} toast2(`${sp.n}:${sp.note}`);return}
   if(sp.kind==="place"){visit(sp.id);return}
   enter(sp.id)}
 let exitT=0, lastInside=null;
@@ -692,7 +693,7 @@ function renderWhere(){
   $("#where").innerHTML=view==="map"?"":`<button class="back" id="backBtn"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>地圖</button><div class="btitle"><b>${INSIDE[view].n}</b><span>${INSIDE[view].sub}</span></div>`;
   $("#backBtn")&&($("#backBtn").onclick=exitToMap)}
 function renderNews(){const n=$("#news");
-  if(view!=="map"||!S.absent.length||S.newsSeen===S.day*5+S.slot){n.classList.add("hide");return}
+  if(view!=="map"||!S.absent.length||S.newsSeen===S.day*5+S.slot||window.promoAtTv?.()){n.classList.add("hide");return}
   n.innerHTML=`<h3>你不在場時<button id="newsX">知道了</button></h3>${S.absent.map(a=>`<p>${a}</p>`).join("")}`; n.classList.remove("hide");
   $("#newsX").onclick=()=>{S.newsSeen=S.day*5+S.slot;save();n.classList.add("hide")}}
 function locText(m){const w=S.where[m.id];return w.startsWith("外出")?`外出中<b>(${w.slice(3)})</b>`:`在<b>${spotOf(w)==="company"?"公司・":spotOf(w)==="dorm"?"宿舍・":""}${PL[w].n}</b>`}
@@ -711,7 +712,7 @@ function renderDrawer(){
 $("#drawerBody").addEventListener("click",e=>{ const d=e.target.closest("[data-diary]"); if(d){ e.stopPropagation(); window.diaryOpen?.(d.dataset.diary); return } if(e.target.closest("#albumBtn")){ e.stopPropagation(); window.albumOpen?.() } },true);   // 擬真 ⑥:日記、相簿
 $("#memBtn").onclick=()=>{renderDrawer();$("#drawer").classList.add("on");setPause("drawer",true)};
 $("#drawerX").onclick=()=>{$("#drawer").classList.remove("on");setPause("drawer",false)};
-function renderAll(){$("#stage").dataset.time=L(); ensureWear(); renderHud(); renderWorld(); renderInside(); FIG_FADE=false; renderWhere(); renderNews(); wxUpdate();
+function renderAll(){$("#stage").dataset.time=L(); ensureWear(); renderHud(); renderWorld(); renderInside(); FIG_FADE=false; renderWhere(); renderNews(); wxUpdate(); window.tvRoomRender?.();
   if($("#drawer").classList.contains("on")) renderDrawer(); save()}
 function toast(t,s){const e=$("#toast");$("#toastT").textContent=t;$("#toastS").textContent=s;e.classList.remove("show");void e.offsetWidth;e.classList.add("show")}
 
@@ -721,7 +722,7 @@ let last=performance.now();
 function tick(){const now=performance.now(), dt=Math.min(1,(now-last)/1000); last=now;
   if(paused()) return; const sl=SLOTS[S.slot];
   S.min+=dt*(sl.to-sl.from)/sl.sec;
-  window.nightTick?.(); window.mileTick?.(); window.sickTick?.();   // 深夜訊息、里程碑(mile.js)、生病那天深夜的訊息(sick.js)
+  window.nightTick?.(); window.mileTick?.(); window.sickTick?.(); window.promoDayTick?.();   // 深夜訊息、里程碑(mile.js)、生病那天深夜的訊息(sick.js)
   if(S.min>=sl.to) passSlots(); else { if(S.whereKey!==whereKey()){ assign(); FIG_FADE=true; renderAll() } renderHud(); if(TFX&&!TFX_RUN) playTimeFx() } }
 /* 互動完成時扣遊戲時間(改版 1.0):時鐘往前跳。對話、設施開著時先記著,畫面都關了、時鐘再走的時候才處理跨過的時段,
    頂部的時間「往前轉」到新的時間,旁邊冒出「+20 分」 */
@@ -1336,6 +1337,7 @@ function titleReady(){
     ()=>{const l=document.querySelector("#vlog"); if(l&&l.classList.contains("on")){l.classList.remove("on"); return true}},
     ()=>{ if(V&&!V.test){ backOut(); return true } },
     ()=>{const b=[...document.querySelectorAll(".fac-close")].find(vis); if(b){b.click(); return true}},
+    ()=>window.tvRoomBack?.(),   // 打歌日的待機室(promoday.js)→ 回地圖
     ()=>{const d=document.querySelector("#drawer"); if(d&&d.classList.contains("on")){d.classList.remove("on"); setPause("drawer",false); return true}},
   ];
   const closeTop=()=>{ for(const f of steps){ try{ if(f()) return true }catch(e){window.logErr?.("game",e)} } return false };
