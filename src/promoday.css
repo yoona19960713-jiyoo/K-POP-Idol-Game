@@ -1,0 +1,47 @@
+/* 宣傳期跟一整天(2026-12-24,promoday.js):打歌日的電視台待機室、左上角的提示 */
+.pd-room{z-index:8;--u:max(1cqw,7.4px);font-family:var(--sans)}
+.pd-room .art{background-position:50% 60%}
+.pd-vg{position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,14,38,.3),transparent 26%,transparent 64%,rgba(30,14,38,.46));pointer-events:none}
+.pd-figs{position:absolute;inset:0}
+.pd-f{position:absolute;transform:translateX(-50%);pointer-events:none;filter:var(--inlight) drop-shadow(0 .4cqw .6cqw rgba(40,20,40,.38));animation:pdIn .5s ease-out}
+@keyframes pdIn{from{opacity:0}}
+.pd-hit{position:absolute;transform:translateX(-50%);aspect-ratio:.24;background:none;border:0;padding:0;cursor:pointer;border-radius:calc(2*var(--u))}
+.pd-hit:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.pd-nm{position:absolute;transform:translateX(-50%);display:flex;align-items:baseline;gap:calc(.55*var(--u));background:rgba(255,253,250,.95);border:1px solid var(--c,#E3C9A8);border-radius:999px;padding:calc(.5*var(--u)) calc(1.2*var(--u));white-space:nowrap;pointer-events:none;box-shadow:0 2px 6px rgba(40,20,40,.22)}
+.pd-nm b{font:700 max(calc(1.45*var(--u)),11px)/1.2 var(--serif);color:#3A2E40}
+.pd-nm small{font:500 max(calc(1.25*var(--u)),10px)/1.2 var(--sans);color:#6E6274}
+.pd-nm.down{background:#2C1A3A;border-color:#E8C470}.pd-nm.down b{color:#FFE9B8}.pd-nm.down small{color:#E8C470}
+.pd-note{position:absolute;left:14%;right:38%;top:44%;text-align:center;background:rgba(28,18,36,.72);color:#F6ECEF;border-radius:calc(1.4*var(--u));padding:calc(1.2*var(--u)) calc(1.6*var(--u));font:500 max(calc(1.5*var(--u)),11px)/1.5 var(--serif);letter-spacing:.04em}
+.pd-pan{position:absolute;right:calc(2*var(--u));top:calc(8.6*var(--u));width:calc(27*var(--u));max-height:calc(100% - 10.2*var(--u));overflow:auto;background:rgba(255,253,250,.95);border-radius:calc(1.6*var(--u));padding:calc(1.2*var(--u)) calc(1.6*var(--u)) calc(1.4*var(--u));box-shadow:0 4px 16px rgba(40,20,40,.3);color:#3A2E40}
+.pd-pan h3{font:700 max(calc(1.75*var(--u)),13px)/1.3 var(--serif);margin:0 0 calc(.6*var(--u));letter-spacing:.06em}
+.pd-pan h3 small{display:block;font:500 max(calc(1.25*var(--u)),10px)/1.35 var(--sans);color:#7A6D80;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pd-rows .r{display:grid;grid-template-columns:calc(5.2*var(--u)) calc(1.4*var(--u)) 1fr;gap:calc(.7*var(--u));align-items:center;padding:calc(.42*var(--u)) 0;font:600 max(calc(1.45*var(--u)),11px)/1.25 var(--sans)}
+.pd-rows .r b{font:700 max(calc(1.45*var(--u)),11px)/1 var(--num)}
+.pd-rows .r i{width:calc(1.1*var(--u));height:calc(1.1*var(--u));border-radius:50%;border:2px solid #CDBFD3;box-sizing:border-box;justify-self:center}
+.pd-rows .r.done{color:#8F8496}.pd-rows .r.done i{background:#CDBFD3}
+.pd-rows .r.now{color:#C2185B}.pd-rows .r.now i{background:#E0457B;border-color:#E0457B;box-shadow:0 0 0 3px rgba(224,69,123,.2)}
+.pd-bt{display:flex;align-items:center;justify-content:center;gap:calc(.9*var(--u));width:100%;margin-top:calc(.8*var(--u));min-height:36px;padding:0 calc(1*var(--u));border-radius:calc(1.2*var(--u));border:1px solid #C2185B;background:#C2185B;color:#fff;cursor:pointer}
+.pd-bt b{font:700 max(calc(1.55*var(--u)),12px)/1.1 var(--sans);letter-spacing:.06em;white-space:nowrap}
+.pd-bt small{font:500 max(calc(1.2*var(--u)),10px)/1.1 var(--sans);opacity:.92;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pd-bt.sub{background:#FFF3F7;color:#B0164F}
+.pd-bt.sub small.no{color:#C2185B;font-weight:700}.pd-bt.sub small.ok{color:#2E7D5B;font-weight:700}
+.pd-bt.glow{background:linear-gradient(90deg,#FF4FA3,#B44BFF);border-color:transparent;box-shadow:0 0 calc(1.4*var(--u)) rgba(255,79,163,.55)}
+.pd-bt:active{scale:.97}
+.pd-res{margin-top:calc(.9*var(--u));text-align:center;font:700 max(calc(1.5*var(--u)),11px)/1.3 var(--serif);color:#6E6274;padding:calc(.7*var(--u)) 0;border-top:1px dashed rgba(125,111,132,.3)}
+.pd-res.win{color:#B0164F}
+.pd-back{position:absolute;left:calc(1.6*var(--u));bottom:calc(1.6*var(--u));display:flex;align-items:center;gap:calc(.6*var(--u));min-height:36px;padding:0 calc(1.7*var(--u)) 0 calc(1.2*var(--u));background:rgba(255,253,250,.95);border:1px solid #E3C9A8;border-radius:999px;color:#3A2E40;font:600 max(calc(1.4*var(--u)),12px)/1 var(--serif);letter-spacing:.15em;cursor:pointer;box-shadow:0 3px 10px rgba(40,20,40,.25)}
+.pd-back svg{width:calc(1.5*var(--u));height:calc(1.5*var(--u));stroke:#C2185B;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* 左上角的提示(時間卡下面):保母車要出發了、生放送開始了 */
+.pd-pill{position:absolute;left:calc(1.4*var(--u));top:calc(8.4*var(--u));z-index:12;--u:max(1cqw,7.6px);display:flex;align-items:center;gap:calc(.7*var(--u));min-height:34px;padding:0 calc(1.5*var(--u)) 0 calc(1.2*var(--u));border-radius:999px;border:1px solid #E3C9A8;background:rgba(255,253,250,.96);color:#3A2E40;box-shadow:0 3px 10px rgba(40,20,40,.28);cursor:pointer;animation:pdIn .4s ease-out}
+.pd-pill i{width:calc(1*var(--u));height:calc(1*var(--u));border-radius:50%;background:#C9A35E;flex:none}
+.pd-pill b{font:700 max(calc(1.4*var(--u)),11px)/1 var(--serif);letter-spacing:.06em;white-space:nowrap}
+.pd-pill span{font:600 max(calc(1.25*var(--u)),10px)/1 var(--sans);color:#C2185B;white-space:nowrap}
+.pd-pill.live{background:linear-gradient(90deg,#2C1A3A,#4A1F48);border-color:#FF7DB8;color:#fff}
+.pd-pill.live i{background:#FF4F7D;box-shadow:0 0 0 3px rgba(255,79,125,.3);animation:pdBlink 1.2s ease-in-out infinite}
+.pd-pill.live span{color:#FFD0E4}
+@keyframes pdBlink{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.pd-pill.live i,.pd-f,.pd-pill{animation:none}}
+/* 待機室(準備單):生放送還沒開始時的「確認準備單」、看轉播那場的失誤卡 */
+.tbtn.go.okd{background:#EAF6EF;color:#2E7D5B;box-shadow:none;border:1px solid #9BD0B4}
+.golive{align-items:center;gap:calc(1.4*var(--u))}
+.tcomf-n{font:700 11px/1.2 var(--sans);font-style:normal;color:#FFE3A0;white-space:nowrap}

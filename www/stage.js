@@ -302,8 +302,12 @@ function shell(){
 function open(){ shell(); loadLinked(); checkToday(); OPEN=true; setPause("tv",true); const L=$("#stage").dataset.time||"day";
   $("#stageFac").querySelector(".fac-bg").style.backgroundImage=`url(assets/bg/backstage_${L==="day2"?"day":L}.webp)`;
   void $("#stageFac").offsetWidth; $("#stageFac").classList.remove("hide"); render() }
-function close(){ $("#stageFac").classList.add("hide"); $("#tvRes").classList.add("hide"); setPause("tv",false); OPEN=false }
+function close(){ $("#stageFac").classList.add("hide"); $("#tvRes").classList.add("hide"); setPause("tv",false); OPEN=false; window.tvRoomRender?.() }
 window.openStageRoom=open;
+/* 2026-12-24 跟一整天(promoday.js):生放送時間到了才上台。之前只確認準備單(S.okIdx);看轉播 = 打開這裡直接到上台前確認 */
+window.stagePlanOk=()=>{ try{ loadLinked() }catch(e){} return S.okIdx!=null&&S.okIdx===S.idx };
+window.stageGoConfirm=()=>{ open(); if(TODAY.state!=="ready") return; const G=window.promoLiveGate?.(); if(G&&!G.open) return;
+  if(!S.plan?.end&&+S.year>=2017){ toast2("先選 Ending 鏡頭,再按「確認上台」"); return } confirmSheet() };
 window.STAGE_SHOWS=SHOWS.map(s=>s.n);
 window.stageRivalList=()=>RIVALS;   // 榜單上的女團(chart.js)
 /* 從某一天開始的四週宣傳期,每週同期的對手(企劃室選回歸日時先看得到;和實際打歌用的是同一個算法) */
@@ -356,7 +360,9 @@ function render(){ if(!OPEN) return; syncSkill();
       <h4>主推直拍</h4><div class="topts">${M.map(m=>optB("cam",m.id,{n:m.n,s:`已主推 ${S.camCount[m.id]||0} 次${m.id===SONG.killer?"・killing part":""}`},p.cam===m.id,!!p.rest[m.id])).join("")}</div>
       ${+S.year>=2017?`<h4>Ending 鏡頭</h4><div class="topts">${M.map(m=>optB("end",m.id,{n:m.n,s:m.id===SONG.center?"副歌 C 位":""},p.end===m.id,!!p.rest[m.id])).join("")}</div>`:""}
       <div class="golive">${TODAY.state==="holiday"?`<span class="tvwait">今天${esc(TODAY.hol?.n||"連假")},各台播節日特輯,打歌停播</span>`:TODAY.state==="none"?`<span class="tvwait">今天(週一)沒有打歌,好好休息</span>`:TODAY.state==="done"?`<span class="tvwait">今天的打歌已經結束了,明天見</span>`
-        :`<button class="tbtn go" id="tvGo" ${!p.end&&+S.year>=2017?"disabled":""}>${!p.end&&+S.year>=2017?"先選 Ending 鏡頭":"確認上台"}</button>`}</div></div>`; }
+        :(()=>{ const need=!p.end&&+S.year>=2017, G=TODAY.state==="ready"?window.promoLiveGate?.():null;
+          if(G&&!G.open) return `<span class="tvwait">${G.now<G.at?`生放送 ${G.t} 開始,到時候在哪裡都能用手機看轉播`:"今天的生放送已經結束了"}</span>${G.now<G.at?`<button class="tbtn go${S.okIdx===S.idx?" okd":""}" id="tvOk" ${need?"disabled":""}>${need?"先選 Ending 鏡頭":S.okIdx===S.idx?"準備單已確認":"確認準備單"}</button>`:""}`;
+          return `<button class="tbtn go" id="tvGo" ${need?"disabled":""}>${need?"先選 Ending 鏡頭":"確認上台"}</button>` })()}</div></div>`; }
   const last=[...S.log].reverse().find(x=>!x.cancel);
   const ban=TODAY.state==="test"?`<div class="tvban">練習模式:${window.promoInfo?.()?"目前不在宣傳期,到企劃室決定回歸日":"出道前的模擬打歌"},結果不會影響正式宣傳期</div>`
     :`<div class="tvban live">宣傳期第 ${TODAY.T.week} 週・第 ${TODAY.T.dayN} 天${TODAY.T.show?`・今天是《${TODAY.T.show}》`:""}</div>`;
@@ -377,6 +383,7 @@ function bind(){ const B=$("#tvBody"), p=S.plan;
   const r=$("#tvReuse"); if(r) r.onclick=()=>{S.plan=JSON.parse(JSON.stringify(S.prev));S.plan.manual=Object.fromEntries(M.map(m=>[m.id,true]));ensurePlan();save();render()};
   const ro=$("#tvRot"); if(ro) ro.onclick=()=>rotSheet();
   const go=$("#tvGo"); if(go) go.onclick=()=>confirmSheet();
+  const okb=$("#tvOk"); if(okb) okb.onclick=()=>{ S.okIdx=S.idx; save(); render(); toast2(`準備單確認好了。生放送 ${window.promoLiveGate?.()?.t||""} 開始`) };
   // 年份與重新開始只在練習模式出現(正式宣傳期的年份跟著時間軸,重新開始會讓一位與粉絲重複計算)
   const yr=$("#tvYear"); if(yr) yr.onchange=e=>{S.year=+e.target.value;save();render()};
   const rs=$("#tvRestart"); if(rs) rs.onclick=()=>{if(!confirm("確定重新開始模擬?練習模式的場次紀錄會清掉。"))return; const y=S.year;S=fresh();S.year=y;save();render()};
@@ -400,7 +407,7 @@ function confirmSheet(){ ensurePlan(); const p=S.plan, T=songT(), rp=T?rotPick(T
         ${rot?`<div class="rot">${rot}</div>`:""}<div class="mem">${mem}</div></div>
       <dl class="chips"><dt>主推直拍</dt><dd><b>${byId(p.cam)?.n||""}</b>${p.cam===SONG.killer?"・killing part":p.cam===SONG.center?"・副歌 C 位":""}</dd>${p.end?`<dt>Ending 鏡頭</dt><dd><b>${byId(p.end)?.n||""}</b></dd>`:""}<dt>收音</dt><dd>${MICS[p.mic]?.n||""}・${VERS[p.ver]?.n||""}</dd>${TB?`<dt>加演</dt><dd><b>〈${esc(TB.name)}〉</b>・先唱,再接主打</dd>`:""}</dl></div>
      <div><h4>看舞台<small>選了會記住</small></h4><div class="opts">${Object.entries(VIEWS).map(([k,[n,d]])=>`<button class="opt${k===v0?" on":""}" data-vw="${k}" ${k!=="result"&&!T?"disabled":""}><span class="rd"></span><span><b>${n}${sub[k]?`・${sub[k]}`:""}</b><small>${d}</small></span></button>`).join("")}</div></div></div>
-    <div class="tvx-foot"><p>${TODAY.state==="test"?"練習模式:結果不會影響正式宣傳期。":"看舞台時時間暫停。跟去電視台照舊扣 3 小時。"}</p><button class="tvx-go" id="cfGo">上台</button></div>`);
+    <div class="tvx-foot"><p>${TODAY.state==="test"?"練習模式:結果不會影響正式宣傳期。":(G=>G?`看舞台時時間暫停。看完是一位發表之後(${G.endT})。`:"看舞台時時間暫停。跟去電視台照舊扣 3 小時。")(window.promoLiveGate?.())}</p><button class="tvx-go" id="cfGo">上台</button></div>`);
   let v=v0; el.querySelectorAll("[data-vw]").forEach(b=>b.onclick=()=>{ v=b.dataset.vw; el.querySelectorAll("[data-vw]").forEach(x=>x.classList.toggle("on",x===b)) });
   el.querySelector("#cfBack").onclick=()=>el.remove();
   el.querySelector("#cfGo").onclick=()=>{ try{ localStorage.setItem(VKEY,v) }catch(e){} el.remove(); goLive(v) } }
