@@ -1182,6 +1182,46 @@ async def g_pairstage(r):
     r.notes.append("雙人長對話等兩位都到階段才演,其他多人片段不變")
 
 
+async def g_simfix(r):
+    """2026-12-25 模擬整年遊玩後修的:出道日上午十點的過場與卡片(舊存檔不重播)、出道與一位不演月評的事件、
+    走進房間的描寫(每個時段都有、出道前不寫粉絲與打歌服)、活動場景的時段、「你不在場時」先收成一則。"""
+    await r.boot(); await r.start()
+    pg = r.pg
+    o = await pg.evaluate("""(()=>{ const out={}, ev=(code,sc)=>SCRIPTS[code]=slimSnip({code,type:'event',ev:'first_win',member:'ys',who:M.map(m=>m.id),sc,status:'ok',nodes:{start:{L:[['ys','太好了!','laugh']],C:[]}}});
+      for(const k of Object.keys(SCRIPTS)) if(SCRIPTS[k].ev==='first_win') delete SCRIPTS[k];
+      ev('ci-e1','月評全 A 的評分表。'); window.scriptsRev=(window.scriptsRev||0)+1; out.bad=eventSnip('first_win',null); ev('ci-e2','安可結束的後台。'); window.scriptsRev++; out.good=eventSnip('first_win',null)?.code; delete SCRIPTS['ci-e1']; delete SCRIPTS['ci-e2']; window.scriptsRev++;
+      const cold={code:'ci-c',type:'chat',sc:'客廳的暖氣開得很足。',nodes:{start:{L:[]}}}, dd=S.day; S.day=200; out.cold=[SNFIT.ok(cold)]; S.day=20; out.cold.push(SNFIT.ok(cold)); S.day=dd;
+      const sc=(d,m,t)=>{ const a=S.day,b=S.min; S.day=d; S.min=m; const o=SNFIT.scene(t); S.day=a; S.min=b; return o };
+      out.when=[sc(118,748,'週日中午的街角咖啡廳。'),sc(123,748,'週日中午的街角咖啡廳。'),sc(300,1150,'週日晚上九點的宿舍客廳。'),sc(300,1270,'晚上九點的宿舍客廳。'),sc(300,1520,'凌晨一點的廚房。'),sc(300,755,'週三中午十二點半的轉角咖啡廳。')];
+      const d0=S.day, s0=S.slot, deb=S.debuted; out.miss=[]; out.fan=[];
+      for(const [d,b] of [[10,false],[180,false],[400,true]]){ S.day=d; S.debuted=b; for(const p of PLACES){ if(p.dest||p.facOnly||p.owner) continue; for(const sl of p.open){ S.slot=sl; for(let i=0;i<12;i++){ const a=roomLine(p.id), e=p.id==='office'?'-':roomEmpty(p.id); if(!a||!e){ out.miss.push(d+p.id+sl); break } if(!b&&/粉絲|打歌/.test(a+e)) out.fan.push(a+e) } } } }
+      S.day=d0; S.slot=s0; S.debuted=deb;
+      S.absent=['<b>練習室</b>:一','<b>廚房</b>:二','<b>客廳</b>:三']; S.newsSeen=null; renderNews(); const n=document.querySelector('#news'), vis=()=>[...n.querySelectorAll('p')].filter(p=>p.offsetHeight).length;
+      out.news=[vis()]; document.querySelector('#newsAll').click(); out.news.push(vis()); document.querySelector('#newsX').click(); return out })()""")
+    r.bad_if(o["bad"] is not None or o["good"] != "ci-e2", f"第一個一位的事件挑錯({o['bad']},{o['good']})")
+    r.bad_if(o["miss"] or o["fan"], f"房間的描寫有缺,或出道前寫到粉絲、打歌服({o['miss'][:5]},{o['fan'][:3]})")
+    r.bad_if(o["cold"] != [False, True], f"寫暖氣的片段在夏天也演({o['cold']})")
+    r.bad_if(o["when"] != ["中午的街角咖啡廳。", "週日中午的街角咖啡廳。", "晚上的宿舍客廳。", "晚上九點的宿舍客廳。", "凌晨一點的廚房。", "中午十二點半的轉角咖啡廳。"], f"場景的星期、幾點沒有照現在的時間({o['when']})")
+    r.bad_if(o["news"] != [1, 3], f"「你不在場時」收合不對({o['news']})")
+    await pg.evaluate("(()=>{ S.mile=Object.fromEntries(Object.keys(DAILY.MILESTONES).map(k=>[k,0])); delete S.mile.debut_day; S.groupName='NOVA'; delete (S.cgEx||{}).g_debut; S.day=window.DEBUT_DAY; S.min=590; S.slot=slotOfMin(590); S.debuted=false; S.whereKey=''; window.timelineOnDayStart(); assign(); renderAll() })()")
+    await pg.wait_for_timeout(1500)
+    r.bad_if(await pg.evaluate("!!document.querySelector('.bigev,.cine')"), "出道的過場或卡片在十點以前就跳出來")
+    await pg.evaluate("S.min=601; mileTick()")
+    try:
+        await pg.wait_for_selector(".cine", timeout=20000)
+        await pg.wait_for_timeout(1500)
+        await pg.evaluate("document.querySelector('.cine').click(); document.querySelector('.cn-skip').click()")
+        await pg.wait_for_selector("#bigOk", timeout=8000)
+    except Exception:
+        raise Fail("出道日的過場或卡片沒有出現")
+    r.bad_if("真的出道了" not in await pg.evaluate("document.querySelector('.bigev').innerText"), "出道卡片的台詞不對")
+    await r.audit("出道卡片", ".bigev")
+    await pg.evaluate("document.querySelector('#bigOk').click()"); await pg.wait_for_timeout(1200)
+    r.bad_if(await pg.evaluate("S.mile.debut_day") is None, "出道日演完沒有記下來")
+    r.bad_if(await pg.evaluate("(()=>{ delete S.mile.debut_day; S.cgEx=S.cgEx||{}; S.cgEx.g_debut=S.day; mileTick(); return !!document.querySelector('.cine') })()"), "已經看過出道的舊存檔又播一次")
+    r.notes.append("出道過場、事件挑選、房間描寫、不在場卡片都對")
+
+
 async def g_records(r):
     """第二十四包(2026-11-30):出道後不再月評、結算卡的成長、三冠王/大滿貫/一週全殺/大賞連霸(新聞、粉絲站、獎盃牆)、一鍵效能自測不動存檔、一鍵匯出給大腦。"""
     await r.boot()
@@ -1315,6 +1355,7 @@ GROUPS = [
     ("匯入片段", g_import),
     ("文字對現場", g_fit),
     ("雙人長對話", g_pairstage),
+    ("模擬後修正", g_simfix),
     ("紀錄與一鍵工具", g_records),
 ]
 
