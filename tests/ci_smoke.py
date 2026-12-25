@@ -15,6 +15,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   地圖      地圖、公司大樓、宿舍、製作中心的剖面圖
   設施      編舞板、錄音台、衣櫃、設計桌、企劃桌、演唱會企劃板、獎盃牆、MV 試映、待機室、製作者模式(每個分頁)
   拜訪      每一個可以去的地點走進去、對話往下點、離開
+  四季背景  每個地點、每個時段、四個季節的背景圖都讀得到;冬天的房間用積雪的那張(2026-12-25)
   手機      8 個 App
   選單      選單、成員抽屜、日記、相簿
   時間      連續過 3 天(每個時段),途中跳出的視窗都關得掉
@@ -354,6 +355,19 @@ async def g_visit(r):
         await pg.wait_for_timeout(300)
         done += 1
     r.notes.append(f"走了 {done} 個地點")
+
+
+async def g_season(r):
+    await r.boot()
+    await r.start()
+    x = await r.pg.evaluate("""async()=>{ const day0=S.day, urls=new Set(), odd=[], names=[...new Set([...PLACES.map(p=>p.id),...WINTER_BG,...DIR_BG,'van','tvroom'])];
+        const at=m=>{ for(let d=0;d<366;d++) if(dateOf(d).getMonth()===m) return d };
+        for(const m of [0,3,6,9]){ S.day=at(m); for(const n of names) for(const l of ['dawn','day','evening','night']){ const u=seasonArt('bg',n,l); urls.add(u); if((m===0&&WINTER_BG.includes(n))!==/_winter/.test(u)&&!SEASON_ART[n]) odd.push(u) } }
+        S.day=at(0); if(!/_winter/.test(seasonUrl('assets/bg/practice_night.webp'))) odd.push('seasonUrl');
+        S.day=day0; const bad=[]; await Promise.all([...urls].map(async u=>{ try{ const q=await fetch(u,{method:'HEAD'}); if(!q.ok) bad.push(u) }catch(e){ bad.push(u) } })); return {n:urls.size,bad,odd} }""")
+    r.bad_if(x["bad"], "讀不到的背景:" + "、".join(x["bad"][:6]))
+    r.bad_if(x["odd"], "季節不對的背景:" + "、".join(x["odd"][:6]))
+    r.notes.append(f"{x['n']} 張背景都在")
 
 
 async def g_phone(r):
@@ -1337,6 +1351,7 @@ GROUPS = [
     ("地圖", g_map),
     ("設施", g_fac),
     ("拜訪", g_visit),
+    ("四季背景", g_season),
     ("手機", g_phone),
     ("選單", g_menu),
     ("時間", g_time),
