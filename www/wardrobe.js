@@ -771,7 +771,7 @@ function facShell(){
 let FROOM="styling";   // styling=公司 1F 造型室(衣櫃);design=製作中心 2F 設計工作室(委託設計、設計工作台、成員底模)
 window.openFacility=async (kind,room)=>{ facShell(); FAC=kind; FROOM=room==="design"?"design":"styling"; PENDING=await IDB.get("pending")||{}; setPause("fac",true);
   const el=$("#facility"), D=FROOM==="design";
-  const bgU=`assets/bg/${D?"design":"styling"}_${SLOTS[S.slot].light}.webp`; el.querySelector(".fac-bg").style.backgroundImage=`url(${bgU})`;
+  const bgU=seasonArt("bg",D?"design":"styling",SLOTS[S.slot].light); el.querySelector(".fac-bg").style.backgroundImage=`url(${bgU})`;
   el.querySelector(".fac-title small").textContent=D?"PRODUCTION CENTER ・ 2F ・ DESIGN":"COMPANY ・ 1F ・ STYLING"; el.querySelector(".fac-title b").textContent=D?"設計工作室":"造型室";
   el.setAttribute("aria-label",D?"設計工作室":"造型室"); el.classList.toggle("one-room",!D);
   el.querySelectorAll("[data-ft]").forEach(b=>b.hidden=D?b.dataset.ft==="closet":b.dataset.ft!=="closet");

@@ -284,7 +284,7 @@ function rehearsal(){ const c=S.concertNext; if(!c||c.first) return; const left=
   c.rehDone=[...(c.rehDone||[]),left]; save(true); setTimeout(()=>rehCard(c,left),900) }
 async function rehCard(c,left){
   if($("#cnView")||$(".bigev:not(.out)")||document.querySelector("#visit.on")){ setTimeout(()=>rehCard(c,left),1500); return }
-  const V0=VENUES[c.venue], bg=await pick(["assets/bg/practice_day.webp","assets/bg/ev_stage.webp"]), el=document.createElement("div"); el.className="bigev";
+  const V0=VENUES[c.venue], bg=await pick([seasonArt("bg","practice","day"),"assets/bg/ev_stage.webp"]), el=document.createElement("div"); el.className="bigev";
   el.innerHTML=`<div class="bg-shot" style="background-image:url(${bg})"></div><div class="bg-veil"></div><div class="bigcard"><small>REHEARSAL ・ 演唱會前 ${left/7} 週</small>
     <h2>〈${esc(c.title)}〉彩排</h2><p class="lead">今天是 ${V0.n} 演唱會的彩排,五個人從早上就在練習室裡跑整場流程。目前完成度 ${Math.min(100,c.ready??25)}%。</p>
     <div class="cbtns"><button class="fbtn" id="rhSkip">交給她們練</button><button class="fbtn pri" id="rhGo">去探班</button></div></div>`;

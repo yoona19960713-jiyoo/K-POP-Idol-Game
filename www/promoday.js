@@ -84,7 +84,7 @@ window.promoVan=kind=>{ const P=PH(); if(!P||V){ if(!P) toast2("今天沒有這�
   const spk=speakers(sn).filter(i=>ids.includes(i)), who=spk.length?spk:[lead];
   const to=kind==="go"?"往電視台":kind==="next"?`往${P.ex?.n||"下一個行程"}`:"回宿舍";
   mark(k);
-  window.visitScene?.("van",{sn,who,n:"保母車",sub:`${SLOTS[S.slot].n}・${hm2(S.min)}・${to}`,bg:`assets/bg/van_${light()}.webp`,done:()=>{
+  window.visitScene?.("van",{sn,who,n:"保母車",sub:`${SLOTS[S.slot].n}・${hm2(S.min)}・${to}`,bg:seasonArt("bg","van",light()),done:()=>{
     const add=Math.max(10,w[1]-S.min), used=window.spendTime?.(add,"保母車")||0; if(used) toast2(`保母車・${to}・${fmtMin(used)}`);
     if(kind==="go") AFTER_VISIT=()=>open(); else { close(true); if(kind==="next"&&P.ex) AFTER_VISIT=()=>window.promoGo?.(P.ex.k) }
     save(true) }}) };

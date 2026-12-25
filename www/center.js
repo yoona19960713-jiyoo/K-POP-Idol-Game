@@ -10,11 +10,11 @@
 const light=()=>SLOTS[S.slot].light;
 function room(id,{title,sub,bg,pause}){ document.getElementById(id)?.remove();
   const el=document.createElement("section"); el.id=id; el.className="fac-wrap th-office one-room hide";
-  el.innerHTML=`<div class="fac-bg" style="background-image:url(assets/bg/${bg}_${light()}.webp)"></div><div class="fac-veil"></div>
+  el.innerHTML=`<div class="fac-bg" style="background-image:url(${seasonArt("bg",bg,light())})"></div><div class="fac-veil"></div>
     <header class="fac-head"><div class="fac-title"><small>${sub}</small><b>${title}</b></div><button class="fac-close">離開</button></header><div class="fac-body"></div>`;
   $("#stage").appendChild(el); setPause(pause,true);
   el.querySelector(".fac-close").onclick=()=>{ el.remove(); setPause(pause,false) };
-  window.facShow?facShow(el,`assets/bg/${bg}_${light()}.webp`):el.classList.remove("hide");   // 呼叫端同步填好內容後,下一格才淡入
+  window.facShow?facShow(el,seasonArt("bg",bg,light())):el.classList.remove("hide");   // 呼叫端同步填好內容後,下一格才淡入
   return el.querySelector(".fac-body") }
 const fd=d=>{ const x=dateOf(d); return `${x.getFullYear()}.${x.getMonth()+1}.${x.getDate()}` };
 const VN={hall:"星環 Live Hall",arena:"漢江體育館",dome:"首爾巨蛋"};
