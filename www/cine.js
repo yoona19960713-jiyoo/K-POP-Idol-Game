@@ -38,11 +38,11 @@ function animShot(L,sh){ const D=sh.dur, A=[], rm=RM.matches;
   if(L._vid) L._vid.play?.().catch(()=>{});
   if(L._bg&&!rm){ const k=sh.kb||[1.04,1.12,0,0,0,0]; A.push(L._bg.animate([{transform:`translate(${k[2]}%,${k[4]}%) scale(${k[0]})`},{transform:`translate(${k[3]}%,${k[5]}%) scale(${k[1]})`}],{duration:D+900,easing:"linear",fill:"both"})) }
   for(const [w,f] of L._figs){ const dl=f.delay||0, from=f.from||"fade", dx=from==="l"?-8:from==="r"?8:0, dy=from==="up"?4:0;
-    w.style.opacity=0; A.push(w.animate(rm?[{opacity:0},{opacity:1}]:[{opacity:0,transform:`translate(-50%,0) translate(${dx}%,${dy}%)`},{opacity:1,transform:"translate(-50%,0) translate(0,0)"}],{duration:900,delay:dl,easing:"cubic-bezier(.2,.8,.25,1)",fill:"forwards"}));
+    w.style.opacity=.001;   /* 不用 0:完全透明的不會先畫,輪到她出場那一格才畫 */ A.push(w.animate(rm?[{opacity:0},{opacity:1}]:[{opacity:0,transform:`translate(-50%,0) translate(${dx}%,${dy}%)`},{opacity:1,transform:"translate(-50%,0) translate(0,0)"}],{duration:900,delay:dl,easing:"cubic-bezier(.2,.8,.25,1)",fill:"forwards"}));
     if(!rm&&f.drift) A.push(w.querySelector("img").animate([{transform:"translateY(0)"},{transform:"translateY(-1.2%)"}],{duration:D,delay:dl,easing:"ease-in-out",fill:"both"})) }
   if(L._cap){ const dl=sh.cap.delay??500; L._cap.style.opacity=0; A.push(L._cap.animate([{opacity:0,transform:"translateY(.4em)"},{opacity:1,transform:"none",offset:.12},{opacity:1,offset:.86},{opacity:0}],{duration:Math.max(1200,D-dl-150),delay:dl,fill:"both"})) }
   if(L._plate){ const dl=sh.plate.delay??700; L._plate.style.opacity=0; A.push(L._plate.animate([{opacity:0,transform:"translateX(-1.2em)"},{opacity:1,transform:"none",offset:.15},{opacity:1,offset:.85},{opacity:0}],{duration:Math.max(1200,D-dl-100),delay:dl,fill:"both"})) }
-  for(const [w,ph] of L._photos||[]){ w.style.opacity=0; A.push(w.animate(rm?[{opacity:0},{opacity:1}]:[{opacity:0,transform:"translateY(12%) rotate(calc(var(--r) - 6deg)) scale(1.08)"},{opacity:1,transform:"rotate(var(--r))"}],{duration:700,delay:ph.delay||0,easing:"cubic-bezier(.2,.8,.25,1)",fill:"forwards"})) }
+  for(const [w,ph] of L._photos||[]){ w.style.opacity=.001; A.push(w.animate(rm?[{opacity:0},{opacity:1}]:[{opacity:0,transform:"translateY(12%) rotate(calc(var(--r) - 6deg)) scale(1.08)"},{opacity:1,transform:"rotate(var(--r))"}],{duration:700,delay:ph.delay||0,easing:"cubic-bezier(.2,.8,.25,1)",fill:"forwards"})) }
   if(L._poster){ L._poster.style.opacity=0; A.push(L._poster.animate([{opacity:0,transform:"scale(1.06)"},{opacity:1,transform:"none",offset:.3},{opacity:1}],{duration:D,delay:150,easing:"ease-out",fill:"both"})) }
   if(L._title){ L._title.style.opacity=0; A.push(L._title.animate([{opacity:0,letterSpacing:".6em"},{opacity:1,letterSpacing:".32em",offset:.25},{opacity:1,offset:.8},{opacity:0}],{duration:D,delay:200,easing:"ease-out",fill:"both"})) }
   return A }
@@ -50,29 +50,34 @@ function animShot(L,sh){ const D=sh.dur, A=[], rm=RM.matches;
 /* 2.0 第七個大腦:鏡頭裡的成員,等她那套衣服的立繪讀好再做這個鏡頭(以前讀好前就做,會穿白 T 出場),最多等 2.5 秒 */
 async function dynReady(sh){ const ks=[]; for(const f of sh.figs||[]){ let of=null; try{ of=f.outfit!==undefined?f.outfit:outfitAt(f.id,f.room||S.where[f.id],f.slot??S.slot) }catch(e){} if(of){ const ex=f.e&&f.e!=="neutral"?f.e:null; window.needDyn?.(of,f.id,!!ex); ks.push([of+"@"+f.id,ex]) } }
   for(let t=0;t<25&&ks.some(([k,ex])=>(!window.DYN?.[k]||(ex&&!window.DYN[k][ex]))&&window.dynBusy?.(k));t++) await wait(100) }   // 鏡頭要的表情也等合成好
-const decEls=L=>Promise.all([...L.querySelectorAll("img")].map(im=>(im.decode?im.decode():Promise.resolve()).catch(()=>{})));
+const loadEls=L=>Promise.all([...L.querySelectorAll("img")].map(im=>im.complete?0:new Promise(r=>{ im.onload=im.onerror=r })));
+/* 2026-12-25(A55 自測過場停 233ms):以前提早 4~8 秒就把下一個鏡頭解碼好,但安卓只保證留 3 格左右,放上去時可能已經被丟掉、又在畫圖的執行緒重解。
+   現在提早的部分只把檔案讀好;換鏡頭前才用看不見的透明度放上去,一張一張「解好馬上畫」(game.js 的 holdIn) */
+const putShot=(P,stage)=>P.staged||(P.L.style.opacity=".001", stage.appendChild(P.L), P.staged=window.holdIn([...P.L.querySelectorAll("img")]));
 function prepper(script,h){ h=h&&h.script===script?h:{P:[],chain:Promise.resolve(),script};
   h.get=i=>{ const sh=script.shots[i]; if(!sh) return null;
-    if(!h.P[i]){ const P={L:null}; h.P[i]=P; P.ready=h.chain=h.chain.then(async()=>{ await dynReady(sh); if(!P.L) P.L=shotEl(sh); await decEls(P.L) }) } return h.P[i] };
+    if(!h.P[i]){ const P={L:null}; h.P[i]=P; P.ready=h.chain=h.chain.then(async()=>{ await dynReady(sh); if(!P.L) P.L=shotEl(sh); await loadEls(P.L) }) } return h.P[i] };
   return h }
 window.cinePrep=(script,n=2)=>{ const h=prepper(script); for(let i=0;i<n;i++) h.get(i); return h };   // 標題畫面閒著時先解前兩個鏡頭(mile.js)
-const WARM=1300;
+const WARM=1300, WARM_EACH=130;   // 每多一張圖,多提早 0.13 秒
 /* 播放:script={shots:[...], under?:()=>{}};播完或略過都會呼叫 onEnd。h:cinePrep 先準備好的 */
 window.cinePlay=async(script,onEnd,h)=>{ if(RUN) return; const root=mk("div","cine"); root.innerHTML=`<div class="cn-stage"></div><div class="cn-bar t"></div><div class="cn-bar b"></div><div class="cn-date"></div><button class="cn-skip" hidden>略過 ›</button>`;
   const behind=!!document.getElementById("title");   // 從標題直接進來(新遊戲的第一天):標題在上面淡出,黑幕先就位,不會先露出地圖
-  root.style.opacity=behind?"1":"0";
+  root.style.opacity=behind?"1":".001";
   $("#stage").appendChild(root); setPause("cine",true); const stage=root.querySelector(".cn-stage"); let alive=true, sk=null, under=false;
   const doUnder=()=>{ if(under||!script.under) return; under=true; try{ script.under() }catch(e){ window.logErr?.("過場",e) } };
   RUN={root,end:()=>{ if(!alive) return; alive=false; RUN=null; root.animate([{opacity:getComputedStyle(root).opacity},{opacity:0}],{duration:450,fill:"forwards"}).finished.then(()=>{ root.remove(); setPause("cine",false); onEnd?.() }) }};
   root.onclick=e=>{ const b=root.querySelector(".cn-skip"); if(e.target===b){ RUN?.end(); return } b.hidden=false; clearTimeout(sk); sk=setTimeout(()=>b.hidden=true,2600) };
   h=prepper(script,h); h.get(0); h.get(1);
   await Promise.race([h.P[0].ready,wait(2500)]); if(!alive) return;
+  if(!h.P[0].L) h.P[0].L=shotEl(script.shots[0]);
+  await Promise.race([putShot(h.P[0],stage),wait(1500)]); if(!alive) return;
   if(!behind) root.animate([{opacity:0},{opacity:1}],{duration:500,fill:"forwards"});
   if(!RM.matches){ root.querySelector(".cn-bar.t").animate([{transform:"translateY(-100%)"},{transform:"none"}],{duration:900,easing:"ease-out",fill:"both"}); root.querySelector(".cn-bar.b").animate([{transform:"translateY(100%)"},{transform:"none"}],{duration:900,easing:"ease-out",fill:"both"}) }
   let prev=null; const N=script.shots.length;
   for(let i=0;i<N;i++){ if(!alive) return; const sh=script.shots[i], p=h.get(i);
     if(i>0) await Promise.race([p.ready,wait(1500)]); if(!alive) return;
-    if(!p.L) p.L=shotEl(sh); const L=p.L; if(!L.isConnected){ L.style.opacity=".001"; stage.appendChild(L) }
+    if(!p.L) p.L=shotEl(sh); const L=p.L; await Promise.race([putShot(p,stage),wait(1500)]); if(!alive) return;
     { const d=root.querySelector(".cn-date");   // 日期只在有寫的鏡頭出現,下一個鏡頭淡掉(不跟名牌疊在一起)
       if(sh.date){ d.innerHTML=`<b>${esc(sh.date[0])}</b><span>${esc(sh.date[1]||"")}</span>`; d.animate([{opacity:0,transform:"translateY(-.3em)"},{opacity:1,transform:"none"}],{duration:900,delay:300,fill:"both"}); d._on=1 }
       else if(d._on){ d._on=0; d.animate([{opacity:1},{opacity:0}],{duration:500,fill:"forwards"}) } }
@@ -83,7 +88,7 @@ window.cinePlay=async(script,onEnd,h)=>{ if(RUN) return; const root=mk("div","ci
     if(i===N-1&&under) setTimeout(()=>{ if(alive) root.classList.add("under") },Math.max(0,sh.dur-1300));   // 最後約 1.3 秒才讓底下的畫面開始畫(之前完全蓋住,不多畫)
     if(prev){ const pv=prev; setTimeout(()=>pv.remove(),T+60) } prev=L; h.P[i]={L:null,ready:p.ready};
     const nx=h.get(i+1), t0=performance.now();
-    if(nx) nx.ready.then(()=>setTimeout(()=>{ if(alive&&nx.L&&!nx.L.isConnected){ nx.L.style.opacity=".001"; stage.appendChild(nx.L) } },Math.max(0,t0+sh.dur-WARM-performance.now())));   // 下一個鏡頭先隱形放上去
+    if(nx) nx.ready.then(()=>setTimeout(()=>{ if(alive&&nx.L) putShot(nx,stage) },Math.max(0,t0+sh.dur-WARM-WARM_EACH*nx.L.querySelectorAll("img").length-performance.now())));   // 下一個鏡頭先隱形放上去
     if(nx) nx.ready.then(()=>h.get(i+2));
     await wait(sh.dur) }
   if(alive){ const d=root.querySelector(".cn-date"); d.animate([{opacity:1},{opacity:0}],{duration:500,fill:"forwards"}); await wait(400); RUN?.end() } };

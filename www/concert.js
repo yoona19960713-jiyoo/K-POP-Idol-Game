@@ -21,7 +21,17 @@ const ART={backstage:["assets/bg/concert_backstage.webp","assets/bg/backstage_ni
 const SOLO={ys:"月光之下",tr:"NO MERCY",hy:"Swan",he:"初戀日記",hr:"濟州的風"};
 const FAN_SONG="寫給星星的信";
 const LIGHT=["#FF2E63","#B565FF","#FFC75F","#4FC3F7","#FF8FB3","#7CF29C"];   // 每首歌換一種手燈色;應援色是緋紅
-const ok=src=>new Promise(r=>{ if(!src) return r(false); const i=new Image(); i.onload=()=>r(true); i.onerror=()=>r(false); i.src=src });
+const ok=src=>new Promise(r=>{ if(!src) return r(false); const i=new Image(); i.src=src; i.decode().then(()=>r(true),()=>r(false)) });   // 2026-12-25:解碼好才算好,放上去那一格不用當場解
+/* 台上小人(2026-12-25,A55 自測燈亮時停 266ms):畫面上只有一兩百點高,以前卻拿 2900 點高的全身圖,五張在燈亮那一格同時解碼。
+   先在背景縮成剛好大小的 2 倍(看起來一樣銳利),燈亮時只要畫五張小圖。縮圖做不出來就用原圖 */
+const FIT=new Map();
+const fitFig=(u,h)=>{ const k=h+"|"+u; let o=FIT.get(k); if(o) return o; o={url:null}; FIT.set(k,o);
+  o.p=(async()=>{ try{ const b=await (await fetch(u)).blob(), im=new Image(); im.src=u; await new Promise((ok,no)=>{ if(im.complete&&im.naturalHeight) return ok(); im.onload=ok; im.onerror=no });
+      if(im.naturalHeight<=h) throw 0;
+      const w=Math.max(1,Math.round(im.naturalWidth*h/im.naturalHeight)), bmp=await createImageBitmap(b,{resizeWidth:w,resizeHeight:h,resizeQuality:"high"}), c=document.createElement("canvas"); c.width=w; c.height=h;
+      c.getContext("2d").drawImage(bmp,0,0); bmp.close?.(); const out=await new Promise(r=>c.toBlob(r,"image/png")); o.made=!!out; o.url=out?URL.createObjectURL(out):u }catch(e){ o.url=u } return o.url })();
+  return o };
+const fitClear=()=>{ const L=[...FIT.values()]; FIT.clear(); setTimeout(()=>L.forEach(o=>o.p.then(u=>{ if(u.startsWith("blob:")&&o.made) URL.revokeObjectURL(u) })),2000) };
 const pick=async([a,b])=>(await ok(a))?a:b;
 const st=()=>{ S.concerts=S.concerts||[]; return S.concerts };
 const fansMan=()=>S.stats?.fans||0;   // 粉絲數,單位「萬」
@@ -93,18 +103,20 @@ async function runConcert(c){
   let cur=L.find(x=>x.looks)?.looks||Object.fromEntries(M.map(m=>[m.id,lookFor(c,m.id)]));
   const el=document.createElement("div"); el.id="cnView"; el.className="cnview";
   const figIds=M.map(m=>m.id).filter(id=>lookFor(c,id)||L.some(x=>x.looks?.[id])), real=bg===V0.art;
-  el.innerHTML=`<div class="cnbg" style="background-image:url(${bg})"></div>${figIds.length?`<div class="cnstage" style="--sb:${real?V0.sb:44}%;--sh:${real?V0.sh:22}%">${figIds.map(id=>`<img class="cnfig" data-id="${id}" src="${spr(id,cur[id],"smile")}" alt="">`).join("")}</div>`:""}<div class="cnbeams"></div><div class="cnsticks">${"<canvas></canvas>".repeat(6)}</div>
+  el.innerHTML=`<div class="cnbg" style="background-image:url(${bg})"></div>${figIds.length?`<div class="cnstage" style="--sb:${real?V0.sb:44}%;--sh:${real?V0.sh:22}%">${figIds.map(id=>`<img class="cnfig" data-id="${id}" alt="">`).join("")}</div>`:""}<div class="cnbeams"></div><div class="cnsticks">${"<canvas></canvas>".repeat(6)}</div>
     <div class="cnscreen"><span></span></div><div class="cntitle"><small></small><b></b></div><div class="cnline"><span class="pface"></span><p></p></div>
     <div class="cnconf"></div><button class="cnskip">略過 ›</button><p class="cntap">點一下畫面繼續</p>`;
   $("#stage").appendChild(el); setPause("concert",true);
   /* 觀眾席手燈(2026-12-22 健檢重做):以前每一格重畫一千多顆,演唱會的負擔幾乎都在這裡。
      改成分 6 層(遠近 2 × 節奏 3),每層只畫一次,擺動交給瀏覽器移動整層;畫面大小或顏色變了才重畫 */
   const STK=[...el.querySelectorAll(".cnsticks canvas")], dotsL=STK.map(()=>[]); let col=LIGHT[0], stW=0, stH=0;
-  const paintSticks=()=>{ const box=STK[0].parentNode, w=box.clientWidth, vis=box.clientHeight, dpr=Math.min(2,devicePixelRatio||1); if(!w||!vis) return; const h=vis/.62;   // 這一層只蓋畫面下面 62%
+  let stTok=0;
+  const paintSticks=()=>{ const me=++stTok, box=STK[0].parentNode, w=box.clientWidth, vis=box.clientHeight, dpr=Math.min(2,devicePixelRatio||1), fresh=w!==stW||vis!==stH; if(!w||!vis) return; const h=vis/.62;   // 這一層只蓋畫面下面 62%
     if(w!==stW||vis!==stH){ stW=w; stH=vis; dotsL.forEach(d=>d.length=0); const n=Math.round(w*h/260);
       for(let i=0;i<n;i++){ const y=Math.pow(Math.random(),.7); dotsL[(y>.5?3:0)+Math.floor(Math.random()*3)].push([Math.random()*w,h*(.42+y*.58)-(h-vis),y]) } }
-    STK.forEach((c,k)=>{ c.width=Math.round(w*dpr); c.height=Math.round(vis*dpr); const x=c.getContext("2d"); x.scale(dpr,dpr); x.globalCompositeOperation="lighter"; x.fillStyle=col;
-      for(const [px,py,y] of dotsL[k]){ x.globalAlpha=.35+.45*y; x.beginPath(); x.arc(px,py,1+(.4+y*1.1)*1.6,0,6.283); x.fill() } }) };
+    const one=(c,k)=>{ const x=c.getContext("2d"); if(fresh||!c._ok){ c.width=Math.round(w*dpr); c.height=Math.round(vis*dpr); c._ok=1 } else { x.setTransform(1,0,0,1,0,0); x.clearRect(0,0,c.width,c.height) } x.setTransform(dpr,0,0,dpr,0,0); x.globalCompositeOperation="lighter"; x.fillStyle=col;
+      for(const [px,py,y] of dotsL[k]){ x.globalAlpha=.35+.45*y; x.beginPath(); x.arc(px,py,1+(.4+y*1.1)*1.6,0,6.283); x.fill() } };
+    if(fresh) STK.forEach(one); else { let k=0; const nx=()=>{ if(me!==stTok||!el.isConnected) return; one(STK[k],k); if(++k<STK.length) requestAnimationFrame(nx) }; nx() } };   // 2026-12-25:換歌換顏色時一格畫一層(6 格、0.1 秒),以前六層擠在同一格
   const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
   const sways=still?[]:STK.map((c,k)=>{ const amp=(k<3?.68:1.22)*4, ph=k*2.1, N=24;   // 5.24 秒一輪:上下擺兩次、左右晃一次
     return c.animate(Array.from({length:N+1},(_,i)=>{ const a=i/N*6.2832; return {transform:`translate3d(${(Math.cos(a+ph)*2).toFixed(2)}px,${(Math.sin(a*2+ph)*amp).toFixed(2)}px,0)`} }),{duration:5236,iterations:Infinity}) });
@@ -112,12 +124,19 @@ async function runConcert(c){
   const stRO=new ResizeObserver(paintSticks); stRO.observe(STK[0].parentNode);
   const $c=s=>el.querySelector(s), T=$c(".cntitle"), LN=$c(".cnline"), SCR=$c(".cnscreen");
   let i=0, timer=0, skip=false; const songs=[];
-  const say=(id,text,ex="smile")=>{ const m=byId(id); LN.querySelector(".pface").style.cssText=`--c:${m.c};background-image:url(${spr(id,null,ex)})`; LN.querySelector("p").innerHTML=`<b style="color:${m.c}">${m.n}</b>${esc(text)}`; LN.classList.add("on") };
-  const screen=id=>{ if(!id){ SCR.classList.remove("on"); return } const m=byId(id); SCR.querySelector("span").style.backgroundImage=`url(${spr(id,null,"smile")})`; SCR.style.setProperty("--c",m.c); SCR.classList.add("on") };
+  let sayN=0, scrN=0;   // 2026-12-25:大螢幕與頭像的圖先解碼好才出現(解好馬上放);等的時候換了下一段就不放
+  const say=async(id,text,ex="smile")=>{ const me=++sayN; await decodeURL(spr(id,null,ex)); if(me!==sayN) return; const m=byId(id); LN.querySelector(".pface").style.cssText=`--c:${m.c};background-image:url(${spr(id,null,ex)})`; LN.querySelector("p").innerHTML=`<b style="color:${m.c}">${m.n}</b>${esc(text)}`; LN.classList.add("on") };
+  const screen=async id=>{ const me=++scrN; if(!id){ SCR.classList.remove("on"); return } await decodeURL(spr(id,null,"smile")); if(me!==scrN) return; const m=byId(id); SCR.querySelector("span").style.backgroundImage=`url(${spr(id,null,"smile")})`; SCR.style.setProperty("--c",m.c); SCR.classList.add("on") };
   const STG=$c(".cnstage"), figs=[...el.querySelectorAll(".cnfig")];
-  const stage=(on,solo)=>{ if(!STG) return; figs.forEach(f=>{ const u=spr(f.dataset.id,cur[f.dataset.id]||lookFor(c,f.dataset.id),"smile"); if(f.getAttribute("src")!==u) f.src=u; f.hidden=!!solo&&f.dataset.id!==solo||!cur[f.dataset.id]&&!lookFor(c,f.dataset.id) }); STG.classList.toggle("solo",!!solo&&figs.some(f=>f.dataset.id===solo)); STG.classList.toggle("on",on&&(!solo||figs.some(f=>f.dataset.id===solo))) };
-  const step=()=>{ clearTimeout(timer); if(i>=L.length) return finish(); const s=L[i++]; LN.classList.remove("on"); T.classList.remove("on"); el.classList.remove("dark","encore");
+  const figH=()=>Math.ceil(((STG?.clientHeight||0)*1.2*(devicePixelRatio||1)*2)/16)*16||320;   // 個人舞台放大到 120%
+  const figFit=(id,looks)=>fitFig(spr(id,looks[id]||lookFor(c,id),"smile"),figH());
+  const setFig=f=>{ const o=figFit(f.dataset.id,cur); f._o=o; const put=u=>{ if(f._o===o&&f.getAttribute("src")!==u) f.src=u }; if(o.url) put(o.url); else o.p.then(put) };
+  const warmFigs=async looks=>{ for(const f of figs) await figFit(f.dataset.id,looks).p };   // 一張一張縮,不搶
+  warmFigs(cur); figs.forEach(setFig);
+  const stage=(on,solo)=>{ if(!STG) return; figs.forEach(f=>{ setFig(f); f.hidden=!!solo&&f.dataset.id!==solo||!cur[f.dataset.id]&&!lookFor(c,f.dataset.id) }); STG.classList.toggle("solo",!!solo&&figs.some(f=>f.dataset.id===solo)); STG.classList.toggle("on",on&&(!solo||figs.some(f=>f.dataset.id===solo))) };
+  const step=()=>{ clearTimeout(timer); if(i>=L.length) return finish(); const s=L[i++]; sayN++; LN.classList.remove("on"); T.classList.remove("on"); el.classList.remove("dark","encore");
     if(s.looks) cur=s.looks;
+    { const nx=L.slice(i).find(x=>x.looks); if(nx&&nx.looks!==cur) setTimeout(()=>warmFigs(nx.looks),1600) }   // 下一套打歌服的小圖先備好
     stage(s.k==="song"||s.k==="solo"||s.k==="mc"||s.k==="end",s.k==="solo"?s.id:null);
     if(s.k==="vcr2"){ el.classList.add("dark"); screen(null); wave(.3); T.querySelector("small").textContent="VCR"; T.querySelector("b").textContent="換裝中……"; T.classList.add("on"); timer=setTimeout(step,2600); return }
     if(s.k==="vcr"){ el.classList.add("dark"); T.querySelector("small").textContent=`PERFECT GIRL GROUP ${c.first?"1ST ":""}CONCERT`; T.querySelector("b").textContent=`〈${c.title}〉`; T.classList.add("on","big"); wave(.3); timer=setTimeout(step,3200); return }
@@ -134,7 +153,7 @@ async function runConcert(c){
   el.onclick=e=>{ if(e.target.closest(".cnskip")) return; step() };
   $c(".cnskip").onclick=e=>{ e.stopPropagation(); skip=true; i=L.length; step() };
   step();
-  async function finish(){ stRO.disconnect();
+  async function finish(){ stRO.disconnect(); stTok++; sayN++; scrN++; fitClear();
     if(c.bench){ el.remove(); setPause("concert",false); return }   // 2026-11-30:效能自測(bench.js)只看畫面,不結算、不加粉絲
     const G=c.first?null:grade(c), att=Math.min(V0.cap,Math.round(fansMan()*40)), sold=att>=V0.cap, gain=Math.max(2,Math.round(att/500*(sold?1.3:1)*(G?G.mult:1)));
     const res={day:c.day,venue:c.venue,title:c.title,att,sold,gain,songs:songs.length,first:!!c.first,...(G?{grade:G.g,score:G.score}:{})};
@@ -162,7 +181,7 @@ function scenePlay(sn,bg,title,sub,done){
   if(V){ done?.(); return }
   V={pid:"concert",room:"concert",present:sn.who.filter(id=>byId(id)),talked:new Set(sn.who),summoned:null,event:true}; logLines=[]; setBack();
   $("#vbg").style.backgroundImage=`url(${bg})`; $("#vtitle").textContent=title; $("#vsub").textContent=sub;
-  drawPeople(); $("#visit").classList.add("on"); setPause("visit",true); $("#vopts").innerHTML="";
+  drawPeople(); visitIn(bg); setPause("visit",true); $("#vopts").innerHTML="";
   play(sn,()=>{ $("#visit").classList.remove("on"); $("#vlog").classList.remove("on"); setPause("visit",false); V=null; save(true); renderAll(); done?.() }) }
 function result(r){
   const V0=VENUES[r.venue], el=document.createElement("div"); el.className="bigev";

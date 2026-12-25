@@ -57,6 +57,8 @@ button:disabled{cursor:default}
 /* ===== 拜訪畫面 ===== */
 .visit{position:absolute;inset:0;z-index:20;display:none}
 .visit.on{display:block}
+[data-hold]{visibility:hidden!important}   /* 圖還在解碼:先不畫(game.js holdIn) */
+.visit.prep{opacity:.001}.visit.prep *{pointer-events:none!important}   /* 進場準備中:看不見但先畫好;這時點畫面不會誤點到台詞 */
 .visit .vbg{position:absolute;inset:0;background:center/cover;filter:var(--light)}
 .visit .vtint{position:absolute;inset:0;pointer-events:none}
 .stage[data-time="evening"] .visit .vtint{background:rgba(255,150,70,.12);mix-blend-mode:soft-light}

@@ -28,6 +28,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   舊裝置    很久沒開的裝置第一次開新版,不會把雲端的新劇情蓋回舊版(2026-12-23)
   雲端同步  假的雲端:第一次上傳、兩台裝置進度不同時選雲端/選這台、讀雲端前先備份、回到前景接上(2026-11-30)
   存檔備份  手動備份 → 回到那一份(回去前先另外備份目前的進度)(2026-11-30)
+  停頓      對話、演唱會、過場的圖都先備好再出現(A55 自測的停頓,2026-12-25)
   紀錄與一鍵工具  出道後不辦月評、三冠王/大滿貫/一週全殺、獎盃牆「紀錄」、一鍵效能自測不動存檔、一鍵匯出給大腦的 ZIP(2026-11-30)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -1239,7 +1240,34 @@ async def g_tease(r):
     r.notes.append(f"13 次公開,等她們的人 {o['f']:.1f} 萬")
 
 
+async def g_smooth(r):
+    """2026-12-25:A55 停頓的修正(圖一張一張備好再出現)還在:對話、演唱會、過場;底下的地圖不會在過場中重畫。"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    await pg.evaluate("""testPlay({code:'smooth',type:'casual',who:M.map(m=>m.id),room:'practice',at:'practice',nodes:{start:{L:[['ys','今天先跑一次全曲。','smile'],['he','好!','laugh']],C:[]}}},()=>{})""")
+    r.bad_if(not await pg.evaluate("document.querySelector('#visit').classList.contains('prep')"), "對話進場沒有先把圖備好")
+    await pg.wait_for_timeout(2500)
+    o = await pg.evaluate("({prep:document.querySelector('#visit').classList.contains('prep'),hold:document.querySelectorAll('[data-hold]').length,n:document.querySelectorAll('#vppl img[data-id]').length,t:document.querySelector('#vtext').textContent})")
+    r.bad_if(o["prep"] or o["hold"] or o["n"] != 5 or not o["t"], f"對話進場後畫面沒有完整出現({o})")
+    await pg.evaluate("D=null; stageReset(); $('#visit').classList.remove('on'); V=null; setPause('visit',false)")
+    await pg.evaluate("concertBench()")
+    await pg.wait_for_timeout(5500)
+    o = await pg.evaluate("[...document.querySelectorAll('#cnView .cnfig')].map(f=>[f.naturalHeight,Math.round(f.clientHeight*devicePixelRatio)])")
+    r.bad_if(any(a < b or a > 1000 for a, b in o), f"演唱會台上的小人沒有用剛好大小的圖({o})")
+    await pg.evaluate("document.querySelector('#cnView .cnskip')?.click()")
+    await pg.wait_for_timeout(900)
+    await pg.evaluate("void cinePlay(CINE.first_day({}),()=>{})")
+    await pg.wait_for_timeout(6500)
+    o = await pg.evaluate("({n:document.querySelectorAll('.cine .cn-shot').length,hold:document.querySelectorAll('.cine [data-hold]').length,cap:document.querySelector('.cine .cn-cap')?.textContent||''})")
+    r.bad_if(not o["n"] or o["hold"], f"過場的鏡頭沒有出現({o})")
+    await pg.evaluate("document.querySelector('.cine .cn-skip')?.click()")
+    await pg.wait_for_timeout(1000)
+    r.bad_if(await pg.evaluate("!!document.querySelector('.cine')"), "過場略過以後沒有關掉")
+
+
 GROUPS = [
+    ("停頓", g_smooth),
     ("開機", g_boot),
     ("啟動順序", g_bootorder),
     ("新遊戲", g_newgame),

@@ -497,6 +497,24 @@ function guessExpr(t){t=String(t||"");
   if(/笑|~|!$|!$|謝謝|太好了|好耶|開心/.test(t)) return "smile";
   return "neutral"}
 
+/* 圖一張一張備好再出現(2026-12-25,A55 自測的停頓:五人對話 367ms、演唱會 266ms、過場 233ms)。
+   原因:安卓的瀏覽器只有一條執行緒在「解圖+畫圖」,好幾張全身立繪(一張解開約 11MB)同一格要顯示時會排隊解,整個畫面停住等它;
+   而且 decode() 解好的結果只保證留 3 格左右(之後記憶體不夠就丟),太早解好沒有用,要「解好馬上放上畫面」。
+   做法:先用 [data-hold] 藏著(不畫),解好一張才放一張,每一格最多多畫一張。list:<img>,或 [元素,背景圖網址] */
+const decodeURL=u=>{ const i=new Image(); i.src=u; return i.decode?i.decode().catch(()=>{}):Promise.resolve() };
+const nextFrame=()=>new Promise(r=>{ let ok=0; const f=()=>{ if(!ok){ ok=1; r() } }; requestAnimationFrame(f); setTimeout(f,80) });   // 分頁在背景時沒有下一格,80 毫秒後照樣往下
+window.holdIn=async list=>{ const L=list.map(x=>Array.isArray(x)?x:[x,null]); for(const [e] of L) e.setAttribute("data-hold","");
+  for(const [e,u] of L){
+    if(u) await Promise.race([decodeURL(u),new Promise(r=>setTimeout(r,1500))]);
+    else for(let n=0;n<3;n++){ const s=e.getAttribute("src"); await Promise.race([e.decode?e.decode().catch(()=>{}):0,new Promise(r=>setTimeout(r,1500))]); if(e.getAttribute("src")===s) break }   // 等的時候換了表情:解新的那張
+    e.removeAttribute("data-hold"); await nextFrame() } };
+/* 對話畫面進場:五個人和背景都備好才一起出現(最多等 0.9 秒),這段時間後面的地圖照常在動,不會停格 */
+let VIN=0;
+function visitIn(bg){ const v=$("#visit"), me=++VIN, done=()=>{ if(me===VIN) v.classList.remove("prep") }; v.classList.add("on","prep");
+  Promise.race([window.holdIn([...(bg?[[$("#vbg"),bg]]:[]),...$("#vppl").querySelectorAll("img[data-id]")]).then(nextFrame),new Promise(r=>setTimeout(r,900))]).then(done,done) }
+const bgOf=el=>(el.style.backgroundImage.match(/url\(["']?(.*?)["']?\)/)||[])[1]||"";
+const visitPrep=()=>$("#visit").classList.contains("prep");
+
 /* ---------- 亂數 ---------- */
 function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const seedOf=(...xs)=>xs.reduce((h,x)=>Math.imul(h^(typeof x==="string"?[...x].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7):x),2654435761)>>>0,2166136261);
@@ -810,7 +828,7 @@ function visit(pid,o={}){
   V={pid,room:pid,present:ppl,talked:new Set(o.mile?o.mile.who:o.act||o.scene?ppl:[]),summoned:null,snap,spent:0,act:o.act||null,mile:o.mile||null,scene:o.scene||null}; logLines=[]; setBack();
   $("#vbg").style.backgroundImage=`url(${o.scene?.bg||seasonArt("bg",pid,o.mile?.k==="chuseok"?"night":SLOTS[S.slot].light)})`;   // 中秋夜接著過場的夜空,不會跳回夕陽
   $("#vtitle").textContent=p.n; vsubSet(0); if(o.scene?.sub) $("#vsub").textContent=o.scene.sub;
-  drawPeople(); $("#visit").classList.add("on"); $("#vopts").innerHTML=""; wxUpdate();
+  drawPeople(); visitIn(bgOf($("#vbg"))); $("#vopts").innerHTML=""; wxUpdate();
   if(o.mile){ if(o.mile.hold){ V.resume=()=>{ if(V) V.resume=null; window.milePlay?.(o.mile.k,pid) }; return }   // 2.0 第七個大腦:過場最後的字卡時先在底下搭好,過場淡出後才開始第一句
     window.milePlay?.(o.mile.k,pid); return }
   if(o.scene){ play(o.scene.sn,()=>{ try{ o.scene.done?.() }catch(e){ window.logErr?.("宣傳期跟去",e) } menu() }); return }
@@ -867,12 +885,16 @@ function followPortrait(img,el){ el.dataset.fid=img.dataset.id||"";
 function animPortrait(img,kf,opt){ const x=img.animate(kf,opt), id=img.dataset.id;
   if(id) $("#vppl").querySelectorAll(`[data-fid="${id}"]`).forEach(el=>{ el.animate(kf,opt)._src=x; requestAnimationFrame(()=>{ if(el.isConnected) syncFollower(img,el) }) }) }
 function swapExpr(img,src){ // 舊表情留一層殘影淡出,新表情解碼好才換,不會閃一下
-  if(img.getAttribute("src")===src) return;
+  if(img.getAttribute("src")===src){ img._sw=null; return }
+  if(img._sw===src) return;
+  if(visitPrep()){ img._sw=null; img.src=src; return }   // 進場還沒出現:直接用新的表情
   if(matchMedia("(prefers-reduced-motion:reduce)").matches){img.src=src;return}
+  img._sw=src;   // 2026-12-25:殘影那張(舊表情)也先解好再放上去,兩張都好了才在同一格換;等的時候又要換別的表情,就以最後一次為準
+  const dec=i=>i.decode?i.decode().catch(()=>{}):Promise.resolve(), pre=new Image(); pre.src=src;
+  dec(img).then(()=>dec(pre)).then(()=>{ if(img._sw!==src||!img.isConnected) return; img._sw=null;
   const g=img.cloneNode(); g.classList.add("ghost"); g.removeAttribute("data-id"); g.alt=""; const cs=getComputedStyle(img); g.style.animationDuration=cs.animationDuration; g.style.animationDelay=cs.animationDelay; img.parentNode.appendChild(g);
   followPortrait(img,g);
-  const pre=new Image(); pre.src=src;
-  (pre.decode?pre.decode():Promise.resolve()).catch(()=>{}).then(()=>{img.src=src;
+  img.src=src;
     requestAnimationFrame(()=>requestAnimationFrame(()=>{g.style.opacity=0; setTimeout(()=>g.remove(),280)}))})}
 function narr(t){showText("",t,true)}
 function menu(){
@@ -967,7 +989,7 @@ window.testPlay=function(sn,onDone){
   if(sn.hear?.length) sn=window.ovhMerge?.(sn)||{...sn,nodes:{start:{L:sn.hear,C:[]}}};   // 1.1 的成員之間(旁聽):旁聽+加入接成一段
   V={pid:room,room,present:(sn.who||[]).filter(id=>byId(id)),talked:new Set(),summoned:null,test:true}; logLines=[]; setBack();
   $("#vbg").style.backgroundImage=`url(${seasonArt("bg",room,SLOTS[S.slot].light)})`; $("#vtitle").textContent="試玩"; $("#vsub").textContent="不花時間,也不會影響存檔";
-  drawPeople(); $("#visit").classList.add("on"); setPause("visit",true); $("#vopts").innerHTML="";
+  drawPeople(); visitIn(bgOf($("#vbg"))); setPause("visit",true); $("#vopts").innerHTML="";
   play({...sn,code:"test"},()=>{ const o=JSON.parse(backup); S.m=o.m; S.flags=o.flags; S.seen=o.seen; S.memx=o.memx; S.flagAt=o.flagAt; S.diaryPick=o.diaryPick; save();
     $("#vopts").innerHTML=`<button class="vopt" id="testEnd">試玩結束<small>回到製作者模式</small></button>`;
     $("#testEnd").onclick=()=>{ stageReset(); $("#visit").classList.remove("on"); $("#vlog").classList.remove("on"); setPause("visit",false); V=null; stopAuto(); onDone&&onDone() } });
@@ -1015,7 +1037,8 @@ function showText(id,text,still,e){
   let i=0; const chars=[...String(text)]; el.textContent=""; const slowMul=slowNext?2.6:1; slowNext=false;
   let tk=0;
   const PAUSE=ch=>/[。!?!?]/.test(ch)?300:/[,、;:,;:]/.test(ch)?150:ch==="…"?110:/[—~~]/.test(ch)?120:0;
-  const tick=()=>{ i++; el.textContent=chars.slice(0,i).join(""); const ch=chars[i-1]||"";
+  const tick=()=>{ if(visitPrep()){ typing=setTimeout(tick,40); return }   // 畫面還沒出現:等出現才開始打字
+    i++; el.textContent=chars.slice(0,i).join(""); const ch=chars[i-1]||"";
     const isL=/[\p{L}\p{N}]/u.test(ch); if(isL&&++tk%3===0) blip(id);
     if(i>=chars.length){typing=null;$("#vbox").classList.add("wait");queueAuto();return}
     const nx=chars[i]||"", p=PAUSE(ch)&&!PAUSE(nx)?PAUSE(ch):(ch==="…"?60:0);   // 連續標點只在最後一個停
