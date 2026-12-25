@@ -137,6 +137,8 @@ function showIdx(day,P){ const d=dateOf(day), k=WD_K[d.getDay()]; if(k==null) re
   const w=Math.floor((day-(P.start-back))/7); return w*6+k }
 window.promoToday=()=>{ const P=promo(); if(!P) return null; const i=showIdx(S.day,P);
   return {P,idx:i,show:i==null?null:(window.STAGE_SHOWS||SHOW_N)[i%6],week:Math.floor((S.day-P.start)/7)+1,dayN:S.day-P.start+1} };
+/* 第 i 場在宣傳期的第幾週(跟手機行程、待機室橫幅同一種算法:從宣傳期第一天起每七天一週) */
+window.promoWeekOfIdx=i=>{ const P=S.promo; if(!P||i==null) return null; const sd=dateOf(P.start), back=(sd.getDay()+5)%7, day=P.start-back+Math.floor(i/6)*7+i%6; return Math.max(1,Math.floor((day-P.start)/7)+1) };
 window.promoFirstIdx=P=>{ for(let d=P.start;d<P.start+7;d++){ const i=showIdx(d,P); if(i!=null) return i } return 0 };
 window.promoShowOn=day=>{ const P=S.promo; if(!P||day<P.start||day>=P.start+PROMO_LEN) return null; const i=showIdx(day,P); return i==null?null:(window.STAGE_SHOWS||SHOW_N)[i%6] };
 window.promoInfo=()=>S.promo?{...S.promo,end:S.promo.start+PROMO_LEN-1,active:!!promo()}:null;
@@ -162,7 +164,7 @@ function bigEvent(kind,after){ setTimeout(()=>window.feedback?.("l"),600); if(ki
   const deb=kind==="debut", m=M, sum=window.songSummary?songSummary():null;
   const lines0=deb?[["ys","代表,你有看到嗎?我們……真的出道了。","moved"],["tr","……有人喊我的名字。很大聲。我聽到了。","shy"],["hy","一年間、ありがとうございました!啊,是謝謝代表!","laugh"],["he","下午還要去電視台,先吃飯!今天誰都不准說不餓。","smile"],["hr","唱到最高的那一句,我一眼就找到代表了!歌詞一個字都沒忘!","laugh"]]
     :[["he","又回到舞台上了!","laugh"],["ys","這一次也拜託你了,代表。","smile"],["hr","新歌我練到夢裡都在唱!","laugh"],["tr","……這次的舞台,我很有信心。","smile"],["hy","みんな、がんばろう!","laugh"]];
-  const lines=deb?lines0:window.eventLines?.("comeback",lines0)||lines0;   // 回歸:內容庫有事件劇本就用;出道一輩子只有一次,固定演這一段(接在過場後面)
+  const lines=window.eventLines?.(deb?"debut":"comeback",lines0)||lines0;   // 內容庫有這種事件的劇本就用(寫月評的那些 eventSnip 會擋掉),沒有才演上面內建的
   const el=document.createElement("div"); el.className="bigev";
   el.innerHTML=`<div class="bg-shot" style="background-image:url(assets/bg/ev_showcase.webp)"></div><div class="bg-veil"></div><div class="bigcard"><small>${deb?`DEBUT SHOWCASE ・ ${(d=>`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}`)(dateOf(DEBUT_DAY))}`:"COMEBACK"}</small>
     <h2>${deb?`${esc(window.groupName?.()||"完美女團")},正式出道`:`${esc(window.groupName?.()||"完美女團")} 回歸`}</h2><p class="lead">${deb?"從代表上任那天算起,整整一年的練習生生活,在今天畫下句點。Showcase 的燈還沒全暗,台下的記者和第一批粉絲都還沒走。":"新的企劃、新的舞台。回歸 Showcase 的燈光再次亮起。"}${sum?.title?`主打歌〈${esc(sum.title.name)}〉`:""}今天起四週的打歌期開始了,電視台正式開放。</p>
