@@ -1243,6 +1243,39 @@ async def g_simfix(r):
     r.notes.append("出道過場、事件挑選、房間描寫、不在場卡片都對")
 
 
+async def g_nightbed(r):
+    """2026-12-26:失眠那晚偶爾在她自己的房間(內容庫有寫在她房間的失眠才排;客廳、廚房仍是主要的),地圖上房間有一點暖光,走進去演那一則。"""
+    await r.boot(); await r.start()
+    pg = r.pg
+    o = await pg.evaluate("""(()=>{ const out={}, d0=S.day, m0=S.min, s0=S.slot;
+      for(const k of Object.keys(SCRIPTS)) if(SCRIPTS[k].type==='night'&&SCRIPTS[k].nk==='insomnia'&&String(SCRIPTS[k].room).startsWith('bed_')) delete SCRIPTS[k];
+      const scan=()=>{ const o={ins:0,bed:0,who:{},win:{},day:null}; for(let d=5;d<405;d++){ S.day=d; delete S.night; nightKey(); for(const e of S.night.ev){ if(e.k!=='insomnia') continue; o.ins++;
+        if(e.room.startsWith('bed_')){ o.bed++; o.who[e.id]=1; o.win[e.from+'-'+e.to]=1; if(o.day==null&&e.room==='bed_hy') o.day=d } } } return o };
+      window.scriptsRev=(window.scriptsRev||0)+1; out.none=scan().bed;
+      SCRIPTS['ci-n1']=slimSnip({code:'ci-n1',type:'night',k:'深夜',nk:'insomnia',member:'hy',who:['hy'],at:'dorm',room:'bed_hy',hour:[24,26],status:'ok',sc:'凌晨一點,日和房間的門留了一道縫。',nodes:{start:{L:[['hy','……代表?我睡不著。','shy']],C:[]}}}); window.scriptsRev++;
+      const sc=scan(); out.ins=sc.ins; out.bed=sc.bed; out.who=Object.keys(sc.who); out.win=Object.keys(sc.win); out.day=sc.day;
+      if(sc.day!=null){ S.day=sc.day; delete S.night; S.min=1480; S.slot=slotOfMin(S.min); S.whereKey=''; assign(); renderAll();
+        out.on=[nightAwake('hy'),S.where.hy,S.doing.hy,nightScene('bed_hy')?.sn.code]; S.min=1570; out.late=nightAwake('hy'); S.min=1480 }
+      return out })()""")
+    r.bad_if(o["none"] != 0, f"內容庫沒有寫在她房間的失眠,卻把失眠排到房間({o['none']})")
+    r.bad_if(not (0 < o["bed"] < o["ins"] / 2) or o["who"] != ["hy"] or o["win"] != ["1470-1560"], f"失眠排到她房間的次數、對象或時段不對(失眠 {o['ins']} 晚、房間 {o['bed']} 晚、{o['who']}、{o['win']})")
+    if o["day"] is None:
+        raise Fail("400 天裡沒有一晚把失眠排到她自己的房間")
+    r.bad_if(o["on"] != [True, "bed_hy", "睡不著", "ci-n1"] or o["late"], f"她在自己房間睡不著的那段時間不對({o['on']},{o['late']})")
+    await pg.evaluate("document.querySelectorAll('.cine,.bigev').forEach(e=>e.remove()); enter('dorm')")
+    await pg.wait_for_timeout(1200)
+    r.bad_if(await pg.evaluate("[document.querySelectorAll('#rooms .wkhint').length,document.querySelectorAll('#rooms .ovbub.awake').length]") != [1, 1], "她在自己房間睡不著時,宿舍畫面上看不出她還醒著(房間的暖光、頭上的小泡泡)")
+    await r.audit("深夜她在自己房間睡不著")
+    await pg.evaluate("visit('bed_hy')")
+    await pg.wait_for_timeout(1500)
+    tx = await pg.evaluate("(document.querySelector('#vtext')?.textContent||'')+'|'+(document.querySelector('#vtitle')?.textContent||'')")
+    r.bad_if("日和房間的門留了一道縫" not in tx or "日和的房間" not in tx, f"走進她的房間沒有演寫在她房間的失眠({tx})")
+    await r.audit("她房間裡的失眠", "#visit")
+    fb = await pg.evaluate("(()=>{ delete SCRIPTS['ci-n1']; window.scriptsRev++; S.night.ev.forEach(e=>e.done=0); const sn=nightScene('bed_hy')?.sn; return [sn?.code,sn?.sc] })()")
+    r.bad_if(fb[0] != "fbnight-insomnia-hy" or "房門" not in (fb[1] or ""), f"內建的失眠在她房間演的時候,場景還在寫客廳({fb})")
+    r.notes.append(f"400 天裡失眠 {o['ins']} 晚,其中 {o['bed']} 晚在她自己的房間")
+
+
 async def g_records(r):
     """第二十四包(2026-11-30):出道後不再月評、結算卡的成長、三冠王/大滿貫/一週全殺/大賞連霸(新聞、粉絲站、獎盃牆)、一鍵效能自測不動存檔、一鍵匯出給大腦。"""
     await r.boot()
@@ -1381,6 +1414,7 @@ GROUPS = [
     ("文字對現場", g_fit),
     ("雙人長對話", g_pairstage),
     ("模擬後修正", g_simfix),
+    ("深夜", g_nightbed),
     ("紀錄與一鍵工具", g_records),
 ]
 
