@@ -589,13 +589,17 @@ const facesHTML=ms=>!ms.length?"":`<div class="avs">${ms.map(m=>`<span class="fa
 const L=()=>SLOTS[S.slot].light;
 /* 季節版場景:春 3–5 月、秋 9–11 月、冬 12–2 月有專屬圖,夏季與還沒有圖的時段用原圖 */
 const SEASON_ART={map:["dawn","day","evening","night"],river:["dawn","day","evening","night"],roof:["dawn","day","evening","night"],street:["day","evening"]};
+/* 2026-12-25:窗外看得到樹的房間,每個時段都有冬天版(工具:tools/素材處理/房間冬景.py)。沒有列的(卡拉 OK、電視台待機室等)看不到戶外的樹,用原圖 */
+const WINTER_BG=["living","kitchen","bed_ys","bed_tr","bed_hy","bed_he","bed_hr","practice","vocal","studio","design","styling","planning","meeting","office","lobby","photo","van","store","cafe","mart","market","court","radio","fansign"];
 const WINTER_ART=["dorm","company","center"];   // 2026-12-23:建築剖面圖只有冬天版(窗外的樹積雪),其他季節用原圖
 /* 1.1 第 3 輪:新地點只有部分時段的圖(卡拉 OK 包廂沒有窗戶,全天同一張) */
 const BG_ALIAS={tvroom:"backstage"};   // 1.2 第 2 包:電視台待機室借用 backstage 的四張
 const BG_LIGHT={fansign:{dawn:"day",night:"evening"},radio:{dawn:"day",evening:"night"},karaoke:{dawn:"night",day:"night",evening:"night"},cafe:{dawn:"day",night:"evening"},market:{dawn:"day",night:"evening"},street:{dawn:"day",night:"evening"},mart:{dawn:"day",night:"evening"},court:{evening:"day",night:"day"}};
 function seasonKey(){const m=dateOf(S.day).getMonth()+1;return m>=3&&m<=5?"spring":m>=9&&m<=11?"autumn":(m===12||m<=2)?"winter":""}
-function seasonArt(dir,name,light){if(dir==="bg"){ name=BG_ALIAS[name]||name; light=BG_LIGHT[name]?.[light]||light } const s=seasonKey(), has=(SEASON_ART[name]||[]).includes(light)||(s==="winter"&&dir==="scene"&&WINTER_ART.includes(name));return `assets/${dir}/${name}_${light}${s&&has?"_"+s:""}.webp`}
+function seasonArt(dir,name,light){if(dir==="bg"){ name=BG_ALIAS[name]||name; light=BG_LIGHT[name]?.[light]||light } const s=seasonKey(), has=(SEASON_ART[name]||[]).includes(light)||(s==="winter"&&(dir==="scene"?WINTER_ART:WINTER_BG).includes(name));return `assets/${dir}/${name}_${light}${s&&has?"_"+s:""}.webp`}
 window.seasonKey=seasonKey;
+/* 寫死的背景路徑 → 當季的那張(沒有季節版的原樣傳回) */
+window.seasonUrl=u=>typeof u==="string"?u.replace(/^assets\/bg\/([a-z_]+)_(dawn|day|evening|night)\.webp$/,(m,n,l)=>seasonArt("bg",n,l)):u;
 /* 換圖:同一棟換時段時交叉淡入;換建築(instant)直接換,不會從上一棟的圖淡過去。淡入中再換圖會取消前一次 */
 const ART_T={};
 function setArt(id,url,instant){const a=$("#"+id),b=$("#"+id+"2"),cur=a.dataset.u; if(cur===url&&!ART_T[id]) return; clearTimeout(ART_T[id]); ART_T[id]=0;
@@ -1324,7 +1328,7 @@ async function keepV0(){ if(!V0_PENDING) return; const js=V0_PENDING; V0_PENDING
 function dayOneCard(){ if(S.flags.day1Card||S.day>0||!window.showCard) return;
   if(paused()||document.querySelector("#welc,.bigev:not(.out),#cgView")){ setTimeout(dayOneCard,800); return }
   S.flags.day1Card=1; save();
-  window.showCard({tag:"2016.01.13 ・ DAY 1",bg:"assets/bg/practice_dawn.webp",title:"上任第一天",
+  window.showCard({tag:"2016.01.13 ・ DAY 1",bg:seasonArt("bg","practice","dawn"),title:"上任第一天",
     lead:`今天起,你是這家娛樂公司的新任代表。四樓練習室裡,五個練習生在等你——離出道還有整整一年。${S.fromV0?`<span class="cardNote">改版前的存檔已封存(選單 → 存檔備份);衣櫃、內容庫、歌曲企劃和回憶照片都留著。</span>`:""}`,cols:true,
     lines:[["ys","代表好!我是隊長徐藝瑟。我們一直在等您。","smile"],["tr","……尹泰梨。","neutral"],["hy","早瀨日和です!啊、不對,我是早瀨日和!請多指教!","laugh"],["he","韓夏恩!代表吃過早餐了嗎?","smile"],["hr","姜河嵐!我、我才來兩個月,可是我唱歌很大聲!","serious"]],ok:"請多指教"}) }
 /* ---- 標題畫面(兼讀取畫面):讀完本機資料就能開始,雲端同步在背景進行 ---- */

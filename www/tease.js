@@ -113,7 +113,7 @@ async function detail(){ const k=SEL.k, K=KIND[k]; let left=[], right=[];
   if(right.length&&!right.some(x=>x.v===SEL.b&&!x.off)) SEL.b=right.find(x=>!x.off)?.v;
   const tr=k==="tracklist"?(()=>{ const s=window.songSummary?.(), L=(s?.tracks||[]).filter(Boolean).map(t=>t==="未命名"?"主打歌(還沒取名)":t); return `<ol class="tztr">${(L.length?L:["主打歌(還沒取名)"]).map((t,i)=>`<li><b>${i+1}</b>${esc(t)}${i===0?" <i>主打</i>":""}</li>`).join("")}</ol>` })():"";
   shell(K.q,`${K.n}${k==="member"?` ・ 第 ${cnt(k)+1} 位`:""}`,`${left.length?`<div class="tzl">${left.map(x=>`<button data-a="${x.v}" class="${x.v===SEL.a?"on":""}" ${x.off?"disabled":""}>${x.face?`<i style="--c:${x.c};background-image:url(${spr(x.v,null,"smile")})"></i>`:""}<span>${x.n}${x.off?`<small>${x.no}</small>`:""}</span></button>`).join("")}</div>`:""}
-    <div class="tzr"><p>${K.sub}</p>${tr}<div class="tzp">${right.map(x=>`<button data-b="${x.v}" class="${x.v===SEL.b?"on":""}" ${x.off?"disabled":""}><span class="im" style="background-image:url(${x.img})">${x.who?`<img class="${x.feet?"feet":""}" src="${spr(x.who,null,"smile")}" alt="">`:""}</span><small>${esc(x.n)}</small></button>`).join("")}</div></div>`,
+    <div class="tzr"><p>${K.sub}</p>${tr}<div class="tzp">${right.map(x=>`<button data-b="${x.v}" class="${x.v===SEL.b?"on":""}" ${x.off?"disabled":""}><span class="im" style="background-image:url(${seasonUrl(x.img)})">${x.who?`<img class="${x.feet?"feet":""}" src="${spr(x.who,null,"smile")}" alt="">`:""}</span><small>${esc(x.n)}</small></button>`).join("")}</div></div>`,
     `<p>${k==="busking"?"不去也沒關係,她們會把力氣留給出道日。":"選誰、選哪個,人數都一樣。不同的是大家的留言,和她的反應。"}</p><button class="tzno">返回</button>${k==="busking"?`<button class="tzsk">這次不去</button>`:""}<button class="tzok" ${(left.length&&!SEL.a)||(right.length&&!SEL.b)?"disabled":""}>公開</button>`);
   EL.querySelector(".tzno").onclick=choose; const sk=EL.querySelector(".tzsk"); if(sk) sk.onclick=()=>publish(true); EL.querySelector(".tzok").onclick=()=>publish(false);
   EL.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{ SEL.a=b.dataset.a; SEL.b=null; detail() }); EL.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{ SEL.b=b.dataset.b; detail() });
@@ -128,7 +128,7 @@ function publish(skip){ const {k,a,b,right}=SEL, t=X(); if(why(k)) { closeCard()
   if(skip){ window.phoneSay?.(LEAD,T("busking_skip")||[[LEAD,"嗯,那我們把力氣留到出道那天。大家都說好。","smile"]]); save(true); return }
   sync(); S.hype=(S.hype||0)+HYPE;
   const key=k==="member"?`member_${a}`:k==="practice2"?`practice2_${b}`:k==="busking"?`busking_${b}`:k==="concept"?`concept_${a}`:`${k}_${a}`, x=T(key)||{};
-  e.t=key; const img=k==="member"?o.img:b==="look"?"assets/bg/wall_group.webp":o?.img;
+  e.t=key; const img=k==="member"?o.img:b==="look"?"assets/bg/wall_group.webp":seasonUrl(o?.img);
   const pid=x.post?.id||a&&byId(a)?.id||LEAD, ptxt=k==="member"?x.post?.[b]:x.post?.text;
   const D0=dateOf(S.day), snap=["practice1","live1","live2"].includes(k)||(k==="practice2"&&b==="chorus")?{id:pid,bg:img,e:"smile",d:`${D0.getFullYear()}.${D0.getMonth()+1}.${D0.getDate()}`}:null;   // 影片、直播的貼文:她站在那個地方的畫面
   const post=()=>window.phonePost?.({id:pid,lines:[[pid,F(ptxt||DEF_POST[k])]],code:`tease-${key}`,...(snap?{snap}:img?{img}:{})});
@@ -145,7 +145,7 @@ function publish(skip){ const {k,a,b,right}=SEL, t=X(); if(why(k)) { closeCard()
   const spk=[...new Set(Object.values(nodes).flatMap(n=>[...(n.L||[]),...(n.C||[]).flatMap(c=>c.r||[])].map(l=>l[0])))].filter(id=>all.includes(id)), inn=(x.who||[]).filter(id=>all.includes(id)), who=inn.length?inn:spk.length?spk:all.slice(0,3);
   const light=SLOTS[S.slot]?.light||"day", at={practice1:["practice",`assets/bg/practice_${light}.webp`,60],practice2:["practice","assets/bg/practice_night.webp",60],busking:["street",img,120],live1:[x.room||"living",o.img,60],live2:["practice",o.img,60],concept:["practice","assets/bg/practice_night.webp",40]}[k];
   save(true);
-  window.visitScene?.(at[0],{sn:fillScene({code:`tease-${key}`,type:"event",who,member:who[0],sc,nodes}),who,n:k==="busking"?"弘大街頭":KIND[k].n,sub:`出道預告 ・ D-${Z-S.day}`,bg:at[1],done:()=>{ window.spendTime?.(at[2],KIND[k].n); for(const id of all){ const s=S.m[id]; if(s) s.mood=clamp(s.mood+3,0,100) } done() }}) }
+  window.visitScene?.(at[0],{sn:fillScene({code:`tease-${key}`,type:"event",who,member:who[0],sc,nodes}),who,n:k==="busking"?"弘大街頭":KIND[k].n,sub:`出道預告 ・ D-${Z-S.day}`,bg:seasonUrl(at[1]),done:()=>{ window.spendTime?.(at[2],KIND[k].n); for(const id of all){ const s=S.m[id]; if(s) s.mood=clamp(s.mood+3,0,100) } done() }}) }
 const DEF_POST={member:"大家好,第一次見面。以後請多多指教。",practice1:"今天的練習,放一點點給大家看。",practice2:"再等一下下。出道那天,全部給大家看。",busking:"今天停下來看我們的人,謝謝你們。",live1:"第一次直播!謝謝大家來。",live2:"明天見。",concept:"這是我們準備了好久的樣子。",tracklist:"這些歌,每一首都想快點唱給大家聽。"};
 const DEF_REACT={first:["第一個是我……?我的手到現在還在抖。","留言我看了三遍了。"],mid:["換我了!剛剛大家圍著我的手機一起看。","有人說期待我們,我好開心。"],last:["終於輪到我了。等得好急喔。","五個人都到齊了。"],track:["曲目表公開了。大家都在猜每一首歌是什麼樣子。","好想現在就唱給他們聽。"]};
 /* ---------- 粉絲站:公開之後才開始有人留言 ---------- */

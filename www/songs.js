@@ -291,7 +291,7 @@ function shell(){
 const WORKED=new Set(), WORK={planning:[60,"企劃會議"],recording:[120,"錄音"]};   // 企劃室、錄音室之間切換時兩邊都算
 function open(kind){ shell(); OPEN=kind; setPause("song",true);
   const el=$("#songFac"); const was=el.classList.contains("hide"); el.className="fac-wrap one-room "+(kind==="recording"?"th-studio":kind==="choreo"?"th-office th-dance":kind==="concert"?"th-office th-meet":"th-office")+(was?" hide":"");
-  const bgU=`assets/bg/${{recording:"studio",choreo:"practice",planning:"planning",concert:"meeting"}[kind]||"planning"}_${SLOTS[S.slot].light}.webp`;
+  const bgU=seasonArt("bg",{recording:"studio",choreo:"practice",planning:"planning",concert:"meeting"}[kind]||"planning",SLOTS[S.slot].light);
   el.querySelector(".fac-bg").style.backgroundImage=`url(${bgU})`;
   $("#sfTitle").textContent={planning:"企劃室",concert:"會議室",choreo:"練習室",recording:"錄音室"}[kind]; $("#sfSub").textContent={recording:"COMPANY ・ 3F ・ RECORDING",concert:"PRODUCTION CENTER ・ 3F ・ MEETING",choreo:"COMPANY ・ 4F ・ PRACTICE",planning:"PRODUCTION CENTER ・ 3F ・ PLANNING"}[kind];
   const ct=el.querySelector('[data-sf="concert"]'); if(ct) ct.hidden=!(window.concertUnlocked?.()||S.concertNext);

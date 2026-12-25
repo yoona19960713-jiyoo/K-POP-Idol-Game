@@ -136,8 +136,8 @@ const speakers=sn=>[...new Set(Object.values(sn.nodes||{}).flatMap(n=>[...(n.L||
 const focusOf=(k,day)=>IDS[Math.abs((day*7+({fansign:1,radio:3,magazine:5,variety:2}[k]||0)))%5];
 const bgOK={};
 function bgFor(room,light){ const pick={fansign:{dawn:"day",day:"day",evening:"evening",night:"evening"},radio:{dawn:"day",day:"day",evening:"night",night:"night"}}[room];
-  if(!pick) return null; const u=`assets/bg/${room}_${pick[light]||"day"}.webp`; return u }
-const FALLBACK={fansign:"assets/bg/ev_showcase.webp",radio:"assets/bg/studio_night.webp"};
+  if(!pick) return null; const u=seasonArt("bg",room,pick[light]||"day"); return u }
+const FALLBACK={fansign:"assets/bg/ev_showcase.webp",get radio(){ return seasonArt("bg","studio","night") }};
 const probe=u=>new Promise(ok=>{ if(bgOK[u]!=null) return ok(bgOK[u]); const im=new Image(); im.onload=()=>{ bgOK[u]=true; ok(true) }; im.onerror=()=>{ bgOK[u]=false; ok(false) }; im.src=u });
 window.promoGo=async k=>{ const ex=extraOn(S.day); if(!ex||ex.k!==k||done(k)) { toast2("現在沒有這個行程"); return }
   const now=S.min, end=ex.at+ex.dur; if(now>=end){ toast2(`${ex.n}已經結束了`); return } if(now<ex.at-30){ toast2(`${hm2(ex.at-30)} 以後才能跟去`); return }
