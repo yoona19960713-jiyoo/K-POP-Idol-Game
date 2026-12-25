@@ -796,7 +796,7 @@ function renderCloset(){
   list.sort((a,b)=>(fCat==="song"||fCat==="photo"?(albumN(b.album)-albumN(a.album))||((b.type==="group")-(a.type==="group")):0)||(b.updatedAt||0)-(a.updatedAt||0)||String(b.code).localeCompare(String(a.code)));
   const have=list.filter(l=>Object.values(l.members||{}).some(o=>o?.img)).length;
   return `<div class="fbar"><div class="fchips">${chipRow(mems,fMem,"fm")}</div><div class="fchips">${chipRow(W_CATS,fCat,"fc")}</div>${subs.length>1?`<div class="fchips sub">${chipRow(subs,fSub,"fs")}</div>`:""}</div>
-    <div class="fsumrow"><p class="fsum">共 ${list.length} 套,已有圖 ${have} 套${wLooks().length?"":(syAuth()?"。還沒讀到造型:到選單按「立即同步」":"。還沒讀到造型:請先在選單登入雲端同步")}</p><span class="fbtns">${RL.length?`<button class="fbtn" id="fReplOld">刪除已被改版取代的舊造型(${RL.length})</button>`:""}${(n=>n?`<button class="fbtn" id="fSprAll" title="打歌、舞台、演唱會、頒獎的造型裡,已經有圖、還沒做成遊戲立繪的成員一次處理">打歌服做立繪(${n} 位)</button>`:"")(sprQueue().length)}${wLooks().length?`<button class="fbtn" id="fExport" title="衣櫃全部造型的清單(JSON),給服裝批次設計對話比對用">${isNative?"複製造型清單":"匯出造型清單"}</button>`:""}</span></div>
+    <div class="fsumrow"><p class="fsum">共 ${list.length} 套,已有圖 ${have} 套${wLooks().length?"":(syAuth()?"。還沒讀到造型:到選單按「立即同步」":"。還沒讀到造型:請先在選單登入雲端同步")}</p><span class="fbtns">${RL.length?`<button class="fbtn" id="fReplOld">刪除已被改版取代的舊造型(${RL.length})</button>`:""}${(n=>n?`<button class="fbtn" id="fSprAll" title="打歌、演唱會、頒獎、綜藝、寫真的造型裡,已經有圖、還沒做成遊戲立繪的成員一次處理">一次做立繪(${n} 位)</button>`:"")(sprQueue().length)}${wLooks().length?`<button class="fbtn" id="fExport" title="衣櫃全部造型的清單(JSON),給服裝批次設計對話比對用">${isNative?"複製造型清單":"匯出造型清單"}</button>`:""}</span></div>
     <div class="wgrid">${list.map(l=>cardHTML(l,fMem==="all"?null:fMem)).join("")||`<p class="fempty">這個分類還沒有造型</p>`}</div>`}
 function renderStudio(){
   const o=oai(), todo=todoList(), pend=Object.entries(PENDING), waiting=JOBS.filter(j=>j.state==="wait"||j.state==="run").length, errs=JOBS.filter(j=>j.state==="err");
@@ -925,7 +925,7 @@ async function openDetail(code,slot){
       ${o.img?`<div class="dsp"><b>生圖模型</b> <span id="dModel">${esc(o.model||"未記錄")}</span>
         <button class="fbtn" id="dRegen">重新生圖…</button><button class="fbtn" id="dPart">只改一個地方…</button><button class="fbtn" id="dFull">全身照</button><button class="fbtn" id="dHalf">半身照</button>${o.prev?.img?`<button class="fbtn ghost" id="dRestore">改回舊圖${o.prev.model?`(${esc(o.prev.model)})`:""}</button>`:""}</div>`:""}
       ${(wCatOf(lk.occasion)==="song"||wCatOf(lk.occasion)==="photo")?`<p class="dalb"><b>專輯</b><select id="dAlbum">${albumOpts(lk.album)}</select></p>`:""}
-      ${o.img?`<div class="dsp"><b>遊戲立繪</b> ${o.sprites?`<span class="ok">${wWear(lk.occasion)?"已處理,遊戲裡會依地點換穿":"已處理,過場與劇情會用到"}</span>`:`<span class="no">${wWear(lk.occasion)?"還沒處理":"還沒處理(打歌服、寫真要用在過場或劇情時再處理)"}</span>`}
+      ${o.img?`<div class="dsp"><b>遊戲立繪</b> ${o.sprites?`<span class="ok">${wWear(lk.occasion)?"已處理,遊戲裡會依地點換穿":"已處理,過場與劇情會用到"}</span>`:`<span class="no">${wWear(lk.occasion)?"還沒處理":"還沒處理(按「處理成遊戲立繪」,或在衣櫃上方一次做)"}</span>`}
         <button class="fbtn" id="dProc">${o.sprites?"重新處理":"處理成遊戲立繪"}</button><div class="dspr" id="dSpr"></div></div>`:""}
       ${o.twist?`<p class="dcon"><b style="color:${m?.c}">${m?.n} 的小巧思</b> ${esc(o.twist)}</p>`:""}
       <details><summary>服裝描述(英文)</summary><p class="dout">${esc(o.outfit||"")}</p></details></div></div>`;
@@ -978,15 +978,17 @@ function lookListJSON(){
     note:"完美女團造型室的衣櫃清單(依場合排序)。members 用成員代號:ys 藝瑟、tr 泰梨、hy 日和、he 夏恩、hr 河嵐。img=已收下的圖,pending=有一張生好、還在待審的圖(2026-11-25 起),model=生圖模型,sprite=已做成遊戲立繪(日常類才有),prev=有保留的舊圖。album=專輯(空白=不綁專輯)。",items} }
 /* 2026-11-30(第十個大腦):打歌服立繪一鍵處理。打歌、舞台、演唱會、頒獎的造型,已經收下圖、還沒做成遊戲立繪(也沒有待審的新圖)的成員,一次做完;
    做好之後簽售會、待機室、舞台預覽就穿得到。每位約十幾秒,中途可以關掉造型室(做到一半的會留著,下次從沒做的繼續) */
-const sprQueue=()=>wLooks().filter(l=>/打歌|舞台|演唱|頒獎/.test(l.occasion||"")).flatMap(l=>Object.entries(l.members||{}).filter(([s,o])=>o?.img&&!o?.sprites&&!PENDING[jobId(l.code,s)]).map(([s])=>({code:l.code,slot:s,name:l.name||l.code})));
+/* 2026-12-25:綜藝和寫真也算進來(綜藝錄影、雜誌拍攝、出道概念照要有立繪才穿得到)。不做的:月份牌(使用者 11/25 決定維持寫真)、水炸彈夜光水晶(泳裝風的宣傳照) */
+const SPR_SKIP=new Set(["LOOK-B261111-01","LOOK-B261031C-02"]);
+const sprQueue=()=>wLooks().filter(l=>/打歌|舞台|演唱|頒獎|綜藝|寫真/.test(l.occasion||"")&&!SPR_SKIP.has(l.code)).flatMap(l=>Object.entries(l.members||{}).filter(([s,o])=>o?.img&&!o?.sprites&&!PENDING[jobId(l.code,s)]).map(([s])=>({code:l.code,slot:s,name:l.name||l.code})));
 window.sprQueue=sprQueue;
 let SPR_BUSY=false;
-async function sprAll(){ if(SPR_BUSY||!window.processSprites) return; const Q=sprQueue(); if(!Q.length){ toast2("打歌服都做好立繪了"); return }
-  const nm=[...new Set(Q.map(x=>x.name))]; if(!confirm(`把 ${nm.length} 套打歌服(${nm.slice(0,4).join("、")}${nm.length>4?"…":""})共 ${Q.length} 位做成遊戲立繪?每位約十幾秒,做的時候請留在這個畫面。`)) return;
+async function sprAll(){ if(SPR_BUSY||!window.processSprites) return; const Q=sprQueue(); if(!Q.length){ toast2("都做好立繪了"); return }
+  const nm=[...new Set(Q.map(x=>x.name))]; if(!confirm(`把 ${nm.length} 套造型(${nm.slice(0,4).join("、")}${nm.length>4?"…":""})共 ${Q.length} 位做成遊戲立繪?每位約十幾秒,做的時候請留在這個畫面。`)) return;
   SPR_BUSY=true; let ok=0; const b=()=>$("#fSprAll");
   try{ for(const [i,x] of Q.entries()){ if(b()){ b().disabled=true; b().textContent=`立繪處理中 ${i+1}/${Q.length}…` } try{ await processSprites(x.code,x.slot); ok++ }catch(e){ window.logErr?.("打歌服做立繪",e) } } }
   finally{ SPR_BUSY=false }
-  toast2(ok===Q.length?`${ok} 位的打歌服立繪做好了`:`做好 ${ok} 位,${Q.length-ok} 位沒成功(可以在那套造型的卡片再試)`); renderFacility() }
+  toast2(ok===Q.length?`${ok} 位的立繪做好了`:`做好 ${ok} 位,${Q.length-ok} 位沒成功(可以在那套造型的卡片再試)`); renderFacility() }
 async function exportLooks(){
   const o=lookListJSON(); if(!o.count){ toast2("衣櫃裡還沒有造型"); return }
   const txt=JSON.stringify(o,null,1), d=new Date(), name=`完美女團_造型清單_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`;

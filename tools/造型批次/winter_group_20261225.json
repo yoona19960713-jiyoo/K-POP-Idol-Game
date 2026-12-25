@@ -1,0 +1,108 @@
+[
+ {
+  "kind": "look",
+  "code": "LOOK-B261225-01",
+  "type": "group",
+  "target": "",
+  "occasion": "寫真",
+  "seasons": [
+   "冬"
+  ],
+  "name": "雪夜溫室",
+  "concept": "外面下著雪，玻璃溫室裡還亮著燈。五個人像冬天裡不肯睡的植物：深冷杉綠的絲絨、可可色粗花呢，葉子上結著一層玫瑰銅色的霜；每人身上別一枝自己顏色的花。",
+  "base": "Winter glasshouse editorial: deep evergreen velvet and cocoa-brown tweed with polished rose-copper hardware, copper-thread fern embroidery, tiny frosted crystals like ice on leaves, and one jeweled botanical brooch in each member's own color.",
+  "attrs": {
+   "sweet": 0,
+   "pure": 0,
+   "lively": 2,
+   "fancy": -2,
+   "retro": -1
+  },
+  "tags": [
+   "冬季",
+   "溫室",
+   "絲絨",
+   "冷杉綠",
+   "寫真"
+  ],
+  "rarity": "R",
+  "pose": "clasp",
+  "notes": "Claude 批次設計",
+  "source": "W-P-20261125-01-⑤-1 冬季團體服",
+  "members": {
+   "ys": {
+    "outfit": "A long, stately column silhouette in deep evergreen velvet with violet and rose-copper accents. A floor-skimming velvet gown with a high round neckline, long sleeves gathered into deep buttoned cuffs, a softly fitted waist and a fluid skirt, fully lined in opaque satin. Copper-thread fern embroidery climbs from the hem to the hip on one side, dotted with tiny frosted crystals. Over the shoulders, a short capelet of cocoa-brown tweed edged with plush evergreen faux fur and closed by a fine double copper chain. Dark cocoa suede pointed pumps with a slim heel. Small rose-copper crescent moon earrings and one slim copper ring. Highlight: a jeweled wisteria-violet iris brooch with enamel petals pinned at the collarbone, a single narrow violet satin ribbon trailing from it down the bodice.",
+    "twist": "最長的一株：落地絲絨裙從裙襬爬上一枝銅線繡的蕨葉，短斗篷用兩條細銅鍊扣住，胸口別一朵紫色鳶尾。"
+   },
+   "tr": {
+    "outfit": "A sharp, athletic trouser silhouette in cocoa-brown tweed and deep evergreen with crimson and rose-copper accents. A cropped cocoa tweed jacket with strong structured shoulders, a stand collar buckled by two small copper straps and an off-center zip, its hem just meeting the waistband. Underneath, a deep evergreen fine-rib knit turtleneck. High-waisted evergreen velvet full-length straight trousers with one cocoa faux-leather panel running down the left side seam and a wide cocoa leather belt with a smooth rose-copper double-ring buckle. Dark brown leather lace-up ankle boots with a chunky sole. Copper ear cuffs and a slim copper ring. Highlight: a jeweled crimson winterberry branch brooch climbing over one shoulder, with a short row of tiny frosted crystals beneath it like melting ice.",
+    "twist": "唯一的長褲：短版粗花呢外套用銅扣環鎖住領口，肩上爬著一枝紅色冬青果，像從雪裡折下來的。"
+   },
+   "hy": {
+    "outfit": "A light, floating ballet silhouette in deep evergreen with champagne-gold and rose-copper accents. A velvet bodice with a wide boat neckline and long slim sleeves, seamed like a dancer's practice top and fully lined, flowing into a calf-length circle skirt of many layers of opaque evergreen tulle over satin, the lowest layer shading into cocoa brown. A cocoa velvet ribbon wraps the waist twice and ties in a long flat bow at one side. Opaque cocoa tights and evergreen satin ballet flats with ribbon ties around the ankles. Small copper leaf earrings and a slim champagne-gold bangle. Highlight: a jeweled champagne-gold snowdrop brooch on the ribbon knot, with frosted crystals scattered over the top tulle layer like the first snow on leaves.",
+    "twist": "溫室裡的天鵝：好幾層冷杉綠薄紗長裙，最上層灑著像初雪的水晶，腰帶結上別一朵香檳金的雪花蓮。"
+   },
+   "he": {
+    "outfit": "The center's hourglass silhouette and the richest piece in the set, in deep evergreen velvet with coral pink, pearl and rose-copper accents. A knee-length velvet dress with a sweetheart neckline set under wide draped off-shoulder sleeves that fall to the elbows, a structured fully lined bodice, a fitted waist and a tulip skirt whose overlapping front petals open to show an opaque coral satin lining at the hem. A slim rose-copper belt shaped like two meeting leaves. Opaque cocoa tights and evergreen velvet pumps with a pearl heel strap. A single strand of pearls and small pearl drop earrings. Highlight: a large jeweled coral camellia brooch with pearl stamens at the center of the neckline, and copper-thread leaves embroidered around it with frosted crystals.",
+    "twist": "溫室中央開得最滿的那朵：裙襬像花瓣交疊，露出珊瑚色內襯，胸口一朵珍珠花蕊的山茶花。"
+   },
+   "hr": {
+    "outfit": "A compact, lively silhouette in cocoa-brown tweed and deep evergreen with lime green, tangerine and rose-copper accents. An evergreen velvet waistcoat with rounded copper buttons over a cream brushed-cotton blouse with full sleeves and a soft neck bow in evergreen velvet. High-waisted cocoa tweed tailored shorts with neat turned-up cuffs, ending at mid-thigh and edged in a narrow lime-green piping. Opaque evergreen tights, thick cocoa ribbed socks folded over the ankle and dark brown leather lace-up boots with a chunky sole. A single small rose-copper huggie earring and a slim braided leather bracelet. Highlight: a jeweled tangerine branch brooch with two tiny orange stones and lime enamel leaves pinned on the waistcoat, with frosted crystals along one pocket edge.",
+    "twist": "偷跑進溫室摘橘子的老么：絲絨背心配粗花呢短褲，胸前別著一枝結了兩顆小橘子的樹枝。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261225-02",
+  "type": "group",
+  "target": "",
+  "occasion": "綜藝",
+  "seasons": [
+   "冬"
+  ],
+  "name": "雪球大作戰",
+  "concept": "冬季綜藝的雪地分組遊戲：每人一件自己顏色的復古撞色羽絨背心，裡面是一樣的牛奶白麻花毛衣，下面是一樣的巧克力色燈芯絨。遠遠看就知道誰在丟誰。",
+  "base": "Playful retro snow-day variety-show outfits: quilted puffer vests color-blocked in each member's own color with chocolate brown, matching milk-white cable-knit sweaters, chocolate corduroy bottoms in five different cuts, smooth unmarked white snaps and cozy knit socks.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -2,
+   "lively": -3,
+   "fancy": 1,
+   "retro": -2
+  },
+  "tags": [
+   "綜藝",
+   "冬季",
+   "羽絨背心",
+   "燈芯絨",
+   "團體"
+  ],
+  "rarity": "R",
+  "pose": "wave",
+  "notes": "Claude 批次設計",
+  "source": "W-P-20261125-01-⑤-1 冬季團體服",
+  "members": {
+   "ys": {
+    "outfit": "A tall, cozy snow-day silhouette in soft violet, chocolate brown and milk white. A milk-white cable-knit turtleneck sweater with long sleeves, tucked in at the front. Over it, a hip-length quilted puffer vest color-blocked with a pastel violet body and a chocolate-brown yoke, closed with smooth unmarked white snaps and lined in pale pink fleece that shows at the open collar. A high-waisted chocolate corduroy A-line midi skirt with a front button placket, ending below the knee, fully lined. Thick milk-white ribbed knee socks and chocolate suede lace-up ankle boots with a low heel. Small silver crescent stud earrings and a thin violet cord bracelet. Finishing detail: a tiny crescent moon quilted into the vest pocket and one lace-edged sock cuff.",
+    "twist": "團媽的雪地裝：紫色背心打開，裡面偷藏粉紅色刷毛內襯；燈芯絨長裙最保暖，因為她要負責看著大家。"
+   },
+   "tr": {
+    "outfit": "A cool, sporty snow-day silhouette in crimson, chocolate brown and milk white. A milk-white cable-knit crewneck sweater with a slightly boxy fit and long sleeves. Over it, a cropped quilted puffer vest cut on a diagonal color-block, crimson on one side and chocolate brown on the other, with a high stand collar and an off-center row of smooth unmarked white snaps. High-waisted wide-leg chocolate corduroy trousers with deep side pockets and a crimson webbing belt with a plain silver square buckle. Chunky black leather lace-up boots with crimson laces. Silver ear cuffs. Finishing detail: one crimson knitted wrist warmer worn on the left wrist only, leaving the whole hand bare, and a short crimson zip pull on the pocket.",
+    "twist": "嘴上說不玩、其實認真算過角度的人：斜切撞色背心，只有一隻手腕戴著紅色針織腕套。"
+   },
+   "hy": {
+    "outfit": "A graceful, bouncy snow-day silhouette in champagne gold, chocolate brown and milk white. A milk-white cable-knit sweater with a rounded neckline, softly puffed long sleeves and a champagne satin ribbon threaded through the cable at the neck. Over it, a short quilted puffer vest with a champagne-gold satin-finish body and chocolate-brown side panels, softly nipped at the waist, closed with smooth unmarked white snaps. A high-waisted chocolate corduroy flared skater skirt ending just above the knee, fully lined over a milk-white knit underskirt edge. Opaque milk-white tights, chocolate ribbed leg warmers and soft brown leather ankle boots tied with satin ribbon laces. Tiny gold stud earrings. Finishing detail: a small quilted ribbon bow at the back of the vest collar.",
+    "twist": "連丟雪球都像在跳舞：香檳金背心配傘狀燈芯絨裙和襪套，靴子的鞋帶是緞帶。"
+   },
+   "he": {
+    "outfit": "A bright, sunny snow-day silhouette in coral pink, chocolate brown and milk white with pearl accents. A fitted milk-white cable-knit turtleneck sweater with long sleeves, tucked in to define the waist. Over it, a cropped quilted puffer vest with a coral pink body and a chocolate-brown yoke shaped like a wide soft heart across the chest, closed with round pearl-white snaps. A high-waisted chocolate corduroy pinafore-style mini skirt with a scalloped hem at mid-thigh, fully lined. Opaque chocolate tights, slouchy milk-white knit socks and coral suede ankle boots with fluffy cuffs. Pearl stud earrings and a small pearl hair clip at one side. Finishing detail: two coral yarn pom-poms hanging from the vest's collar cord.",
+    "twist": "笑得最開心、丟得最準的那個：背心的撞色剪成一顆大大的愛心，領口垂著兩顆毛線球。"
+   },
+   "hr": {
+    "outfit": "A compact, energetic snow-day silhouette in lime green, chocolate brown and milk white with tangerine accents. A chunky milk-white cable-knit sweater with a roomy fit and long sleeves pushed up to the forearms over a tangerine-striped thermal cuff. Over it, a boxy quilted puffer vest with a lime-green body and a chocolate-brown yoke, closed with smooth unmarked white snaps and lined in tangerine fleece. High-waisted chocolate corduroy dungaree shorts with straps worn under the vest, ending at mid-thigh with rolled cuffs. Opaque chocolate tights, thick lime-and-white striped knee socks and tangerine lace-up snow boots with a chunky white sole. A single small silver huggie earring. Finishing detail: a small quilted round tangerine patch with one green leaf on the chest pocket, with no lettering.",
+    "twist": "雪球戰的總司令：萊姆綠背心配燈芯絨吊帶短褲，橘色雪靴，胸前口袋補了一顆橘子。"
+   }
+  }
+ }
+]
