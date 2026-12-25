@@ -27,12 +27,32 @@ jobs:
 
       - name: 檢查簽章金鑰
         env:
-          KS: ${{ secrets.KEYSTORE_B64 }}
+          KS: ${{ secrets.KEYSTORE_B64_V2 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD_V2 }}
+          CERT_SHA256: 63f7c414518ebdbee714f3de8508fbfaeed8635767c14a6188bface77d184f5a   # 遊戲簽章憑證的指紋(公開資訊,從 1.0.227 的安裝檔取得)
         run: |
-          if [ -z "$KS" ]; then
-            echo "::error::還沒設定 KEYSTORE_B64 這個 Secret,請照說明把簽章金鑰貼進 Settings → Secrets and variables → Actions"
+          # 一開始就確認簽章檔打得開、而且是同一把金鑰,不用等十分鐘打包完才發現
+          if [ -z "$KS" ] || [ -z "$KS_PASS" ]; then
+            echo "::error::還沒設定 KEYSTORE_B64_V2 或 KEYSTORE_PASSWORD_V2 這兩個 Secret,請到 Settings → Secrets and variables → Actions 設定"
             exit 1
           fi
+          trap 'rm -f ks-check.jks ks-check.der' EXIT
+          export KS_PASS="$(printf %s "$KS_PASS" | tr -d '\r\n')"
+          if ! printf %s "$KS" | tr -d '\r' | base64 -d > ks-check.jks; then
+            echo "::error::KEYSTORE_B64_V2 的內容不完整,請把 KEYSTORE_B64_V2.txt 的全部內容重新貼一次"
+            exit 1
+          fi
+          KT=keytool; command -v keytool >/dev/null || KT="$JAVA_HOME/bin/keytool"
+          if ! "$KT" -exportcert -keystore ks-check.jks -storepass:env KS_PASS -alias clothes -file ks-check.der >/dev/null 2>&1; then
+            echo "::error::用 KEYSTORE_PASSWORD_V2 打不開 KEYSTORE_B64_V2 的簽章檔,請確認兩個 Secret 的內容沒有貼錯或貼反"
+            exit 1
+          fi
+          GOT=$(sha256sum < ks-check.der | cut -d' ' -f1)
+          if [ "$GOT" != "$CERT_SHA256" ]; then
+            echo "::error::Secret 裡的簽章檔不是遊戲原本那把金鑰,已停止(這次的憑證指紋:$GOT)"
+            exit 1
+          fi
+          echo "簽章金鑰正確"
 
       - uses: actions/setup-node@v4
         with:
@@ -202,13 +222,22 @@ jobs:
 
       - name: 簽章(每次都用同一把金鑰,更新時不用解除安裝)
         env:
-          KS: ${{ secrets.KEYSTORE_B64 }}
+          KS: ${{ secrets.KEYSTORE_B64_V2 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD_V2 }}
+          CERT_SHA256: 63f7c414518ebdbee714f3de8508fbfaeed8635767c14a6188bface77d184f5a   # 和最上面「檢查簽章金鑰」是同一個指紋;不同就不發布,否則玩家無法直接更新
         run: |
-          echo "$KS" | base64 -d > ks.jks
+          trap 'rm -f ks.jks' EXIT
+          export KS_PASS="$(printf %s "$KS_PASS" | tr -d '\r\n')"   # 貼進 Secret 時多帶的換行不算密碼
+          printf %s "$KS" | tr -d '\r' | base64 -d > ks.jks
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $BT/zipalign -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
-          $BT/apksigner sign --ks ks.jks --ks-pass pass:kpopclothes --key-pass pass:kpopclothes --ks-key-alias clothes --out KPOP-Game.apk aligned.apk
-          rm ks.jks
+          $BT/apksigner sign --ks ks.jks --ks-pass env:KS_PASS --key-pass env:KS_PASS --ks-key-alias clothes --out KPOP-Game.apk aligned.apk
+          GOT=$($BT/apksigner verify --print-certs KPOP-Game.apk | sed -n 's/^.*certificate SHA-256 digest: //p' | sort -u)
+          if [ "$GOT" != "$CERT_SHA256" ]; then
+            echo "::error::簽章和之前的版本不同,已停止發布(這次的憑證指紋:$GOT)"
+            exit 1
+          fi
+          echo "簽章完成,憑證指紋和之前的版本相同"
 
       - name: 發布到 Releases
         env:

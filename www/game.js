@@ -382,7 +382,10 @@ window.eventSnip=(ev,fallback)=>{ const list=snips().filter(sn=>sn.type==="event
   return {...sn,who:sn.who?.length?sn.who:M.map(m=>m.id),member:sn.member||"ys"} };
 window.eventLines=(ev,fallback)=>{ const sn=window.eventSnip(ev,null); if(!sn) return fallback; S.seen[sn.code]=S.day;
   const L=(fillVars(sn).nodes.start.L||[]).filter(l=>l[0]&&byId(l[0])).slice(0,5); return L.length?L:fallback };
-function stageOk(sn){if(PAIR_TYPES.includes(sn.type)) return true; if(!sn.stage||sn.stage==="*") return true; const id=sn.member||sn.who[0], cur=stageOf(id);
+/* 2026-12-25:雙人長對話(pairlong)要兩位成員都到片段標示的關係階段(或更深)才演;沒標階段的照舊不限。
+   以前和其他多人片段一起一律放行,寫給「夥伴」的重頭戲在開局、還在戒備時就會演掉 */
+const pairDeep=sn=>{ if(!sn.stage||sn.stage==="*") return true; const R=window.STAGE_RANK||[], need=R.indexOf(sn.stage); return (sn.who||[]).every(id=>R.indexOf(stageOf(id))>=need) };
+function stageOk(sn){if(sn.type==="pairlong") return pairDeep(sn); if(PAIR_TYPES.includes(sn.type)) return true; if(!sn.stage||sn.stage==="*") return true; const id=sn.member||sn.who[0], cur=stageOf(id);
   const R=window.STAGE_RANK||[], deep=R.indexOf("戀人");
   if(sn.stage==="多人親密") return cur==="多人親密"&&(sn.who||[]).filter(x=>x!==id).every(x=>(window.multiPartners?.(id)||[]).includes(x));
   if(R.indexOf(sn.stage)>=deep&&R.indexOf(cur)>=R.indexOf(sn.stage)) return true;

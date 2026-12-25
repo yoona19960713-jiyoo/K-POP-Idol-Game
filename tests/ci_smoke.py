@@ -29,6 +29,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   雲端同步  假的雲端:第一次上傳、兩台裝置進度不同時選雲端/選這台、讀雲端前先備份、回到前景接上(2026-11-30)
   存檔備份  手動備份 → 回到那一份(回去前先另外備份目前的進度)(2026-11-30)
   停頓      對話、演唱會、過場的圖都先備好再出現(A55 自測的停頓,2026-12-25)
+  雙人長對話  兩位成員都到片段標示的關係階段才演(2026-12-25)
   紀錄與一鍵工具  出道後不辦月評、三冠王/大滿貫/一週全殺、獎盃牆「紀錄」、一鍵效能自測不動存檔、一鍵匯出給大腦的 ZIP(2026-11-30)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -1161,6 +1162,26 @@ async def g_fit(r):
     r.notes.append("背景、月評說法、時段天氣、冷卻、短句都對")
 
 
+async def g_pairstage(r):
+    """2026-12-25:雙人長對話要兩位成員都到片段標示的關係階段(或更深)才演;成員之間、群組聊天、你不在場時照舊不限。"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    o = await pg.evaluate("""(()=>{ const keep=window.stageOfXp, mk=(type,stage)=>({code:'ci-'+type,type,stage,member:'',pair:'ys-tr',who:['ys','tr'],at:'practice',sl:[],status:'ok',nodes:{start:{L:[['ys','今天也辛苦了。','smile']],C:[]}}});
+      const t=(sn,ys,tr)=>{ window.stageOfXp=id=>({ys,tr})[id]||'戒備'; return stageOk(sn) }, P=mk('pairlong','夥伴'), out={};
+      out.early=[t(P,'戒備','戒備'),t(P,'信任','信任'),t(P,'夥伴','信任'),t(P,'信任','心動')];
+      out.ok=[t(P,'夥伴','夥伴'),t(P,'夥伴','心動'),t(P,'戀人','親密'),t(P,'多人親密','多人親密')];
+      out.free=[t(mk('pairlong',''),'戒備','戒備'),t(mk('pairlong','*'),'戒備','戒備'),...['between','group','away'].map(k=>t(mk(k,'夥伴'),'戒備','戒備'))];
+      SCRIPTS['ci-pairlong']=slimSnip(P); window.scriptsRev=(window.scriptsRev||0)+1;
+      const has=st=>{ window.stageOfXp=()=>st; return pool({sp:'practice',room:'practice',slot:2,present:['ys','tr'],types:ENTRY}).some(x=>x.code==='ci-pairlong') };
+      out.pool=[has('戒備'),has('夥伴')]; delete SCRIPTS['ci-pairlong']; window.stageOfXp=keep; return out })()""")
+    r.bad_if(any(o["early"]), f"雙人長對話在關係還沒到時就會演({o['early']})")
+    r.bad_if(not all(o["ok"]), f"兩位都到了,雙人長對話卻不演({o['ok']})")
+    r.bad_if(not all(o["free"]), f"沒標階段的雙人長對話,或其他多人片段被擋住了({o['free']})")
+    r.bad_if(o["pool"] != [False, True], f"走進房間時挑片段的結果不對({o['pool']})")
+    r.notes.append("雙人長對話等兩位都到階段才演,其他多人片段不變")
+
+
 async def g_records(r):
     """第二十四包(2026-11-30):出道後不再月評、結算卡的成長、三冠王/大滿貫/一週全殺/大賞連霸(新聞、粉絲站、獎盃牆)、一鍵效能自測不動存檔、一鍵匯出給大腦。"""
     await r.boot()
@@ -1293,6 +1314,7 @@ GROUPS = [
     ("存檔備份", g_backup),
     ("匯入片段", g_import),
     ("文字對現場", g_fit),
+    ("雙人長對話", g_pairstage),
     ("紀錄與一鍵工具", g_records),
 ]
 
