@@ -1113,6 +1113,8 @@ async def g_import(r):
     tab = await pg.evaluate("(()=>{ for(const b of document.querySelectorAll('#mkTabs button')){ b.click(); if(document.querySelector('#mkImportF')) return b.textContent } return '' })()")
     if not tab:
         raise Fail("製作者模式找不到「匯入修訂後的片段」")
+    r.bad_if(not await pg.evaluate("!!document.querySelector('#mkExport')"), "製作者模式找不到「匯出全部片段」")
+    r.bad_if(await pg.evaluate("/請 Gemini|AI 修訂/.test(document.querySelector('#makerFac').textContent)"), "內容庫還看得到已經拿掉的 AI 修訂")
     up = {"name": "a.json", "mimeType": "application/json", "buffer": json.dumps({"app": "kpop-scripts", "items": f}, ensure_ascii=False).encode()}
     t = time.time(); await pg.set_input_files("#mkImportF", up)
     q = "(async()=>Object.keys(await IDB.get('spOut')||{}).filter(k=>k.startsWith('ci-imp-')).length)()"

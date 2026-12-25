@@ -258,14 +258,13 @@ const EX_PAIR={at:"dorm",sl:[3,4],who:["hr","hy"],sc:"深夜的宿舍廚房,河�
   choices:[{text:"「一人一半。」",style:"轉移話題",to:"hr",g:1,reply:[{who:"hr",text:"……好啦。但我要有焦糖的那半。",expr:"smile"},{who:"hy",text:"はい、河嵐醬先選~",expr:"smile"}]},
    {text:"(打開冰箱下層,拿出藏著的另一盒。)",style:"出手幫忙",to:"hr",g:2,reply:[{who:"hr",text:"哇——代表藏私房布丁!",expr:"laugh"},{who:"hy",text:"代表、すごい!好喜歡~",expr:"laugh"}]}]}]};
 /* 回傳格式:用 Gemini 的 responseSchema 鎖住(選項、說話者、表情、地點都是固定的值),不會再有格式錯誤 */
-function SCHEMA(places,who,ref){   // ref:AI 修訂一次送好幾個時,用來對回原本的片段
+function SCHEMA(places,who){
   const line={type:"OBJECT",properties:{who:{type:"STRING",enum:[...who,"narr"]},text:{type:"STRING"},expr:{type:"STRING",enum:EXPRS},dir:{type:"STRING"}},required:["who","text","expr"],propertyOrdering:["who","text","expr","dir"]};
   const choice={type:"OBJECT",properties:{text:{type:"STRING"},style:{type:"STRING",enum:STYLES},to:{type:"STRING",enum:who},g:{type:"INTEGER"},mood:{type:"INTEGER"},stress:{type:"INTEGER"},heart:{type:"INTEGER"},set:{type:"STRING"},tone:{type:"STRING",enum:MEM_TONES},w:{type:"INTEGER"},bw:{type:"STRING",enum:who},bv:{type:"INTEGER"},next:{type:"STRING"},reply:{type:"ARRAY",items:line}},
     required:["text","style","to","g"],propertyOrdering:["text","style","to","g","mood","stress","heart","set","tone","w","bw","bv","next","reply"]};
   const node={type:"OBJECT",properties:{key:{type:"STRING"},lines:{type:"ARRAY",items:line},choices:{type:"ARRAY",items:choice}},required:["key","lines"],propertyOrdering:["key","lines","choices"]};
   const sn={type:"OBJECT",properties:{at:{type:"STRING",enum:places},sl:{type:"ARRAY",items:{type:"INTEGER"}},who:{type:"ARRAY",items:{type:"STRING",enum:who}},sc:{type:"STRING"},w:{type:"INTEGER"},cd:{type:"INTEGER"},nodes:{type:"ARRAY",items:node}},
     required:["at","sl","who","sc","nodes"],propertyOrdering:["at","sl","who","sc","w","cd","nodes"]};
-  if(ref){ sn.properties.ref={type:"STRING"}; sn.required.unshift("ref"); sn.propertyOrdering.unshift("ref") }
   return {type:"OBJECT",properties:{snippets:{type:"ARRAY",items:sn}},required:["snippets"]} }
 /* 回傳 → 遊戲用的格式(nodes 物件、[說話者,台詞,表情] 陣列),順便修正常見的小錯 */
 function toInternal(s0,main,stage){
@@ -1073,81 +1072,7 @@ function reviewHTML(){ const Q=reviewQ_(), pass=Q.filter(x=>!analyse(x).warn.len
     ${Q.length?Q.slice(0,30).map(sn=>cardHTML(sn,"review")).join("")+(Q.length>30?`<p class="mnote">還有 ${Q.length-30} 個,先處理上面的。</p>`:""):`<p class="mempty">還沒有待審的片段。</p>`}` }
 let LIBLIST=[];
 
-/* ---------- AI 修訂(2026-10-25):用新的人物設定與寫作守則,請 Gemini 逐一改寫內容庫裡的舊片段 ----------
-   結構不動(節點、選項數量與順序、回應方式、影響強度、next 都一樣),只改台詞、旁白與選項的措辭;改完標 rev=3 */
-function toSchemaShape(sn){ return {at:sn.at,sl:sn.sl||[],who:sn.who||[],sc:sn.sc||"",w:+sn.w||3,cd:+sn.cd||4,
-  nodes:Object.entries(sn.nodes||{}).map(([key,n])=>({key,lines:(n.L||[]).map(l=>({who:l[0]||"narr",text:l[1],expr:l[2]||"neutral"})),
-    choices:(n.C||[]).map(c=>({text:c.t,style:c.s,to:c.to||sn.member||"ys",g:+c.g||0,...(c.next?{next:c.next}:{}),...(c.r?{reply:c.r.map(l=>({who:l[0]||"narr",text:l[1],expr:l[2]||"neutral"}))}:{})}))}))} }
-function revisePrompt(list){
-  const sn=list[0], id=sn.member||(sn.who||[])[0]||"ys", romance=ROMANCE.includes(sn.stage), who=[...new Set(list.flatMap(x=>[x.member||(x.who||[])[0]||"ys",...(x.who||[])]))].filter(x=>mb(x));
-  return `你是一款韓國女團養成戀愛遊戲的資深編劇。下面有 ${list.length} 個遊戲裡的舊片段,寫得不夠細緻、不夠像本人。請依照人物設定與寫作守則,逐一改寫。
-主角:${mb(id).n};關係階段:${sn.stage||""}——${STAGE_DESC[sn.stage]||""} ${STAGE_VOICE[sn.stage]||""};時期:${sn.period||"練習生期"}——${PERIOD_DESC[sn.period]||""}
-${list.map((x,i)=>`第 ${i+1} 個的種類:${TYPES[x.type]?.n||x.type}`).join("\n")}
-${who.map(x=>`【${mb(x).n}(id ${x})】${romance?VOICE[x].replace(/(原型[^)]*)/g,""):VOICE[x]}
-說話樣本(只學語氣):${SAMPLE[x].join(" ")} ${sigOf(x,sn.stage)}
-具體細節:${DETAIL[x]}`).join("\n\n")}
-${ADDR}
-${CRAFT}
-
-【改寫規則】
-- 回覆的 snippets 要剛好 ${list.length} 個,順序跟原本一樣,一個改寫一個;每個片段的 ref 照原樣保留;不要合併、省略或多寫。
-- 結構完全不變:節點的 key 與順序、每個節點的選項數量與順序、每個選項的 style、to、g、next 都照原樣;只改 sc、台詞、旁白(who 用 narr)與選項的 text。
-- 每個節點 1~5 句;太長的台詞拆短、說教或解說情緒的改成動作與細節;日和只夾一兩個簡單的日文詞(例如 大丈夫です、はい、すごい),不要整句日文或韓文。
-- 選項 text 可以潤飾得更自然,但意思和態度不變;reply 是她對那個選項的反應,要符合她對那種回應方式的感受。
-- 劇情內容、發生的事、地點與時段都保留,不要換成別的故事;不同片段之間不要寫成一樣的句子。${list.some(x=>x.tlFix)?`
-- 【時間線】故事的時間線改了:2016 年 1 月 13 日代表上任,2017 年 1 月 13 日(冬天)出道,練習生期只有這一年。把舊時間線的說法改掉:2015 年的事、七月或夏天出道、練了兩年、出道還要一年半、中東呼吸症候群這類,改成符合新時間線的說法(例如「還有幾個月就出道」「冬天出道」),其他內容不要動。`:""}
-
-【原本的片段】
-${JSON.stringify({snippets:list.map((x,i)=>({ref:"r"+(i+1),...toSchemaShape(x)}))})}
-
-只回覆改寫後的 JSON,格式同上。` }
-function sameShape(a,b){ const ka=Object.keys(a.nodes), kb=Object.keys(b.nodes); if(ka.join()!==kb.join()) return false;
-  return ka.every(k=>{ const ca=a.nodes[k].C||[], cb=b.nodes[k].C||[]; return ca.length===cb.length&&ca.every((c,i)=>c.s===cb[i].s&&(c.next||"")===(cb[i].next||"")) }) }
-let revRunning=false, revState="", revGen=0;
-const revTodo=()=>{ const L=lib().filter(x=>x.nodes?.start&&(x.tlFix||((+x.rev||0)<3&&!NEWK.has(x.type)))); return [...L.filter(x=>x.tlFix),...L.filter(x=>!x.tlFix)] };   // 時間線要改的先做
-/* 一批:同一位主角、同一個關係階段與時期(人物設定只送一次),最多 A.revN 個、原文合計約 1.6 萬字;改失敗過的單獨送 */
-function revBatch(todo){ const a=todo.find(x=>!(+x.revTry))||todo[0]; if(+a.revTry) return [a];
-  const key=x=>[x.member||(x.who||[])[0]||"ys",x.stage||"",x.period||"",x.tlFix?1:0].join("|"), k=key(a), out=[]; let len=0;
-  for(const x of todo){ if(+x.revTry||key(x)!==k) continue; const l=JSON.stringify(toSchemaShape(x)).length; if(out.length&&(out.length>=(+A.revN||8)||len+l>16000)) break; out.push(x); len+=l }
-  return out }
-async function failRev(sn,msg){ const t=(+sn.revTry||0)+1; const {tlFix,...b}=sn; await saveItem(t>=2?{...b,rev:3,revTry:t,revFail:msg,...(tlFix?{tlFail:1}:{})}:{...sn,revTry:t}) }   // 時間線修訂失敗兩次:留在內容庫,時間線檢查會再列出來   // 失敗兩次才跳過、保留原文
-async function reviseBatch(list){
-  const sn0=list[0], r=await aiJSON(revisePrompt(list),[],undefined,SCHEMA([...new Set(list.map(x=>x.at||"practice"))],MB.map(m=>m.id),true));
-  const raw=Array.isArray(r)?r:(r?.snippets||[]), outs=raw.map(s=>{ try{ return toInternal(s,sn0.member||(sn0.who||[])[0]||"ys",sn0.stage) }catch(e){ return null } });
-  let ok=0;
-  for(let i=0;i<list.length;i++){ const sn=list[i];
-    const free=o=>o&&!o._used&&o.nodes?.start, byRef=outs.find(o=>free(o)&&o.ref==="r"+(i+1));
-    let out=byRef?(sameShape(sn,byRef)?byRef:null):(free(outs[i])&&!outs[i].ref&&sameShape(sn,outs[i])?outs[i]:null);   // 先用 ref 對回原片段;沒有 ref 才看順序
-    if(!out){ await failRev(sn,"結構跟原本不同"); continue } out._used=true;
-    for(const [k,n] of Object.entries(out.nodes)) n.C.forEach((c,j)=>{ const o=sn.nodes[k].C[j]; c.to=o.to; c.g=o.g; ["mood","stress","heart","set"].forEach(f=>{ if(o[f]!=null) c[f]=o[f]; else delete c[f] }) });
-    const w=analyse({...sn,nodes:out.nodes}).warn.filter(x=>!/超過 60 字|重複/.test(x)); if(w.length){ await failRev(sn,w[0]); continue }
-    const {revTry,revFail,tlFix,...base}=sn; await saveItem({...base,sc:out.sc||sn.sc,nodes:out.nodes,rev:3,revisedAt:Date.now(),...(tlFix?{tlDone:Date.now()}:{})}); ok++ }
-  return ok }
-async function reviseLoop(){
-  const my=++revGen; try{wakeLock=await navigator.wakeLock?.request?.("screen")}catch(e){window.logErr?.("scripts",e)}
-  while(revRunning&&my===revGen){
-    const u=usage(), m=pickModel(u);
-    if(!m||u.n>=A.day){ const at=new Date(Date.now()+msToReset()).toLocaleTimeString("zh-TW",{timeZone:"Asia/Taipei",hour:"2-digit",minute:"2-digit"});
-      revState=`${m?`今天的上限 ${A.day} 次`:"今天每個模型的免費額度"}都用完了,台灣時間 ${at} 重置後自動繼續(這個畫面要開著)。今天修好 ${u.rev||0} 個。`; renderAll(); await sleep(msToReset()); continue }
-    const todo=revTodo(); if(!todo.length){ revState="全部修訂完成!"; revRunning=false; break }
-    const batch=revBatch(todo), gap=60000/Math.max(1,A.rpm); lastCalls=lastCalls.filter(t=>Date.now()-t<60000);
-    if(lastCalls.length>=A.rpm){ revState="控制速度中…"; await sleep(60000-(Date.now()-lastCalls[0])+500); continue }
-    revState=`修訂中(${model()}${modelOverride?",備用":""}):${mb(batch[0].member)?.n||""}・一次 ${batch.length} 個(還剩 ${todo.length} 個,今天修好 ${u.rev||0} 個)`; renderAll();
-    lastCalls.push(Date.now()); u.n++; setUsage(u);
-    try{ const ok=await reviseBatch(batch); busyN=0; const u2=usage(); u2.rev=(u2.rev||0)+ok; setUsage(u2) }
-    catch(e){ const u3=usage();
-      if(e?.code==="rate_minute"){ u3.n=Math.max(0,u3.n-1); setUsage(u3); revState="每分鐘次數到上限,稍等一下…"; renderAll(); await sleep(Math.max(15,(e.wait||60)+5)*1000); continue }
-      if(e?.code==="rate_day"||(e?.code==="bad_model"&&modelOverride)){ u3.n=Math.max(0,u3.n-1); (u3.outM=u3.outM||{})[model()]=true; setUsage(u3); continue }   // 這個模型今天用完(或名稱不對),換下一個
-      if(["no_key","bad_key","bad_model","region"].includes(e?.code)){ revState=ERR[e.code]; revRunning=false; break }
-      if(e?.code==="busy"||e?.code==="network"){ u3.n=Math.max(0,u3.n-1); setUsage(u3); busyN++; const w=Math.min(600,30*2**Math.min(5,busyN-1)); revState=(e.code==="busy"?"Google 那邊太忙(不是設定的問題)":ERR.network)+`,${w>=60?Math.round(w/60)+" 分鐘":w+" 秒"}後重試。`; renderAll(); await sleep(w*1000); continue }
-      if(e?.code==="server"){ revState=(ERR[e.code]||"")+" 30 秒後重試。"; renderAll(); await sleep(30000); continue }
-      for(const sn of batch) await failRev(sn,String(e?.message||e?.code||"")) }   // 整批壞掉(格式不完整、被擋):各記一次,下次單獨送
-    await sleep(gap) }
-  if(my===revGen){ modelOverride=""; try{await wakeLock?.release?.()}catch(e){window.logErr?.("scripts",e)} wakeLock=null }
-  renderAll() }
-
-function libIO(){ return `<div class="mrow"><button class="mbtn" id="mkExport">匯出全部片段(JSON)</button><button class="mbtn" id="mkImport">匯入修訂後的片段</button><input type="file" id="mkImportF" accept=".json,application/json" hidden><span class="mnote">匯出請用電腦版;修訂好的檔案匯入後會覆蓋同代號的片段並同步到雲端。</span></div>
-  <div class="mrow"><button class="mbtn ${revRunning?"danger":""}" id="mkRevise">${revRunning?"停止 AI 修訂":"用新守則請 Gemini 逐一修訂"}</button><span class="mnote">還沒修訂的 ${revTodo().length} 個;${revState?esc(revState):"一次送同一位成員的好幾個片段(最多 8 個),額度用完自動換模型;速度與備用模型沿用自動生產的設定。結構不動,只改台詞與措辭。"}</span></div>` }
+function libIO(){ return `<div class="mrow"><button class="mbtn" id="mkExport">匯出全部片段(JSON)</button><button class="mbtn" id="mkImport">匯入修訂後的片段</button><input type="file" id="mkImportF" accept=".json,application/json" hidden><span class="mnote">匯出請用電腦版;修訂好的檔案匯入後會覆蓋同代號的片段並同步到雲端。</span></div>` }
 /* 全庫檢查(參考 dialogue-systems 技能「走過每一條分支」):格式檢查之外,再找走不到的節點、繞不出去的節點、缺段的連續劇情 */
 function walkIssues(sn){ const N=sn.nodes||{}, keys=Object.keys(N), out=[]; if(!N.start) return ["沒有 start 節點"];
   const seen=new Set(), q=["start"]; while(q.length){ const k=q.shift(); if(seen.has(k)||!N[k]) continue; seen.add(k); for(const c of N[k].C||[]) if(c.next) q.push(c.next) }
@@ -1157,21 +1082,21 @@ function walkIssues(sn){ const N=sn.nodes||{}, keys=Object.keys(N), out=[]; if(!
   const loop=[...seen].filter(k=>!ok.has(k)); if(loop.length) out.push(`繞不出去的節點(永遠走不到結尾):${loop.join("、")}`);
   return out }
 let CHK=null, TLC=null;
-/* 時間線檢查(2026-10-29 改版):故事改成 2016/01/13 上任、2017/01/13 出道;列出寫到舊時間線的片段,可以送 AI 修訂或先停用(移回待審) */
+/* 時間線檢查(2026-10-29 改版):故事改成 2016/01/13 上任、2017/01/13 出道;列出寫到舊時間線的片段,可以先停用(移回待審) */
 const TL_RE=[[/2015/,"2015 年"],[/七月出道|7 ?月 ?(13 ?[日號] ?)?出道|夏天出道|明年夏天|七月十三/,"七月/夏天出道"],[/兩年(多)?的?練習|練(了)?兩年|當了?兩年(的)?練習生|兩年的?練習生/,"練習兩年"],[/一年半/,"一年半"],[/中東呼吸|MERS/,"中東呼吸症候群"],[/2017 ?年 ?7 ?月|2017\.07|2017\/7/,"2017 年 7 月"]];
 function tlCheck(){ const rows=[]; for(const sn of [...lib(),...reviewQ_()]){ if(NEWK.has(sn.type)) continue; const s=String(sn.sc||"")+textOf(sn);
     const hit=TL_RE.filter(([re])=>re.test(s)).map(([,n])=>n); if(hit.length) rows.push([sn,hit]) } return {rows,at:Date.now()} }
 function tlHTML(){ if(!TLC) return ""; const {rows}=TLC, inLib=rows.filter(([sn])=>sn.status==="ok"||sn.status==="auto");
   return `<div class="mcard chk"><div class="mrow" style="justify-content:space-between"><b>時間線檢查:${rows.length} 個片段寫到舊時間線</b><button class="mbtn" id="tlX">收起</button></div>
-    ${rows.length?`<p class="mnote">故事改成 2016/01/13 上任、2017/01/13 出道。「送 AI 修訂」會排進下面的 AI 修訂(優先處理,只改時間線的說法);「停用」會先移回待審,遊戲不會抽到。</p>
-    <div class="mrow"><button class="mbtn pri" id="tlFixAll" ${inLib.length?"":"disabled"}>全部送 AI 修訂(${inLib.length})</button><button class="mbtn" id="tlHoldAll" ${inLib.length?"":"disabled"}>全部停用</button></div>
-    <ul class="chkl">${rows.slice(0,60).map(([sn,hit])=>`<li><button class="mbtn" data-tlfix="${esc(sn.code)}">送修</button><button class="mbtn ghost" data-tlhold="${esc(sn.code)}">停用</button><b>${esc(TYPES[sn.type]?.n||sn.type)}・${esc(mb(sn.member)?.n||pairName(sn.pair||"all"))}${sn.status==="review"?"(待審)":""}${sn.tlFix?"(排隊修訂中)":""}</b> ${esc(String(sn.sc||"").slice(0,24))}<br><small>${hit.map(esc).join("、")}</small></li>`).join("")}</ul>
+    ${rows.length?`<p class="mnote">故事改成 2016/01/13 上任、2017/01/13 出道。「停用」會先移回待審,遊戲不會抽到;之後匯入修訂好的檔案,或在待審按「編輯」改好再收入。</p>
+    <div class="mrow"><button class="mbtn" id="tlHoldAll" ${inLib.length?"":"disabled"}>全部停用(${inLib.length})</button></div>
+    <ul class="chkl">${rows.slice(0,60).map(([sn,hit])=>`<li><button class="mbtn ghost" data-tlhold="${esc(sn.code)}">停用</button><b>${esc(TYPES[sn.type]?.n||sn.type)}・${esc(mb(sn.member)?.n||pairName(sn.pair||"all"))}${sn.status==="review"?"(待審)":""}</b> ${esc(String(sn.sc||"").slice(0,24))}<br><small>${hit.map(esc).join("、")}</small></li>`).join("")}</ul>
     ${rows.length>60?`<p class="mnote">只列出前 60 個。</p>`:""}`:`<p class="mnote">沒有寫到舊時間線的片段。</p>`}</div>` }
-async function tlMark(list,how){ if(BULK||!list.length) return; BULK=true; const now=Date.now(), idx=new Map(items.map((x,i)=>[x.code,i])), done=[];
-  for(const sn of list){ const i=idx.get(sn.code); if(i==null) continue; const body=how==="fix"?{...items[i],tlFix:1,revTry:0,updatedAt:now}:{...items[i],status:"review",holdWhy:"舊時間線",updatedAt:now};
+async function tlHold(list){ if(BULK||!list.length) return; BULK=true; const now=Date.now(), idx=new Map(items.map((x,i)=>[x.code,i])), done=[];
+  for(const sn of list){ const i=idx.get(sn.code); if(i==null) continue; const body={...items[i],status:"review",holdWhy:"舊時間線",updatedAt:now};
     items[i]=body; toGame(body); done.push(body) }
   await persist(); await IDB.set("scripts",SCRIPTS); BULK=false; TLC=tlCheck(); renderAll();
-  toast2(how==="fix"?`${done.length} 個排進 AI 修訂,到內容庫按「用新守則請 Gemini 逐一修訂」開始`:`已停用 ${done.length} 個(移回待審)`);
+  toast2(`已停用 ${done.length} 個(移回待審)`);
   for(const b of done){ try{ await spPut(b) }catch(e){} } }
 function libCheck(){ const L=lib(), rows=[], arcs={};
   for(const sn of L){ const w=[...analyse(sn).warn.filter(x=>!/超過 60 字/.test(x)),...walkIssues(sn)]; if(sn.arc) (arcs[sn.arc]=arcs[sn.arc]||[]).push(sn); if(w.length) rows.push([sn,w]) }
@@ -1184,7 +1109,7 @@ function chkHTML(){ if(!CHK) return ""; const {rows,by,total}=CHK;
     <ul class="chkl">${rows.slice(0,60).map(([sn,w])=>`<li><button class="mbtn" data-chk="${esc(sn.code)}">看這段</button><b>${esc(TYPES[sn.type]?.n||sn.type)}・${esc(mb(sn.member)?.n||pairName(sn.pair||"all"))}</b> ${esc(String(sn.sc||"").slice(0,24))}<br><small>${w.map(esc).join(";")}</small></li>`).join("")}</ul>
     ${rows.length>60?`<p class="mnote">只列出前 60 個。</p>`:""}`:`<p class="mnote">全部沒問題。</p>`}</div>` }
 function libHTML(){ const list=LIBLIST=lib().filter(x=>(!fM||x.member===fM||(x.pair||"").includes(fM))&&(!fT||x.type===fT)&&(!fS||(fS==="__auto"?x.status==="auto":x.stage===fS))&&(!fQ||JSON.stringify(x.nodes).includes(fQ)||String(x.sc).includes(fQ))).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-  return libIO()+`<div class="mrow"><button class="mbtn" id="mkCheck">全庫檢查</button><span class="mnote">AI 修訂或大量產生之後,掃一遍整個內容庫的格式與分支。</span></div>${chkHTML()}<div class="mrow"><button class="mbtn" id="mkTl">時間線檢查</button><span class="mnote">找出寫到舊時間線(2015 年開始、2017 年 7 月出道)的片段。</span></div>${tlHTML()}<div class="mrow"><select id="fM"><option value="">全部成員</option>${MB.map(m=>`<option value="${m.id}" ${fM===m.id?"selected":""}>${m.n}</option>`).join("")}</select>
+  return libIO()+`<div class="mrow"><button class="mbtn" id="mkCheck">全庫檢查</button><span class="mnote">匯入修訂或大量產生之後,掃一遍整個內容庫的格式與分支。</span></div>${chkHTML()}<div class="mrow"><button class="mbtn" id="mkTl">時間線檢查</button><span class="mnote">找出寫到舊時間線(2015 年開始、2017 年 7 月出道)的片段。</span></div>${tlHTML()}<div class="mrow"><select id="fM"><option value="">全部成員</option>${MB.map(m=>`<option value="${m.id}" ${fM===m.id?"selected":""}>${m.n}</option>`).join("")}</select>
     <select id="fT"><option value="">全部種類</option>${Object.entries(TYPES).map(([k,t])=>`<option value="${k}" ${fT===k?"selected":""}>${t.n}</option>`).join("")}</select>
     <select id="fS"><option value="">全部階段</option>${STAGES.map(s=>`<option ${fS===s?"selected":""}>${s}</option>`).join("")}<option value="__auto" ${fS==="__auto"?"selected":""}>只看未審</option></select>
     <input type="text" id="fQ" value="${esc(fQ)}" placeholder="搜尋台詞" class="grow"></div>
@@ -1271,7 +1196,6 @@ function bind(B){
       const blob=new Blob([JSON.stringify({app:"kpop-scripts",version:2,exportedAt:Date.now(),items},null,1)],{type:"application/json"}), u=URL.createObjectURL(blob), a=document.createElement("a");
       a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); toast2(`已匯出 ${items.length} 個片段`) };
     q("#mkImport").onclick=()=>q("#mkImportF").click();
-    q("#mkRevise").onclick=()=>{ if(!apiKey()){ toast2("先設定 Gemini API 金鑰"); return } revRunning=!revRunning; if(revRunning){ revState=""; reviseLoop() } else revGen++; renderAll() };
     q("#mkImportF").onchange=async e=>{ const f=e.target.files?.[0]; if(!f) return; let o; try{ o=JSON.parse(await f.text()) }catch(_){ toast2("檔案不是正確的 JSON"); return }
       const list=(Array.isArray(o)?o:o.items||[]).filter(x=>x?.code&&x?.nodes?.start); if(!list.length){ toast2("檔案裡沒有可用的片段"); return }
       if(!confirm(`匯入 ${list.length} 個片段?同代號的會被覆蓋。`)) return; 
@@ -1310,10 +1234,8 @@ function bind(B){
   if(q("#mkTl")) q("#mkTl").onclick=()=>{ TLC=tlCheck(); renderAll() };
   if(q("#tlX")) q("#tlX").onclick=()=>{ TLC=null; renderAll() };
   const tlLib=()=>(TLC?.rows||[]).map(([sn])=>sn).filter(sn=>sn.status==="ok"||sn.status==="auto");
-  if(q("#tlFixAll")) q("#tlFixAll").onclick=()=>tlMark(tlLib(),"fix");
-  if(q("#tlHoldAll")) q("#tlHoldAll").onclick=()=>{ if(confirm(`停用 ${tlLib().length} 個片段(移回待審)?`)) tlMark(tlLib(),"hold") };
-  B.querySelectorAll("[data-tlfix]").forEach(b=>b.onclick=()=>{ const sn=items.find(x=>x.code===b.dataset.tlfix); if(!sn) return; if(sn.status==="review"){ toast2("待審的片段請直接編輯或丟掉"); return } tlMark([sn],"fix") });
-  B.querySelectorAll("[data-tlhold]").forEach(b=>b.onclick=()=>{ const sn=items.find(x=>x.code===b.dataset.tlhold); if(sn) tlMark([sn],"hold") });
+  if(q("#tlHoldAll")) q("#tlHoldAll").onclick=()=>{ if(confirm(`停用 ${tlLib().length} 個片段(移回待審)?`)) tlHold(tlLib()) };
+  B.querySelectorAll("[data-tlhold]").forEach(b=>b.onclick=()=>{ const sn=items.find(x=>x.code===b.dataset.tlhold); if(sn) tlHold([sn]) });
   B.querySelectorAll("[data-chk]").forEach(b=>b.onclick=()=>{ const sn=lib().find(x=>x.code===b.dataset.chk); if(!sn) return; fM="";fT="";fS=""; fQ=String(sn.sc||"").slice(0,14); renderAll() });
   B.querySelectorAll("[data-cell]").forEach(b=>b.onclick=()=>{const [k,m,s]=b.dataset.cell.split("|");P={...P,type:k,member:m,stage:s,count:TYPES[k].batch};tab="make";renderAll()});
   B.querySelectorAll("[data-pcell]").forEach(b=>b.onclick=()=>{const [k,p]=b.dataset.pcell.split("|");P={...P,type:k,pair:p,count:TYPES[k].batch};tab="make";renderAll()});
