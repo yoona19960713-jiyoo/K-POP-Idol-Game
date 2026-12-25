@@ -98,7 +98,7 @@ function askName(done){ const el=document.createElement("div"); el.className="bi
 /* ---------- 演出 ---------- */
 async function run(k){ if(RUNNING) return; RUNNING=true; const m=MS[k];
   try{
-    const put=who=>{ for(const id of who){ S.where[id]=m.room; if(S.doing) S.doing[id]=m.n } };   // 現況寫這件事,不留著作息表原本的「做早餐」
+    const put=who=>{ for(const id of who){ S.where[id]=m.room; if(S.doing) S.doing[id]=m.now||m.n } };   // 現況寫這件事,不留著作息表原本的「做早餐」
     const after=()=>{ if(k==="debut_day"&&window.debutCard){ window.debutCard(()=>finish(k)); return }
       if(m.card&&CARD[k]){ const o=CARD[k](); const L=window.eventLines?.(k,null); if(L) o.lines=L; window.showCard({...o,after:()=>finish(k)}); return }
       const who=m.who||M.map(x=>x.id); put(who);
