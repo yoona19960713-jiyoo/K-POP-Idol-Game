@@ -1191,6 +1191,8 @@ async def g_simfix(r):
       for(const k of Object.keys(SCRIPTS)) if(SCRIPTS[k].ev==='first_win') delete SCRIPTS[k];
       ev('ci-e1','月評全 A 的評分表。'); window.scriptsRev=(window.scriptsRev||0)+1; out.bad=eventSnip('first_win',null); ev('ci-e2','安可結束的後台。'); window.scriptsRev++; out.good=eventSnip('first_win',null)?.code; delete SCRIPTS['ci-e1']; delete SCRIPTS['ci-e2']; window.scriptsRev++;
       const cold={code:'ci-c',type:'chat',sc:'客廳的暖氣開得很足。',nodes:{start:{L:[]}}}, dd=S.day; S.day=200; out.cold=[SNFIT.ok(cold)]; S.day=20; out.cold.push(SNFIT.ok(cold)); S.day=dd;
+      const sc=(d,m,t)=>{ const a=S.day,b=S.min; S.day=d; S.min=m; const o=SNFIT.scene(t); S.day=a; S.min=b; return o };
+      out.when=[sc(118,748,'週日中午的街角咖啡廳。'),sc(123,748,'週日中午的街角咖啡廳。'),sc(300,1150,'週日晚上九點的宿舍客廳。'),sc(300,1270,'晚上九點的宿舍客廳。'),sc(300,1520,'凌晨一點的廚房。'),sc(300,755,'週三中午十二點半的轉角咖啡廳。')];
       const d0=S.day, s0=S.slot, deb=S.debuted; out.miss=[]; out.fan=[];
       for(const [d,b] of [[10,false],[180,false],[400,true]]){ S.day=d; S.debuted=b; for(const p of PLACES){ if(p.dest||p.facOnly||p.owner) continue; for(const sl of p.open){ S.slot=sl; for(let i=0;i<12;i++){ const a=roomLine(p.id), e=p.id==='office'?'-':roomEmpty(p.id); if(!a||!e){ out.miss.push(d+p.id+sl); break } if(!b&&/粉絲|打歌/.test(a+e)) out.fan.push(a+e) } } } }
       S.day=d0; S.slot=s0; S.debuted=deb;
@@ -1199,6 +1201,7 @@ async def g_simfix(r):
     r.bad_if(o["bad"] is not None or o["good"] != "ci-e2", f"第一個一位的事件挑錯({o['bad']},{o['good']})")
     r.bad_if(o["miss"] or o["fan"], f"房間的描寫有缺,或出道前寫到粉絲、打歌服({o['miss'][:5]},{o['fan'][:3]})")
     r.bad_if(o["cold"] != [False, True], f"寫暖氣的片段在夏天也演({o['cold']})")
+    r.bad_if(o["when"] != ["中午的街角咖啡廳。", "週日中午的街角咖啡廳。", "晚上的宿舍客廳。", "晚上九點的宿舍客廳。", "凌晨一點的廚房。", "中午十二點半的轉角咖啡廳。"], f"場景的星期、幾點沒有照現在的時間({o['when']})")
     r.bad_if(o["news"] != [1, 3], f"「你不在場時」收合不對({o['news']})")
     await pg.evaluate("(()=>{ S.mile=Object.fromEntries(Object.keys(DAILY.MILESTONES).map(k=>[k,0])); delete S.mile.debut_day; S.groupName='NOVA'; delete (S.cgEx||{}).g_debut; S.day=window.DEBUT_DAY; S.min=590; S.slot=slotOfMin(590); S.debuted=false; S.whereKey=''; window.timelineOnDayStart(); assign(); renderAll() })()")
     await pg.wait_for_timeout(1500)

@@ -409,10 +409,10 @@ function fallback(k,id,room){ const base={code:"fbact-"+k+"-"+id,type:"act",act:
   return {...base,sc:scNow(G.sc,room),memo:G.memo.replace("{名}",m.n),nodes} }
 /* 內容庫:她的版本、關係段落對、地點對(有寫的話),沒看過的版本優先 */
 function fromLib(k,id,room){ const band=DY.bandOf(stageOf(id)), st=stageOf(id);
-  const L=(actIdx()[id]||[]).filter(sn=>sn.act===k&&libFit(sn,id,band,st)&&(!sn.room||sn.room===room)&&liveSn(sn));
+  const L=(actIdx()[id]||[]).filter(sn=>sn.act===k&&libFit(sn,id,band,st)&&(!sn.room||sn.room===room)&&liveSn(sn)&&(!window.SNFIT||SNFIT.air(sn)));
   if(!L.length) return null; const fresh=L.filter(sn=>S.seen[sn.code]==null); return fillVars(pickW(fresh.length?fresh:L)) }
 const SKM={舞蹈:"dance",唱功:"vocal",Rap:"rap",表情:"expr",韓語:"kor"};
-function fromLibAll(k,room){ const L=(actIdx().all||[]).filter(sn=>sn.act===k&&(!sn.room||sn.room===room)&&dateOk(sn)&&hourOk(sn)&&(!sn.wx||sn.wx===wxNow())&&(!sn.season||sn.season===seasonOf(dateOf(S.day)))&&sn.nodes?.start&&liveSn(sn));
+function fromLibAll(k,room){ const L=(actIdx().all||[]).filter(sn=>sn.act===k&&(!sn.room||sn.room===room)&&dateOk(sn)&&hourOk(sn)&&(!sn.wx||sn.wx===wxNow())&&(!sn.season||sn.season===seasonOf(dateOf(S.day)))&&sn.nodes?.start&&liveSn(sn)&&(!window.SNFIT||SNFIT.air(sn)));
   if(!L.length) return null; const fresh=L.filter(sn=>S.seen[sn.code]==null); return fillVars(pickW(fresh.length?fresh:L)) }
 function allFallback(k,id,room){ const F=ALLFB[k]; if(!F) return null; const o=typeof F==="function"?F(id):F; return {code:"fbact-"+k+"-all",type:"act",act:k,member:"all",who:M.map(m=>m.id),cd:0,...o,sc:scNow(o.sc,room)} }
 /* ---------- 1.1 第 3 輪:活動自己的結果 ----------
