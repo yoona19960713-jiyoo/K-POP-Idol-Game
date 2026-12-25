@@ -12,7 +12,7 @@
 
 - 網頁版:推送到 main 後,由 GitHub Actions 發布到 GitHub Pages
 - 安裝版:同一次流程打包 APK(KPOP-Game.apk),放在 Releases 與網頁版
-- 簽章:KEYSTORE_B64 Secret
+- 簽章:KEYSTORE_B64_V2(簽章檔)與 KEYSTORE_PASSWORD_V2(它的密碼)兩個 Secret;密碼不寫在程式裡。打包時會核對憑證指紋,和之前的版本不同就不發布
 - 雲端同步:Firebase(Email 登入),資料在 users/{uid}/
 
 其他資料夾:src/(index.html 的建置來源)、tests/(GitHub 自動檢查 ci_smoke.py)、tools/(大腦用的測試、模擬、素材處理與劇本工具,見 tools/README.md)。
