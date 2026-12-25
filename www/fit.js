@@ -35,6 +35,8 @@ function air(sn){ const o=info(sn), mo=dateOf(S.day).getMonth()+1; if(o.wx&&o.wx
   if(o.cold&&mo>=4&&mo<=10) return false;   // 八月不演「暖氣開得很足」
   return !(o.hot&&(mo<=3||mo>=11)) }
 function ok(sn){ const o=info(sn), d=dateOf(S.day), w=d.getDay();
+  if(sn.season&&sn.season!==seasonOf(d)) return false;   // 標了季節的只在那一季(手機訊息以前沒看這個,八月會收到圍著厚圍巾的自拍)
+  if(sn.wx&&sn.wx!==wxNow()) return false;
   if(o.wknd&&w!==0&&w!==6) return false;
   if(o.wx&&o.wx!==wxNow()) return false;
   if(o.xmas&&!(d.getMonth()===11&&d.getDate()>=12&&d.getDate()<=25)) return false;
