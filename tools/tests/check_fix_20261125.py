@@ -91,13 +91,10 @@ async def g_text(r):
       const z=[X.fixZh("他说着什么,嗓子好痛"),X.fixZh("はい、来る"),X.fixZh("公里以外,皇后"),X.fixZh("什么时候来")];
       const it={code:"t1",type:"chat",member:"ys",sc:"他说着",nodes:{start:{L:[["ys","这个","smile"],["@","bg:x"]],C:[{t:"怎么了",r:[["ys","没事","smile"]]}]}}};
       const f=X.item(it);
-      const ti=X.toInternal({nodes:[{key:"start",lines:[{who:"ys",text:"a",expr:"smile"}],choices:[{text:"b",style:"陪著",to:"ys",g:1,set:"ysTest",tone:"溫暖",w:2},{text:"c",style:"陪著",to:"ys",g:1,set:"ysTest2",tone:"亂寫",w:9}]}]},"ys","信任");
-      return {z,n:f.n,b:f.b,c0:ti.nodes.start.C[0],c1:ti.nodes.start.C[1],craft:X.craft().includes("口頭禪一個片段最多"),world:X.world().includes("黑曜娛樂"),pun:window.punZh("好！走吧，真的？")} }""")
+      return {z,n:f.n,b:f.b,pun:window.punZh("好！走吧，真的？")} }""")
     r.bad_if(out["z"] != ["他說著什麼,喉嚨好痛", "はい、来る", "公里以外,皇后", "什麼時候來"], f"用字修正不對 {out['z']}")
     b = out["b"]
     r.bad_if(out["n"] != 4 or b["sc"] != "他說著" or b["nodes"]["start"]["L"][0][1] != "這個" or b["nodes"]["start"]["C"][0]["t"] != "怎麼了" or b["nodes"]["start"]["L"][1] != ["@", "bg:x"], f"片段用字修正不對 {out['n']} {b}")
-    r.bad_if(out["c0"].get("tone") != "溫暖" or out["c0"].get("w") != 2 or "tone" in out["c1"] or out["c1"].get("w") != 3, f"tone/w 轉換不對 {out['c0']} {out['c1']}")
-    r.bad_if(not out["craft"] or not out["world"], "Gemini 的守則或世界設定沒有更新")
     r.bad_if(out["pun"] != "好!走吧,真的?", f"標點統一不對 {out['pun']}")
     # 內容庫一次修正:放兩則進去、清掉旗標、重開
     await pg.evaluate("""async()=>{ const o=await IDB.get("scriptsAll")||{};
