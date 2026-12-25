@@ -41,15 +41,31 @@ const SCENES=[
   {k:"cine",n:"過場",sec:12,now:()=>[...document.querySelectorAll(".cine .cn-shot")].map(s=>s.querySelector(".cn-cap")?.textContent||"").filter(Boolean).join("→"),start:async()=>{ if(!window.cinePlay||!window.CINE?.first_day) return "skip"; window.cinePlay(window.CINE.first_day({}),()=>{}); await wait(800) },
    end:async()=>{ document.querySelector(".cine .cn-skip")?.click(); await wait(900) }}];
 
+/* ---- 換表情比較(2026-12-25):1.0.231 實機量到五人對話換表情那一刻停 133ms,電腦上量不出來(差在手機的顯示晶片)。
+   在手機上分四種各換 6 次,量每次最長的一格,看慢在哪一步:現在的做法 / 只換亮度(說話的人換了、臉不變)/ 只換圖(同一個人)/ 只換圖但圖先縮小 ---- */
+const shrink=async(u,h)=>{ const im=new Image(); im.src=u; await im.decode(); if(im.naturalHeight<=h) return u; const w=Math.round(im.naturalWidth*h/im.naturalHeight);
+  const bmp=await createImageBitmap(await (await fetch(u)).blob(),{resizeWidth:w,resizeHeight:h,resizeQuality:"high"}), c=document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").drawImage(bmp,0,0); bmp.close();
+  return URL.createObjectURL(await new Promise(r=>c.toBlob(r,"image/png"))) };
+async function swapLab(){ const N=window.BENCH_FAST?1:6, gap=window.BENCH_FAST?250:900, ids=M.map(m=>m.id), made=[], out=[];
+  window.testPlay?.({code:"bench2",type:"casual",who:ids,room:"practice",at:"practice",nodes:{start:{L:[["ys","……","neutral"]],C:[]}}},()=>{});
+  let raf=0, last=0, fr=[]; const f=t=>{ if(last) fr.push(t-last); last=t; raf=requestAnimationFrame(f) };
+  try{ await wait(window.BENCH_FAST?1200:3000); const a=ids[0], b=ids[1], of=id=>imgOf(id).dataset.of||null, S2=["smile","neutral"].map(e=>spr(a,of(a),e));
+    const small=[]; for(const u of S2){ const v=await shrink(u,Math.ceil(imgOf(a).clientHeight*devicePixelRatio*1.25)); if(v!==u) made.push(v); small.push(v) }
+    const V4=[["現在",i=>setExpr(i%2?a:b,i%4<2?"smile":"neutral")],["只換亮度",i=>{ const id=i%2?a:b; setExpr(id,imgOf(id).dataset.ex) }],["只換圖",i=>swapExpr(imgOf(a),S2[i%2])],["只換圖・縮小",i=>swapExpr(imgOf(a),small[i%2])]];
+    raf=requestAnimationFrame(f);
+    for(const [n,go] of V4){ if(n==="只換圖"){ setExpr(a,"neutral"); await wait(gap) } const g=[]; for(let i=0;i<N;i++){ fr=[]; go(i); await wait(gap); g.push(Math.round(Math.max(0,...fr))) } g.sort((x,y)=>x-y); out.push({n,mid:g[g.length>>1],max:g[g.length-1]}) }
+  }finally{ cancelAnimationFrame(raf); for(let i=0;i<20&&typeof D!=="undefined"&&D;i++){ document.querySelector("#vbox")?.click(); await wait(60) } await wait(300); document.querySelector("#testEnd")?.click(); setTimeout(()=>made.forEach(u=>URL.revokeObjectURL(u)),3000) }
+  return out }
+
 function devInfo(){ const n=navigator, s=screen; let boot=null;
   try{ const m=k=>performance.getEntriesByName(k)[0]?.startTime; const b=m("title-ready"); if(b) boot=+(b/1000).toFixed(1) }catch(e){}
   return {ua:n.userAgent,cores:n.hardwareConcurrency||null,mem:n.deviceMemory||null,screen:`${s.width}×${s.height}`,dpr:+(devicePixelRatio||1).toFixed(3),view:`${innerWidth}×${innerHeight}`,
     hz:null,native:isNative,ver:window.APP_VERSION||window.VERSION||document.querySelector('meta[name="build"]')?.content||null,boot} }
 
 async function run(){ if(RUNNING) return; RUNNING=true; const ov=document.createElement("div"); ov.id="benchOv";
-  ov.innerHTML=`<div class="bench-box"><small>效能自測</small><b id="benchNow">準備中…</b><p>大約 1 分半,請不要碰螢幕。跑完會出現結果卡。</p><div class="bench-bar"><i id="benchBar"></i></div></div>`;
+  ov.innerHTML=`<div class="bench-box"><small>效能自測</small><b id="benchNow">準備中…</b><p>大約 2 分鐘,請不要碰螢幕。跑完會出現結果卡。</p><div class="bench-bar"><i id="benchBar"></i></div></div>`;
   document.body.appendChild(ov); setPause("bench",true);
-  const keepWX=window.WX_FORCE, rows=[];
+  const keepWX=window.WX_FORCE, rows=[]; let swap=null;
   try{ await wait(600);
     for(const [i,sc] of SCENES.entries()){ const nowEl=document.getElementById("benchNow"), bar=document.getElementById("benchBar");
       if(nowEl) nowEl.textContent=`${i+1}/${SCENES.length}・${sc.n}`; if(bar) bar.style.width=`${Math.round(i/SCENES.length*100)}%`;
@@ -58,12 +74,13 @@ async function run(){ if(RUNNING) return; RUNNING=true; const ov=document.create
       ov.classList.add("dim"); const res=skip?null:await measure(window.BENCH_FAST?2:sc.sec,sc.now); ov.classList.remove("dim");   // BENCH_FAST:自動檢查用,每個畫面只量 2 秒
       try{ stop?.(); await sc.end?.() }catch(e){ window.logErr?.("效能自測",e) }
       rows.push({k:sc.k,n:sc.n,...(res||{skip:true})}); await wait(500) }
+    { const e=document.getElementById("benchNow"); if(e) e.textContent="換表情比較"; ov.classList.add("dim"); try{ swap=await swapLab() }catch(e){ window.logErr?.("效能自測",e) } ov.classList.remove("dim") }
   }finally{ window.WX_FORCE=keepWX; try{ wxUpdate() }catch(e){} closeAll(); ov.remove(); setPause("bench",false); RUNNING=false }
-  LAST={at:new Date().toISOString(),dev:devInfo(),rows}; try{ localStorage.setItem("kpopGame.bench",JSON.stringify(LAST)) }catch(e){}
+  LAST={at:new Date().toISOString(),dev:devInfo(),rows,swap}; try{ localStorage.setItem("kpopGame.bench",JSON.stringify(LAST)) }catch(e){}
   showResult(LAST) }
 
 const txtOf=R=>[`完美女團 效能自測 ${R.at.slice(0,16).replace("T"," ")}`,`裝置:${R.dev.screen} ・ 倍率 ${R.dev.dpr} ・ ${R.dev.cores||"?"} 核 ・ 記憶體 ${R.dev.mem||"?"} GB ・ ${R.dev.native?"App":"網頁"}${R.dev.boot?` ・ 開機到標題 ${R.dev.boot} 秒`:""}${R.dev.ver?` ・ 版本 ${R.dev.ver}`:""}`,
-  ...R.rows.map(r=>r.skip?`${r.n}:沒有跑(缺素材)`:`${r.n}:平均 ${r.fps} 格/秒 ・ 最低 ${r.low} ・ 卡頓 ${r.jank} ・ 最長 ${r.max}ms ・ 長任務 ${r.lt}(${r.ltMs}ms)${r.at?.length?` ・ 卡在 ${r.at.map(a=>`${a[0]}秒(${a[1]}ms${a[2]?`「${a[2]}」`:""})`).join("、")}`:""}`),`UA:${R.dev.ua}`].join("\n");
+  ...R.rows.map(r=>r.skip?`${r.n}:沒有跑(缺素材)`:`${r.n}:平均 ${r.fps} 格/秒 ・ 最低 ${r.low} ・ 卡頓 ${r.jank} ・ 最長 ${r.max}ms ・ 長任務 ${r.lt}(${r.ltMs}ms)${r.at?.length?` ・ 卡在 ${r.at.map(a=>`${a[0]}秒(${a[1]}ms${a[2]?`「${a[2]}」`:""})`).join("、")}`:""}`),...(R.swap?.length?[`換表情比較(每次最長一格,中間值/最長):${R.swap.map(x=>`${x.n} ${x.mid}/${x.max}ms`).join(" ・ ")}`]:[]),`UA:${R.dev.ua}`].join("\n");
 const col=v=>v>=55?"#9EF0B0":v>=40?"#FFE08A":"#FF9C9C";
 function showResult(R){ document.getElementById("benchRes")?.remove(); const el=document.createElement("div"); el.id="benchRes"; el.className="bigev";
   el.innerHTML=`<div class="bg-veil"></div><div class="bigcard bench-card"><small>PERFORMANCE ・ ${esc(R.at.slice(0,10))}</small><h2>效能自測結果</h2>
@@ -75,7 +92,7 @@ function showResult(R){ document.getElementById("benchRes")?.remove(); const el=
   document.getElementById("stage").appendChild(el); setPause("card",true);
   el.querySelector("#benchCopy").onclick=async()=>toast2(await copyText(txtOf(R))?"已複製效能自測結果":"複製失敗:請截圖");
   el.querySelector(".cardOk").onclick=()=>{ el.remove(); setPause("card",false) } }
-window.benchRun=()=>{ if(RUNNING) return; if(!confirm("一鍵效能自測:自動跑 6 個畫面,大約 1 分半,跑的時候請不要碰螢幕。\n不會影響存檔(遊戲時間暫停、對話用試玩、演唱會不結算)。開始嗎?")) return; try{ setDlg?.close() }catch(e){} setTimeout(run,300) };
+window.benchRun=()=>{ if(RUNNING) return; if(!confirm("一鍵效能自測:自動跑 6 個畫面,大約 2 分鐘,跑的時候請不要碰螢幕。\n不會影響存檔(遊戲時間暫停、對話用試玩、演唱會不結算)。開始嗎?")) return; try{ setDlg?.close() }catch(e){} setTimeout(run,300) };
 window.benchLast=()=>LAST;
 window.benchShow=()=>{ if(LAST) showResult(LAST); else toast2("還沒有跑過效能自測") };
 
