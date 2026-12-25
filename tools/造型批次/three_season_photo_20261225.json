@@ -1,0 +1,161 @@
+[
+ {
+  "kind": "look",
+  "code": "LOOK-B261225B-01",
+  "type": "group",
+  "target": "",
+  "occasion": "寫真",
+  "seasons": [
+   "春"
+  ],
+  "name": "丹寧藍調",
+  "concept": "春天第一期的雜誌內頁：五個人把同一匹生丹寧穿成五種樣子。深靛藍、白色車線、銀色鈕扣，全身只有一條自己顏色的絲巾，綁在每個人不一樣的地方。",
+  "base": "All-denim spring editorial: raw deep-indigo denim tailored like suiting in five different cuts, bright white contrast topstitching, smooth unmarked silver shank buttons and rivets, crisp white cotton underpinnings, and one plain silk bandana in each member's own color tied in a different place.",
+  "attrs": {
+   "sweet": 2,
+   "pure": 0,
+   "lively": -1,
+   "fancy": 2,
+   "retro": 0
+  },
+  "tags": [
+   "丹寧",
+   "春季",
+   "帥氣",
+   "絲巾",
+   "寫真"
+  ],
+  "rarity": "R",
+  "pose": "hipone",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:補春、夏、秋的寫真團體服(雜誌拍攝用)",
+  "members": {
+   "ys": {
+    "outfit": "The longest line of the five. Raw deep-indigo denim becomes a floor-grazing coat-dress with sharp notched lapels, strong shoulders and a double-breasted front of smooth unmarked silver shank buttons; long sleeves end in turned-back cuffs, a self belt cinches the waist and the skirt falls straight and fully closed to the ankle, every seam traced in white contrast topstitching. A crisp white cotton shirt collar shows underneath, buttoned to the throat. Black leather pointed ankle boots with a slim heel. Small silver crescent earrings and a fine silver chain bracelet. Her bandana: plain wisteria-violet silk, folded long and drawn through the left lapel buttonhole so it hangs like a narrow scarf down the front.",
+    "twist": "把丹寧穿成晚禮服：落地的雙排扣長大衣洋裝，領口扣到最上面，紫色絲巾從領子的扣眼垂下來。"
+   },
+   "tr": {
+    "outfit": "The sharpest cut of the five. A cropped trucker jacket in raw deep-indigo denim with boxy shoulders, pointed chest-pocket flaps, a structured opaque lining and smooth unmarked silver shank buttons is fastened all the way to the collar and stops just above the waistband, leaving one narrow band of waist. Below, high-waisted full-length wide-leg jeans in the same indigo, pressed with a front crease, with white contrast topstitching and a structured opaque waistband. A plain black leather belt with a square silver buckle and black leather lace-up combat boots. Silver ear cuffs and one slim silver ring. Her bandana: plain crimson silk, knotted through the left belt loop and left to hang at the hip.",
+    "twist": "領口扣到底、褲子長到蓋住鞋面，只在中間留一小截腰；紅色絲巾掛在左邊的皮帶環上。"
+   },
+   "hy": {
+    "outfit": "The softest of the five, built to move. A fitted bodice in raw deep-indigo denim with a wide square neckline, short cap sleeves and princess seams picked out in white topstitching closes down the back with smooth unmarked silver buttons. It joins a full calf-length circle skirt in paler stonewashed denim, finished with two rows of topstitching at the hem over the edge of a crisp white cotton petticoat. White ankle socks with a fine frill and indigo denim ballet flats tied with ribbons around the ankles. Tiny silver stud earrings. Her bandana: plain champagne-gold silk, wrapped around the waist as a sash and tied in a flat bow at the left hip.",
+    "twist": "丹寧也能轉圈：合身上身接一大片圓裙，裙底露一圈白色襯裙，香檳金絲巾當腰帶綁成蝴蝶結。"
+   },
+   "he": {
+    "outfit": "The centerpiece of the five. A knee-length sheath dress in raw deep-indigo denim with a sweetheart neckline, wide shoulder straps and a structured fully lined bodice is shaped by curved white-topstitched panels that narrow into the waist, with a row of round pearl buttons running from neckline to hem. Over the shoulders sits a cropped jacket in bleached pale-blue denim, worn open, its collar edged with tiny seed pearls. White leather block-heel pumps with a pearl ankle strap. A single strand of pearls and pearl stud earrings. Her bandana: plain coral pink silk, tied around the left wrist with both ends left free.",
+    "twist": "五個人裡最合身的一件：珍珠鈕扣從領口一路扣到裙襬，披一件洗白的短外套，珊瑚色絲巾綁在手腕上。"
+   },
+   "hr": {
+    "outfit": "The playful one of the five. A short-sleeved boilersuit in raw deep-indigo denim, cut as shorts: a camp collar, a front zip with a round silver pull closed to the collarbone, rolled sleeve cuffs, a drawcord cinched at the waist and tailored legs ending at mid-thigh with turned-up hems, finished in white contrast topstitching and smooth unmarked silver rivets at the pockets. The edge of a crisp white cotton tee shows at the neckline. White ribbed crew socks and white leather high-top sneakers with indigo laces. One small silver huggie earring and a woven lime-and-tangerine cord bracelet. Her bandana: plain lime-green silk, rolled and tied around the neck with the knot pushed to one side.",
+    "twist": "連身工作服剪成短褲版，拉鍊拉到鎖骨；萊姆綠絲巾像牛仔一樣繞在脖子上，結打歪一邊。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261225B-02",
+  "type": "group",
+  "target": "",
+  "occasion": "寫真",
+  "seasons": [
+   "夏"
+  ],
+  "name": "檸檬海岸",
+  "concept": "夏天的雜誌內頁，像去了一趟南歐的海邊小鎮：白色亞麻、檸檬黃，還有像手繪磁磚的鈷藍花紋。每人戴一串自己顏色的玻璃珠，像在市集各自挑的。",
+  "base": "Mediterranean seaside summer editorial: crisp white linen and cotton, lemon yellow, and cobalt-blue hand-painted tile patterns on white, woven raffia and natural tan leather, polished gold shell-shaped hardware, and one strand of glass beads in each member's own color.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -1,
+   "lively": -1,
+   "fancy": 0,
+   "retro": -1
+  },
+  "tags": [
+   "夏季",
+   "亞麻",
+   "檸檬黃",
+   "磁磚藍",
+   "寫真"
+  ],
+  "rarity": "R",
+  "pose": "stand",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:補春、夏、秋的寫真團體服(雜誌拍攝用)",
+  "members": {
+   "ys": {
+    "outfit": "Statuesque and cool in the heat: an ankle-length column dress in crisp white linen with a one-shoulder neckline, its single wide strap pleated over the left shoulder, a softly fitted bodice with a structured opaque lining and a straight skirt with no slit. A deep border of cobalt-blue hand-painted tile pattern circles the hem and edges the strap. A wide lemon-yellow linen sash wraps the waist and knots at one side, its ends hanging to the knee. Flat natural tan leather sandals with slim ankle straps and a small gold shell ornament. Gold shell drop earrings. Her beads: a long double strand of wisteria-violet glass beads worn as a necklace.",
+    "twist": "一整條白色亞麻長裙只露一邊肩膀，裙襬繞一圈磁磚藍，檸檬黃腰帶垂到膝蓋，脖子上兩圈紫色玻璃珠。"
+   },
+   "tr": {
+    "outfit": "White tailoring for a hot afternoon: a sleeveless longline waistcoat in crisp white linen, fully lined and worn alone as a top, is buttoned high with gold shell-shaped buttons and shaped by a half belt at the back, its hem covering the waistband. Knee-length tailored bermuda shorts in lemon-yellow linen with sharp pressed creases and deep side pockets. A long narrow silk scarf in cobalt-blue tile pattern is threaded through the belt loops and tied at the hip, its ends hanging below the waistcoat. Flat white leather mules with a square toe. Gold ear cuffs and a slim gold ring. Her beads: three strands of crimson glass beads stacked as bracelets on the left wrist.",
+    "twist": "白色亞麻長背心單穿、扣到最上面，配檸檬黃的及膝西裝短褲；磁磚花絲巾當皮帶，手腕三圈紅珠。"
+   },
+   "hy": {
+    "outfit": "Light enough to dance along the harbor: a fitted bodice in white cotton eyelet embroidery, fully lined and opaque, with a wide boat neckline and elbow-length sleeves, above a three-tiered midi skirt of the same embroidered cotton, each tier edged with a narrow lemon-yellow ribbon. A slim woven raffia belt with a small gold shell clasp. White canvas wedge espadrilles with cobalt-blue ribbons that cross and tie around the ankles. Tiny gold shell stud earrings and a fine gold anklet. Her beads: a short single strand of champagne-gold glass beads sitting at the base of the neck, with one tiny cobalt tile-pattern silk bow pinned onto her low bun.",
+    "twist": "一字領配三層蛋糕裙，每一層滾一條檸檬黃緞帶；鞋子的鈷藍緞帶綁在腳踝上，像芭蕾舞鞋。"
+   },
+   "he": {
+    "outfit": "The print piece of the set: a knee-length fit-and-flare sundress in white cotton poplin, covered in cobalt-blue hand-painted tile pattern scattered with small lemons and green leaves, with a square neckline, wide shoulder straps finished in small bows, a structured fully lined bodice and a full skirt over a white cotton underskirt. A slim woven raffia belt with a polished gold shell buckle. Lemon-yellow leather block-heel sandals with an ankle strap. Pearl drop earrings and a small pearl hair clip set above one ear. Her beads: a short necklace and a triple-strand bracelet of coral pink glass beads.",
+    "twist": "整套裡唯一全身印花的人：磁磚藍底上散著小檸檬的傘裙洋裝，配珍珠耳環和珊瑚色玻璃珠。"
+   },
+   "hr": {
+    "outfit": "Easygoing and sunny: a boxy short-sleeved camp-collar shirt in lemon-yellow cotton, buttoned up with gold shell-shaped buttons and knotted once at the front of the waistband, with cobalt-blue tile pattern only on the turned-back sleeve cuffs and the chest pocket. High-waisted tailored shorts in white cotton twill, ending at mid-thigh with a neat turned-up cuff, held by a woven raffia belt. Natural tan leather fisherman sandals over short white socks with a lemon stripe. One small gold huggie earring. Her beads: a short necklace of lime-green glass beads with two tangerine beads at the center, and a matching anklet.",
+    "twist": "檸檬黃襯衫在腰上打一個結，磁磚花只藏在袖口和口袋；萊姆綠玻璃珠中間夾兩顆橘色的。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261225B-03",
+  "type": "group",
+  "target": "",
+  "occasion": "寫真",
+  "seasons": [
+   "秋"
+  ],
+  "name": "風衣變奏",
+  "concept": "秋天的雜誌內頁：一件經典風衣，拆成五種穿法。駝色軋別丁、玳瑁鈕扣、栗色皮帶，裡面各穿一件自己顏色的細針織，像同一首曲子的五段變奏。",
+  "base": "Autumn editorial built on the classic trench coat, taken apart into five pieces: camel cotton gabardine with storm flaps, epaulettes and belted waists, tortoiseshell buttons, chestnut leather trims and brushed gold buckles, each worn over a fine merino knit in the member's own color.",
+  "attrs": {
+   "sweet": 2,
+   "pure": 0,
+   "lively": 2,
+   "fancy": 1,
+   "retro": -1
+  },
+  "tags": [
+   "秋季",
+   "風衣",
+   "駝色",
+   "針織",
+   "寫真"
+  ],
+  "rarity": "R",
+  "pose": "clasp",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:補春、夏、秋的寫真團體服(雜誌拍攝用)",
+  "members": {
+   "ys": {
+    "outfit": "Variation one, the whole coat. A camel cotton gabardine trench is worn closed as a dress: double-breasted with tortoiseshell buttons, a storm flap across the shoulders, epaulettes, long sleeves with buckled cuff straps and a belt knotted at the waist, its skirt falling fully closed to mid-calf. At the neck and wrists, a wisteria-violet fine merino turtleneck shows beneath. Opaque black tights and chestnut leather knee-high boots with a block heel. Small brushed gold hoop earrings and a slim chestnut leather cuff bracelet with a gold stud. Detail to notice: the belt is knotted instead of buckled, and one violet knit cuff is pulled down past the coat sleeve.",
+    "twist": "第一段變奏是整件風衣：當洋裝穿、腰帶打結不扣，領口和袖口露出紫色高領針織。"
+   },
+   "tr": {
+    "outfit": "Variation two, the coat cut at the waist. A cropped trench jacket in camel cotton gabardine keeps the wide lapels, epaulettes, storm flap and tortoiseshell buttons but ends at the natural waist, its sleeves pushed to the elbow. Under it, a crimson fine merino mock-neck top is tucked into high-waisted full-length straight trousers in matching gabardine with a pressed crease. A chestnut leather belt with a brushed gold square buckle and chestnut leather Chelsea boots. Brushed gold ear cuffs and a slim gold ring. Detail to notice: the jacket's own belt hangs unfastened from its side loops, and a narrow crimson knit edge shows at each wrist.",
+    "twist": "第二段把風衣攔腰剪短：短外套配同布料的直筒長褲，裡面是紅色小高領，外套的腰帶故意不繫。"
+   },
+   "hy": {
+    "outfit": "Variation three, the coat as a skirt. The lower half of a trench in camel cotton gabardine becomes a high-waisted wrap skirt, double-breasted with tortoiseshell buttons and belted with a brushed gold buckle, swinging to mid-calf from deep inverted pleats. Above it, a champagne-gold fine merino ballet wrap cardigan crosses at the front and ties at the left side over a cream ribbed knit top with a round neck. Opaque cream tights and chestnut leather ballet flats with slim ankle straps. Tiny brushed gold stud earrings. Detail to notice: a small gabardine storm-flap panel buttoned at the back of the waistband, like the coat's shoulder turned into a bustle.",
+    "twist": "第三段只留風衣的下半身：雙排扣高腰長裙配香檳金芭蕾綁帶針織，轉身時裙褶會整片甩開。"
+   },
+   "he": {
+    "outfit": "Variation four, the coat as a cape. A hip-length cape jacket in camel cotton gabardine keeps the trench collar, storm flap and a single row of tortoiseshell buttons, with bound arm slits at the sides. Beneath it, a coral pink fine-rib merino knit dress with a round neck is fitted to the waist and softly flared to the knee, cinched by a slim chestnut leather belt with a brushed gold buckle. Opaque chestnut-brown tights and chestnut leather heeled loafers trimmed with a small pearl bar. Pearl stud earrings and a short pearl necklace resting on the knit. Detail to notice: the cape is fastened only at the top button, so the coral dress shows all the way down the front.",
+    "twist": "第四段把風衣變成短斗篷：只扣最上面一顆，底下整件珊瑚色針織洋裝從正面露出來。"
+   },
+   "hr": {
+    "outfit": "Variation five, the coat as a blouson. A short zip-front jacket in camel cotton gabardine borrows the trench's storm flap and epaulettes, with ribbed chestnut knit at the cuffs and hem and tortoiseshell-buttoned tabs at the collar, worn open over a lime-green fine merino half-zip knit with its collar standing up. Knee-length wide culottes in matching gabardine fall from deep front pleats, with a chestnut leather belt. Lime-and-cream striped crew socks and chestnut leather lace-up brogues with a chunky sole. One small brushed gold huggie earring. Detail to notice: the half-zip's round pull is tangerine enamel, and the jacket sleeves are pushed up to the forearm.",
+    "twist": "第五段最不像風衣：改成短夾克配寬寬的及膝褲裙，裡面萊姆綠針織的拉鍊頭是一顆橘色的。"
+   }
+  }
+ }
+]
