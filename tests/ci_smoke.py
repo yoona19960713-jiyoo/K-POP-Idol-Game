@@ -398,6 +398,46 @@ async def g_phone(r):
         r.bad_if("phone" in await r.pausers(), f"手機「{n}」:關不掉")
         await pg.evaluate("document.querySelector('#cgView')?.remove(); for(const k of [...pausers]) setPause(k,false)")
 
+    # 2026-12-26 在貼文留言:顯示這個選項的回覆以後,接下一段的句子和下一輪選項;關掉再開、重開遊戲以後留言串一樣
+    MK = """(()=>{ const ys=(t,e)=>['ys',t,e||'smile'];
+      SCRIPTS['ci-s1']=slimSnip({code:'ci-s1',type:'social',k:'貼文',member:'ys',who:['ys'],at:'phone',status:'ok',sc:'',nodes:{
+        start:{L:[ys('今天的練習結束!')],C:[{t:'「辛苦了。」',s:'鼓勵',to:'ys',g:1,next:'b'},{t:'「早點睡。」',s:'安慰',to:'ys',g:1,r:[ys('好~')]},{t:'「吃了嗎?」',s:'陪著',to:'ys',g:1,r:[ys('還沒!')],next:'b'}]},
+        b:{L:[ys('還沒!'),['','(她補了一張便當的照片。)'],ys('代表也辛苦了。')],C:[{t:'「明天見。」',s:'陪著',to:'ys',g:1,set:'ysCiCmt',r:[ys('明天見!','laugh')]}]}}}); window.scriptsRev=(window.scriptsRev||0)+1 })()"""
+    await pg.evaluate(MK)
+    o = await pg.evaluate("""(()=>{ const F=S.phone.feed, mk=x=>({code:'ci-s1',id:'ys',sc:'',lines:[['ys','今天的練習結束!']],likes:10,cm:2,day:S.day,slot:S.slot,hm:'21:00',seen:true,photo:null,choice:'start',...x}), tx=f=>(f.cmts||[]).map(l=>l[0]+':'+l[1]).join('|');
+      F.length=0; F.push(mk(),mk(),mk(),mk({choice:null,reply:'舊留言',r:[['ys','舊回覆','smile']]})); delete S.flags.ysCiCmt; const out={};
+      phoneComment(0,0); out.a1=[tx(F[0]),F[0].choice]; phoneComment(1,1); out.b=[tx(F[1]),F[1].choice]; phoneComment(2,2); out.c=[tx(F[2]),F[2].choice]; out.none=phoneComment(1,0); save(true); return out })()""")
+    r.bad_if(o["a1"] != ["me:辛苦了。|ys:還沒!|:(她補了一張便當的照片。)|ys:代表也辛苦了。", "b"], f"只寫了下一段的留言選項,按了沒有接著演({o['a1']})")
+    r.bad_if(o["b"] != ["me:早點睡。|ys:好~", None], f"只有回覆的留言選項不對({o['b']})")
+    r.bad_if(o["c"] != ["me:吃了嗎?|ys:還沒!|:(她補了一張便當的照片。)|ys:代表也辛苦了。", "b"], f"回覆和下一段都有的留言選項不對,或同一句顯示兩次({o['c']})")
+    r.bad_if(o["none"], "已經留言完的貼文還能再留言")
+    await r.boot()
+    await r.start()
+    await pg.evaluate(MK)
+    await pg.evaluate("openPhone()")
+    await pg.wait_for_timeout(500)
+    await pg.evaluate("document.querySelector('#phone .papp[data-app=star]').click()")
+    await pg.wait_for_timeout(600)
+    POSTS = "[...document.querySelectorAll('#phone .ppost')].map(a=>({t:a.innerText.replace(/\\s+/g,' '),b:[...a.querySelectorAll('[data-cmt]')].map(x=>x.textContent)}))"
+    st = await pg.evaluate(POSTS)
+    r.bad_if(len(st) < 4 or "你:辛苦了。" not in st[0]["t"] or "代表也辛苦了。" not in st[0]["t"] or st[0]["b"] != ["明天見。"] or st[1]["b"] or "好~" not in st[1]["t"], f"重開遊戲以後,貼文的留言串或下一輪選項不見了({st[:2]})")
+    r.bad_if(len(st) >= 4 and ("你:舊留言" not in st[3]["t"] or "舊回覆" not in st[3]["t"]), f"舊存檔的留言沒有顯示({st[3:4]})")
+    await r.audit("貼文留言(第二輪選項)", "#phone")
+    await pg.evaluate("document.querySelector('#phone .ppost [data-cmt]').click()")
+    await pg.wait_for_timeout(400)
+    await pg.evaluate("closePhone()")
+    await pg.wait_for_timeout(300)
+    await pg.evaluate("openPhone()")
+    await pg.wait_for_timeout(400)
+    await pg.evaluate("document.querySelector('#phone .papp[data-app=star]').click()")
+    await pg.wait_for_timeout(500)
+    st = await pg.evaluate(POSTS)
+    fl = await pg.evaluate("S.flags.ysCiCmt||0")
+    r.bad_if(not st or st[0]["b"] or not st[0]["t"].rstrip().endswith("明天見!") or st[0]["t"].count("明天見。") != 1, f"第二輪留言以後,關掉再打開不一樣({st[:1]})")
+    r.bad_if(fl != 1, f"第二輪裡會記住的選項沒有記到({fl})")
+    await r.audit("貼文留言(留完)", "#phone")
+    await pg.evaluate("closePhone(); delete SCRIPTS['ci-s1']; S.phone.feed.length=0; delete S.flags.ysCiCmt; save(true)")
+
 
 async def g_menu(r):
     await r.boot()

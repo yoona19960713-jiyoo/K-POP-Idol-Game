@@ -189,6 +189,16 @@ function viewPhoto(i){ const f=ph().feed[i]; if(!f?.photo&&!f?.img&&!f?.snap) re
     <button class="slx" aria-label="關閉">✕</button>`;
   const close=()=>{ el.classList.add("out"); setTimeout(()=>el.remove(),300) };
   el.onclick=close; $("#stage").appendChild(el) }
+/* 貼文下面的留言串:[["me",你的留言],[成員,她的回覆,表情],["",旁白]…]。舊存檔只有一則留言(reply)和她的回覆(r),照樣顯示 */
+const cmtsOf=f=>(f.cmts||[...(f.reply?[["me",f.reply]]:[]),...(f.r||[])]).filter(l=>l&&l[1]&&l[0]!=="@");
+/* 在貼文留言(2026-12-26):跟回訊息一樣,先顯示這個選項的回覆(r),再接下一段(next)的句子和下一輪選項。
+   以前只顯示 r:只寫 next 的選項按了她完全沒回,第二輪和第二輪裡會記住的選項都演不到 */
+function comment(i,j){ const f=ph().feed[i], sn=f&&snipBy(f.code), n=sn?.nodes?.[f.choice], c=n?.C?.[j]; if(!c) return false; window.spendTime?.(2,"留言");
+  const to=c.to&&byId(c.to)?c.to:f.id, before=S.m[to]?.xp||0; applyChoice({...c,to}); const dt=(S.m[to]?.xp||0)-before; if(dt>0) pfx(`${byId(to).n} 好感 +${dt}`,byId(to).c);
+  const next=c.next&&sn.nodes[c.next], T=f.cmts=cmtsOf(f); delete f.reply; delete f.r; T.push(["me",stripQ(c.t)]);
+  for(const l of [...(c.r||[]),...(next?.L||[])]){ const z=T[T.length-1]; if(!l||!l[1]||l[0]==="@"||(z[0]===l[0]&&z[1]===l[1])) continue; T.push(l) }   // r 和下一段開頭寫了同一句時只顯示一次
+  f.choice=next?.C?.length?c.next:null; save(); return true }
+window.phoneComment=(i,j)=>{ const ok=comment(i,j); if(ok&&$("#phone")?.classList.contains("on")) render(); return ok };   // 測試用
 function star(){ const p=ph(); p.feed.forEach(f=>f.seen=true); if(fillPhotos()) save(); recount();
   const era=dateOf(S.day).getFullYear()>=2020?"粉絲通訊":"STARLOG";
   return head(era)+`<div class="pscroll feed">${p.feed.length?p.feed.map((f,i)=>{const m=byId(f.id)||M[0];
@@ -197,8 +207,8 @@ function star(){ const p=ph(); p.feed.forEach(f=>f.seen=true); if(fillPhotos()) 
       ${f.sc?`<p class="psc">${esc(f.sc)}</p>`:""}${ln.map(l=>l[0]===f.id||!byId(l[0])?`<p>${esc(l[1])}</p>`:`<p class="pfan"><b style="color:${byId(l[0]).c}">${byId(l[0]).n}</b> ${esc(l[1])}</p>`).join("")}
       ${f.snap?`<button class="pphoto snap" data-photo="${i}" aria-label="放大照片">${snapHTML(f.snap)}</button>`:f.img||f.photo?`<button class="pphoto" data-photo="${i}" aria-label="放大照片"><img src="${f.img||slSrc(f.photo)}" alt="" loading="lazy"></button>`:""}
       <footer><span>♡ ${f.likes.toLocaleString()}</span><span>💬 ${f.cm.toLocaleString()}</span>${f.liked?`<span class="on">你按了讚</span>`:`<button data-like="${i}">按讚</button>`}</footer>
-      ${f.choice?(()=>{const sn=snipBy(f.code),n=sn?.nodes?.[f.choice]; return n?.C?.length?`<div class="popts in">${n.C.map((c,j)=>`<button data-cmt="${i}:${j}">${esc(stripQ(c.t))}</button>`).join("")}</div>`:""})():""}
-      ${f.reply?`<p class="pmy">你:${esc(f.reply)}</p>`:""}${(f.r||[]).map(l=>`<p class="pfan"><b style="color:${byId(l[0])?.c}">${byId(l[0])?.n||""}</b> ${esc(l[1])}</p>`).join("")}</article>`}).join("")
+      ${cmtsOf(f).map(l=>l[0]==="me"?`<p class="pmy">你:${esc(l[1])}</p>`:byId(l[0])?`<p class="pfan"><b style="color:${byId(l[0]).c}">${byId(l[0]).n}</b> ${esc(l[1])}</p>`:`<p class="pfan psc">${esc(l[1])}</p>`).join("")}
+      ${f.choice?(()=>{const sn=snipBy(f.code),n=sn?.nodes?.[f.choice]; return n?.C?.length?`<div class="popts in">${n.C.map((c,j)=>`<button data-cmt="${i}:${j}">${esc(stripQ(c.t))}</button>`).join("")}</div>`:""})():""}</article>`}).join("")
     :`<p class="pempty">還沒有貼文。成員會不定時發文或開直播。</p>`}</div>`}
 
 /* ---------- 擬真第一階段 ⑤:新聞、粉絲站(只寫公開的事:發行、center、KEY POINT、一位、演唱會、出道)---------- */
@@ -222,9 +232,7 @@ function bind(B){
   B.querySelectorAll("[data-wall]").forEach(b=>b.onclick=()=>{const p=ph(); p.wall=b.dataset.wall; p.wallSet=true; save(); render()});
   B.querySelectorAll("[data-photo]").forEach(b=>b.onclick=()=>viewPhoto(+b.dataset.photo));
   B.querySelectorAll("[data-like]").forEach(b=>b.onclick=()=>{const f=ph().feed[+b.dataset.like]; f.liked=true; f.likes++; save(); render()});
-  B.querySelectorAll("[data-cmt]").forEach(b=>b.onclick=()=>{ const [i,j]=b.dataset.cmt.split(":").map(Number), f=ph().feed[i], sn=snipBy(f.code), n=sn?.nodes?.[f.choice], c=n?.C?.[j]; if(!c) return; window.spendTime?.(2,"留言");
-    const to=c.to&&byId(c.to)?c.to:f.id, before=S.m[to]?.xp||0; applyChoice({...c,to}); const dt=(S.m[to]?.xp||0)-before; if(dt>0) pfx(`${byId(to).n} 好感 +${dt}`,byId(to).c);
-    f.reply=stripQ(c.t); f.r=[...(c.r||[])]; f.choice=null; save(); render() });
+  B.querySelectorAll("[data-cmt]").forEach(b=>b.onclick=()=>{ const [i,j]=b.dataset.cmt.split(":").map(Number); if(comment(i,j)) render() });
 }
 every(2000,()=>{ if($("#phone")?.classList.contains("on")) status() });
 /* 有直式合照(assets/bg/wall_group.webp)時才出現在選項裡,並自動當預設桌布 */
