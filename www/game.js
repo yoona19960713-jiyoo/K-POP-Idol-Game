@@ -312,7 +312,9 @@ const cloudSnips=()=>Object.values(SCRIPTS);
 const snips=()=>[...cloudSnips(),...WX_SNIPS];
 const ENTRY=["encounter","practice","request","friction","surprise","worry","between","pairlong","long","chat","situ","arc"];
 const TALK=["topic","chat","worry","request","encounter","situ","arc"];
-const OFFICE=["chat","request","surprise","long","worry","situ","arc"];
+const OFFICE=["chat","request","surprise","long","worry","situ","arc","topic","encounter"];   // 2026-12-26:加上話題、偶遇(寫在辦公室的話題以前請她過來也演不到);練習中、摩擦是走進房間才看到的,不放
+const SUMMON_FROM=["practice","studio","vocal","lobby","photo","styling"];   // 辦公室「請她過來」:她人在公司這幾個地方才請得到(以前只有練習室、錄音室);在外面、在宿舍請不到
+window.SUMMON_FROM=SUMMON_FROM;
 const PAIR_TYPES=["between","group","pairlong","away"];
 /* ---------- 劇本工坊 v3:事件紀錄、情境變數、出場條件、事件劇本 ----------
    片段可以帶 req(出場條件,例如演唱會後一週內)與 {變數}(遊戲執行時換成真正的名稱);變數缺資料的片段不會出場。
@@ -533,8 +535,19 @@ function blockAt(min=S.min,day=S.day){ const B=window.promoBlocks?.(day)||(dateO
   for(let i=0;i<B.length;i++) if(min>=B[i].at){ b=B[i]; nx=B[i+1]||null } return {b,nx} }
 function doingOf(b,id,place,wd){ if(place?.startsWith("外出:")) return b.pdo||place.slice(3); const base=b.wdn?.[wd]||b.n;
   if(b.n==="自主練習"&&/^(living|kitchen|bed_)/.test(place||"")) return b.doing?.[id]==="寫詞"?"寫詞":"休息"; return b.doing?.[id]||base }
-function assign(){S.where={}; S.doing={}; const wk=typeof wxNow==="function"?wxNow():"clear", {b}=blockAt(), wd=dateOf(S.day).getDay();
-  for(const m of M){ const src=(wk!=="clear"&&b.wet)||b.wd?.[wd]||b.w; let w={...(src[m.id]||src.all||b.w[m.id]||b.w.all||{practice:1})}; const r=rng(seedOf(S.day,b.at,m.id));
+/* 2026-12-26:作息表裡偶爾才有的安排(DAILY.SCHED 的 rare):試裝、拍攝。用日期當種子,同一天重新整理也一樣;被叫到的人在同一個房間。
+   以前造型室和攝影棚只有夏恩會去,寫給其他四位(和兩三個人一起)在那裡的片段一整年都演不到 */
+function rareAt(b,day=S.day){ const R=b?.rare; if(!R) return null; const r=rng(seedOf(day,b.at,"rare")), dt=dateOf(day), wd=dt.getDay(), md=(dt.getMonth()+1)*100+dt.getDate(), K=R.peak, hot=K&&(K.md[0]<=K.md[1]?md>=K.md[0]&&md<=K.md[1]:md>=K.md[0]||md<=K.md[1]);
+  if(!(r()<(hot?K.p:R.p))) return null;
+  if(R.notWd?.includes(wd)||(R.noEval&&window.evalOn?.(day))) return null;
+  const rooms=Object.fromEntries(Object.entries(R.w).filter(([k])=>PL[k]?.open.includes(slotOfMin(b.at)))); if(!Object.keys(rooms).length) return null;
+  const room=pickKey(rooms,r); let ids=(R.from||M.map(m=>m.id)).filter(id=>!R.off?.[id]?.includes(wd)&&!window.sickIs?.(id));
+  if(R.pick){ const P=[...ids]; ids=[]; while(P.length&&ids.length<R.pick) ids.push(P.splice(Math.floor(r()*P.length),1)[0]); if(ids.length<R.pick) return null }
+  return {room,ids,n:R.n?.[room]||b.n} }
+window.schedRare=rareAt;
+function assign(){S.where={}; S.doing={}; const wk=typeof wxNow==="function"?wxNow():"clear", {b}=blockAt(), wd=dateOf(S.day).getDay(), rare=rareAt(b);
+  for(const m of M){ if(rare?.ids.includes(m.id)){ S.where[m.id]=rare.room; S.doing[m.id]=rare.n; continue }
+    const src=(wk!=="clear"&&b.wet)||b.wd?.[wd]||b.w; let w={...(src[m.id]||src.all||b.w[m.id]||b.w.all||{practice:1})}; const r=rng(seedOf(S.day,b.at,m.id));
     for(const k of Object.keys(w)) if(b.only?.[k]&&!b.only[k].includes(wd)) delete w[k];
     if(wk!=="clear") delete w.river;
     const ok=Object.fromEntries(Object.entries(w).filter(([k])=>k.startsWith("外出")||PL[k==="bedroom"?"bed_"+m.id:k]?.open.includes(S.slot)));
@@ -915,7 +928,7 @@ function menu(){
   sceneRoom(null); D=null; $("#vbox").classList.add("locked"); $("#vbox").classList.remove("wait");
   const opts=[];
   for(const id of V.present) if(!V.talked.has(id)) opts.push(`<button class="vopt${window.recallReady?.(id,V.pid)?" rc":""}" data-talk="${id}">跟${byId(id).n}聊聊<small>${window.recallReady?.(id,V.pid)?"她好像有話想說・":""}約 15~30 分鐘</small></button>`);
-  if(V.pid==="office"&&!V.summoned){const inCo=M.filter(m=>["practice","studio"].includes(S.where[m.id]));
+  if(V.pid==="office"&&!V.summoned){const inCo=M.filter(m=>SUMMON_FROM.includes(S.where[m.id]));
     for(const m of inCo) opts.push(`<button class="vopt" data-sum="${m.id}">請${m.n}到辦公室<small>她在${PL[S.where[m.id]].n}</small></button>`)}
   opts.push(`<button class="vopt" id="leave">離開<small>${V.spent?`這次花了 ${fmtMin(V.spent)}`:"回到主畫面"}</small></button>`);
   $("#vopts").innerHTML=opts.join("");
