@@ -13,7 +13,7 @@ const DY=window.DAILY, MS=DY.MILESTONES;
 const dayOfDate=s=>{ const [y,m,d]=s.split("-").map(Number); return Math.round((new Date(y,m-1,d)-dateOf(0))/864e5) };
 const DAYS={}; for(const [k,v] of Object.entries(MS)) DAYS[k]=dayOfDate(v.date);
 const done=k=>S.mile?.[k]!=null;
-const todayMile=()=>Object.keys(MS).find(k=>DAYS[k]<=S.day&&S.day<=DAYS[k]+1&&!done(k));   // 錯過了(跨過午夜)隔天補
+const todayMile=()=>Object.keys(MS).find(k=>DAYS[k]<=S.day&&S.day<=DAYS[k]+1&&!done(k)&&!(k==="debut_day"&&(!S.debuted||S.cgEx?.g_debut!=null)));   /* 出道:這張回憶已經收過的(舊存檔)不再演 */   // 錯過了(跨過午夜)隔天補
 let RUNNING=false, NOTIFIED=null;
 /* 團名、出道曲 */
 window.groupName=()=>S.groupName||"完美女團";
@@ -27,7 +27,7 @@ window.mileWhere=()=>{ const h=holOf(S.day); if(!h) return; for(const m of M) if
 /* 清晨的通知(群組,藝瑟傳) */
 const NOTE={first_eval:"大家!今天下午三點是月評!代表也會來看喔,加油!",showcase_in:"今天下午兩點,公司內部展示。大家吃飽一點,不要緊張~",group_name:"今天下午兩點在會議室開會……聽說要決定團名了!",
   debut_song:"今天下午兩點,錄音室!出道曲要開始錄了!",chuseok:"中秋快樂~我們回家囉!日和,宿舍就交給你了,記得吃飯!",concept_shoot:"今天早上十點攝影棚,概念照!大家昨晚有好好睡覺吧?",
-  debut_announce:"中午十二點,公司要公布出道日了……我好緊張。",final_eval:"今年最後一次評估,下午三點。大家,最後一次了!",rehearsal:"下午三點,Showcase 場地彩排。兩天後就是出道了。",
+  debut_announce:"中午十二點,公司要公布出道日了……我好緊張。",final_eval:"今年最後一次評估,下午三點。大家,最後一次了!",rehearsal:"下午三點,Showcase 場地彩排。兩天後就是出道了。",debut_day:[["ys","早安。……今天是出道的日子耶。大家都醒了嗎?","smile"],["hr","我四點就醒了!","laugh"],["he","早餐煮好了,每個人都要吃完才能出門~","smile"],["tr","……嗯。走吧。","serious"],["hy","代表,上午十點,會場見!","laugh"]],
   fan_name:"今天晚上八點 Spotlight Live!要公布粉絲名了,大家記得準時上線~",
   seollal:[["hr","新年快樂!!我到濟州了~奶奶一看到我就塞了三顆橘子!","laugh"],["he","大邱這邊在包餃子~代表新年快樂!要記得吃年糕湯喔!","smile"],["ys","新年快樂~宿舍有我在,妳們好好陪家人。晚上我煮年糕湯!","smile"]]};
 function notify(){ const k=Object.keys(MS).find(x=>DAYS[x]===S.day&&!done(x)); if(!k||NOTIFIED===S.day+k||k==="first_day") return; NOTIFIED=S.day+k;
@@ -39,7 +39,7 @@ const FB={
   first_day:{start:{"L":[["","(門一推開,音樂斷在半拍。五個人的呼吸,在冷空氣裡是白的。)"],["ys","代表好!我是隊長徐藝瑟,領唱,也領舞。","smile"],["tr","……尹泰梨。Rap。","neutral"],["hy","早瀨日和です!跳舞的!……啊,「です」是日文,請忘記它!","laugh"],["he","韓夏恩。代表這麼早來,早餐一定還沒吃吧?","smile"],["","(最後一個人還在喘。她左腳和右腳的襪子,不同顏色。)"],["hr","姜河嵐!唱歌的!今、今天沒有遲到喔,是剛好!","serious"]],"C":[{"t":"「剛好也算準時。襪子很有個性。」","s":"開玩笑","to":"hr","g":2,"next":"board","r":[["hr","啊!……這、這是濟州的流行啦!","shy"],["tr","……濟州沒有這種流行吧。","neutral"]]},{"t":"「剛才跳到哪裡?從那裡繼續。」","s":"嚴厲","to":"tr","g":2,"next":"dance","r":[["tr","……第二段副歌。","surprise"],["","(她已經走回自己的位置了。)"]]},{"t":"「名字我記住了。練習表可以給我看嗎?」","s":"陪著","to":"ys","g":2,"next":"board","r":[["ys","練習表?有有有,在這邊!","surprise"]]}]},
     dance:{"L":[["","(音樂重新落下。五雙鞋踩在地板上,幾乎只有一個聲音。)"],["","(最後一個轉身,河嵐的手慢了。她自己先皺起眉頭。)"],["hr","……又慢了。我才來兩個月,還在追大家。","serious"],["he","妳上禮拜慢一拍,今天只慢半拍耶。","smile"]],"C":[{"t":"「一個禮拜追半拍,很快了。」","s":"鼓勵","to":"hr","g":3,"set":"hrMsHalfBeat","tone":"溫暖","w":2,"next":"board","r":[["hr","真的嗎?!……咳。下禮拜就追到零拍!","laugh"]]},{"t":"「夏恩,這個妳也有在數?」","s":"陪著","to":"he","g":2,"next":"board","r":[["he","一起練的嘛。聽腳步聲就知道是誰了。","smile"]]}]},
     board:{"L":[["","(牆上的白板畫滿五種顏色的格子。最右邊多了一欄,是空的。)"],["ys","那一欄……是留給代表的。昨天晚上才畫的。","shy"],["hy","藝瑟歐尼畫了三次!因為線歪歪的!","laugh"],["ys","日和!","surprise"],["tr","……想填什麼都可以。","neutral"]],"C":[{"t":"(在第一格寫下「一起吃早餐」。)","s":"陪著","to":"he","g":3,"set":"heMsFirstBox","tone":"溫暖","w":2,"r":[["he","那明天開始煮六人份囉。先說好,不准剩!","laugh"],["hr","代表的碗要多大?跟我一樣大嗎?","smile"]]},{"t":"「先空著。等我認識妳們,再填。」","s":"陪著","to":"tr","g":3,"set":"trMsEmptyBox","tone":"溫暖","w":2,"r":[["tr","……嗯。比亂填好。","smile"],["","(她把筆蓋好,放在你伸手就拿得到的地方。)"]]},{"t":"「第三次畫得很直,隊長。」","s":"開玩笑","to":"ys","g":3,"set":"ysMsStraightLine","tone":"好笑","w":2,"r":[["ys","……代表聽得好清楚喔。","shy"],["","(她把手藏到背後。指尖上還沾著紫色的墨水。)"]]}]}},
-  first_eval:{start:{"L":[["","(三位老師翻開評分表。翻紙的聲音,比平常的音樂還大聲。)"],["hr","鞋帶綁了、嗓子開了、水也喝了……然後呢?","shy"],["he","然後呼吸啦。妳從剛才就沒在呼吸。","smile"],["hy","代表,「評分」這個詞……可以不要學嗎?","shy"],["tr","……音樂一下,就不會想了。","neutral"],["ys","代表,那邊看得清楚嗎?","serious"]],"C":[{"t":"(把椅子往前搬一排,坐下。)","s":"陪著","to":"ys","g":3,"next":"after","r":[["ys","……好近。","surprise"],["ys","好!大家,就位。","serious"]]},{"t":"「河嵐,唱第一句的時候看時鐘。」","s":"出手幫忙","to":"hr","g":2,"next":"after","r":[["hr","時鐘……時鐘不會打分數。好,就看它!","smile"]]},{"t":"「我會照實說。好的壞的都說。」","s":"嚴厲","to":"tr","g":2,"next":"after","r":[["tr","……那就好。","smile"],["he","欸,泰梨剛剛笑了耶。","surprise"]]}]},
+  first_eval:{start:{"L":[["","(三位老師翻開評分表。翻紙的聲音,比平常的音樂還大聲。)"],["hr","鞋帶綁了、嗓也開了、水也喝了……然後呢?","shy"],["he","然後呼吸啦。妳從剛才就沒在呼吸。","smile"],["hy","代表,「評分」這個詞……可以不要學嗎?","shy"],["tr","……音樂一下,就不會想了。","neutral"],["ys","代表,那邊看得清楚嗎?","serious"]],"C":[{"t":"(把椅子往前搬一排,坐下。)","s":"陪著","to":"ys","g":3,"next":"after","r":[["ys","……好近。","surprise"],["ys","好!大家,就位。","serious"]]},{"t":"「河嵐,唱第一句的時候看時鐘。」","s":"出手幫忙","to":"hr","g":2,"next":"after","r":[["hr","時鐘……時鐘不會打分數。好,就看它!","smile"]]},{"t":"「我會照實說。好的壞的都說。」","s":"嚴厲","to":"tr","g":2,"next":"after","r":[["tr","……那就好。","smile"],["he","欸,泰梨剛剛笑了耶。","surprise"]]}]},
     after:{"L":[["","(最後一個動作停住。練習室裡只剩五個人的喘氣聲。)"],["","(老師寫了很久,最後把評分表轉過來,推到桌邊。)"],["ys","……隊形,B。聲音的平衡,C。","serious"],["hr","C 是我。我唱太大聲,把大家蓋掉了。","sad"],["hy","不是。是我……自己變小聲的。","sad"],["tr","……不是一個人的 C。","serious"]],"C":[{"t":"「對。這個 C,五個人一起拿的。」","s":"鼓勵","to":"tr","g":3,"next":"wall","r":[["tr","……我只是照實說。","shy"]]},{"t":"「河嵐,剛才哪一句唱得最舒服?」","s":"安慰","to":"hr","g":3,"next":"wall","r":[["hr","……第二段。日和歐尼唱和音的那句。","neutral"],["hy","我的聲音,河嵐醬聽得到?","surprise"]]},{"t":"「下個月,這個 C 要變成什麼?」","s":"嚴厲","to":"he","g":2,"next":"wall","r":[["ys","A!","serious"],["he","先 B 啦。飯要一口一口吃!","laugh"]]}]},
     wall:{"L":[["","(老師們離開後,夏恩拿著膠帶蹲到鏡子前面。)"],["he","這張貼起來吧。以後看了會笑的那種。","smile"],["ys","貼這裡。每天練習都看得到。","serious"]],"C":[{"t":"(撕一段膠帶,幫她貼另一邊。)","s":"出手幫忙","to":"he","g":3,"set":"heMsTapeScore","tone":"好笑","w":2,"r":[["he","歪了歪了!……算了,歪的比較像我們。","laugh"],["tr","……出道前,換掉它。","serious"]]},{"t":"「旁邊留個位置,貼下個月的。」","s":"鼓勵","to":"ys","g":3,"set":"ysMsNextScore","tone":"驕傲","w":2,"r":[["ys","嗯。……那就把整面牆都留下來。","smile"],["hy","可是貼滿的話,鏡子就看不到了喔?","surprise"],["ys","那、那個到時候再說!","laugh"]]}]}},
   showcase_in:{start:{"L":[["","(音樂停了。一秒,兩秒。第三秒,掌聲才從最後一排響起來。)"],["hr","……有人拍手了。我沒聽錯吧?","surprise"],["ys","先鞠躬!大家,鞠躬!","serious"],["","(她們彎下腰時,前排有人小聲說:「紅頭髮那個,臉很上鏡。」)"],["","(泰梨直起身。表情沒變,只是把麥克風握緊了一點。)"],["he","泰梨今天第二段超準的!大家有聽到吧?","smile"]],"C":[{"t":"「第二段的換氣,是妳自己改的?」","s":"嚴厲","to":"tr","g":3,"set":"trMsBreath","tone":"驕傲","w":2,"next":"chairs","r":[["tr","……昨天半夜改的。","surprise"],["tr","我以為沒有人會發現。","shy"]]},{"t":"(對前排說)「她的 rap 更值得聽。」","s":"出手幫忙","to":"tr","g":1,"next":"chairs","r":[["tr","……代表。不用幫我說。","neutral"],["","(她轉開視線。過了幾秒,又看回來一眼。)"]]},{"t":"「夏恩的耳朵很靈。」","s":"陪著","to":"he","g":2,"next":"chairs","r":[["he","那當然,練一百天了嘛。閉著眼睛都聽得出來。","wink"]]}]},
@@ -76,11 +76,16 @@ const CARD={debut_announce:()=>({tag:`2016.11.21 ・ D-${(window.DEBUT_DAY||366)
   lines:[["ys",`我念喔。「2017 年 1 月 13 日,${S.groupName||"我們"}出道」……是真的耶。`,"moved"],["he","有人留言說會等我們!我截圖了,同一張截三次!","laugh"],["hy","「倒數」這個詞,我今天學會了。","smile"],["hr","奶奶把月曆圈起來了!用紅筆,圈超大!","laugh"],["tr","……五十三天。走吧,去練習。","serious"]],ok:"倒數開始",cols:true})};
 const fbSnip=k=>FB[k]?{code:"fbmile-"+k,type:"event",ev:k,member:(MS[k].who||["ys"])[0],who:MS[k].who||M.map(m=>m.id),cd:0,nodes:FB[k]}:null;
 /* ---------- 過場要用的造型與變數 ---------- */
+/* 過場演完接著的對話,穿過場那一套(V.mile 還在的時候);sync,每次畫人都會問 */
+const LOOKQ={chuseok:{q:{occ:"節日",name:"韓服",mid:"hy"},who:["hy"]},concept_shoot:{q:{occ:"寫真",album:"a1"},or:{occ:"打歌舞台",album:"a1"}},rehearsal:{q:{occ:"打歌舞台",album:"a1"}},debut_day:{q:{occ:"打歌舞台",album:"a1"}}};
+/* 要全員都有遊戲立繪才穿;概念照的寫真服還沒做立繪時,先穿同一張專輯的打歌服(不然會穿著練習服拍概念照) */
+function lookFor(k){ const L=LOOKQ[k]; if(!L) return undefined; const need=L.who||M.map(m=>m.id);
+  return [L.q,L.or].filter(Boolean).map(q=>window.findLook?.(q)).find(c=>c&&need.every(x=>window.lookWearable?.(c,x))) }
+window.mileOutfit=mid=>{ const k=V?.mile?.k, L=LOOKQ[k]; return L&&(!L.who||L.who.includes(mid))?lookFor(k):undefined };
 async function cineVars(k){ const v={name:S.groupName||"",song:window.mileVar.出道曲()||window.songSummary?.()?.title?.name||""};
-  const wear=(code,mid)=>code&&window.lookWearable?.(code,mid)?code:undefined;
-  if(k==="concept_shoot"){ const code=window.findLook?.({occ:"寫真",album:"a1"}); if(code){ const im=await window.lookImages(code); if(Object.keys(im).length){ v.imgs=im; v.group=ITEMS[code]?.type==="group"?im.ys||Object.values(im)[0]:null } v.look=M.every(m=>wear(code,m.id))?code:undefined } }
-  if(k==="rehearsal"){ const code=window.findLook?.({occ:"打歌舞台",album:"a1"}); v.look=code&&M.every(m=>wear(code,m.id))?code:undefined }
-  if(k==="chuseok"){ const code=window.findLook?.({occ:"節日",name:"韓服",mid:"hy"}); v.hyLook=wear(code,"hy") }
+  if(k==="concept_shoot"){ const code=window.findLook?.({occ:"寫真",album:"a1"}); if(code){ const im=await window.lookImages(code); if(Object.keys(im).length){ v.imgs=im; v.group=ITEMS[code]?.type==="group"?im.ys||Object.values(im)[0]:null } } v.look=lookFor(k) }
+  if(k==="rehearsal"||k==="debut_day") v.look=lookFor(k);
+  if(k==="chuseok") v.hyLook=lookFor(k);
   return v }
 /* ---------- 團名(6/17) ---------- */
 function askName(done){ const el=document.createElement("div"); el.className="bigev mname"; el.innerHTML=`<div class="bg-veil"></div><div class="bigcard"><small>2016.06.17 ・ 會議室</small><h2>團名</h2>
@@ -93,8 +98,10 @@ function askName(done){ const el=document.createElement("div"); el.className="bi
 /* ---------- 演出 ---------- */
 async function run(k){ if(RUNNING) return; RUNNING=true; const m=MS[k];
   try{
-    const after=()=>{ if(m.card&&CARD[k]){ const o=CARD[k](); const L=window.eventLines?.(k,null); if(L) o.lines=L; window.showCard({...o,after:()=>finish(k)}); return }
-      const who=m.who||M.map(x=>x.id); for(const id of who) S.where[id]=m.room;
+    const put=who=>{ for(const id of who){ S.where[id]=m.room; if(S.doing) S.doing[id]=m.now||m.n } };   // 現況寫這件事,不留著作息表原本的「做早餐」
+    const after=()=>{ if(k==="debut_day"&&window.debutCard){ window.debutCard(()=>finish(k)); return }
+      if(m.card&&CARD[k]){ const o=CARD[k](); const L=window.eventLines?.(k,null); if(L) o.lines=L; window.showCard({...o,after:()=>finish(k)}); return }
+      const who=m.who||M.map(x=>x.id); put(who);
       window.visitMile?.(m.room,k,who) };
     const next=()=>m.ask==="團名"&&!S.groupName?askName(after):after();
     if(k==="first_day") S.flags.day1Card=1;
@@ -103,7 +110,7 @@ async function run(k){ if(RUNNING) return; RUNNING=true; const m=MS[k];
       const sc=w?w.sc:window.CINE[k](await cineVars(k));
       /* 2.0 第七個大腦:過場最後的字卡那幾秒,把要演的地點與在場的人先在底下搭好(還不開始講),過場淡出時直接看到她們 */
       const direct=!(m.card&&CARD[k])&&!(m.ask==="團名"&&!S.groupName); let held=false;
-      if(direct&&window.visitMile) sc.under=()=>{ if(held||V) return; const who=m.who||M.map(x=>x.id); for(const id of who) S.where[id]=m.room; window.visitMile(m.room,k,who,true); held=!!V?.resume };
+      if(direct&&window.visitMile) sc.under=()=>{ if(held||V) return; const who=m.who||M.map(x=>x.id); put(who); window.visitMile(m.room,k,who,true); held=!!V?.resume };
       window.cinePlay(sc,()=>{ if(held&&V?.resume) V.resume(); else next() },w?.h) } else next();
   }catch(e){ window.logErr?.("里程碑",e); RUNNING=false } }
 function finish(k){ (S.mile=S.mile||{})[k]=S.day; RUNNING=false; window.spendTime?.(MS[k].dur||60,MS[k].n); save(true) }
