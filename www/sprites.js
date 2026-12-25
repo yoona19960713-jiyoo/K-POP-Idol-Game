@@ -361,7 +361,9 @@ window.__makeSprites=makeSprites; window.__keyOut2=keyOut2;   // 測試用(r5_sp
 /* ---- 遊戲讀取:DYN[code@mid][表情] = 物件網址 ---- */
 const DYN={}, LOADING=new Set(); window.DYN=DYN;
 function toBlobURL(u){const [h,b]=u.split(","),mime=h.match(/:(.*?);/)[1],bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:mime}))}
-let rT=0; const rerender=()=>{clearTimeout(rT); rT=setTimeout(()=>{try{renderAll()}catch(e){window.logErr?.("sprites",e)}},300)};
+/* 2026-12-25:過場、對話、演唱會蓋在上面時,底下的地圖先不重畫(看不到,卻會讓五個人的圖重新解碼、上面的畫面跟著停);結束後再畫 */
+const covered=()=>!!(window.cineBusy?.()||document.querySelector("#visit.on,#cnView"));
+let rT=0; const rerender=(ms=300)=>{clearTimeout(rT); rT=setTimeout(()=>{ if(covered()) return rerender(700); try{renderAll()}catch(e){window.logErr?.("sprites",e)}},ms)};
 const ORDER_EX=["smile","laugh","shy","serious","surprise","sad","pout","moved","wink","tired","angry"];
 let CW=null; const cwWait=new Map(); let cwId=0;
 function composer(){ if(CW!==null) return CW; try{ if(typeof OffscreenCanvas==="undefined") throw 0;
