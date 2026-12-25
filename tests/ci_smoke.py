@@ -1208,6 +1208,15 @@ async def g_simfix(r):
       SCRIPTS['ci-d1']=slimSnip({code:'ci-d1',type:'event',ev:'debut',member:'ys',who:M.map(m=>m.id),sc:'出道 Showcase 的後台。',status:'ok',nodes:{start:{L:M.map(m=>[m.id,m.id==='ys'?'代表,我們站上舞台了。':'嗯!','smile']),C:[]}}}); window.scriptsRev++;
       const cold={code:'ci-c',type:'chat',sc:'客廳的暖氣開得很足。',nodes:{start:{L:[]}}}, dd=S.day; S.day=200; out.cold=[SNFIT.ok(cold)]; S.day=20; out.cold.push(SNFIT.ok(cold)); S.day=dd;
       const win={code:'ci-w',type:'msg',season:'冬',sc:'玄關。',nodes:{start:{L:[['','圍著厚圍巾的自拍。']]}}}; S.day=214; out.sea=[SNFIT.ok(win)]; S.day=20; out.sea.push(SNFIT.ok(win)); S.day=dd;
+      for(const k of Object.keys(SCRIPTS)) if(SCRIPTS[k].type==='act'&&(SCRIPTS[k].act==='dance'||SCRIPTS[k].act==='river')) delete SCRIPTS[k];
+      SCRIPTS['ci-a1']=slimSnip({code:'ci-a1',type:'act',act:'dance',member:'ys',who:['ys'],period:'練習生期',stage:'',status:'ok',sc:'練習室。',nodes:{start:{L:[['ys','下次月評前再練一次。','smile']],C:[]}}}); window.scriptsRev++;
+      { const d1=S.day, pk=(d,k,id,rm)=>{ S.day=d; const p=actPickInfo(k,id,rm,false); return p?[p.code,/出道/.test(p.text)]:null }, D=window.DEBUT_DAY;
+        out.act=[pk(100,'dance','ys','practice'),pk(D+30,'dance','ys','practice'),pk(100,'river','hr','river'),pk(D+30,'river','hr','river'),pk(D+30,'roof','hr','roof'),pk(D+30,'ys_fangirl','ys','bed_ys')]; S.day=d1; delete SCRIPTS['ci-a1']; window.scriptsRev++ }
+      { const d1=S.day, en=S.entered; S.entered=[]; const p=PLACES.find(p=>who(p.id).length); out.away=[!!p];
+        if(p){ for(const k of Object.keys(SCRIPTS)) if(SCRIPTS[k].type==='away') delete SCRIPTS[k]; const id=who(p.id)[0].id;
+          SCRIPTS['ci-aw']=slimSnip({code:'ci-aw',type:'away',at:p.sp,who:[id],period:'練習生期',status:'ok',sc:'',nodes:{start:{L:[[id,'CI不在場','smile']]}}}); window.scriptsRev++;
+          for(const d of [100,window.DEBUT_DAY+30]){ S.day=d; delete S.seen['ci-aw']; out.away.push(absentReports(()=>0).some(t=>t.includes('CI不在場'))) } delete SCRIPTS['ci-aw']; delete S.seen['ci-aw']; window.scriptsRev++ }
+        S.day=d1; S.entered=en }
       const pr=S.promo; S.promo={start:window.DEBUT_DAY}; out.wk=[0,5,6,9,11,12].map(i=>promoWeekOfIdx(i)); S.promo=pr;
       const sc=(d,m,t)=>{ const a=S.day,b=S.min; S.day=d; S.min=m; const o=SNFIT.scene(t); S.day=a; S.min=b; return o };
       out.when=[sc(118,748,'週日中午的街角咖啡廳。'),sc(123,748,'週日中午的街角咖啡廳。'),sc(300,1150,'週日晚上九點的宿舍客廳。'),sc(300,1270,'晚上九點的宿舍客廳。'),sc(300,1520,'凌晨一點的廚房。'),sc(300,755,'週三中午十二點半的轉角咖啡廳。')];
@@ -1220,6 +1229,9 @@ async def g_simfix(r):
     r.bad_if(o["miss"] or o["fan"], f"房間的描寫有缺,或出道前寫到粉絲、打歌服({o['miss'][:5]},{o['fan'][:3]})")
     r.bad_if(o["sea"] != [False, True], f"標了冬天的訊息在八月也會收到({o['sea']})")
     r.bad_if(o["wk"] != [1, 1, 1, 2, 2, 2], f"待機室上面寫的第幾週,跟宣傳期的算法不一樣({o['wk']})")
+    r.bad_if(o["act"][0] != ["ci-a1", False] or not o["act"][1] or o["act"][1][0] != "fbact-dance-ys", f"標了練習生期的活動劇情,出道前要演、出道後不演(改演內建的)({o['act'][:2]})")
+    r.bad_if(not o["act"][2] or not o["act"][2][1] or any(not x or x[1] for x in o["act"][3:]), f"內建的活動劇情在出道後還在說「等出道」({o['act'][2:]})")
+    r.bad_if(o["away"] != [True, True, False], f"標了練習生期的「你不在場時」,出道前要出現、出道後不出現({o['away']})")
     r.bad_if(o["cold"] != [False, True], f"寫暖氣的片段在夏天也演({o['cold']})")
     r.bad_if(o["when"] != ["中午的街角咖啡廳。", "週日中午的街角咖啡廳。", "晚上的宿舍客廳。", "晚上九點的宿舍客廳。", "凌晨一點的廚房。", "中午十二點半的轉角咖啡廳。"], f"場景的星期、幾點沒有照現在的時間({o['when']})")
     r.bad_if(o["news"] != [1, 3], f"「你不在場時」收合不對({o['news']})")

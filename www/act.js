@@ -41,8 +41,8 @@ const liveSn=sn=>SCRIPTS[sn.code]===sn||WX_SNIPS.includes(sn);
 window.actIdxInfo=()=>AIDX?{rev:AIDX.rev,same:AIDX.ref===SCRIPTS}:null;   // 測試用
 /* 內容庫變了以後,趁閒置時先把索引建好(第一次打開「邀她做…」就不用等) */
 every(5000,()=>{ if(AIDX&&AIDX.ref===SCRIPTS&&AIDX.rev===(window.scriptsRev||0)) return; (window.requestIdleCallback||(f=>setTimeout(f,200)))(()=>{ try{ actIdx() }catch(e){} },{timeout:3000}) });
-/* 內容庫的版本合不合她現在(段落、關係、日期、hour、天氣、季節;有寫 sick 的,要和她今天生病的種類一樣)。地點另外看 */
-const libFit=(sn,id,band,st)=>(sn.member===id||sn.who?.[0]===id)&&(!sn.band||sn.band===band)&&(!sn.stage||rank(st)>=rank(sn.stage))&&(!sn.sick||sn.sick===window.sickKind?.(id))&&dateOk(sn)&&hourOk(sn)&&(!sn.wx||sn.wx===wxNow())&&(!sn.season||sn.season===seasonOf(dateOf(S.day)))&&!!sn.nodes?.start;   // 寫了 hour、wx、season 的版本只在那時候演(劇本的時間、天氣說得通),不然演別的版本或內建的
+/* 內容庫的版本合不合她現在(段落、關係、時期、日期、hour、天氣、季節;標了「練習生期」的會講到月評、等出道,出道後不演;有寫 sick 的,要和她今天生病的種類一樣)。地點另外看 */
+const libFit=(sn,id,band,st)=>(sn.member===id||sn.who?.[0]===id)&&(!sn.band||sn.band===band)&&(!sn.stage||rank(st)>=rank(sn.stage))&&(!sn.sick||sn.sick===window.sickKind?.(id))&&(!sn.period||sn.period===periodNow())&&dateOk(sn)&&hourOk(sn)&&(!sn.wx||sn.wx===wxNow())&&(!sn.season||sn.season===seasonOf(dateOf(S.day)))&&!!sn.nodes?.start;   // 寫了 hour、wx、season 的版本只在那時候演(劇本的時間、天氣說得通),不然演別的版本或內建的
 window.actsFor=id=>{ const st=stageOf(id), out=[], s=S.m[id]||{}, here=S.where[id], r=rng(seedOf(S.day,S.slot,"acts"+id)), ill=!!window.sickIs?.(id);
   const ok=x=>PL[x]?.open.includes(S.slot)&&!(x.startsWith("bed_")&&x!=="bed_"+id);
   /* 1.1 第 3 輪第 2 包:她不在活動的任何一個地點時,先挑內容庫有她版本的地點(沒看過的優先),再挑第一個開著的。
@@ -400,7 +400,11 @@ const one=x=>Array.isArray(x)?x[Math.floor(Math.random()*x.length)]:x;   /* 有�
 const scOf=(sc,room)=>{ let t=sc&&typeof sc==="object"&&!Array.isArray(sc)?(sc[room]||Object.values(sc)[0]):sc||""; if(t&&typeof t==="object"&&t.day) t=S.min>=1110||S.min<330?t.night:t.day; return one(t) };
 /* 場景開頭寫的時段(「晚上的練習室…」)換成現在的時段:活動從清晨到深夜都能做 */
 const scNow=(sc,room)=>{ const t=scOf(sc,room); return window.SNFIT?SNFIT.scene(t):t };
-function fallback(k,id,room){ const base={code:"fbact-"+k+"-"+id,type:"act",act:k,member:id,who:[id],cd:0};
+/* 內建版裡「等出道」的三句:出道以後換個說法(內建版是內容庫沒有合適版本時演的,出道後大多會演到它) */
+const POST={"「等你們出道,這裡會有你們的廣告看板。」":"「總有一天,這裡會有妳們的廣告看板。」","我以後出道了,也要常常上來看!跟代表一起!":"我以後再忙,也要常常上來看!跟代表一起!","「出道以後,妳們的小卡就貼在這頁旁邊。」":"「妳們的小卡,以後就貼在這頁旁邊。」"};
+const postFix=x=>typeof x==="string"?(POST[x]||x):Array.isArray(x)?x.map(postFix):x&&typeof x==="object"?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,postFix(v)])):x;
+function fallback(k,id,room){ const sn=fallback0(k,id,room); return sn&&periodNow()!=="練習生期"?{...sn,nodes:postFix(sn.nodes)}:sn }
+function fallback0(k,id,room){ const base={code:"fbact-"+k+"-"+id,type:"act",act:k,member:id,who:[id],cd:0};
   if(EXC[k]){ const E=typeof EXC[k]==="function"?EXC[k](id,room):EXC[k]; return {...base,...E,sc:scNow(E.sc,room)} }   // 照顧她:依累倒或感冒、關係段落
   const G=GEN[k]; if(!G||!G.s[id]) return null; const m=byId(id), nx=G.m?"b":"c";
   const nodes={start:{L:[N(one(G.in)),[id,...G.s[id]]],C:G.C.map(([t,s,g])=>({t,s,to:id,g,next:nx}))},c:{L:[N(one(G.out)),[id,...G.e[id]]],C:[]}};
@@ -412,7 +416,7 @@ function fromLib(k,id,room){ const band=DY.bandOf(stageOf(id)), st=stageOf(id);
   const L=(actIdx()[id]||[]).filter(sn=>sn.act===k&&libFit(sn,id,band,st)&&(!sn.room||sn.room===room)&&liveSn(sn)&&(!window.SNFIT||SNFIT.air(sn)));
   if(!L.length) return null; const fresh=L.filter(sn=>S.seen[sn.code]==null); return fillVars(pickW(fresh.length?fresh:L)) }
 const SKM={舞蹈:"dance",唱功:"vocal",Rap:"rap",表情:"expr",韓語:"kor"};
-function fromLibAll(k,room){ const L=(actIdx().all||[]).filter(sn=>sn.act===k&&(!sn.room||sn.room===room)&&dateOk(sn)&&hourOk(sn)&&(!sn.wx||sn.wx===wxNow())&&(!sn.season||sn.season===seasonOf(dateOf(S.day)))&&sn.nodes?.start&&liveSn(sn)&&(!window.SNFIT||SNFIT.air(sn)));
+function fromLibAll(k,room){ const L=(actIdx().all||[]).filter(sn=>sn.act===k&&(!sn.room||sn.room===room)&&(!sn.period||sn.period===periodNow())&&dateOk(sn)&&hourOk(sn)&&(!sn.wx||sn.wx===wxNow())&&(!sn.season||sn.season===seasonOf(dateOf(S.day)))&&sn.nodes?.start&&liveSn(sn)&&(!window.SNFIT||SNFIT.air(sn)));
   if(!L.length) return null; const fresh=L.filter(sn=>S.seen[sn.code]==null); return fillVars(pickW(fresh.length?fresh:L)) }
 function allFallback(k,id,room){ const F=ALLFB[k]; if(!F) return null; const o=typeof F==="function"?F(id):F; return {code:"fbact-"+k+"-all",type:"act",act:k,member:"all",who:M.map(m=>m.id),cd:0,...o,sc:scNow(o.sc,room)} }
 /* ---------- 1.1 第 3 輪:活動自己的結果 ----------
@@ -448,6 +452,7 @@ const HOOK={review:{done:(id,sn,all)=>{ if(all) return; const g=window.choreoRev
   starlog:{done:(id,sn,all,room)=>{ if(!all) postSnap(id,room) }},
   outfit:{after:(id,sn,room,done)=>outfitPick(id,sn,done)},
   ys_care:{done:id=>window.sickCare?.(id)}};   // 第 2 包:照顧過她(深夜的謝謝、隔天心情多回升一點)
+window.actPickInfo=(k,id,room,all)=>{ const sn=all?(fromLibAll(k,room)||allFallback(k,id,room)):(fromLib(k,id,room)||fallback(k,id,room)); return sn?{code:sn.code,period:sn.period||"",lib:!String(sn.code).startsWith("fbact-"),text:JSON.stringify(sn.nodes)}:null };   // 測試用:現在邀她做這件事會演哪一則
 window.actPlay=(k,id,room,all)=>{ const a=DY.ACTS[k]; if(!a){ menu(); return } const sn=all?(fromLibAll(k,room)||allFallback(k,id,room)):(fromLib(k,id,room)||fallback(k,id,room));
   const end=()=>{ const h=HOOK[k]?.after; if(h&&!all) h(id,sn,room,()=>{ finish(k,id,sn,all); menu() }); else { finish(k,id,sn,all); menu() } };   // 有的活動演完還有一步(挑衣服)
   if(!sn){ narr(all?`你和大家一起${a.n}。`:`你和${byId(id).n}一起${a.menu}。`); end(); return }
