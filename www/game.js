@@ -26,7 +26,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const pad=n=>String(n).padStart(2,"0");
-function toast2(t){const e=$("#toast2");e.textContent=t;e.classList.add("on");clearTimeout(toast2.t);toast2.t=setTimeout(()=>e.classList.remove("on"),2200)}
+function toast2(t){ if(window.cineBusy?.()){ setTimeout(()=>toast2(t),900); return }   /* 過場中不跳提示,演完再說 */
+  const e=$("#toast2");e.textContent=t;e.classList.add("on");clearTimeout(toast2.t);toast2.t=setTimeout(()=>e.classList.remove("on"),2200)}
 
 /* ---------- 成員 ---------- */
 const M=[
@@ -110,9 +111,9 @@ const WHERE={
 for(const [id,arr] of Object.entries(WHERE)) arr.forEach((w,sl)=>{ if(sl<1||sl>3) return;
   w.vocal=(w.vocal||0)+({hr:1.5,ys:1,he:.8}[id]||.5)+(w.studio||0)*.3; w.lobby=(w.lobby||0)+.25; w.photo=(w.photo||0)+(id==="he"?.6:.3) });
 /* ---------- 備用文字(內容庫沒有對應片段時才用) ---------- */
-const SCN={roof:"頂樓的風有點涼,欄杆上的小燈泡一閃一閃,遠處的城市一片燈海。",vocal:"琴聲和發聲練習的聲音,從門縫裡一點一點漏出來。",lobby:"大廳的獎盃櫃擦得發亮,接待台旁堆著粉絲送來的花。",photo:"攝影棚的燈還亮著,白色背景布前散著幾件剛拍完的造型。",practice:"鏡子前的音樂還在放,地板上散著毛巾和水瓶。",studio:"隔音門關上的瞬間,外面的聲音全部消失了。",office:"你的辦公室。桌上的企劃書疊得比昨天更高。",styling:["","上午的陽光從落地窗斜斜照進來,衣架上新到的打歌服還套著防塵袋,空氣裡有淡淡的熨斗蒸氣味。","下午的造型室最熱鬧:化妝鏡的燈泡一盞盞亮著,桌上攤著色票和飾品盒,試衣間的布簾拉開又拉上。","入夜後只剩衣架間的投射燈還亮著,鏡子裡映著一排排亮片與緞面,地上散著幾根被拆下的吊牌。",""],
+const SCN={roof:"頂樓的風有點涼,欄杆上的小燈泡一閃一閃,遠處的城市一片燈海。",vocal:"琴聲和發聲練習的聲音,從門縫裡一點一點漏出來。",lobby:"大廳的獎盃櫃擦得發亮,自動門開了又關。",photo:"攝影棚的燈還亮著,白色背景布前放著一張高腳椅。",practice:"鏡子前的音樂還在放,地板上散著毛巾和水瓶。",studio:"隔音門關上的瞬間,外面的聲音全部消失了。",office:"你的辦公室。桌上的企劃書疊得比昨天更高。",styling:["","上午的陽光從落地窗斜斜照進來,衣架上新到的打歌服還套著防塵袋,空氣裡有淡淡的熨斗蒸氣味。","下午的造型室最熱鬧:化妝鏡的燈泡一盞盞亮著,桌上攤著色票和飾品盒,試衣間的布簾拉開又拉上。","入夜後只剩衣架間的投射燈還亮著,鏡子裡映著一排排亮片與緞面,地上散著幾根被拆下的吊牌。",""],
   living:"客廳的電視開著,沙發上堆著抱枕和還沒摺的衣服。",kitchen:"廚房飄著味道,水槽裡泡著幾個碗。",bedroom:"你敲了敲寢室半開的門,裡面的燈還亮著。",
-  store:"便利商店的自動門叮咚一聲打開,冷氣撲面而來。",river:"江風吹過來,對岸的燈一盞一盞亮著。",
+  store:"便利商店的自動門叮咚一聲打開。",river:"江風吹過來,對岸的燈一盞一盞亮著。",
   cafe:"巷子裡的小咖啡廳,咖啡機嘶嘶作響,玻璃櫃裡的蛋糕排得整整齊齊。",market:"市場的採光罩透下白白的光,炒年糕的攤子冒著熱氣。",street:"街道兩旁是小小的服飾店和花店,櫥窗裡的燈亮著。",
   mart:"超市的燈很亮,推車的輪子在地板上喀啦喀啦響。",court:"體育館的地板擦得發亮,球鞋踩上去吱吱作響。",karaoke:"包廂的彩色燈轉個不停,螢幕上的畫面一直在換。"};
 const EMPTY={practice:"這裡現在沒有人。鏡子上貼著一張寫滿走位的便條。",studio:"這裡現在沒有人。控制台上放著一張寫了一半的歌詞。",office:"辦公室只有你一個人。祕書留了一疊待簽的文件。",styling:["","造型室裡只有造型師在核對新到的衣服清單,一件件掛上衣架。","造型師把明天要用的配件排在絨布托盤上,現在沒有成員在這裡。","造型室已經沒有人了,只剩全身鏡旁的小燈還亮著,衣架上的打歌服靜靜垂著。",""],
@@ -377,7 +378,10 @@ function punctSn(sn){ if(!sn?.nodes) return sn; const L=a=>(a||[]).map(l=>Array.
   const nodes={}; for(const [k,n] of Object.entries(sn.nodes)) nodes[k]={...n,L:L(n.L),C:(n.C||[]).map(c=>({...c,t:punZh(c.t),...(c.r?{r:L(c.r)}:{})}))};
   return {...sn,sc:punZh(sn.sc),nodes} }
 window.punZh=punZh;
-window.eventSnip=(ev,fallback)=>{ const list=snips().filter(sn=>sn.type==="event"&&sn.ev===ev&&sn.nodes?.start&&(!sn.period||sn.period===periodNow())&&reqOk(sn));
+/* 2026-12-25 模擬遊玩:內容庫裡出道、第一個一位、回歸、演唱會的事件,多數寫的是練習生月評(出道那張卡在講沙拉叉子的顏色)→ 這幾種事件不演寫月評、考核、試錄、減重的 */
+const EV_BIG=/^(debut|first_win|comeback|concert_backstage|concert_rehearsal)$/, EV_OFF=/月評|月末|考核|評鑑|評分表|出道預備|出道組|出道名單|試錄|體重|減重|沙拉|公司理事|Demo|Part 分配|心裡癢癢的|榜首/, EV_BAD=new WeakMap();
+const evOff=sn=>{ if(!EV_BIG.test(sn.ev)) return false; let b=EV_BAD.get(sn); if(b==null){ b=EV_OFF.test((sn.sc||"")+JSON.stringify(sn.nodes||{})); EV_BAD.set(sn,b) } return b };
+window.eventSnip=(ev,fallback)=>{ const list=snips().filter(sn=>sn.type==="event"&&sn.ev===ev&&!evOff(sn)&&sn.nodes?.start&&(!sn.period||sn.period===periodNow())&&reqOk(sn));
   if(!list.length) return fallback; const fresh=list.filter(sn=>S.seen[sn.code]==null), sn=pickW(fresh.length?fresh:list);
   return {...sn,who:sn.who?.length?sn.who:M.map(m=>m.id),member:sn.member||"ys"} };
 window.eventLines=(ev,fallback)=>{ const sn=window.eventSnip(ev,null); if(!sn) return fallback; S.seen[sn.code]=S.day;
@@ -455,7 +459,8 @@ function ensureWear(force){
   for(const [id,p] of Object.entries(S.wearPick||{})){ if(p.day===S.day&&w.m[id]&&ITEMS[p.of]&&!ITEMS[p.of].deleted) w.m[id].外出=p.of; if(p.day<S.day) delete S.wearPick[id] }   // 1.1 第 3 輪:代表幫她挑的那套
   if(S.wear&&S.wear.day!==S.day) S.lastWear=S.wear.m;
   S.wear=w}
-function outfitAt(mid,room,slot){ensureWear(); const po=window.promoOutfit?.(mid,room); if(po!==undefined) return po;   /* 1.2 第 2 包 */
+function outfitAt(mid,room,slot){ensureWear(); const mo=window.mileOutfit?.(mid); if(mo) return mo;   /* 里程碑:接著過場的衣服(mile.js) */
+  const po=window.promoOutfit?.(mid,room); if(po!==undefined) return po;   /* 1.2 第 2 包 */
   const g=PL[room]?.g, wm=S.wear.m[mid]||{};
   if(g==="公司大樓"||g==="製作中心"||room==="court") return wm.練習||null; /* 室內體育館打球也穿練習服 */ if(g==="宿舍") return ((slot===4||window.sickIs?.(mid))&&wm.睡衣)||wm.居家||null;   /* 生病那天整天穿睡衣 */ return wm.外出||null}
 const outfitName=(mid,id)=>id?(ITEMS[id]?.name||id):"白 T(基本服裝)";
@@ -715,7 +720,9 @@ function renderWhere(){
   $("#backBtn")&&($("#backBtn").onclick=exitToMap)}
 function renderNews(){const n=$("#news");
   if(view!=="map"||!S.absent.length||S.newsSeen===S.day*5+S.slot||window.promoAtTv?.()){n.classList.add("hide");return}
-  n.innerHTML=`<h3>你不在場時<button id="newsX">知道了</button></h3>${S.absent.map(a=>`<p>${a}</p>`).join("")}`; n.classList.remove("hide");
+  /* 先只露一則、兩行,不擋住地圖上的地點;點「看全部」或內文才整張打開(選單裡一直是完整的) */
+  n.classList.add("cut"); n.innerHTML=`<h3>你不在場時<span><button id="newsAll">看全部</button><button id="newsX">知道了</button></span></h3><div class="nbody">${S.absent.map(a=>`<p>${a}</p>`).join("")}</div>`; n.classList.remove("hide");
+  $("#newsAll").onclick=n.querySelector(".nbody").onclick=()=>{ $("#newsAll").textContent=n.classList.toggle("cut")?"看全部":"收合" };
   $("#newsX").onclick=()=>{S.newsSeen=S.day*5+S.slot;save();n.classList.add("hide")}}
 function locText(m){const w=S.where[m.id];return w.startsWith("外出")?`外出中<b>(${w.slice(3)})</b>`:`在<b>${spotOf(w)==="company"?"公司・":spotOf(w)==="dorm"?"宿舍・":""}${PL[w].n}</b>`}
 function renderDrawer(){
@@ -777,10 +784,10 @@ document.addEventListener("visibilitychange",()=>{ $("#stage").classList.toggle(
 
 function absentReports(r){const out=[];
   for(const p of PLACES){if(S.entered.includes(p.id)) continue; const ppl=who(p.id); if(!ppl.length||r()>.45) continue;
-    const ids=ppl.map(m=>m.id), cs=snips().filter(sn=>sn.type==="away"&&sn.at===p.sp&&(!sn.sl?.length||sn.sl.includes(S.slot))&&sn.who?.length&&sn.who.every(id=>ids.includes(id))&&reqOk(sn)&&(S.seen[sn.code]==null||S.day-S.seen[sn.code]>=(sn.cd||4)));
+    const ids=ppl.map(m=>m.id), cs=snips().filter(sn=>sn.type==="away"&&sn.at===p.sp&&(!sn.sl?.length||sn.sl.includes(S.slot))&&sn.who?.length&&sn.who.every(id=>ids.includes(id))&&reqOk(sn)&&(!window.SNFIT||(SNFIT.ok(sn)&&SNFIT.match(sn,p.id)>=0&&SNFIT.scene(sn.sc)===sn.sc))&&(S.seen[sn.code]==null||S.day-S.seen[sn.code]>=(sn.cd||4)));
     const sn=pickW(cs,r);
-    if(sn){S.seen[sn.code]=S.day; const f=fillVars(sn), txt=[f.sc,...(f.nodes?.start?.L||[]).filter(l=>l[0]!=="@").map(l=>l[0]?`${byId(l[0])?.n||""}:「${l[1]}」`:l[1])].filter(Boolean).join(" ");
-      out.push(`<b>${p.n}</b>:${esc(txt)}`); continue}
+    if(sn){S.seen[sn.code]=S.day; const f=punctSn(fillVars(window.SNFIT?SNFIT.adapt(sn):sn)), txt=[f.sc?esc(f.sc):"",...(f.nodes?.start?.L||[]).filter(l=>l[0]!=="@").map(l=>l[0]?`<b style="color:${byId(l[0])?.c||"inherit"}">${esc(byId(l[0])?.n||"")}</b>「${esc(l[1])}」`:esc(l[1]))].filter(Boolean).map((t,i)=>i?`<span class="abl">${t}</span>`:t).join("");
+      out.push(`<b>${p.n}</b>:${txt}`); continue}
     const pool=(ABSENT[baseOf(p.id)]||[]).filter(t=>!t.includes("{b}")||ppl.length>=2); if(!pool.length) continue;
     const t=pool[Math.floor(r()*pool.length)],a=ppl[0],b=ppl[1];
     out.push(`<b>${p.n}</b>:`+esc(t).replace("{a}",`<b style="color:${a.c}">${a.n}</b>`).replace("{b}",b?`<b style="color:${b.c}">${b.n}</b>`:""))}
@@ -845,14 +852,14 @@ function visit(pid,o={}){
   if(!o.talk){ const oh=window.ovhScene?.(pid); if(oh){ oh.play(); return } }   // 成員之間:她們在聊天,先旁聽(ovh.js)
   if(!o.talk){ const wk=window.walkinScene?.(pid); if(wk){ wk.play(); return } }   // 擬真 ④:等你處理的狀況(life.js)
   if(o.talk&&ppl.includes(o.talk)){ narr(`你走到${byId(o.talk).n}身邊。`); talk(o.talk); return }
-  if(pid==="office"){narr(wxLine(pid)+SCN.office); menu(); return}
+  if(pid==="office"){narr(wxLine(pid)+(window.roomLine?.("office")||SCN.office)); menu(); return}
   const byTime=v=>Array.isArray(v)?(v[S.slot]||v.find(Boolean)):v;
   const wl=wxLine(pid), fsn=firstSnowSnip(ppl);
   if(fsn){ play(fsn,menu,"entry"); return }
-  if(!ppl.length){narr(wl+(PL[pid].owner?`${byId(PL[pid].owner).n}不在房間裡。${EMPTY.bedroom.replace("寢室裡沒有人,","")}`:byTime(EMPTY[pid]))); menu(); return}
+  if(!ppl.length){narr(wl+(PL[pid].owner?`${byId(PL[pid].owner).n}不在房間裡。${EMPTY.bedroom.replace("寢室裡沒有人,","")}`:window.roomEmpty?.(pid)||byTime(EMPTY[pid])||"這裡現在沒有認識的人。")); menu(); return}
   const all=first?pool({sp:p.sp,room:pid,slot:S.slot,present:ppl,types:ENTRY}):pool({sp:p.sp,room:pid,slot:S.slot,present:ppl,types:TIMED}).filter(x=>Array.isArray(x.hour)), wxs=all.filter(x=>x.wx);   // 進場的小片段:這個時段第一次進來才演;寫了 hour 的長對話,那段時間再走進來也會演
   const sn=pickW(wxs.length&&(wxs.some(x=>S.seen[x.code]==null)||!all.some(x=>S.seen[x.code]==null))&&Math.random()<.75?wxs:all);   // 對應天氣的片段優先
-  if(sn) play(wl&&!sn.sc&&!sn.wx?{...sn,sc:wl}:sn,menu,"entry"); else {narr(wl+(PL[pid].owner?`你敲了敲${byId(PL[pid].owner).n}房間的門。`:byTime(SCN[baseOf(pid)]))+(ppl.length===1?`${byId(ppl[0]).n}在這裡。`:`${ppl.map(id=>byId(id).n).join("、")}都在這裡。`)); menu()}
+  if(sn) play(wl&&!sn.sc&&!sn.wx?{...sn,sc:wl}:sn,menu,"entry"); else {narr(wl+(PL[pid].owner?`你敲了敲${byId(PL[pid].owner).n}房間的門。`:window.roomLine?.(baseOf(pid))||byTime(SCN[baseOf(pid)]))+(ppl.length===1?`${byId(ppl[0]).n}在這裡。`:`${ppl.map(id=>byId(id).n).join("、")}都在這裡。`)); menu()}
 }
 /* 在場的人怎麼站(2026-10-29 使用者:多人時不要疊在一起、身體不要被切掉):
    一兩個人站左半邊(右邊留給選項);三個人以上用整個寬度平均分配,人越多立繪越小,相鄰的只重疊到立繪兩側的透明邊;

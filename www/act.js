@@ -186,15 +186,15 @@ Object.assign(EXC,{
         {t:"「韓語的「괜찮아」也一樣。大家都這樣說。」",s:"鼓勵",to:"hy",g:2,next:"c",r:[["hy","大家都一樣……那我就不是一個人了。","smile"]]}]},
       c:{L:[["hy","今天學了兩句韓語,教了代表一句日文。","laugh"],["hy","……還有一句,是我自己的。下次再告訴你。","shy"]],C:[]}}},
   hy_okonomi:{sc:"週六晚上的宿舍廚房,鐵板已經熱了。日和捲起袖子,大碗裡是切得細細的高麗菜。",
-    memo:"週六晚上和日和做大阪燒,她一鏟翻面,說廚房第一次像奶奶家。",
+    memo:"週六晚上和日和做大阪燒,她一鏟翻面,說廚房第一次像大阪的家。",
     nodes:{start:{L:[["hy","代表,今天是大阪燒之夜!我是大阪人,這是我的主場!","laugh"],["hy","代表負責攪拌,我負責翻面。……翻面最難喔。","smile"]],
       C:[{t:"(照她說的,輕輕攪拌,讓空氣進去。)",s:"陪著",to:"hy",g:3,next:"b",r:[["hy","對對對!要像這樣,ふわっと……輕輕的!","laugh"]]},
         {t:"「翻面讓我試試看?」",s:"開玩笑",to:"hy",g:2,next:"b",r:[["hy","代表確定?失敗的話,要吃掉失敗的那片喔。","wink"]]},
-        {t:"「這是媽媽教妳的?」",s:"安慰",to:"hy",g:2,next:"b",r:[["hy","嗯……是奶奶。週末都會做給我吃。","smile"]]}]},
+        {t:"「這是媽媽教妳的?」",s:"安慰",to:"hy",g:2,next:"b",r:[["hy","嗯!媽媽週末都會做給我吃。","smile"]]}]},
       b:{L:[N("(油在鐵板上滋滋作響。她深吸一口氣,鏟子一插、一翻——完美落地。)"),["hy","すごい!……啊,我是說,我好厲害!","laugh"],N("(香味飄出去,走廊傳來河嵐的大嗓門:「什麼味道!!」)")],
       C:[{t:"「看來今天要做五人份了。」",s:"鼓勵",to:"hy",g:3,next:"c",r:[["hy","嗯!大家一起吃,才是大阪燒之夜!","laugh"]]},
         {t:"「第一片先給妳吃。主廚先吃。」",s:"陪著",to:"hy",g:3,next:"c",r:[["hy","……主廚先吃?","surprise"],["hy","那我分代表一半。這是規定。","shy"]]}]},
-      c:{L:[["hy","在韓國,第一次覺得廚房像奶奶家。","moved"],["hy","代表,下週六……也可以再一起做嗎?","shy"]],C:[]}}},
+      c:{L:[["hy","在韓國,第一次覺得廚房像大阪的家。","moved"],["hy","代表,下週六……也可以再一起做嗎?","shy"]],C:[]}}},
   hy_drama:{sc:"客廳只開了一盞落地燈。日和抱著抱枕坐在沙發上,手機架在茶几上,螢幕裡是一部正在播的愛情劇。",
     memo:"陪日和看韓劇,她學會了「我會在你旁邊」,在筆記本上畫了一把雨傘。",
     nodes:{start:{L:[["hy","代表,快坐!這集是男主角告白的那一集!","laugh"],["hy","我要學他的台詞……每一句都要學起來。","serious"]],
@@ -241,7 +241,12 @@ Object.assign(GEN,{
     s:{ys:["代表~明天想出門走走,穿哪件好?","smile"],tr:["……這件,還是這件。不准說都好。","neutral"],hy:["代表,韓國的女生出門,都穿這樣嗎?","pout"],he:["哎唷,被你看到我在選衣服了~幫我看!","laugh"],hr:["代表!我不會挑衣服啦,都長一樣!","laugh"]},
     m:{ys:["平常都是我幫大家挑……被人幫忙挑,好緊張喔。","shy"],tr:["……造型師說我只穿黑色。今天,想試試別的。","neutral"],hy:["在日本的時候,都是媽媽幫我挑的。……代表幫我挑吧。","shy"],he:["拍照的衣服是公司挑的。出門的衣服,想要你挑。","smile"],hr:["代表挑什麼我就穿什麼!……不可以挑太奇怪的喔!","laugh"]},
     e:{ys:["就這套!明天出門,我要跟大家炫耀是代表挑的~","laugh"],tr:["……還可以。明天穿。不准說是你挑的。","shy"],hy:["好喜歡~這套!明天穿出去,好期待。","laugh"],he:["嘿嘿,明天穿這套出門。被拍到的話,就說是代表的品味。","wink"],hr:["喔!穿上去比想像中好看欸!代表眼光不錯嘛!","laugh"]}},
-  starlog:{sc:{photo:"攝影棚只開了一盞柔光燈,白色背景布前放著一張高腳椅。",roof:"頂樓的欄杆邊,城市的燈剛好亮起來,小燈泡串在風裡輕輕晃。",river:"漢江邊的風很舒服,對岸的大樓在水面上映出一排光。"},in:"(她把手機交到你手上,往後退了兩步。)",mid:"(你按下快門。她跑過來搶手機,一張一張往回滑。)",out:"(最後她選了一張,低頭打了很久的字,才按下發文。)",memo:"幫{名}拍了 STARLOG 的照片,她選了一張發文。",
+  starlog:{sc:{photo:["攝影棚只開了一盞柔光燈,白色背景布前放著一張高腳椅。","攝影棚下一組的人還沒來,燈剛好空著。她拉著你從側門溜進去。","背景布換成了淺灰色的那一面,地上還留著上一組拍照的膠帶記號。"],
+      roof:{day:["頂樓的欄杆邊,晾著的毛巾被風吹得啪啪響,遠遠看得見漢江。","頂樓的光很乾淨,影子短短的,城市在後面鋪得很開。"],night:["頂樓的欄杆邊,城市的燈亮成一片,小燈泡串在風裡輕輕晃。","頂樓只有小燈泡的光。她站在兩串燈中間,找最亮的那一格。"]},
+      river:{day:["漢江邊的風很舒服,對岸的大樓在水面上映出一排光。","江邊的步道空了一段,腳踏車的鈴聲從很遠的地方傳來。"],night:["對岸的燈倒映在江面上,被風吹成一條一條的。","橋上的燈剛換了顏色,江面也跟著變了。"]}},
+    in:["(她把手機交到你手上,往後退了兩步。)","(她先自己對著鏡頭比了一次,搖搖頭,把手機遞給你。)","(她指了指地上:「你站這裡。」然後跑到對面站好。)"],
+    mid:["(你按下快門。她跑過來搶手機,一張一張往回滑。)","(連拍了十幾張。她湊過來看螢幕,肩膀碰到你的手臂也沒發現。)","(快門聲響了三次。第三次的時候,她剛好被風吹得瞇起眼睛。)"],
+    out:["(最後她選了一張,低頭打了很久的字,才按下發文。)","(她把文字打好又刪掉,最後只留了一句話,按下發文。)","(她選了你最先按下的那一張,想都沒想就發出去了。)"],memo:"幫{名}拍了 STARLOG 的照片,她選了一張發文。",
     C:[["(蹲低一點,找她最自然的角度。)","出手幫忙",3],["「不要擺姿勢,看我就好。」","鼓勵",3],["「表情太僵了。想一件好笑的事。」","開玩笑",2]],
     C2:[["「第三張最好。那張才是妳自己。」","鼓勵",3],["「再拍一張。這次換妳選地方。」","陪著",2]],
     s:{ys:["代表,幫我拍一張 STARLOG 的照片?要自然一點的~","smile"],tr:["……公司說要多發照片。你拍。不要拍到我在生氣。","neutral"],hy:["代表!幫我拍!我想給日本的朋友看!","laugh"],he:["幫我拍一張~不要拍臉的特寫喔,拍有背景的。","smile"],hr:["代表!拍我拍我!我要比耶!……還是不要比耶?","laugh"]},
@@ -388,17 +393,20 @@ Object.assign(ALLFB,{
         {t:"「藝瑟,妳坐下來,今天讓她們煮。」",s:"安慰",to:"ys",g:3,next:"b",r:[["ys","欸?可是我是隊長……好、好吧,我坐一下下就好。","shy"]]}]},
       b:{L:[N("(廚房一團混亂:日和的玉子燒捲到第三層、泰梨在切蔥、河嵐偷吃了第一塊煎餅。)"),["tr","……鹽是誰放的。放了兩次。","serious"],["hr","不是我!……應該不是我!","surprise"],["he","沒關係沒關係,多加一點水就好~","laugh"]],
       C:[{t:"「鹽是我放的。對不起。」",s:"陪著",to:"hr",g:2,next:"c",r:[["hr","代表!……你是在幫我頂罪嗎?好感動!","moved"]]},
-        {t:"「日和的玉子燒,完美。」",s:"鼓勵",to:"hy",g:3,next:"c",r:[["hy","真的嗎!好喜歡~這是奶奶教我的!","laugh"]]}]},
+        {t:"「日和的玉子燒,完美。」",s:"鼓勵",to:"hy",g:3,next:"c",r:[["hy","真的嗎!好喜歡~這是媽媽教我的!","laugh"]]}]},
       c:{L:[N("(一個半小時後,桌上擺滿了五個人的菜。味道有好有壞,但每一盤都被吃光了。)"),["ys","好好吃……今天是我吃過最好吃的一餐。","moved"],["he","下次也要全員一起煮!說好了!","laugh"]],C:[]}}}});
-/* sc 可以是字串,或依地點分的物件 */
-const scOf=(sc,room)=>sc&&typeof sc==="object"?(sc[room]||Object.values(sc)[0]):sc||"";
+/* sc 可以是字串、幾種寫法的陣列、依地點分的物件,地點裡還可以分 day / night */
+const one=x=>Array.isArray(x)?x[Math.floor(Math.random()*x.length)]:x;   /* 有幾種寫法的:隨機挑一種 */
+const scOf=(sc,room)=>{ let t=sc&&typeof sc==="object"&&!Array.isArray(sc)?(sc[room]||Object.values(sc)[0]):sc||""; if(t&&typeof t==="object"&&t.day) t=S.min>=1110||S.min<330?t.night:t.day; return one(t) };
+/* 場景開頭寫的時段(「晚上的練習室…」)換成現在的時段:活動從清晨到深夜都能做 */
+const scNow=(sc,room)=>{ const t=scOf(sc,room); return window.SNFIT?SNFIT.scene(t):t };
 function fallback(k,id,room){ const base={code:"fbact-"+k+"-"+id,type:"act",act:k,member:id,who:[id],cd:0};
-  if(EXC[k]){ const E=typeof EXC[k]==="function"?EXC[k](id,room):EXC[k]; return {...base,...E,sc:scOf(E.sc,room)} }   // 照顧她:依累倒或感冒、關係段落
+  if(EXC[k]){ const E=typeof EXC[k]==="function"?EXC[k](id,room):EXC[k]; return {...base,...E,sc:scNow(E.sc,room)} }   // 照顧她:依累倒或感冒、關係段落
   const G=GEN[k]; if(!G||!G.s[id]) return null; const m=byId(id), nx=G.m?"b":"c";
-  const nodes={start:{L:[N(G.in),[id,...G.s[id]]],C:G.C.map(([t,s,g])=>({t,s,to:id,g,next:nx}))},c:{L:[N(G.out),[id,...G.e[id]]],C:[]}};
-  if(G.m) nodes.b={L:[N(G.mid),[id,...G.m[id]]],C:(G.C2||[]).map(([t,s,g])=>({t,s,to:id,g,next:"c"}))};
+  const nodes={start:{L:[N(one(G.in)),[id,...G.s[id]]],C:G.C.map(([t,s,g])=>({t,s,to:id,g,next:nx}))},c:{L:[N(one(G.out)),[id,...G.e[id]]],C:[]}};
+  if(G.m) nodes.b={L:[N(one(G.mid)),[id,...G.m[id]]],C:(G.C2||[]).map(([t,s,g])=>({t,s,to:id,g,next:"c"}))};
   if(G.m&&!G.C2?.length) delete nodes.c;   // 沒有第二個選擇點:中段就是結尾(例如挑衣服,結尾在挑完之後)
-  return {...base,sc:scOf(G.sc,room),memo:G.memo.replace("{名}",m.n),nodes} }
+  return {...base,sc:scNow(G.sc,room),memo:G.memo.replace("{名}",m.n),nodes} }
 /* 內容庫:她的版本、關係段落對、地點對(有寫的話),沒看過的版本優先 */
 function fromLib(k,id,room){ const band=DY.bandOf(stageOf(id)), st=stageOf(id);
   const L=(actIdx()[id]||[]).filter(sn=>sn.act===k&&libFit(sn,id,band,st)&&(!sn.room||sn.room===room)&&liveSn(sn));
@@ -406,7 +414,7 @@ function fromLib(k,id,room){ const band=DY.bandOf(stageOf(id)), st=stageOf(id);
 const SKM={舞蹈:"dance",唱功:"vocal",Rap:"rap",表情:"expr",韓語:"kor"};
 function fromLibAll(k,room){ const L=(actIdx().all||[]).filter(sn=>sn.act===k&&(!sn.room||sn.room===room)&&dateOk(sn)&&hourOk(sn)&&(!sn.wx||sn.wx===wxNow())&&(!sn.season||sn.season===seasonOf(dateOf(S.day)))&&sn.nodes?.start&&liveSn(sn));
   if(!L.length) return null; const fresh=L.filter(sn=>S.seen[sn.code]==null); return fillVars(pickW(fresh.length?fresh:L)) }
-function allFallback(k,id,room){ const F=ALLFB[k]; if(!F) return null; const o=typeof F==="function"?F(id):F; return {code:"fbact-"+k+"-all",type:"act",act:k,member:"all",who:M.map(m=>m.id),cd:0,...o,sc:scOf(o.sc,room)} }
+function allFallback(k,id,room){ const F=ALLFB[k]; if(!F) return null; const o=typeof F==="function"?F(id):F; return {code:"fbact-"+k+"-all",type:"act",act:k,member:"all",who:M.map(m=>m.id),cd:0,...o,sc:scNow(o.sc,room)} }
 /* ---------- 1.1 第 3 輪:活動自己的結果 ----------
    review  看練習影片:這首主打的熟練度也加一點
    starlog 拍 STARLOG:她把代表拍的照片發出去(照片 = 那個地點的背景+她那天的穿著+表情,顯示時才疊)

@@ -64,7 +64,7 @@ const WARM=1300, WARM_EACH=130;   // 每多一張圖,多提早 0.13 秒
 window.cinePlay=async(script,onEnd,h)=>{ if(RUN) return; const root=mk("div","cine"); root.innerHTML=`<div class="cn-stage"></div><div class="cn-bar t"></div><div class="cn-bar b"></div><div class="cn-date"></div><button class="cn-skip" hidden>略過 ›</button>`;
   const behind=!!document.getElementById("title");   // 從標題直接進來(新遊戲的第一天):標題在上面淡出,黑幕先就位,不會先露出地圖
   root.style.opacity=behind?"1":".001";
-  $("#stage").appendChild(root); setPause("cine",true); const stage=root.querySelector(".cn-stage"); let alive=true, sk=null, under=false;
+  $("#stage").appendChild(root); $("#toast2")?.classList.remove("on"); setPause("cine",true); const stage=root.querySelector(".cn-stage"); let alive=true, sk=null, under=false;
   const doUnder=()=>{ if(under||!script.under) return; under=true; try{ script.under() }catch(e){ window.logErr?.("過場",e) } };
   RUN={root,end:()=>{ if(!alive) return; alive=false; RUN=null; root.animate([{opacity:getComputedStyle(root).opacity},{opacity:0}],{duration:450,fill:"forwards"}).finished.then(()=>{ root.remove(); setPause("cine",false); onEnd?.() }) }};
   root.onclick=e=>{ const b=root.querySelector(".cn-skip"); if(e.target===b){ RUN?.end(); return } b.hidden=false; clearTimeout(sk); sk=setTimeout(()=>b.hidden=true,2600) };
@@ -158,15 +158,24 @@ window.CINE={
     {dur:4200,bg:BG("living","day"),kb:[1.06,1.12,0,0,0,0],cap:{t:"留言,一則一則跳出來。",delay:700}},
     {dur:5600,bg:BG("living","day"),kb:[1.12,1.04,0,0,0,0],figs:G5("living",2,["moved","laugh","smile","laugh","laugh"]),cap:{t:"她們的名字,第一次被這麼多人看到。",delay:2000}},
     {dur:4200,trans:"black",title:{small:"D-53",big:"出道日公開"}}]}),
-  /* Showcase 彩排(約 37 秒):舞台 → 後台 → 出道前五分鐘的 CG → 兩個人 → 燈亮 */
+  /* Showcase 彩排(約 37 秒):舞台 → 後台 → 五個人 → 兩個人 → 燈亮(「出道前五分鐘」的 CG 留給出道日) */
   rehearsal:v=>({shots:[
     {dur:4600,bg:"assets/bg/ev_stage.webp",kb:[1.02,1.12,0,0,0,0],fx:"dust",date:["2017.01.11 WED","15:00"],cap:{t:"兩天後,這裡會坐滿人。",at:"c",delay:900},trans:"slow"},
     {dur:4200,bg:BG("backstage","day"),kb:[1.04,1.1,-1,1,0,0],cap:{t:"Showcase 的後台,第一次這麼安靜。",delay:700}},
-    {dur:5200,bg:"assets/cg/g_debut.webp",video:window.CG_VIDEO?.g_debut,kb:[1.02,1.08,0,0,0,0],cap:{t:"最後一次彩排。",delay:1400},trans:"slow"},
+    {dur:5200,bg:BG("backstage","day"),kb:[1.12,1.04,0,0,0,0],figs:G5("practice",2,["serious","neutral","smile","smile","shy"],v.look),cap:{t:"最後一次彩排。",delay:1800},trans:"slow"},
     {dur:4300,bg:BG("backstage","day"),kb:[1.12,1.16,0,0,0,0],figs:[{id:"ys",x:44,h:124,from:"l",e:"serious",drift:1,outfit:v.look||undefined,room:"practice",slot:2}],cap:{t:"藝瑟沒有笑。她在記每一個走位。",delay:1300}},
     {dur:4300,bg:BG("backstage","day"),kb:[1.14,1.18,0,0,0,0],figs:[{id:"hr",x:56,h:124,from:"r",e:"shy",drift:1,outfit:v.look||undefined,room:"practice",slot:2}],cap:{t:"河嵐的手心,全是汗。",delay:1300}},
     {dur:5600,bg:"assets/bg/ev_stage.webp",kb:[1.12,1.02,0,0,0,0],trans:"white",fx:"dust",figs:G5("practice",2,["serious","serious","smile","smile","shy"],v.look),cap:{t:"燈,亮了。",at:"c",delay:2400}},
-    {dur:4400,trans:"black",title:{small:"REHEARSAL",big:"Showcase 彩排"}}]})};
+    {dur:4400,trans:"black",title:{small:"REHEARSAL",big:"Showcase 彩排"}}]}),
+  /* 出道 Showcase(約 50 秒,2026-12-25):清晨的首爾 → 會場 → 上台前五分鐘的 CG → 燈亮、報上團名 → 五個人 → 團名 */
+  debut_day:v=>({shots:[
+    {dur:4600,bg:SC("map","day"),kb:[1.02,1.14,0,5,0,1],date:["2017.01.13 FRI","10:00"],cap:{t:"整整一年。",at:"c",delay:900},trans:"slow"},
+    {dur:4600,bg:"assets/bg/ev_showcase.webp",kb:[1.02,1.12,0,0,0,0],fx:"dust",cap:{t:"椅子一張一張坐滿。有人舉著寫了名字的紙板。",delay:900}},
+    {dur:6400,bg:"assets/cg/g_debut.webp",video:window.CG_VIDEO?.g_debut,kb:[1.02,1.09,0,0,0,0],cap:{t:"「不管等一下怎樣,我們都是一起的。」",delay:1700},trans:"slow"},
+    {dur:3000,trans:"black",cap:{t:"燈,暗了。",at:"c",delay:500}},
+    {dur:6000,bg:"assets/bg/ev_stage.webp",kb:[1.14,1.02,0,0,0,0],trans:"white",flash:3,fx:"dust",figs:G5("practice",2,["smile","serious","smile","smile","laugh"],v.look),cap:{t:v.name?`「大家好,我們是${v.name}!」`:"「大家好!」",delay:2300}},
+    ...[["hr","r","laugh","最高的那一句,她唱上去了。"],["tr","l","serious","她寫的每一個字,都有人聽見。"],["hy","r","smile","這一次,她是笑著轉圈的。"],["he","l","smile","台下喊的,是她的名字。"],["ys","r","moved","那一年沒有走到的地方,她走到了。"]].map(([id,side,e,t],i)=>({dur:3600,bg:"assets/bg/ev_stage.webp",kb:[1.2,1.26,i%2?1:-1,0,0,0],flash:1,figs:[{id,x:side==="r"?42:58,h:124,from:side==="r"?"l":"r",e,drift:1,outfit:v.look||undefined,room:"practice",slot:2}],plate:{id,side,delay:400},cap:{t,delay:900}})),
+    {dur:5400,trans:"black",title:{small:"DEBUT 2017.01.13",big:v.name||"正式出道"}}]})};
 /* 五人並排(左到右:日和、夏恩、藝瑟、泰梨、河嵐;跟主視覺一樣) */
 function G5(room,slot,ex,outfit){ return [["hy",12],["he",31],["ys",50],["tr",69],["hr",88]].map(([id,x],i)=>({id,x,top:14,h:92,delay:200+i*250,e:ex[[2,3,0,1,4][i]]||"smile",room,slot,outfit:outfit||undefined})) }
 })();

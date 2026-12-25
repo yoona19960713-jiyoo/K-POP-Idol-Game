@@ -157,23 +157,24 @@ function startPromo(kind){ const sum=window.songSummary?songSummary():null;
   S.promoHist=[...(S.promoHist||[]),{...S.promo}]; window.logEvent?.("promo",{title:S.promo.title}); save(true);
   try{ const t=sum?.title||{}; window.pubAdd?.("release",{n:S.promo.n,title:S.promo.title,release:S.promo.release,tracks:S.promo.tracks,center:t.center||null,killer:t.killer||null,kp:t.dance?.kp?.lead||null,hook:t.dance?.hookName||null}) }catch(e){}   // 擬真 ⑤:公開的決定
   window.stageNewPromo?.(S.promo) }
-function bigEvent(kind){ setTimeout(()=>window.feedback?.("l"),600); if(kind==="debut") window.cgGroupUnlock?.("g_debut");
+window.debutCard=after=>bigEvent("debut",after);
+function bigEvent(kind,after){ setTimeout(()=>window.feedback?.("l"),600); if(kind==="debut") window.cgGroupUnlock?.("g_debut");
   const deb=kind==="debut", m=M, sum=window.songSummary?songSummary():null;
-  const lines0=deb?[["ys","代表,我們真的……要出道了。","laugh"],["tr","……我不會讓你後悔選了我們。","shy"],["hy","一年間、ありがとうございました!啊,是謝謝代表!","laugh"],["he","今天的 Showcase 結束之後,大家一起去吃烤肉吧!","smile"],["hr","代表要坐第一排喔!我會一直看著那裡唱!","laugh"]]
+  const lines0=deb?[["ys","代表,你有看到嗎?我們……真的出道了。","moved"],["tr","……有人喊我的名字。很大聲。我聽到了。","shy"],["hy","一年間、ありがとうございました!啊,是謝謝代表!","laugh"],["he","下午還要去電視台,先吃飯!今天誰都不准說不餓。","smile"],["hr","唱到最高的那一句,我一眼就找到代表了!歌詞一個字都沒忘!","laugh"]]
     :[["he","又回到舞台上了!","laugh"],["ys","這一次也拜託你了,代表。","smile"],["hr","新歌我練到夢裡都在唱!","laugh"],["tr","……這次的舞台,我很有信心。","smile"],["hy","みんな、がんばろう!","laugh"]];
-  const lines=window.eventLines?.(deb?"debut":"comeback",lines0)||lines0;   // 內容庫有事件劇本就用
+  const lines=deb?lines0:window.eventLines?.("comeback",lines0)||lines0;   // 回歸:內容庫有事件劇本就用;出道一輩子只有一次,固定演這一段(接在過場後面)
   const el=document.createElement("div"); el.className="bigev";
   el.innerHTML=`<div class="bg-shot" style="background-image:url(assets/bg/ev_showcase.webp)"></div><div class="bg-veil"></div><div class="bigcard"><small>${deb?`DEBUT SHOWCASE ・ ${(d=>`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}`)(dateOf(DEBUT_DAY))}`:"COMEBACK"}</small>
-    <h2>${deb?`${esc(window.groupName?.()||"完美女團")},正式出道`:`${esc(window.groupName?.()||"完美女團")} 回歸`}</h2><p class="lead">${deb?"從代表上任那天算起,整整一年的練習生生活,在這一天畫下句點。Showcase 的燈光亮起,台下坐滿了記者和第一批粉絲。":"新的企劃、新的舞台。回歸 Showcase 的燈光再次亮起。"}${sum?.title?`主打歌〈${esc(sum.title.name)}〉`:""}今天起四週的打歌期開始了,電視台正式開放。</p>
+    <h2>${deb?`${esc(window.groupName?.()||"完美女團")},正式出道`:`${esc(window.groupName?.()||"完美女團")} 回歸`}</h2><p class="lead">${deb?"從代表上任那天算起,整整一年的練習生生活,在今天畫下句點。Showcase 的燈還沒全暗,台下的記者和第一批粉絲都還沒走。":"新的企劃、新的舞台。回歸 Showcase 的燈光再次亮起。"}${sum?.title?`主打歌〈${esc(sum.title.name)}〉`:""}今天起四週的打歌期開始了,電視台正式開放。</p>
     <div class="evlines">${lines.map(([id,t,e])=>{const mm=byId(id);return `<div class="evl"><span class="pface" style="--c:${mm.c};background-image:url(${spr(id,null,e)})"></span><p><b style="color:${mm.c}">${mm.n}</b>${esc(t)}</p></div>`}).join("")}</div>
     <button class="fbtn pri" id="bigOk">${deb?"一起走下去":"上台吧"}</button></div>`;
   $("#stage").appendChild(el); setPause("bigev",true);
   $("#bigOk").onclick=()=>{ el.classList.add("out"); setTimeout(()=>el.remove(),600); setPause("bigev",false);
-    for(const mm of m){ const s=S.m[mm.id]; s.mood=Math.min(100,s.mood+15); s.xp=(s.xp||0)+120 } addBond(M.map(x=>x.id),3); save(true); renderAll() };
+    for(const mm of m){ const s=S.m[mm.id]; s.mood=Math.min(100,s.mood+15); s.xp=(s.xp||0)+120 } addBond(M.map(x=>x.id),3); save(true); renderAll(); after?.() };
 }
 /* 每天開始(清晨)時檢查:出道日、回歸日;每天結束時:沒去的打歌自動上台 */
 window.timelineOnDayStart=()=>{
-  if(S.day===DEBUT_DAY&&!S.debuted){ S.debuted=true; startPromo("debut"); setTimeout(()=>bigEvent("debut"),600) }
+  if(S.day===DEBUT_DAY&&!S.debuted){ S.debuted=true; startPromo("debut") }   // 出道的過場與卡片在上午十點(mile.js debut_day)
   else if(S.comeback!=null&&S.day>=S.comeback&&!promo()&&S.day>=DEBUT_DAY){ S.comeback=null; startPromo("comeback"); setTimeout(()=>bigEvent("comeback"),600) } };
 window.timelineOnDayEnd=day=>{ const P=S.promo; if(!P||day<P.start||day>=P.start+PROMO_LEN) return; const i=showIdx(day,P); if(i!=null) window.stageCatchUp?.(i+1,promoFirstIdx(P)) };
 })();
@@ -211,7 +212,7 @@ window.onShowResult=r=>{ const s=st(), promo=window.promoActive?.(); if(!promo) 
   else s.fans+=BAL.loseBase+Math.min(BAL.loseMax,(r.views||0)/BAL.loseDiv);
   S.promo.wins=(S.promo.wins||0)+(r.win?1:0); S.promo.shows=(S.promo.shows||0)+1; window.promoDayOnResult?.(r); if(!r.auto){ if(window.promoLiveSpend) promoLiveSpend(); else window.spendTime?.(180,"打歌") } save(true);   // 2026-12-24 跟一整天:自己看的那場,時間來到一位發表之後(以前固定扣 3 小時)
   if(first&&r.auto) setTimeout(()=>window.showCard({tag:"FIRST WIN",bg:"assets/bg/ev_stage.webp",title:"第一個一位!",lead:`你不在電視台的那天,${window.groupName?.()||"完美女團"}在《${r.sh?.n||"音樂節目"}》拿下了出道後的第一個一位。一回到宿舍,五個人就衝過來抱住你。`,
-    lines:(L0=>(window.feedback?.("l"),window.eventLines?.("first_win",L0)||L0))([["he","代表……我們拿到一位了!","sad"],["hr","代表!!我們是一位!!","laugh"],["tr","……下次,你要在台下看。","shy"]]),ok:"抱緊她們"}),1500);
+    lines:(L0=>(window.feedback?.("l"),window.eventLines?.("first_win",L0)||L0))([["he","代表……我們拿到一位了!真的拿到了!","sad"],["hr","代表!!我們是一位!!我安可的時候都唱破音了!!","laugh"],["ys","念感謝名單的時候,第一個就念了你。……你有看轉播吧?","moved"],["hy","獎盃,好重!大家輪流抱回來的!","laugh"],["tr","……下次,你要在台下看。","shy"]]),ok:"抱緊她們"}),1500);
   return first?[["he","代表……我們拿到一位了,真的嗎?","sad"],["ys","不要哭啦,夏恩……(她自己也哭了)","sad"],["hr","代表!代表!!我們是一位!!","laugh"],["tr","……這是我這輩子最開心的一天。","shy"],["hy","代表、本當にありがとう……謝謝你。","laugh"]]:null };
 /* 2026-11-30(第十個大腦,使用者拍板 3B):連勝變成看得見的紀錄(新聞、粉絲站、獎盃牆):
    三冠王=同一首歌在同一個節目連續三週一位;大滿貫=同一首歌在全部音樂節目都拿過一位;一週全殺=同一週的音樂節目全拿一位;大賞連霸=連續兩年以上大賞 */

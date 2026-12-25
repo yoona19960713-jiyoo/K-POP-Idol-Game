@@ -94,6 +94,7 @@ D.MILESTONES={   /* 2026-10-29 使用者定案;at = 遊戲分鐘;cine = 前面�
   debut_announce:{n:"公布出道日",date:"2016-11-21",at:720,room:"office",cine:1,dur:60,card:1},
   final_eval:{n:"出道前最終評估",date:"2016-12-30",at:900,room:"practice",cine:0,dur:120},
   rehearsal:{n:"Showcase 彩排",date:"2017-01-11",at:900,room:"backstage",cine:1,dur:180},
+  debut_day:{n:"出道 Showcase",date:"2017-01-13",at:600,room:"backstage",cine:1,dur:120,card:1},   // 2026-12-25:以前早上六點只跳一張卡;改成上午十點先演過場,再接出道的卡(growth.js bigEvent)
   seollal:{n:"春節",hn:"春節",date:"2017-01-28",at:1140,room:"living",cine:0,dur:60,who:["ys","tr","hy"],away:["2017-01-27","2017-01-30"],home:{hr:"回濟州",he:"回大邱"}},   // 1.1 第 2 輪:河嵐回濟州、夏恩回大邱;藝瑟留下陪泰梨(視訊洛杉磯家人)和日和
   fan_name:{n:"粉絲名公布",date:"2017-02-14",at:1200,room:"practice",cine:0,dur:60}};   // 2026-10-31 使用者定案:出道後在 Spotlight Live 公布粉絲名,直接就是 D.FAN_NAME
 /* 粉絲名(2026-10-31 使用者定案;2017/02/14 公布之後台詞用 {粉絲名})。團名是代表 6/17 自己輸入的({團名});對手女團是 CARAT NOIR */

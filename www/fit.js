@@ -23,6 +23,7 @@ function info(sn){ let o=C.get(sn); if(o) return o; o={}; const sc=String(sn.sc|
   if(!sn.wx){ if(/初雪|下雪|飄雪|雪花|積雪/.test(sc)||/外面.{0,3}下雪|下初雪|下雪了/.test(all)) o.wx="snow"; else if(/下雨|雨聲|大雷雨|雨滴|滴水的雨傘/.test(sc)||/外面.{0,3}下雨/.test(all)) o.wx="rain" }
   if(!sn.date&&!sn.season&&/聖誕/.test(sc)) o.xmas=1;
   if(/深夜|半夜|凌晨/.test(sc.slice(0,12))) o.late=1;
+  if(!sn.date&&!Array.isArray(sn.hour)){ if(/晨光|晨曦|朝陽|晨霧/.test(sc)||/(?<!說)早安/.test(all)) o.morn=1; else if((/月光|夜景|夜色/.test(sc)&&!/清晨|凌晨/.test(sc))||/(?<!說)晚安/.test(all)) o.night=1 }   // 光靠換開頭的時段救不回來的:中午不演「晨光、早安」,白天不演「月光、晚安」
   if(/月評(剛)?(結束|完)|結束.{0,4}月評/.test(sc)) o.evalDay=1;
   if(!sn.room){ let best=1e9; for(const [k,re] of ROOMS[sn.at]||[]){ const i=sc.search(re); if(i>=0&&i<best){ best=i; o.room=k } } }
   C.set(sn,o); return o }
@@ -32,6 +33,8 @@ function ok(sn){ const o=info(sn), d=dateOf(S.day), w=d.getDay();
   if(o.wx&&o.wx!==wxNow()) return false;
   if(o.xmas&&!(d.getMonth()===11&&d.getDate()>=12&&d.getDate()<=25)) return false;
   if(o.late&&S.slot===3&&S.min<1260) return false;
+  if(o.morn&&S.min>720) return false;
+  if(o.night&&S.min<1080) return false;
   if(o.evalDay&&!(window.evalOn?.(S.day)&&S.min>=1020)) return false;
   return true }
 /* 這則的場景跟現在的房間一樣嗎:1 一樣、0 沒寫、-1 是別的房間 */
