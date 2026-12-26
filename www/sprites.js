@@ -277,24 +277,27 @@ function hqEdge(B,rawD,Bf,W,H,pos,cw,ch,face,P,hqM){
   const s1=new Uint8Array(N), s2=new Uint8Array(N), sm=new Float32Array(N); for(let p=0;p<N;p++){ if(hm[p]>=.98) s1[p]=1; if(hm[p]>=.995) s2[p]=1 }
   const solid=morph(s1,2,true), sure=morph(s2,3,true), F=[0,1,2].map(c=>{ const A=new Float32Array(N); for(let p=0;p<N;p++) if(solid[p]) A[p]=R[p*3+c]; return box(A,6) });
   for(let p=0;p<N;p++){ if(solid[p]) sm[p]=1 } const wn=box(sm,6), dbs=box(db,2), db1=box(db,1);
-  const df=new Float32Array(N); for(let p=0;p<N;p++){ let s=0; for(let c=0;c<3;c++) s+=Math.abs(R[p*3+c]-P[p*4+c]); df[p]=s; sm[p]=P[p*4+3]>=8&&s<45?1:0 } const same=box(sm,2);
+  const df=new Float32Array(N); for(let p=0;p<N;p++){ let s=0; for(let c=0;c<3;c++) s+=Math.abs(R[p*3+c]-P[p*4+c]); df[p]=s; sm[p]=P[p*4+3]>=8&&s<45?1:0 } const same=box(sm,2), wide=box(sm,8);
   const cl=v=>v<0?0:v>1?1:v, nb=p=>{ const x=p%cw; return [x>0?p-1:-1,x<cw-1?p+1:-1,p-cw,p+cw] };
   /* 模型說是人的範圍裡面(離外面 3px 以上)、顏色跟底色差不多的一塊一塊:是手臂和腰之間的縫隙,還是丹寧、銀色這種跟灰底很像的衣服?
      縫隙的邊界一下子就變色,模型也比較猶豫;衣服的顏色是慢慢變的。整塊一起決定,不會挖成碎洞。
-     量過 9 張圖:縫隙的分數中位數 0.38~0.90、變色的邊界佔 57% 以上;衣服是 0.89 以上、45% 以下 */
+     量過 9 張圖:縫隙的分數中位數 0.38~0.90、變色的邊界佔 57% 以上;衣服是 0.89 以上、52% 以下。
+     分數再高,只要一大塊的顏色跟底色幾乎一模一樣(中位數差不到雜訊的八成)也是縫隙:量過的衣服最少都差一倍以上 */
   const NEAR=n0*2.2, m3=new Uint8Array(N); for(let p=0;p<N;p++) if(hm[p]>=.3) m3[p]=1;
   const deep=morph(m3,3,true), cand=p=>deep[p]&&!sure[p]&&dbs[p]<NEAR, seen=new Uint8Array(N); let gap=new Uint8Array(N), cloth=new Uint8Array(N);
   for(let p0=0;p0<N;p0++){ if(seen[p0]||!cand(p0)) continue; const c=[p0]; seen[p0]=1; let edge=0, sharp=0;
     for(let h=0;h<c.length;h++){ const p=c[h]; for(const n of nb(p)){ if(n<0||n>=N) continue; if(cand(n)){ if(!seen[n]){ seen[n]=1; c.push(n) } continue }
       const f=p+(n-p)*4; if(f<0||f>=N) continue; edge++; if(db[f]>NEAR*2.2) sharp++ } }
     const mid=A=>c.map(p=>A[p]).sort((a,b)=>a-b)[c.length>>1], v=mid(hm);
-    if(c.length<12||!(v<.86||v<.96&&sharp>edge*.52||p0>=FLOOR*cw&&c.length>=40&&mid(raw)<n0*.7)){ if(v>=.8) for(const p of c) cloth[p]=1; continue } for(const p of c) gap[p]=1;
+    if(c.length<12||!(v<.86||v<.96&&sharp>edge*.55||v<.993&&(c.length>=40&&mid(raw)<n0*.78||c.length>=60&&p0>=FLOOR*cw&&mid(raw)<n0*1.3))){ if(v>=.8) for(const p of c) cloth[p]=1; continue } for(const p of c) gap[p]=1;
     /* 高跟鞋的鞋弓下面:模型常常整塊當成鞋子(分數 0.98),可是顏色跟地板一模一樣。旁邊接著的地面影子(等比例變暗、慢慢變色)一起算 */
     if(p0>=FLOOR*cw) for(let h=0;h<c.length;h++){ const p=c[h]; for(const n of nb(p)){ if(n<FLOOR*cw||n>=N||gap[n]||sure[n]||hm[n]<.3||Math.abs(raw[n]-raw[p])>9) continue; const a=n*3, t=(R[a]+R[a+1]+R[a+2])/(G[a]+G[a+1]+G[a+2]||1);
-      if(t>1.02||t<.6||Math.hypot(R[a]-t*G[a],R[a+1]-t*G[a+1],R[a+2]-t*G[a+2])>n0*1.6) continue; gap[n]=seen[n]=1; db1[n]=0; c.push(n) } } }
+      if(t>1.08||t<.6||Math.hypot(R[a]-t*G[a],R[a+1]-t*G[a+1],R[a+2]-t*G[a+2])>n0*1.6) continue; gap[n]=seen[n]=1; db1[n]=0; c.push(n) } } }
   gap=morph(gap,3,false); cloth=morph(cloth,3,false);
   for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ const p=y*cw+x, i=p*4; if(!ok[p]) continue;
-    if(inFace(x,y)||hair[p]&&(same[p]>.5||y<fy-140)) continue;
+    // 底模是頭髮、這裡卻是大衣:淺灰紫的布跟半透明的髮絲顏色很像,小範圍看會像「同一張畫」。放大範圍看大多不同、模型又非常確定,就是衣服
+    const over=sure[p]&&wide[p]<.62&&raw[p]>n0*1.6;
+    if(inFace(x,y)||hair[p]&&!over&&(same[p]>.5||y<fy-140)) continue;
     const hc=cl((hm[p]-.12)/.76); let a=1;
     if(!sure[p]){
       if(gap[p]||!deep[p]||hc<.999&&(hair[p]||!cloth[p])){ let dF=45; if(wn[p]>.004){ let s=0; for(let c=0;c<3;c++){ const v=F[c][p]/wn[p]-G[p*3+c]; s+=v*v } s=Math.sqrt(s); dF=s>28?s*.8:0 }
