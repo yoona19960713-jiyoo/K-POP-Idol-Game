@@ -175,7 +175,7 @@ function perform(){ syncSkill();
   const grade=stage>=90?"S":stage>=80?"A":stage>=68?"B":stage>=55?"C":"D";
   // 直拍與熱度
   const camM=byId(p.cam); const camOn=!p.rest[p.cam];
-  let views=Math.round((40+S.m[p.cam].pop*1.5+(p.cam===SONG.killer?30:0)+stage*.6)*(.8+rnd()*.5)*(camOn?1:.2));
+  let views=Math.round((40+(S.m[p.cam].pop+(window.soloPop?.(p.cam)||0)*.4)*1.5+(p.cam===SONG.killer?30:0)+stage*.6)*(.8+rnd()*.5)*(camOn?1:.2));
   if(+S.year>=2016) views=Math.round(views*1.6);
   let social=stage*.5+views*.2+(caught?-25:0)+(V===VERS.goodbye?10:0);
   const endViral=p.end&&!p.rest[p.end]&&rnd()<.18+(S.m[p.end].mood/500);

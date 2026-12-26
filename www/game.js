@@ -607,7 +607,7 @@ function rareAt(b,day=S.day){ const R=b?.rare; if(!R) return null; const r=rng(s
   if(!(r()<(hot?K.p:R.p))) return null;
   if(R.notWd?.includes(wd)||(R.noEval&&window.evalOn?.(day))) return null;
   const rooms=Object.fromEntries(Object.entries(R.w).filter(([k])=>PL[k]?.open.includes(slotOfMin(b.at)))); if(!Object.keys(rooms).length) return null;
-  const room=pickKey(rooms,r); let ids=(R.from||M.map(m=>m.id)).filter(id=>!R.off?.[id]?.includes(wd)&&!window.sickIs?.(id));
+  const room=pickKey(rooms,r); let ids=(R.from||M.map(m=>m.id)).filter(id=>!R.off?.[id]?.includes(wd)&&!window.sickIs?.(id)&&!window.soloToday?.(id));
   if(R.pick){ const P=[...ids]; ids=[]; while(P.length&&ids.length<R.pick) ids.push(P.splice(Math.floor(r()*P.length),1)[0]); if(ids.length<R.pick) return null }
   return {room,ids,n:R.n?.[room]||b.n} }
 window.schedRare=rareAt;
@@ -619,8 +619,8 @@ function assign(){S.where={}; S.doing={}; const wk=typeof wxNow==="function"?wxN
     const ok=Object.fromEntries(Object.entries(w).filter(([k])=>k.startsWith("外出")||PL[k==="bedroom"?"bed_"+m.id:k]?.open.includes(S.slot)));
     let w2=pickKey(Object.keys(ok).length?ok:{practice:1},r); if(w2==="bedroom") w2="bed_"+m.id; S.where[m.id]=w2; S.doing[m.id]=doingOf(b,m.id,w2,wd) }
   window.BASE_WHERE={...S.where};   // 作息表排的位置;之後被約會、深夜事件、生病等改過的人,成員之間不去動她(ovh.js)
-  window.lifeWhere?.(); window.nightWhere?.(); window.recallWhere?.(); window.mileWhere?.(); window.sickWhere?.(); window.occWhere?.(); window.ovhWhere?.(); S.whereKey=whereKey() }   // 1.1 第 3 輪:紀念日的記得你(她在約好的地方等你)   // 第 2 包:生病那天整天在自己房間(sick.js)   // 成員之間(ovh.js)
-const whereKey=()=>blockAt().b.at+"|"+(window.lifeInvOn?.()?1:0)+"|"+(window.nightKey?.()||"")+"|"+(window.recallKey?.()||"")+"|"+(window.ovhKey?.()||"");   // 深夜事件(night.js)開始、結束也換位置
+  window.lifeWhere?.(); window.nightWhere?.(); window.recallWhere?.(); window.mileWhere?.(); window.sickWhere?.(); window.occWhere?.(); window.soloWhere?.(); window.ovhWhere?.(); S.whereKey=whereKey() }   // 1.1 第 3 輪:紀念日的記得你(她在約好的地方等你)   // 第 2 包:生病那天整天在自己房間(sick.js)   // 成員之間(ovh.js)
+const whereKey=()=>blockAt().b.at+"|"+(window.lifeInvOn?.()?1:0)+"|"+(window.nightKey?.()||"")+"|"+(window.recallKey?.()||"")+"|"+(window.ovhKey?.()||"")+"|"+(window.soloKey?.()||"");   // 深夜事件(night.js)開始、結束也換位置
 let FIG_FADE=false;
 
 const stageOf=id=>window.stageOfXp?stageOfXp(id):"戒備";
