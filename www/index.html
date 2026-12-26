@@ -1637,6 +1637,7 @@ button:not(:disabled):not(.room):not(.blk):active,[role=button]:active{scale:.96
 .set .usep{margin:6px 0 10px;padding:12px 14px 10px;border-radius:12px;background:rgba(201,162,75,.07);border:1px solid rgba(201,162,75,.3)}
 .set .usebar{position:relative;height:10px;border-radius:6px;background:rgba(125,111,132,.18);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}
 .set .usebar i{position:absolute;inset:0 auto 0 0;width:var(--v);min-width:3px;border-radius:6px;background:linear-gradient(90deg,#D9B56E,#B08A48)}
+.set .ubadge{display:inline-block;margin-left:6px;min-width:16px;border-radius:8px;background:#E0414F;color:#fff;font-weight:700;font-size:11px;line-height:16px;text-align:center}.set .ubadge:empty{display:none}
 .set .usebar.hi i{background:linear-gradient(90deg,#E9746A,#C8102E)}
 .set .usetot{margin:8px 0 4px;font-size:14px}
 .set .usetot b{font-family:var(--serif);font-size:18px;letter-spacing:.02em}
@@ -3054,7 +3055,7 @@ dialog.set.sqzd{width:min(820px,96vw);max-height:96vh}
     <div class="ibtns">
       <button class="ibtn" id="memBtn" aria-label="成員"><svg viewBox="0 0 24 24"><circle cx="9.2" cy="8.6" r="3.3"/><path d="M3.2 19.6c.7-3.4 3-5.3 6-5.3s5.3 1.9 6 5.3"/><circle cx="16.6" cy="9.6" r="2.5"/><path d="M15.4 14.4c2.6-.2 4.6 1.4 5.3 4.4"/><path class="fillg" d="M19.6 2.6l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z"/></svg>成員</button>
       <button class="ibtn" id="phoneBtn" aria-label="手機"><svg viewBox="0 0 24 24"><rect x="6.4" y="2.6" width="11.2" height="18.8" rx="2.6"/><path d="M10.3 5.1h3.4"/><path class="fillg" d="M12 10.2l.75 1.9 1.9.75-1.9.75-.75 1.9-.75-1.9-1.9-.75 1.9-.75z"/><path d="M10.6 18.4h2.8"/></svg>手機<span class="badge" id="badge"></span></button>
-      <button class="ibtn" id="menuBtn" aria-label="選單"><svg viewBox="0 0 24 24"><path d="M5 7h14M7.5 12h9M5 17h14"/><circle class="fillg" cx="3.4" cy="12" r=".9"/><circle class="fillg" cx="20.6" cy="12" r=".9"/></svg>選單</button>
+      <button class="ibtn" id="menuBtn" aria-label="選單"><svg viewBox="0 0 24 24"><path d="M5 7h14M7.5 12h9M5 17h14"/><circle class="fillg" cx="3.4" cy="12" r=".9"/><circle class="fillg" cx="20.6" cy="12" r=".9"/></svg>選單<span class="badge" id="menuBadge"></span></button>
     </div>
   </div>
   <div class="sync-dot" id="syncDot"></div>
@@ -3115,7 +3116,7 @@ dialog.set.sqzd{width:min(820px,96vw);max-height:96vh}
     <div id="inBox" class="row"><input type="text" id="syEmail" placeholder="Email" autocomplete="username"><input type="password" id="syPw" placeholder="密碼" autocomplete="current-password"><button class="b pri" id="signIn">登入</button></div>
     <div id="outBox" class="row hidden"><span id="who"></span><button class="b pri" id="syncBtn">立即同步</button><button class="b" id="signOut">登出</button></div>
     <p class="st" id="syStatus"></p>
-    <div class="row" id="useRow"><button class="b" id="useBtn">雲端用量</button><span class="st">圖片、劇情、存檔各用了多少,離免費的 1 GiB 還有多遠</span></div>
+    <div class="row" id="useRow"><button class="b" id="useBtn">雲端用量<span class="ubadge" id="useBadge"></span></button><span class="st">圖片、劇情、存檔各用了多少,離免費的 1 GiB 還有多遠</span></div>
     <div id="usePanel" class="usep hidden"></div>
 
     <h3>資料來源</h3>
