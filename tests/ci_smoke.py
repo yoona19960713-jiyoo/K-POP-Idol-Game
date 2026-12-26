@@ -1386,6 +1386,9 @@ async def g_concertdress(r):
       mk('CI-F','水炸彈・CI','演唱會',['夏']); out.fest=[run(at(1)),run(at(7))];
       mk('CI-M','開場','演唱會',[]); out.main=[run(at(1)),run(at(7))]; out.pick=run(at(7),{look:'CI-F'});
       mk('CI-E','CI 安可','演唱會',[]); out.enc=run(at(1));
+      mk('CI-L','後段','演唱會',[],['後半場']); out.late=run(at(1),{solo:1}); out.lateList=run(at(1),{solo:1,first:false,list:['A','B','C','D'],solos:['tr','he']}); out.lateMain=run(at(1),{look:'CI-L'});
+      delete ITEMS['CI-L'].members[Object.keys(ITEMS['CI-L'].members)[0]].sprites; out.latePart=run(at(1),{solo:1}); delete ITEMS['CI-L']; delete ITEMS['CI-M'];
+      mk('CI-L','後段','演唱會',[],['後半場']); out.lateOnly=run(at(1));
       added.forEach(c=>delete ITEMS[c]); off.forEach(l=>delete l.deleted); S.promoHist=hist; WMEM=keep; return out })()""")
     n = len(o["none"])
     r.bad_if(n < 3, f"首場演唱會的歌單太短({o['none']})")
@@ -1394,13 +1397,20 @@ async def g_concertdress(r):
     r.bad_if(o["main"] != [["CI-M"] * n] * 2, f"自動挑的演唱會造型不對({o['main']})")
     r.bad_if(o["pick"] != ["CI-F"] * n, f"玩家指定的演唱會造型沒有穿上({o['pick']})")
     r.bad_if(o["enc"] != ["CI-M"] * (n - 1) + ["CI-E"], f"安可沒有換上安可的造型({o['enc']})")
-    r.notes.append("首場與「自動」演唱會從開場到安可,五個人都有衣服")
+    # 標籤有「後半場」的造型:第一段 MC 之後才換上;玩家指定它就整場穿;有人還沒做好立繪就先不換;只剩它的時候拿來開場
+    r.bad_if(o["late"] != ["CI-M"] * 2 + ["CI-L"] * (len(o["late"]) - 3) + ["CI-E"], f"演唱會後半場沒有換上後半場的造型({o['late']})")
+    r.bad_if(o["lateList"] != ["CI-M"] * 2 + ["CI-L"] * 4 + ["CI-E"], f"自己排的歌單,後半場的造型不對({o['lateList']})")
+    r.bad_if(o["lateMain"] != ["CI-L"] * (n - 1) + ["CI-E"], f"指定後半場那套時沒有整場穿({o['lateMain']})")
+    r.bad_if("CI-L" in "".join(o["latePart"]), f"有人還沒做好立繪就換上後半場的造型({o['latePart']})")
+    r.bad_if(o["lateOnly"][0] != "CI-L", f"只有後半場的造型時,開場沒有衣服穿({o['lateOnly']})")
+    r.notes.append("首場與「自動」演唱會從開場到安可,五個人都有衣服;後半場換得到後半場的造型")
     p = await r.pg.evaluate("""(()=>{ const off=Object.values(ITEMS).filter(l=>l.occasion==='打歌舞台'&&!l.deleted), keep=WMEM; off.forEach(l=>l.deleted=true); if(!Object.keys(WMEM||{}).length) WMEM=Object.fromEntries(M.map((m,i)=>['m'+(i+1),m.id]));
       const mk=(code,album,sweet,lively,fancy)=>{ ITEMS[code]={kind:'look',type:'group',code,name:code,occasion:'打歌舞台',album,attrs:{sweet,pure:0,lively,fancy,retro:0},members:Object.fromEntries(Object.keys(WMEM).map(k=>[k,{}]))} };
       mk('CI-DARK','a1',2,0,-1); mk('CI-SWEET','',-2,-1,-1); mk('CI-COOL','',-1,-2,1);
       const f=(mood,alb)=>[...new Set(M.map(m=>stageAutoLook(m.id,mood,alb)))].join('+'), out=[f('自信','a1'),f('甜蜜','a1'),f('甜蜜','a9'),f('清涼','a9'),f('自信','a9')];
+      ITEMS['CI-SWEET'].tags=['迪斯可']; ITEMS['CI-COOL'].tags=['嘻哈']; const g=(mood,genre)=>[...new Set(M.map(m=>stageAutoLook(m.id,mood,'a9',genre)))].join('+'); out.push(g('自信','disco'),g('自信','trap'),g('悲傷','disco'),g('自信','synthpop'));
       ['CI-DARK','CI-SWEET','CI-COOL'].forEach(c=>delete ITEMS[c]); off.forEach(l=>delete l.deleted); WMEM=keep; return out })()""")
-    r.bad_if(p != ["CI-DARK", "CI-DARK", "CI-SWEET", "CI-COOL", "CI-DARK"], f"自動挑的打歌服跟曲風不合({p})")
+    r.bad_if(p != ["CI-DARK", "CI-DARK", "CI-SWEET", "CI-COOL", "CI-DARK", "CI-SWEET", "CI-COOL", "CI-DARK", "CI-DARK"], f"自動挑的打歌服跟曲風不合({p})")
 
 
 async def g_occasion(r):
@@ -1410,10 +1420,11 @@ async def g_occasion(r):
     o = await pg.evaluate("""(()=>{ if(!Object.keys(WMEM||{}).length) WMEM=Object.fromEntries(M.map((m,i)=>['m'+(i+1),m.id]));
       Object.values(ITEMS).filter(l=>/節日|機場|頒獎典禮/.test(l.occasion)).forEach(l=>l.deleted=true);
       const mk=(code,name,occasion,seasons=[],tags=[])=>{ ITEMS[code]={kind:'look',type:'group',code,name,occasion,seasons,tags,concept:'',members:Object.fromEntries(Object.keys(WMEM).map(k=>[k,{sprites:{neutral:'x'}}]))} };
-      mk('CI-X','聖誕夜・CI','節日',['冬'],['聖誕']); mk('CI-B','生日・CI','節日',[],['生日']); mk('CI-A1','機場・冬','機場',['冬']); mk('CI-A2','機場・夏','機場',['夏']); mk('CI-G1','新人・CI','頒獎典禮'); mk('CI-G2','年末・CI','頒獎典禮');
+      mk('CI-X','聖誕夜・CI','節日',['冬'],['聖誕']); mk('CI-B','生日・CI','節日',[],['生日']); mk('CI-Y1','出道一週年・CI','節日',['冬'],['週年']); mk('CI-Y2','出道週年派對・CI','節日',['冬'],['週年']); mk('CI-A1','機場・冬','機場',['冬']); mk('CI-A2','機場・夏','機場',['夏']); mk('CI-G1','新人・CI','頒獎典禮'); mk('CI-G2','年末・CI','頒獎典禮');
       window.ciDay=(y,m,d)=>Math.round((new Date(y,m-1,d)-dateOf(0))/864e5); const D=ciDay, out={}; S.debuted=true; S.groupName='NOVA'; S.trips=[]; S.promo=null; S.concertNext=null; S.sick=null;
       const all=f=>[...new Set(M.map(f))].join('+');
       out.fest=[all(m=>OCC.festLook(m.id,'dorm',D(2016,12,24),1200)),all(m=>OCC.festLook(m.id,'dorm',D(2016,12,10),1200))];
+      out.anniv=[2018,2019,2020,2021].map(y=>all(m=>OCC.festLook(m.id,'dorm',D(y,1,13),1200)));
       const b=M[0], bd=(()=>{ for(let d=D(2017,1,20);d<D(2018,1,20);d++) if(M.some(m=>OCC.festLook(m.id,'dorm',d,1200)==='CI-B')) return M.filter(m=>OCC.festLook(m.id,'dorm',d,1200)==='CI-B').length })(); out.bday=bd;
       S.day=D(2017,11,28); OCC.planTrips(); out.trip=S.trips.map(t=>[t.k,t.city,t.from-D(2017,12,1),t.to-t.from]);
       out.air=all(m=>OCC.airLook(m.id,D(2017,12,1))); out.gala=[all(m=>OCC.galaLook(m.id,'awards',D(2017,12,2))),all(m=>OCC.galaLook(m.id,'fest',D(2017,12,31)))];
@@ -1421,6 +1432,7 @@ async def g_occasion(r):
       S.trips=[]; S.tourN=undefined; S.promo=null; S.day=D(2020,11,28); OCC.planTrips(); out.stay=S.trips.length;
       return out })()""")
     r.bad_if(o["fest"] != ["CI-X", ""], f"聖誕夜沒有換節日服,或平常日也換了({o['fest']})")
+    r.bad_if(o["anniv"] != ["CI-Y1", "CI-Y2", "CI-Y2", "CI-Y2"], f"出道週年那天的衣服不對(第一年穿一週年那套,之後穿別的){o['anniv']}")
     r.bad_if(o["bday"] != 1, f"生日那天應該只有壽星換生日的衣服(現在 {o['bday']} 位)")
     r.bad_if(o["trip"] != [["awards", "香港", 0, 2]], f"十二月頒獎典禮的出國行程不對({o['trip']})")
     r.bad_if(o["air"] != "CI-A1", f"十二月的機場沒有穿冬天的機場服({o['air']})")
