@@ -289,7 +289,7 @@ function hqEdge(B,rawD,Bf,W,H,pos,cw,ch,face,P,hqM){
     if(c.length<12||!(v<.86||v<.96&&sharp>edge*.52||p0>=FLOOR*cw&&c.length>=40&&mid(raw)<n0*.7)) continue; for(const p of c) gap[p]=1;
     /* 高跟鞋的鞋弓下面:模型常常整塊當成鞋子(分數 0.98),可是顏色跟地板一模一樣。旁邊接著的地面影子(等比例變暗、慢慢變色)一起算 */
     if(p0>=FLOOR*cw) for(let h=0;h<c.length;h++){ const p=c[h]; for(const n of nb(p)){ if(n<FLOOR*cw||n>=N||gap[n]||sure[n]||hm[n]<.3||Math.abs(raw[n]-raw[p])>9) continue; const a=n*3, t=(R[a]+R[a+1]+R[a+2])/(G[a]+G[a+1]+G[a+2]||1);
-      if(t>1.02||t<.6||Math.hypot(R[a]-t*G[a],R[a+1]-t*G[a+1],R[a+2]-t*G[a+2])>n0*1.6) continue; gap[n]=seen[n]=1; db[n]=0; c.push(n) } } }
+      if(t>1.02||t<.6||Math.hypot(R[a]-t*G[a],R[a+1]-t*G[a+1],R[a+2]-t*G[a+2])>n0*1.6) continue; gap[n]=seen[n]=1; db1[n]=0; c.push(n) } } }
   gap=morph(gap,3,false);
   for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ const p=y*cw+x, i=p*4; if(!ok[p]) continue;
     if(inFace(x,y)||hair[p]&&(same[p]>.5||y<fy-140)) continue;
