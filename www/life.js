@@ -219,7 +219,7 @@ window.lifeOnSlot=()=>{ try{ const lf=L();
     if(lf.inv&&!lf.inv.done&&lf.inv.day<S.day){ const id=lf.inv.id; window.phoneSay?.(id,[[id,{ys:"昨天沒等到你也沒關係,你一定很忙吧。下次再約喔。",tr:"昨天……算了。下次再約。",hy:"昨天的事不用在意……下次再一起去吧。",he:"昨天放我鴿子~下次要補償我喔!",hr:"代表昨天沒來!下次要請我吃兩碗泡麵!"}[id],"smile"]]) ; lf.inv=null }
     if(lf.inv?.done&&lf.inv.day<S.day) lf.inv=null;
     // ⑤ 新的邀約:大約 4~5 天一次,只約到「夥伴」以上、6 天內沒約過的成員
-    if(!lf.inv&&!window.occAway?.()&&r01("inv")<.22){ const cand=M.filter(m=>rank(m.id)>=2&&S.day-(lf.invLast[m.id]??-99)>=6&&!window.sickIs?.(m.id)); if(cand.length){
+    if(!lf.inv&&!window.occAway?.()&&r01("inv")<.22){ const cand=M.filter(m=>rank(m.id)>=2&&S.day-(lf.invLast[m.id]??-99)>=6&&!window.sickIs?.(m.id)&&!window.soloSoon?.(m.id)); if(cand.length){
       const m=cand[Math.floor(r01("invm")*cand.length)], keys=Object.keys(INV), pid=keys[Math.floor(r01("invp")*keys.length)], P=INV[pid], slot=P.slots[Math.floor(r01("invs")*P.slots.length)];
       const sl=SLOTS[slot], k=Math.max(0,Math.floor((sl.to-sl.from-150)/30)), at=sl.from+60+30*Math.floor(r01("inva")*(k+1));   // 那個時段裡的一個時間點(整點或半點)
       if(PL[pid]?.open.includes(slot)&&at>=S.min+30){ lf.inv={id:m.id,pid,day:S.day,slot,at}; lf.invLast[m.id]=S.day; window.phoneSay?.(m.id,[[m.id,P.msg[m.id],"smile"],[m.id,INV_T[m.id].replace("{t}",hm(at)),"smile"]]) } } } }

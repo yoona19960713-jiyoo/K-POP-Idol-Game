@@ -19,6 +19,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   手機      8 個 App
   預熱      出道前 13 次公開:出道預告日程(整頁)、換日期與對調、五張正式預告照、公開過的再看一次(2026-12-26)
   回歸預告  定回歸日以後的 11 次公開:換日期、回歸日改了跟著移、試聽和 MV 預告、走到回歸日再看一次、第二次從頭(2026-12-26)
+  個人活動  出道後的工作邀約:接、不接、同一天只能選一份、那幾天她外出、跟去、紀念畫面和說說話、每週的演滿 8 集、宣傳期自動停(2026-12-26)
   選單      選單、成員抽屜、日記、相簿
   時間      連續過 3 天(每個時段),途中跳出的視窗都關得掉
   宣傳期    試玩存檔跳到「宣傳期第 2 週」→ 待機室打一場歌 → 看結果 → 結束試玩回到正式存檔
@@ -1905,6 +1906,67 @@ async def g_cbtease(r):
     r.notes.append("11 次公開")
 
 
+async def g_solo(r):
+    """個人活動(solo.js):收到邀約 → 接、不接、同一天只能選一份 → 那幾天她外出 → 跟去 → 紀念畫面、說說話;每週的工作演滿 8 集;宣傳期不排;沒回覆不扣東西"""
+    await r.boot(); await r.start(); pg = r.pg
+    miss = await pg.evaluate("""(()=>{ const T=SOLO_TEXT, out=[]; for(const [k,J] of Object.entries(SOLO.JOB)){ const t=T[k], w=J.wd!=null, ps=w?['first','end']:['one']; for(const x of ['ask','yes']) if(t[x]?.length!==2) out.push(k+x);
+        for(const p of ps) if(t.talk[p]?.length!==2||t.post[p]?.length!==2||t.mem[p]?.length!==2||t.mem2[p]?.length!==2||!t.group[p]?.length) out.push(k+p); for(const g of w?['first','last']:['one']) if(t.go[g]?.length!==2) out.push(k+g); if(w&&t.go.mid?.length<4) out.push(k+'mid'); if(t.fan?.length<5) out.push(k+'fan') } return out })()""")
+    r.bad_if(miss, f"個人活動少了文字 {miss[:5]}")
+    await pg.evaluate("""S.groupName='TESTGIRLS'; S.debuted=true; S.day=DEBUT_DAY+63; S.stats={fans:60,wins:3,winsByYear:{},firstWin:true,awards:[]}; S.mile=Object.fromEntries(Object.keys(DAILY.MILESTONES).map(k=>[k,0]));
+        S.promo={start:DEBUT_DAY,kind:'debut',title:'TEST',release:'',tracks:[],n:1}; S.promoHist=[{...S.promo}]; S.comeback=null; S.cbt=null; S.solo=null; S.concertNext=null; S.trips=[]; S.sick=null; while(dateOf(S.day).getDay()!==1||SOLO.blocked(S.day)) S.day++""")
+    go = """([d,m])=>{ S.day=d; S.min=m; S.slot=slotOfMin(m); S.sick=null; SOLO.roll(); assign(); renderAll(); document.querySelectorAll('.bigev').forEach(e=>e.remove()); setPause('card',false); closePhone() }"""
+    shut = "teaseBack()"
+    d0 = await pg.evaluate("S.day"); await pg.evaluate(go, [d0, 700])
+    I = await pg.evaluate("S.solo.inv&&S.solo.inv.items.map(i=>[i.k,i.day-S.day,dateOf(i.day).getDay()])")
+    r.bad_if(not I or [i[0] for i in I] != ["ost", "dj", "film"] or I[1][2] != 4 or I[0][1] == I[2][1] or min(i[1] for i in I) < 7, f"第一批邀約不對 {I}")
+    await pg.evaluate("openPhone()"); await pg.wait_for_timeout(250); await r.audit("手機的個人活動", "#phone")
+    await pg.evaluate("document.querySelector('[data-app=solo]').click()"); await pg.wait_for_timeout(500); await r.audit("邀約", ".tzw")
+    # 同一天只能選一份
+    c = await pg.evaluate("""(()=>{ const I=S.solo.inv, d=I.items[2].day; I.items[2].day=I.items[0].day; SOLO.invites(); const n=document.querySelectorAll('.soiv s').length; document.querySelector('[data-y=ost]').click(); document.querySelector('[data-y=film]').click(); const a={...I.ans}; I.items[2].day=d; I.ans={}; SOLO.invites(); return {n,a,dis:document.querySelector('.tzpub').disabled} })()""")
+    r.bad_if(c != {"n": 2, "a": {"ost": 0, "film": 1}, "dis": True}, f"同一天的邀約沒有只能選一份 {c}")
+    await pg.evaluate("document.querySelector('[data-y=ost]').click(); document.querySelector('[data-y=dj]').click(); document.querySelector('[data-n=film]').click()"); await pg.wait_for_timeout(200); await r.audit("邀約都選好", ".tzw")
+    await pg.evaluate("document.querySelector('.tzpub').click()"); await pg.wait_for_timeout(300); await r.audit("各自的活動", ".tzw")
+    o = await pg.evaluate("({j:S.solo.jobs.map(e=>[e.k,e.next]),inv:S.solo.inv,off:Object.keys(S.solo.off),hr:S.phone.threads.hr?.at(-1)?.t||''})")
+    r.bad_if([j[0] for j in o["j"]] != ["ost", "dj"] or o["inv"] or o["off"] != ["film"] or not o["hr"], f"送出回覆後不對 {o}")
+    await pg.evaluate(shut); await pg.wait_for_timeout(350)
+    # 只做一天的:外出、跟去、紀念畫面、說說話
+    d1 = o["j"][0][1]; await pg.evaluate(go, [d1, 700]); a = await pg.evaluate("S.where.hr")
+    await pg.evaluate(go, [d1, 830]); b = await pg.evaluate("({w:S.where.hr,o:M.filter(m=>m.id!=='hr'&&S.where[m.id].startsWith('外出')).length,it:promoItin()?.rows[0]?.btn?.t,wk:promoWeekText(S.day)?.html||''})")
+    r.bad_if(a.startswith("外出") or not b["w"].startswith("外出") or b["o"] or b["it"] != "跟去" or "河嵐" not in b["wk"], f"錄音那天的行程不對 {a} {b}")
+    await pg.evaluate("openPhone()"); await pg.wait_for_timeout(200); await pg.evaluate("document.querySelector('[data-app=sched]').click()"); await pg.wait_for_timeout(200); await r.audit("行程裡的個人活動", "#phone")
+    m0 = await pg.evaluate("S.m.hr.mood=50"); await pg.evaluate("document.querySelector('[data-promo-go^=solo]').click()"); await pg.wait_for_timeout(500)
+    r.bad_if(not await pg.evaluate("!!V&&V.present.join()==='hr'"), "跟去錄音沒有演"); await r.audit("跟去錄音", "#visit"); await pg.evaluate(_STEP, 0)
+    await pg.wait_for_selector(".tzv.so", timeout=9000); await pg.wait_for_timeout(700); await r.audit("紀念畫面", ".tzv"); r.bad_if(await pg.evaluate("document.querySelector('.sotk')?.textContent+document.querySelector('.sotk')?.disabled")!="一起回宿舍聊聊false", "跟去以後不能一起回宿舍聊")
+    o = await pg.evaluate("({min:S.min,mood:S.m.hr.mood,mem:S.solo.mem.length,jobs:S.solo.jobs.length,pop:SOLO.popOf('hr'),post:S.phone.feed.some(f=>f.code==='solo-'+S.solo.mem[0]?.u),w:S.where.hr,fan:fanPosts().filter(p=>SOLO_TEXT.ost.fan.includes(p.text)).length})")
+    r.bad_if(o["min"] < 1080 or o["mood"] <= m0 or o["mem"] != 1 or o["jobs"] != 1 or o["pop"] <= 15 or not o["post"] or not o["fan"], f"錄完以後不對 {o}")
+    await pg.evaluate(shut); await pg.wait_for_timeout(350); await pg.evaluate(go, [d1, 1200]); await pg.evaluate("S.where.hr='living'; SOLO.reveal(S.solo.mem[0],false)"); await pg.wait_for_selector(".tzv.so .sotk:not([disabled])", timeout=9000); await pg.evaluate("document.querySelector('.tzv.so .sotk').click()"); await pg.wait_for_timeout(500)
+    L = await pg.evaluate(_STEP, 1); r.bad_if(len(L) < 4 or not await pg.evaluate("S.solo.mem[0].talked"), f"說說話沒有演完 {L}"); await pg.wait_for_timeout(400)
+    # 每週的:8 集,第 1 集跟去,中間不跟,回歸宣傳期自動停
+    for i in range(8):
+        d = await pg.evaluate("S.solo.jobs.find(e=>e.k==='dj').next"); await pg.evaluate(go, [d, 1300]); wd = await pg.evaluate("[dateOf(S.day).getDay(),S.where.he]")
+        r.bad_if(wd[0] != 4 or not wd[1].startswith("外出"), f"廣播第 {i+1} 集不對 {wd}")
+        if i in (0, 3, 7):
+            await pg.evaluate("promoGo('solo:dj')"); await pg.wait_for_timeout(500); L = await pg.evaluate(_STEP, 0); r.bad_if(len(L) < 2, f"廣播第 {i+1} 集沒有演 {L}")
+            if i != 3:
+                await pg.wait_for_selector(".tzv.so", timeout=9000); await pg.evaluate(shut)
+            await pg.wait_for_timeout(450)
+        else:
+            await pg.evaluate(go, [d + 1, 400])
+        if i == 2:
+            k = await pg.evaluate("(()=>{ const e=S.solo.jobs[0], n=e.next; S.comeback=n; const b=SOLO.blocked(n); S.day=n; S.min=400; SOLO.settle(); const x=[b,e.next-n,e.n]; S.comeback=null; e.next=n; return x })()"); r.bad_if(not k[0] or k[1] < 28 or k[1] % 7 or k[2] != 3, f"宣傳期沒有停 {k}")
+    o = await pg.evaluate("({m:S.solo.mem.map(m=>m.k+m.p),j:S.solo.jobs.length,p:S.solo.past,pau:[...pausers]})")
+    r.bad_if(o["m"] != ["ostone", "djfirst", "djend"] or o["j"] or o["p"]["dj"]["c"] != 1 or "solo" in o["pau"] or "soloshow" in o["pau"], f"廣播演完以後不對 {o}")
+    # 之後的邀約:泰梨、藝瑟會來;不回覆不扣東西
+    s = await pg.evaluate("""(()=>{ const seen=[], mood=JSON.stringify(M.map(m=>S.m[m.id].mood)), pop=JSON.stringify(S.solo.pop); for(let i=0;i<400;i++){ S.day++; S.min=400; SOLO.roll(); if(S.solo.inv&&S.solo.inv.day===S.day) seen.push(...S.solo.inv.items.map(x=>x.k+(x.v?'2':''))) } return {seen:[...new Set(seen)],same:mood===JSON.stringify(M.map(m=>S.m[m.id].mood))&&pop===JSON.stringify(S.solo.pop)} })()""")
+    r.bad_if(not {"feat", "mc", "film", "ost2", "dj2"} <= set(s["seen"]) or not s["same"], f"之後的邀約不對 {s}")
+    # 五種工作、每個版本的紀念畫面和說說話、名單
+    n = await pg.evaluate("""(()=>{ const t=SOLO.X(); t.inv=null; t.mem=[]; let u=900; for(const [k,J] of Object.entries(SOLO.JOB)) for(const p of J.wd!=null?['first','end']:['one']) for(const v of [0,1]) t.mem.push({u:++u,k,v,p,day:S.day-1,look:null,n:5,talked:v}); return t.mem.length })()""")
+    for i in range(n):
+        await pg.evaluate("i=>SOLO.reveal(S.solo.mem[i],false)", i); await pg.wait_for_selector(".tzv.so:not(.out)", timeout=9000); await pg.wait_for_timeout(120); await r.audit(f"紀念 {i+1}", ".tzv.so:not(.out)"); await pg.evaluate(shut); await pg.wait_for_timeout(320)
+    await pg.evaluate("SOLO.all(); SOLO.sheet('ys')"); await pg.wait_for_timeout(300); await r.audit("她的紀念清單", ".tzd"); await pg.evaluate("teaseBack(); teaseBack()")
+    r.notes.append("五種工作")
+
+
 async def g_smooth(r):
     """2026-12-25:A55 停頓的修正(圖一張一張備好再出現)還在:對話、演唱會、過場;底下的地圖不會在過場中重畫。"""
     await r.boot()
@@ -2006,6 +2068,7 @@ GROUPS = [
     ("榜單", g_chart),
     ("預熱", g_tease),
     ("回歸預告", g_cbtease),
+    ("個人活動", g_solo),
     ("平衡", g_balance),
     ("出道日", g_debut),
     ("年末頒獎", g_awards),
