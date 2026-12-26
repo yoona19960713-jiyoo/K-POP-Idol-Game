@@ -262,7 +262,7 @@ window.concertPlanRender=(B,rerender)=>{
       <div class="pchips">${M.map(m=>`<button class="pchip${D.solos.includes(m.id)?" on":""}" data-so="${m.id}">${m.n}<small>〈${SOLO[m.id]}〉</small></button>`).join("")}</div>
       <h4>演唱會造型<small>造型室「演唱會」類</small></h4>
       ${concertLooks().length?`<div class="pchips">${[["","自動"],...concertLooks().filter(l=>!isEnc(l)||l.code===D.look).map(l=>[l.code,l.name||"未命名"])].map(([k,n])=>`<button class="pchip${(D.look||"")===k?" on":""}" data-lk="${esc(k)}">${esc(n)}<small>${k?`${M.filter(m=>hasLook(k,m.id)).length}/5 人`:esc(auto?.name||"當季的造型")}</small></button>`).join("")}</div>
-        <p class="psub">開場、還有沒有自己打歌服的歌會穿這套;沒有這套的成員穿她自己的其他造型。${enc?`安可換上〈${esc(enc.name||"未命名")}〉。`:""}</p>`:`<p class="psub">造型室還沒有處理成遊戲立繪的「演唱會」造型。有的話,開場時台上會換成那套造型。</p>`}
+        <p class="psub">開場穿這套,沒有專屬打歌服的歌也穿它;缺這套的成員穿她自己的其他造型。${enc?`安可換上〈${esc(enc.name||"未命名")}〉。`:""}</p>`:`<p class="psub">造型室還沒有處理成遊戲立繪的「演唱會」造型。有的話,開場時台上會換成那套造型。</p>`}
       <p class="psub">安可固定是粉絲之歌〈${FAN_SONG}〉。決定之後,演出前三週每週一次彩排。</p>
       <button class="fbtn pri" id="cpGo" ${okN&&D.solos.length===2?"":"disabled"}>決定舉辦〈${esc(title)}〉</button></div></div>`;
   const q=s=>B.querySelectorAll(s);
