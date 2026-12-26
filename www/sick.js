@@ -38,6 +38,7 @@ function busy(day){ const d=dateOf(day), md=(d.getMonth()+1)*100+d.getDate();
   if(day<7) return "剛上任";
   if(MILE_DAYS.some(x=>day===x||day===x-1)) return "里程碑";
   if(window.mileHoliday?.(day)) return "連假";
+  if(window.occAway?.(day)||window.occAway?.(day+1)) return "海外行程";
   if(window.isEvalDay?.(d)) return "月評";
   if(S.promo&&day>=S.promo.start-1&&day<S.promo.start+28) return "宣傳期";
   if(S.comeback!=null&&Math.abs(day-S.comeback)<=1) return "回歸";

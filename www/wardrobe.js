@@ -796,7 +796,7 @@ function renderCloset(){
   list.sort((a,b)=>(fCat==="song"||fCat==="photo"?(albumN(b.album)-albumN(a.album))||((b.type==="group")-(a.type==="group")):0)||(b.updatedAt||0)-(a.updatedAt||0)||String(b.code).localeCompare(String(a.code)));
   const have=list.filter(l=>Object.values(l.members||{}).some(o=>o?.img)).length;
   return `<div class="fbar"><div class="fchips">${chipRow(mems,fMem,"fm")}</div><div class="fchips">${chipRow(W_CATS,fCat,"fc")}</div>${subs.length>1?`<div class="fchips sub">${chipRow(subs,fSub,"fs")}</div>`:""}</div>
-    <div class="fsumrow"><p class="fsum">共 ${list.length} 套,已有圖 ${have} 套${wLooks().length?"":(syAuth()?"。還沒讀到造型:到選單按「立即同步」":"。還沒讀到造型:請先在選單登入雲端同步")}</p><span class="fbtns">${RL.length?`<button class="fbtn" id="fReplOld">刪除已被改版取代的舊造型(${RL.length})</button>`:""}${(n=>n?`<button class="fbtn" id="fSprAll" title="打歌、演唱會、頒獎、綜藝、寫真的造型裡,已經有圖、還沒做成遊戲立繪的成員一次處理">一次做立繪(${n} 位)</button>`:"")(sprQueue().length)}${wLooks().length?`<button class="fbtn" id="fExport" title="衣櫃全部造型的清單(JSON),給服裝批次設計對話比對用">${isNative?"複製造型清單":"匯出造型清單"}</button>`:""}</span></div>
+    <div class="fsumrow"><p class="fsum">共 ${list.length} 套,已有圖 ${have} 套${wLooks().length?"":(syAuth()?"。還沒讀到造型:到選單按「立即同步」":"。還沒讀到造型:請先在選單登入雲端同步")}</p><span class="fbtns">${RL.length?`<button class="fbtn" id="fReplOld">刪除已被改版取代的舊造型(${RL.length})</button>`:""}${(n=>n?`<button class="fbtn" id="fSprAll" title="打歌、演唱會、頒獎、綜藝、寫真、機場的造型裡,已經有圖、還沒做成遊戲立繪的成員一次處理">一次做立繪(${n} 位)</button>`:"")(sprQueue().length)}${wLooks().length?`<button class="fbtn" id="fExport" title="衣櫃全部造型的清單(JSON),給服裝批次設計對話比對用">${isNative?"複製造型清單":"匯出造型清單"}</button>`:""}</span></div>
     <div class="wgrid">${list.map(l=>cardHTML(l,fMem==="all"?null:fMem)).join("")||`<p class="fempty">這個分類還沒有造型</p>`}</div>`}
 function renderStudio(){
   const o=oai(), todo=todoList(), pend=Object.entries(PENDING), waiting=JOBS.filter(j=>j.state==="wait"||j.state==="run").length, errs=JOBS.filter(j=>j.state==="err");
@@ -980,7 +980,7 @@ function lookListJSON(){
    做好之後簽售會、待機室、舞台預覽就穿得到。每位約十幾秒,中途可以關掉造型室(做到一半的會留著,下次從沒做的繼續) */
 /* 2026-12-25:綜藝和寫真也算進來(綜藝錄影、雜誌拍攝、出道概念照要有立繪才穿得到)。不做的:月份牌(使用者 11/25 決定維持寫真)、水炸彈夜光水晶(泳裝風的宣傳照) */
 const SPR_SKIP=new Set(["LOOK-B261111-01","LOOK-B261031C-02"]);
-const sprQueue=()=>wLooks().filter(l=>/打歌|舞台|演唱|頒獎|綜藝|寫真/.test(l.occasion||"")&&!SPR_SKIP.has(l.code)).flatMap(l=>Object.entries(l.members||{}).filter(([s,o])=>o?.img&&!o?.sprites&&!PENDING[jobId(l.code,s)]).map(([s])=>({code:l.code,slot:s,name:l.name||l.code})));
+const sprQueue=()=>wLooks().filter(l=>/打歌|舞台|演唱|頒獎|綜藝|寫真|機場/.test(l.occasion||"")&&!SPR_SKIP.has(l.code)).flatMap(l=>Object.entries(l.members||{}).filter(([s,o])=>o?.img&&!o?.sprites&&!PENDING[jobId(l.code,s)]).map(([s])=>({code:l.code,slot:s,name:l.name||l.code})));
 window.sprQueue=sprQueue;
 let SPR_BUSY=false;
 async function sprAll(){ if(SPR_BUSY||!window.processSprites) return; const Q=sprQueue(); if(!Q.length){ toast2("都做好立繪了"); return }

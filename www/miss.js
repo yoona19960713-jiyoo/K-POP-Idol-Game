@@ -47,7 +47,7 @@ const testing=()=>typeof V!=="undefined"&&!!V?.test;
 window.missLevel=id=>byId(id)?lv(id):0;
 window.moodBase=id=>DY.MISS.base[byId(id)?lv(id):0]??60;
 /* 她不在(過節回家)的日子不算 */
-const away=(id,day)=>id!=="hy"&&!!window.mileHoliday?.(day);
+const away=(id,day)=>!!window.occAway?.(day)||id!=="hy"&&!!window.mileHoliday?.(day);   // 出國的那幾天也不算
 /* 每天結束(game.js 的 slotEnd 換日時) */
 window.missOnDay=day=>{ try{ const o=MS();
   for(const m of M){ const id=m.id; if(o.last[id]===day){ o.n[id]=0; continue } if(away(id,day)) continue;

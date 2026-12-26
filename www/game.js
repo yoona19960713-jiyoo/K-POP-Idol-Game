@@ -463,6 +463,7 @@ function ensureWear(force){
   S.wear=w}
 function outfitAt(mid,room,slot){ensureWear(); const mo=window.mileOutfit?.(mid); if(mo) return mo;   /* 里程碑:接著過場的衣服(mile.js) */
   const po=window.promoOutfit?.(mid,room); if(po!==undefined) return po;   /* 1.2 第 2 包 */
+  const oo=window.occOutfit?.(mid,room,slot); if(oo) return oo;   /* 節日、機場、頒獎典禮(occasion.js) */
   const g=PL[room]?.g, wm=S.wear.m[mid]||{};
   if(g==="公司大樓"||g==="製作中心"||room==="court") return wm.練習||null; /* 室內體育館打球也穿練習服 */ if(g==="宿舍") return ((slot===4||window.sickIs?.(mid))&&wm.睡衣)||wm.居家||null;   /* 生病那天整天穿睡衣 */ return wm.外出||null}
 const outfitName=(mid,id)=>id?(ITEMS[id]?.name||id):"白 T(基本服裝)";
@@ -531,7 +532,7 @@ const seedOf=(...xs)=>xs.reduce((h,x)=>Math.imul(h^(typeof x==="string"?[...x].r
 function pickKey(w,r){const ks=Object.keys(w);let x=r()*ks.reduce((s,k)=>s+w[k],0);for(const k of ks){x-=w[k];if(x<=0)return k}return ks[ks.length-1]}
 /* 作息表(改版 1.0 第 3 輪):成員依時間在不同地方(DAILY.SCHED),同一段裡位置固定;每到下一段才換位置。
    邀約的時間點由 life.js 的 lifeWhere 蓋上去(她會在約好的地方等你) */
-function blockAt(min=S.min,day=S.day){ const B=window.promoBlocks?.(day)||(dateOf(day).getDay()===0||window.mileHoliday?.(day)?DAILY.SCHED.sun:DAILY.SCHED.wk);   /* 1.2 第 2 包:宣傳期的作息(promo.js) */   /* 中秋連假照週日 */ let b=B[0], nx=null;
+function blockAt(min=S.min,day=S.day){ const B0=window.promoBlocks?.(day)||(dateOf(day).getDay()===0||window.mileHoliday?.(day)?DAILY.SCHED.sun:DAILY.SCHED.wk), B=window.occBlocks?.(day,B0)||B0;   /* 出國、典禮、節日派對(occasion.js) */   /* 1.2 第 2 包:宣傳期的作息(promo.js) */   /* 中秋連假照週日 */ let b=B[0], nx=null;
   for(let i=0;i<B.length;i++) if(min>=B[i].at){ b=B[i]; nx=B[i+1]||null } return {b,nx} }
 function doingOf(b,id,place,wd){ if(place?.startsWith("外出:")) return b.pdo||place.slice(3); const base=b.wdn?.[wd]||b.n;
   if(b.n==="自主練習"&&/^(living|kitchen|bed_)/.test(place||"")) return b.doing?.[id]==="寫詞"?"寫詞":"休息"; return b.doing?.[id]||base }
@@ -553,7 +554,7 @@ function assign(){S.where={}; S.doing={}; const wk=typeof wxNow==="function"?wxN
     const ok=Object.fromEntries(Object.entries(w).filter(([k])=>k.startsWith("外出")||PL[k==="bedroom"?"bed_"+m.id:k]?.open.includes(S.slot)));
     let w2=pickKey(Object.keys(ok).length?ok:{practice:1},r); if(w2==="bedroom") w2="bed_"+m.id; S.where[m.id]=w2; S.doing[m.id]=doingOf(b,m.id,w2,wd) }
   window.BASE_WHERE={...S.where};   // 作息表排的位置;之後被約會、深夜事件、生病等改過的人,成員之間不去動她(ovh.js)
-  window.lifeWhere?.(); window.nightWhere?.(); window.recallWhere?.(); window.mileWhere?.(); window.sickWhere?.(); window.ovhWhere?.(); S.whereKey=whereKey() }   // 1.1 第 3 輪:紀念日的記得你(她在約好的地方等你)   // 第 2 包:生病那天整天在自己房間(sick.js)   // 成員之間(ovh.js)
+  window.lifeWhere?.(); window.nightWhere?.(); window.recallWhere?.(); window.mileWhere?.(); window.sickWhere?.(); window.occWhere?.(); window.ovhWhere?.(); S.whereKey=whereKey() }   // 1.1 第 3 輪:紀念日的記得你(她在約好的地方等你)   // 第 2 包:生病那天整天在自己房間(sick.js)   // 成員之間(ovh.js)
 const whereKey=()=>blockAt().b.at+"|"+(window.lifeInvOn?.()?1:0)+"|"+(window.nightKey?.()||"")+"|"+(window.recallKey?.()||"")+"|"+(window.ovhKey?.()||"");   // 深夜事件(night.js)開始、結束也換位置
 let FIG_FADE=false;
 
@@ -767,7 +768,7 @@ let last=performance.now();
 function tick(){const now=performance.now(), dt=Math.min(1,(now-last)/1000); last=now;
   if(paused()) return; const sl=SLOTS[S.slot];
   S.min+=dt*(sl.to-sl.from)/sl.sec;
-  window.nightTick?.(); window.mileTick?.(); window.sickTick?.(); window.promoDayTick?.();   // 深夜訊息、里程碑(mile.js)、生病那天深夜的訊息(sick.js)
+  window.nightTick?.(); window.mileTick?.(); window.sickTick?.(); window.promoDayTick?.(); window.occTick?.();   // 深夜訊息、里程碑(mile.js)、生病那天深夜的訊息(sick.js)
   if(S.min>=sl.to) passSlots(); else { if(S.whereKey!==whereKey()){ assign(); FIG_FADE=true; renderAll() } renderHud(); if(TFX&&!TFX_RUN) playTimeFx() } }
 /* 互動完成時扣遊戲時間(改版 1.0):時鐘往前跳。對話、設施開著時先記著,畫面都關了、時鐘再走的時候才處理跨過的時段,
    頂部的時間「往前轉」到新的時間,旁邊冒出「+20 分」 */
@@ -1005,6 +1006,7 @@ function backOut(){ if(!V||V.test||V.event) return; const free=V.talked.size===0
   D=null; clearInterval(typing); typing=null; stopAuto(); stopSkip(); $("#vopts").innerHTML="";
   stageReset(); $("#visit").classList.remove("on"); $("#vlog").classList.remove("on"); setPause("visit",false); V=null; save(true);
   if(free){ toast2("已返回,這次沒有花時間"); TFX=null }
+  window.occQuit?.();   // 機場、典禮的場景中途離開(occasion.js)
   renderAll(); schedulePush() }
 
 /* ---- 試玩(製作者模式用):不花時間、不改存檔 ---- */
