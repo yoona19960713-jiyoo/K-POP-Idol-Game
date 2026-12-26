@@ -1845,7 +1845,7 @@ async def g_smooth(r):
     r.bad_if(await pg.evaluate("!!document.querySelector('.cine')"), "過場略過以後沒有關掉")
 
 async def g_cgv(r):
-    """2026-12-26:會動的 CG 從 2 支變 36 支。清單裡每一支都有影片和同名的 CG 圖;每一種相簿照片打開後影片都有播起來、關掉就拿掉。"""
+    """2026-12-26:會動的 CG 從 2 支變 39 支。清單裡每一支都有影片和同名的 CG 圖;每一種相簿照片打開後影片都有播起來、關掉就拿掉。"""
     d = os.path.join(WWW, "assets")
     L = json.load(open(os.path.join(d, "cgv", "list.json"), encoding="utf-8"))
     have = sorted(f[:-4] for f in os.listdir(os.path.join(d, "cgv")) if f.endswith(".mp4"))
@@ -1855,7 +1855,7 @@ async def g_cgv(r):
     await r.start()
     pg = r.pg
     await pg.evaluate("""(()=>{ S.cg=S.cg||{}; for(const m of M) S.cg[m.id]={信任:1,夥伴:1,心動:1,戀人:1,親密:1};
-        S.cgDuo={}; for(const m of M) for(const n of M) S.cgDuo[m.id+'-'+n.id]=1; S.cgEx={g_newyear:1,g_anniv1:1,g_firstwin:1,g_daesang:1,concert_first:1}; S.cgNew=[] })()""")
+        S.cgDuo={}; for(const m of M) for(const n of M) S.cgDuo[m.id+'-'+n.id]=1; S.cgEx={g_debut:1,g_newyear:1,g_anniv1:1,g_firstwin:1,g_daesang:1,concert_first:1}; S.cgNew=[] })()""")
     seen = 0
     for tab in ("ys", "tr", "hy", "he", "hr", "duo", "extra"):
         n = await pg.evaluate("""t=>{ let b=document.querySelector('#cgvT'); if(!b){ b=document.createElement('div'); b.id='cgvT'; b.style.display='none'; document.querySelector('#stage').appendChild(b) }
