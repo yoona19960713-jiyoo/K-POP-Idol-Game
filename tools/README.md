@@ -21,6 +21,7 @@
 | lint_library.py | 內容庫檢查:簡體字、口頭禪、照抄設定集、標點(用「一鍵匯出給大腦」的 內容庫.json) |
 | check_choreo.py | 編舞 JSON 檢查 |
 | fps_test.py、perf_boot.py、perf_screens.py、perf_long_session.py、boot_audit.py | 效能(電腦上 CPU 降速 4 倍;實機看「一鍵效能自測」) |
+| usage_watch.py | 流暢度與用量的定期檢查:素材大小、開機、看過很多套衣服後的記憶體、玩好幾年的存檔大小(`python tools/tests/usage_watch.py www`) |
 | check_mobile.py | A55 長台詞、長選項、名牌與臉、返回鍵 |
 | check_export.py、check_mv_pack.py | 造型清單匯出、MV 素材包 |
 | check_mv.py、check_concert.py、chart_test.py | MV、演唱會、榜單 |
