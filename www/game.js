@@ -201,7 +201,7 @@ const OPK="kpopGame.syOps", opDay=()=>new Date().toLocaleDateString("en-CA",{tim
 let OPS=null, opsDirty=false;
 function opsGet(){ if(!OPS){ try{ OPS=JSON.parse(localStorage.getItem(OPK)||"null") }catch(e){} } if(!OPS||OPS.d!==opDay()) OPS={d:opDay(),r:0,w:0,x:0}; return OPS }
 function opCount(url,opt,j){ if(!String(url).includes("firestore.googleapis.com")) return; const o=opsGet(), m=(opt?.method||"GET").toUpperCase();
-  if(String(url).includes(":runQuery")) o.r+=Math.max(1,Array.isArray(j)?j.filter(x=>x.document).length:1); else if(m==="GET") o.r++; else if(m==="DELETE") o.x++; else o.w++; opsDirty=true }
+  if(String(url).includes(":runQuery")) o.r+=Math.max(1,Array.isArray(j)?j.filter(x=>x.document).length:1); else if(m==="GET") o.r+=Math.max(1,Array.isArray(j?.documents)?j.documents.length:1); else if(m==="DELETE") o.x++; else o.w++; opsDirty=true }
 every(5000,()=>{ if(!opsDirty) return; opsDirty=false; try{ localStorage.setItem(OPK,JSON.stringify(OPS)) }catch(e){} },{bg:true});
 window.syOps=()=>({...opsGet()});
 async function syJSON(url,opt){let r;try{r=await fetch(url,opt)}catch(e){throw {code:"network"}}
@@ -304,7 +304,7 @@ async function syncAll(manual,atStart){
     if(adopted===true){ensureWear(); renderAll(); toast2("已讀取雲端存檔")} else if(n){ensureWear(true); renderAll()}
     if(manual) toast2(n?`同步完成,更新了 ${n} 筆資料`:"同步完成"); }
   catch(e){syStatus(syMsg(e),true); if(manual) toast2(syMsg(e))}
-  finally{syBusy=false; renderSources()}
+  finally{syBusy=false; renderSources(); window.useWatch?.()}
 }
 
 /* ---------- 劇本片段 ---------- */
@@ -1175,13 +1175,45 @@ async function blobUsage(prog){ const refs=new Set((JSON.stringify([Object.value
   const avg=known?sum/known:300000, sz=s=>{ let b=0; for(const h of s) b+=one(h)+300; return Math.round(b) };
   let total=0; for(const h of refs) total+=one(h)+300;
   return {n:refs.size,miss,fromRemote,guess,bytes:Math.round(total),avg,cache,cb,v2,all2,groups:{img:[G.img.size,sz(G.img)],spr:[G.spr.size,sz(G.spr)],prev:[G.prev.size,sz(G.prev)],meta:[G.meta.size+G.other.size,sz(new Set([...G.meta,...G.other]))]}} }
+/* 雲端總共用了多少(雲端用量的面板和七成提醒共用) */
+async function usageTotal(prog){ const sc=window.scriptsUsage?await scriptsUsage():null, img=await blobUsage(prog);
+  const ls=k=>(localStorage.getItem(k)||"").length, meta=JSON.stringify(await IDB.get("wmetaRaw")||{}).length;
+  const save=new TextEncoder().encode(JSON.stringify(S)).length, other=ls("kpopGame.songs")+ls("kpopGame.stage")+meta;
+  const story=sc?(sc.mode==="packs"?sc.packBytes+sc.looseBytes:sc.legacyBytes):0, legacy=sc&&sc.mode==="packs"?sc.legacyBytes:0;
+  const un=await IDB.get("blobUnused"), total=img.bytes+story+legacy+save+other+(un?.bytes||0);
+  return {sc,img,save,other,story,legacy,un,total,pct:total/GiB*100} }
+/* 還放得下幾套:用衣櫃裡現有造型的平均(一位成員=原圖+全身立繪+表情小圖) */
+function useRoom(U){ const g=U.img.groups, n=g.img[0]; if(!n||!g.spr[0]) return null; const one=(g.img[1]+g.spr[1])/n, left=Math.max(0,GiB-U.total); return {solo:Math.floor(left/one),group:Math.floor(left/one/5)} }
+/* 用到 70%、85%、95% 時提醒(2026-12-26,使用者擔心遊戲越做越大、免費的 1 GiB 撐不住):
+   同步完、進了遊戲之後算一次,一天最多一次。每一級只跳一次提示;選單按鈕的「!」留到打開「雲端用量」為止。
+   這台大部分的圖是用猜的時候不提醒(新裝置會估得太高) */
+const USE_LV="kpopGame.useLv", USE_NEW="kpopGame.useNew", USE_DAY="kpopGame.useDay";
+const useLevel=p=>p>=95?95:p>=85?85:p>=70?70:0;
+function useBadge(){ const on=!!localStorage.getItem(USE_NEW); for(const id of ["#menuBadge","#useBadge"]){ const e=$(id); if(e) e.textContent=on?"!":"" } }
+function useMark(U){ if(U.img.guess>U.img.n*.3) return; const lv=useLevel(U.pct), was=+localStorage.getItem(USE_LV)||0; localStorage.setItem(USE_LV,String(lv));
+  if(lv>was){ localStorage.setItem(USE_NEW,"1"); toast2(`雲端空間用到 ${Math.floor(U.pct)}% 了,到選單的「雲端用量」看看`) } else if(!lv) localStorage.removeItem(USE_NEW);
+  useBadge() }
+let useWT=0;
+window.useWatch=()=>{ clearTimeout(useWT); useWT=setTimeout(async()=>{ if(window.SANDBOX||!syAuth()||!syCfg()) return; if($("#title")||USE_BUSY||syBusy) return useWatch();
+  const day=new Date().toDateString(); if(localStorage.getItem(USE_DAY)===day) return;
+  try{ const U=await usageTotal(); localStorage.setItem(USE_DAY,day); useMark(U) }catch(e){ logErr("雲端用量",e) } },window.USE_WAIT??15000) };
+/* 沒有造型在用的舊圖(2026-12-26):列出雲端所有圖片的編號(只讀編號,不下載圖),跟衣櫃、底模、待審、待上傳用到的比對。
+   只數、不刪;結果記在這台,一起算進總用量。大小用這台量過的,量不到的用平均 */
+async function unusedScan(prog){ const ids=new Map(); let page="";
+  do{ const t=await syToken(), j=await syJSON(`${syBase()}/blobs?pageSize=300&mask.fieldPaths=n${page?"&pageToken="+encodeURIComponent(page):""}`,{headers:{Authorization:"Bearer "+t}});
+    for(const d of j.documents||[]){ const id=decodeURIComponent(d.name.split("/").pop()), h=id.split("-")[0]; ids.set(h,(ids.get(h)||false)||/-\d+$/.test(id)) } page=j.nextPageToken||""; prog?.(ids.size) }while(page);
+  /* 列完才讀參照:中途新加的造型不會被當成沒在用 */
+  const used=refsOf([Object.values(ITEMS),WMETA,await IDB.get("wmetaRaw"),await IDB.get("pending"),await IDB.get("outbox")]), cache=await IDB.get("blobSizes")||{};
+  let n=0, bytes=0, known=0; const kv=Object.values(cache), avg=kv.length?kv.reduce((a,b)=>a+b,0)/kv.length:60000;
+  for(const [h,old] of ids){ if(used.has(h)) continue; n++; if(cache[h]!=null) known++; bytes+=(cache[h]??avg)*(old?1:.75)+300 }
+  const r={n,bytes:Math.round(bytes),known,all:ids.size,at:Date.now()}; await IDB.set("blobUnused",r); return r }
+function unusedHTML(U){ const u=U.un; return `<div class="useact"><p class="hint">${u?`沒在用的舊圖:${new Date(u.at).toLocaleDateString("zh-TW")} 檢查過,雲端 ${u.all} 張圖裡有 ${u.n} 張沒有造型在用${u.n?`,約 ${fmtB(u.bytes)}(已算進上面的總量)`:""}。`:"換掉或刪掉的造型,舊圖有時會留在雲端,上面的總量還沒算到它們。"}檢查只會數,不會刪任何東西;每張圖算一次讀取。</p>
+  <div class="row"><button class="b" id="unusedGo">${u?"再檢查一次":"檢查沒在用的舊圖"}</button></div></div>` }
 async function renderUse(){ const el=$("#usePanel"); if(!el||USE_BUSY) return; USE_BUSY=true; el.classList.remove("hidden"); el.innerHTML=`<p class="hint">計算中…</p>`;
-  try{ const sc=window.scriptsUsage?await scriptsUsage():null;
-    const img=await blobUsage((i,n)=>{ el.innerHTML=`<p class="hint">計算中…圖片 ${i}/${n}</p>` }); img.sq=await window.squeezeScan?.().catch(e=>{ logErr("雲端用量",e); return null })||null;
-    const ls=k=>(localStorage.getItem(k)||"").length, meta=JSON.stringify(await IDB.get("wmetaRaw")||{}).length;
-    const save=new TextEncoder().encode(JSON.stringify(S)).length, other=ls("kpopGame.songs")+ls("kpopGame.stage")+meta;
-    const story=sc?(sc.mode==="packs"?sc.packBytes+sc.looseBytes:sc.legacyBytes):0, legacy=sc&&sc.mode==="packs"?sc.legacyBytes:0;
-    const total=img.bytes+story+legacy+save+other, pct=total/GiB*100, o=window.syOps?.()||{r:0,w:0,x:0}, N=x=>Number(x||0).toLocaleString("zh-TW");
+  try{ const U=await usageTotal((i,n)=>{ el.innerHTML=`<p class="hint">計算中…圖片 ${i}/${n}</p>` }), {sc,img,save,other,story,legacy,total,pct}=U, room=useRoom(U);
+    img.sq=await window.squeezeScan?.().catch(e=>{ logErr("雲端用量",e); return null })||null;
+    const o=window.syOps?.()||{r:0,w:0,x:0}, N=x=>Number(x||0).toLocaleString("zh-TW");
+    if(img.guess<=img.n*.3) localStorage.setItem(USE_LV,String(useLevel(pct))); localStorage.removeItem(USE_NEW); useBadge();
     el.innerHTML=`<div class="usebar${pct>=85?" hi":""}"><i style="--v:${Math.min(100,pct).toFixed(2)}%"></i></div>
       <p class="usetot"><b>${fmtB(total)}</b> / 1 GiB(${pct<10?pct.toFixed(1):Math.round(pct)}%,估算)</p>
       <ul class="usel"><li><span>圖片(造型、日常立繪、底模)</span><b>${fmtB(img.bytes)}</b><small>${img.n} 張${img.miss?`;其中 ${img.miss} 張不在這台裝置,${img.guess?(img.fromRemote?`${img.fromRemote} 張用別台量好的大小、${img.guess} 張用一般大小估`:"用一般大小估"):"用別台裝置量好的大小"}`:""}</small></li>
@@ -1191,8 +1223,9 @@ async function renderUse(){ const el=$("#usePanel"); if(!el||USE_BUSY) return; U
       <li><span>存檔與其他</span><b>${fmtB(save+other)}</b><small>遊戲存檔、歌曲、打歌、成員設定</small></li></ul>
       <p class="hint">這台裝置今天:讀取 ${N(o.r)} 次、寫入 ${N(o.w)} 次、刪除 ${N(o.x)} 次。免費額度每天讀取 5 萬、寫入與刪除各 2 萬(兩台裝置合計,台灣時間下午三、四點重置)。</p>
       ${img.guess>img.n*.3?`<p class="hint warn">這台裝置還沒有大部分的圖片,上面是粗估。用平常玩的那台(圖片都在的電腦或手機)打開一次「雲端用量」,它會把實際大小放上雲端,這台再打開就會準。</p>`:""}
-      <p class="hint">${pct>=85?(img.guess>img.n*.3?"粗估已經接近 1 GiB;先到平常玩的那台看實際用量再決定要不要省空間。":"快到 1 GiB 了:先用下面的「原圖壓縮與轉存」「立繪瘦身」「刪除上一版備份」把空間省下來。"):"離 1 GiB 還遠。"}</p>
-      ${slimHTML(img)}` ; bindSlim(img) }
+      <p class="hint">${pct>=85?(img.guess>img.n*.3?"粗估已經接近 1 GiB;先到平常玩的那台看實際用量再決定要不要省空間。":"快到 1 GiB 了:先用下面的「原圖壓縮與轉存」「立繪瘦身」「刪除上一版備份」把空間省下來。"):pct>=70?"已經用到七成以上。還可以繼續加衣服;想先準備的話,可以用下面的按鈕省空間,或把 Firebase 改成用多少付多少的方案。":"離 1 GiB 還遠。"}${room&&img.guess<=img.n*.3?`照現在的平均,大約還放得下 ${N(room.solo)} 套單人造型,或 ${N(room.group)} 套五人團體服。`:""}</p>
+      ${slimHTML(img)}${syAuth()&&syCfg()?unusedHTML(U):""}` ; bindSlim(img);
+    const ug=$("#unusedGo"); if(ug) ug.onclick=async()=>{ ug.disabled=true; try{ await unusedScan(n=>{ ug.textContent=`檢查中…${N(n)} 張` }); renderUse() }catch(e){ logErr("雲端用量",e); toast2(syMsg(e)); ug.disabled=false; ug.textContent="再試一次" } } }
   catch(e){ el.innerHTML=`<p class="hint">算不出來:${esc(String(e?.message||e))}</p>`; logErr("雲端用量",e) }
   finally{ USE_BUSY=false } }
 /* 省空間(2026-10-30):立繪瘦身(12 張全身 → 1 張全身+11 張臉部小圖)、刪除上一版備份。都要登入,做完自動同步、刪掉雲端的舊圖 */
@@ -1246,6 +1279,7 @@ async function sqzCompare(go){ const dlg=document.createElement("dialog"); dlg.c
     dlg.querySelector("#sqzYes").onclick=()=>{ close(); go() } };
   dlg.showModal(); await load() }
 $("#useBtn")&&($("#useBtn").onclick=()=>{ const el=$("#usePanel"); if(!el.classList.contains("hidden")&&!USE_BUSY){ el.classList.add("hidden"); return } renderUse() });
+useBadge();
 /* 日常立繪更新(2026-10-27):只有還是舊版處理方式的立繪才提醒;更新完就不再出現 */
 async function outdatedSprites(){ const jobs=[]; if(!window.spriteOutdated) return jobs;
   for(const l of Object.values(ITEMS)){ if(!l||l.deleted) continue;   // 打歌服、舞台服做過立繪的也算(沒做過立繪的 spriteOutdated 會跳過)

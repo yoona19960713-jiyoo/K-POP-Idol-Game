@@ -28,6 +28,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   舊存檔    拿掉後來才有的欄位(榜單、記憶、日記…)重新開機,玩半天、開手機
   舊裝置    很久沒開的裝置第一次開新版,不會把雲端的新劇情蓋回舊版(2026-12-23)
   雲端同步  假的雲端:第一次上傳、兩台裝置進度不同時選雲端/選這台、讀雲端前先備份、回到前景接上(2026-11-30)
+  雲端用量  用到七成時提醒一次、選單的「!」看過就消失;檢查沒在用的舊圖只數不刪(2026-12-26)
   存檔備份  手動備份 → 回到那一份(回去前先另外備份目前的進度)(2026-11-30)
   停頓      對話、演唱會、過場的圖都先備好再出現(A55 自測的停頓,2026-12-25)
   雙人長對話  兩位成員都到片段標示的關係階段才演(2026-12-25)
@@ -1088,6 +1089,48 @@ async def g_cloud(r):
     r.notes.append(f"雲端:上傳、衝突選雲端/選這台、前景接上都正常;備份 {len(bak)} 份")
 
 
+async def g_usage(r):
+    """雲端用量(假的 Firestore):沒到七成不吵;到七成跳一次提示、選單按鈕有「!」,打開雲端用量後消失、不重複提醒;檢查沒在用的舊圖只讀不寫。"""
+    _, sec, _, _, _ = _fs_mock()
+    writes, H = [], lambda i: f"{i:032x}"
+    async def fs(route):
+        rq = route.request
+        if rq.method != "GET" and ":runQuery" not in rq.url and "/blobs/" in rq.url: writes.append(rq.method + " " + rq.url)
+        if rq.method == "GET" and "/blobs?" in rq.url:   # 兩頁:在用的 1、2,沒在用的 3(舊存法,兩塊)、4
+            second = "pageToken=" in rq.url
+            ids = [H(3) + "-1", H(4)] if second else [H(1), H(2), H(3) + "-0"]
+            return await route.fulfill(json={"documents": [{"name": "projects/p/databases/(default)/documents/users/U/blobs/" + i} for i in ids], **({} if second else {"nextPageToken": "x"})})
+        if rq.method == "GET": return await route.fulfill(status=404, json={"error": {"code": 404, "status": "NOT_FOUND", "message": "nf"}})
+        await route.fulfill(json=[{"readTime": "x"}] if ":runQuery" in rq.url else {"updateTime": "2026-12-26T00:00:00.000001Z"})
+    await r.ctx.route("https://securetoken.googleapis.com/**", sec)
+    await r.ctx.route("https://firestore.googleapis.com/**", fs)
+    await r.ctx.add_init_script("window.USE_WAIT=300;localStorage.setItem('kpopSync.cfg',JSON.stringify({apiKey:'k',projectId:'p'}));localStorage.setItem('kpopSync.auth',JSON.stringify({uid:'U',email:'a@b.c',refreshToken:'R'}))")
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    setup = """async mb=>{ window.USE_WAIT=1e9; useWatch(); ITEMS={'LOOK-T':{code:'LOOK-T',kind:'look',type:'solo',seasons:[],members:{m1:{img:'blob:%s',iq:'blob:%s',sprites:{neutral:'blob:%s'}}}}};
+      await IDB.set('blobSizes',{['%s']:mb*1048576/.75/2,['%s']:mb*1048576/.75/2,['%s']:1048576}); await IDB.set('blobsV2',['%s','%s']);
+      window.__toasts=[]; const o=toast2; if(!window.__hook){ window.__hook=1; toast2=t=>{ __toasts.push(t); o(t) } }
+      localStorage.removeItem('kpopGame.useDay'); window.USE_WAIT=50; useWatch(); await new Promise(k=>setTimeout(k,900));
+      return {t:__toasts.filter(x=>x.includes('雲端空間')),b:$('#menuBadge').textContent} }""" % (H(1), H(1), H(2), H(1), H(2), H(3), H(1), H(2))
+    a = await pg.evaluate(setup, 300)
+    r.bad_if(a["t"] or a["b"], f"才用三成就提醒了({a})")
+    a = await pg.evaluate(setup, 760)
+    r.bad_if(len(a["t"]) != 1 or "74%" not in a["t"][0] or a["b"] != "!", f"用到七成沒有正確提醒({a})")
+    a = await pg.evaluate(setup, 765)
+    r.bad_if(a["t"] or a["b"] != "!", f"同一級重複提醒,或還沒看過「!」就消失({a})")
+    await pg.evaluate("$('#menuBtn').click()"); await pg.wait_for_timeout(300)
+    await pg.evaluate("$('#useBtn').click()"); await pg.wait_for_selector("#unusedGo", timeout=8000)
+    r.bad_if(await pg.evaluate("$('#menuBadge').textContent+$('#useBadge').textContent") != "", "看過雲端用量後「!」還在")
+    await pg.evaluate("$('#usePanel').scrollIntoView()"); await r.audit("雲端用量")
+    await pg.evaluate("$('#unusedGo').click()"); await pg.wait_for_function("$('#unusedGo')?.textContent.includes('再檢查')", timeout=8000)
+    u = await pg.evaluate("IDB.get('blobUnused')")
+    r.bad_if(u["all"] != 4 or u["n"] != 2 or u["known"] != 1, f"沒在用的舊圖數錯了({u})")
+    r.bad_if(bool(writes), f"檢查舊圖時動到雲端的圖片({writes})")
+    await pg.evaluate("setDlg.close()")
+    r.notes.append("七成提醒一次、看過就消失;舊圖只數不刪")
+
+
 async def g_backup(r):
     """存檔備份:手動備份 → 進度往前 → 從選單「存檔備份」回到那一份(回去前會先另外備份目前的進度)。"""
     await r.boot()
@@ -1522,6 +1565,7 @@ GROUPS = [
     ("跳年", g_years),
     ("舊存檔", g_oldsave),
     ("雲端同步", g_cloud),
+    ("雲端用量", g_usage),
     ("舊裝置", g_olddev),
     ("存檔備份", g_backup),
     ("匯入片段", g_import),
