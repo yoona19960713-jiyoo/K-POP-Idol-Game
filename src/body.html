@@ -17,7 +17,7 @@
     <div class="ibtns">
       <button class="ibtn" id="memBtn" aria-label="成員"><svg viewBox="0 0 24 24"><circle cx="9.2" cy="8.6" r="3.3"/><path d="M3.2 19.6c.7-3.4 3-5.3 6-5.3s5.3 1.9 6 5.3"/><circle cx="16.6" cy="9.6" r="2.5"/><path d="M15.4 14.4c2.6-.2 4.6 1.4 5.3 4.4"/><path class="fillg" d="M19.6 2.6l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z"/></svg>成員</button>
       <button class="ibtn" id="phoneBtn" aria-label="手機"><svg viewBox="0 0 24 24"><rect x="6.4" y="2.6" width="11.2" height="18.8" rx="2.6"/><path d="M10.3 5.1h3.4"/><path class="fillg" d="M12 10.2l.75 1.9 1.9.75-1.9.75-.75 1.9-.75-1.9-1.9-.75 1.9-.75z"/><path d="M10.6 18.4h2.8"/></svg>手機<span class="badge" id="badge"></span></button>
-      <button class="ibtn" id="menuBtn" aria-label="選單"><svg viewBox="0 0 24 24"><path d="M5 7h14M7.5 12h9M5 17h14"/><circle class="fillg" cx="3.4" cy="12" r=".9"/><circle class="fillg" cx="20.6" cy="12" r=".9"/></svg>選單</button>
+      <button class="ibtn" id="menuBtn" aria-label="選單"><svg viewBox="0 0 24 24"><path d="M5 7h14M7.5 12h9M5 17h14"/><circle class="fillg" cx="3.4" cy="12" r=".9"/><circle class="fillg" cx="20.6" cy="12" r=".9"/></svg>選單<span class="badge" id="menuBadge"></span></button>
     </div>
   </div>
   <div class="sync-dot" id="syncDot"></div>
@@ -78,7 +78,7 @@
     <div id="inBox" class="row"><input type="text" id="syEmail" placeholder="Email" autocomplete="username"><input type="password" id="syPw" placeholder="密碼" autocomplete="current-password"><button class="b pri" id="signIn">登入</button></div>
     <div id="outBox" class="row hidden"><span id="who"></span><button class="b pri" id="syncBtn">立即同步</button><button class="b" id="signOut">登出</button></div>
     <p class="st" id="syStatus"></p>
-    <div class="row" id="useRow"><button class="b" id="useBtn">雲端用量</button><span class="st">圖片、劇情、存檔各用了多少,離免費的 1 GiB 還有多遠</span></div>
+    <div class="row" id="useRow"><button class="b" id="useBtn">雲端用量<span class="ubadge" id="useBadge"></span></button><span class="st">圖片、劇情、存檔各用了多少,離免費的 1 GiB 還有多遠</span></div>
     <div id="usePanel" class="usep hidden"></div>
 
     <h3>資料來源</h3>
