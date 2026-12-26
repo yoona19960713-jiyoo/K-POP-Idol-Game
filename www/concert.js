@@ -120,12 +120,14 @@ async function runConcert(c){
   /* 觀眾席手燈(2026-12-22 健檢重做):以前每一格重畫一千多顆,演唱會的負擔幾乎都在這裡。
      改成分 6 層(遠近 2 × 節奏 3),每層只畫一次,擺動交給瀏覽器移動整層;畫面大小或顏色變了才重畫 */
   const STK=[...el.querySelectorAll(".cnsticks canvas")], dotsL=STK.map(()=>[]); let col=LIGHT[0], stW=0, stH=0;
+  const FC=window.fancColor?.()||null, near=[], stURL=FC?window.fancStick?.():"", nearI=stURL?new Image():null;   // 最前排的人手上拿的就是選好的那支手燈(個人舞台換成她的代表色,只留光點)
   let stTok=0;
   const paintSticks=()=>{ const me=++stTok, box=STK[0].parentNode, w=box.clientWidth, vis=box.clientHeight, dpr=Math.min(2,devicePixelRatio||1), fresh=w!==stW||vis!==stH; if(!w||!vis) return; const h=vis/.62;   // 這一層只蓋畫面下面 62%
-    if(w!==stW||vis!==stH){ stW=w; stH=vis; dotsL.forEach(d=>d.length=0); const n=Math.round(w*h/260);
+    if(w!==stW||vis!==stH){ stW=w; stH=vis; dotsL.forEach(d=>d.length=0); near.length=0; for(let i=0,m=Math.round(w/46);i<m;i++) near.push([(i+.5+(Math.random()-.5)*.7)*w/m,vis*(.9+Math.random()*.16),vis*(.2+Math.random()*.1),(Math.random()-.5)*.6,3+i%3]); const n=Math.round(w*h/260);
       for(let i=0;i<n;i++){ const y=Math.pow(Math.random(),.7); dotsL[(y>.5?3:0)+Math.floor(Math.random()*3)].push([Math.random()*w,h*(.42+y*.58)-(h-vis),y]) } }
     const one=(c,k)=>{ const x=c.getContext("2d"); if(fresh||!c._ok){ c.width=Math.round(w*dpr); c.height=Math.round(vis*dpr); c._ok=1 } else { x.setTransform(1,0,0,1,0,0); x.clearRect(0,0,c.width,c.height) } x.setTransform(dpr,0,0,dpr,0,0); x.globalCompositeOperation="lighter"; x.fillStyle=col;
-      for(const [px,py,y] of dotsL[k]){ x.globalAlpha=.35+.45*y; x.beginPath(); x.arc(px,py,1+(.4+y*1.1)*1.6,0,6.283); x.fill() } };
+      for(const [px,py,y] of dotsL[k]){ x.globalAlpha=.35+.45*y; x.beginPath(); x.arc(px,py,1+(.4+y*1.1)*1.6,0,6.283); x.fill() }
+      if(k>2&&nearI?.naturalWidth&&col===FC?.c){ x.globalCompositeOperation="source-over"; x.globalAlpha=1; for(const [nx,ny,nh,ro,l] of near) if(l===k){ x.save(); x.translate(nx,ny+nh*.5); x.rotate(ro); const nw=nh*nearI.naturalWidth/nearI.naturalHeight; x.drawImage(nearI,-nw/2,-nh,nw,nh); x.restore() } } };
     if(fresh) STK.forEach(one); else { let k=0; const nx=()=>{ if(me!==stTok||!el.isConnected) return; one(STK[k],k); if(++k<STK.length) requestAnimationFrame(nx) }; nx() } };   // 2026-12-25:換歌換顏色時一格畫一層(6 格、0.1 秒),以前六層擠在同一格
   const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
   const sways=still?[]:STK.map((c,k)=>{ const amp=(k<3?.68:1.22)*4, ph=k*2.1, N=24;   // 5.24 秒一輪:上下擺兩次、左右晃一次
@@ -134,7 +136,7 @@ async function runConcert(c){
   const stRO=new ResizeObserver(paintSticks); stRO.observe(STK[0].parentNode);
   const $c=s=>el.querySelector(s), T=$c(".cntitle"), LN=$c(".cnline"), SCR=$c(".cnscreen");
   /* 粉絲文化(fanclub.js):選過應援色就用它(個人舞台用她的代表色),安可時亮出手燈;每首歌底下喊應援口號 */
-  const FC=window.fancColor?.()||null, ST=$c(".cnstick"), CH=$c(".cnchant"); if(FC){ ST.innerHTML=window.fancStick?.()||""; el.style.setProperty("--fan",FC.c) } let chT=[];
+  const ST=$c(".cnstick"), CH=$c(".cnchant"); if(FC){ if(stURL){ ST.innerHTML=`<img src="${stURL}" alt="">`; nearI.onload=()=>{ if(el.isConnected) paintSticks() }; nearI.src=stURL } el.style.setProperty("--fan",FC.c) } let chT=[];
   /* 背景照片裡的觀眾席原本是粉紅色的燈:選過應援色就把下半部染成現在的顏色(同一張圖畫一次,放在背景裡一起動;換顏色才重畫) */
   const TB=FC?document.createElement("canvas"):null, TI=FC?new Image():null; let tintC="";
   const tint=()=>{ if(!TB||!TI.naturalWidth||tintC===col||!el.isConnected) return; const B=$c(".cnbg"), w=B?.clientWidth, h=B?.clientHeight; if(!w||!h) return; tintC=col; const k=Math.min(1.5,devicePixelRatio||1), x=TB.getContext("2d"); TB.width=Math.round(w*k); TB.height=Math.round(h*k);
