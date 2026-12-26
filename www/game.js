@@ -312,7 +312,9 @@ const cloudSnips=()=>Object.values(SCRIPTS);
 const snips=()=>[...cloudSnips(),...WX_SNIPS];
 const ENTRY=["encounter","practice","request","friction","surprise","worry","between","pairlong","long","chat","situ","arc"];
 const TALK=["topic","chat","worry","request","encounter","situ","arc"];
-const OFFICE=["chat","request","surprise","long","worry","situ","arc"];
+const OFFICE=["chat","request","surprise","long","worry","situ","arc","topic","encounter"];   // 2026-12-26:加上話題、偶遇(寫在辦公室的話題以前請她過來也演不到);練習中、摩擦是走進房間才看到的,不放
+const SUMMON_FROM=["practice","studio","vocal","lobby","photo","styling"];   // 辦公室「請她過來」:她人在公司這幾個地方才請得到(以前只有練習室、錄音室);在外面、在宿舍請不到
+window.SUMMON_FROM=SUMMON_FROM;
 const PAIR_TYPES=["between","group","pairlong","away"];
 /* ---------- 劇本工坊 v3:事件紀錄、情境變數、出場條件、事件劇本 ----------
    片段可以帶 req(出場條件,例如演唱會後一週內)與 {變數}(遊戲執行時換成真正的名稱);變數缺資料的片段不會出場。
@@ -533,8 +535,19 @@ function blockAt(min=S.min,day=S.day){ const B=window.promoBlocks?.(day)||(dateO
   for(let i=0;i<B.length;i++) if(min>=B[i].at){ b=B[i]; nx=B[i+1]||null } return {b,nx} }
 function doingOf(b,id,place,wd){ if(place?.startsWith("外出:")) return b.pdo||place.slice(3); const base=b.wdn?.[wd]||b.n;
   if(b.n==="自主練習"&&/^(living|kitchen|bed_)/.test(place||"")) return b.doing?.[id]==="寫詞"?"寫詞":"休息"; return b.doing?.[id]||base }
-function assign(){S.where={}; S.doing={}; const wk=typeof wxNow==="function"?wxNow():"clear", {b}=blockAt(), wd=dateOf(S.day).getDay();
-  for(const m of M){ const src=(wk!=="clear"&&b.wet)||b.wd?.[wd]||b.w; let w={...(src[m.id]||src.all||b.w[m.id]||b.w.all||{practice:1})}; const r=rng(seedOf(S.day,b.at,m.id));
+/* 2026-12-26:作息表裡偶爾才有的安排(DAILY.SCHED 的 rare):試裝、拍攝。用日期當種子,同一天重新整理也一樣;被叫到的人在同一個房間。
+   以前造型室和攝影棚只有夏恩會去,寫給其他四位(和兩三個人一起)在那裡的片段一整年都演不到 */
+function rareAt(b,day=S.day){ const R=b?.rare; if(!R) return null; const r=rng(seedOf(day,b.at,"rare")), dt=dateOf(day), wd=dt.getDay(), md=(dt.getMonth()+1)*100+dt.getDate(), K=R.peak, hot=K&&(K.md[0]<=K.md[1]?md>=K.md[0]&&md<=K.md[1]:md>=K.md[0]||md<=K.md[1]);
+  if(!(r()<(hot?K.p:R.p))) return null;
+  if(R.notWd?.includes(wd)||(R.noEval&&window.evalOn?.(day))) return null;
+  const rooms=Object.fromEntries(Object.entries(R.w).filter(([k])=>PL[k]?.open.includes(slotOfMin(b.at)))); if(!Object.keys(rooms).length) return null;
+  const room=pickKey(rooms,r); let ids=(R.from||M.map(m=>m.id)).filter(id=>!R.off?.[id]?.includes(wd)&&!window.sickIs?.(id));
+  if(R.pick){ const P=[...ids]; ids=[]; while(P.length&&ids.length<R.pick) ids.push(P.splice(Math.floor(r()*P.length),1)[0]); if(ids.length<R.pick) return null }
+  return {room,ids,n:R.n?.[room]||b.n} }
+window.schedRare=rareAt;
+function assign(){S.where={}; S.doing={}; const wk=typeof wxNow==="function"?wxNow():"clear", {b}=blockAt(), wd=dateOf(S.day).getDay(), rare=rareAt(b);
+  for(const m of M){ if(rare?.ids.includes(m.id)){ S.where[m.id]=rare.room; S.doing[m.id]=rare.n; continue }
+    const src=(wk!=="clear"&&b.wet)||b.wd?.[wd]||b.w; let w={...(src[m.id]||src.all||b.w[m.id]||b.w.all||{practice:1})}; const r=rng(seedOf(S.day,b.at,m.id));
     for(const k of Object.keys(w)) if(b.only?.[k]&&!b.only[k].includes(wd)) delete w[k];
     if(wk!=="clear") delete w.river;
     const ok=Object.fromEntries(Object.entries(w).filter(([k])=>k.startsWith("外出")||PL[k==="bedroom"?"bed_"+m.id:k]?.open.includes(S.slot)));
@@ -670,7 +683,7 @@ function renderInside(){if(view==="map") return; const B=INSIDE[view];
     const p=PL[rm.pid], open=p.open.includes(S.slot), vis=false;
     const ppl=open?who(rm.pid):[];
     const dis=!open, [x,y,w,h]=rm.r;
-    const own=p.owner, st0=p.facOnly?FACN[rm.fac]?.[1]||"":!open?openText(p):own?(ppl.some(m=>m.id===own)?(ppl.length>1?ppl.map(m=>m.n).join("、"):window.sickIs?.(own)?"在休息":"在房間"):ppl.length?ppl.map(m=>m.n).join("、")+"在這裡":"不在"):ppl.length?ppl.map(m=>m.n).join("、"):"沒有人";
+    const own=p.owner, st0=p.facOnly?FACN[rm.fac]?.[1]||"":!open?openText(p):own?(ppl.some(m=>m.id===own)?(ppl.length>1?ppl.map(m=>m.n).join("、"):window.sickIs?.(own)?"在休息":window.nightAwake?.(own)?"燈還亮著":"在房間"):ppl.length?ppl.map(m=>m.n).join("、")+"在這裡":"不在"):ppl.length?ppl.map(m=>m.n).join("、"):"沒有人";
     const oc0=open&&!p.facOnly?window.ovhAt?.(rm.pid):null, st=oc0?`${byId(oc0.a).n}、${byId(oc0.b).n}・在聊天`:st0;
     const xr=rm.xr||[18,82], n=ppl.length, r=rng(seedOf(S.day,S.slot,view,ri)); let hits="";
     const oc=open&&!p.facOnly?window.ovhAt?.(rm.pid):null, fpos={};   // 成員之間:兩人在聊天(ovh.js)
@@ -678,8 +691,8 @@ function renderInside(){if(view==="map") return; const B=INSIDE[view];
       const X=x+w*fx/100, H=rm.h*m.cm/168, of=outfitAt(m.id,rm.pid,S.slot); fpos[m.id]=[X,rm.feet-H];
       if(open&&!p.facOnly) hits+=`<button class="fighit" data-meet="${m.id}" data-pid="${rm.pid}" style="left:${X}%;top:${rm.feet-H}%;height:${H}%;width:${(H*.2).toFixed(2)}%" aria-label="${m.n}"></button>`;   // 點成員 → 互動面板(meet.js)
       return `<span class="shadowfoot" style="left:${X}%;top:${rm.feet}%;width:${H*.32}cqw"></span><img class="fig${FIG_FADE?" fadein":""}" alt="${m.n}" src="${spr(m.id,of,window.sickIs?.(m.id)?"tired":"neutral")}" style="left:${X}%;top:${rm.feet-H}%;height:${H}%">`}).join("");
-    const wk=open&&!p.facOnly&&!oc?window.walkinAt?.(rm.pid):null, wh=wk&&wk.hint!=="none"?`<span class="wkhint ${["sound","door"].includes(wk.hint)?wk.hint:"light"}" style="left:${(x+w/2).toFixed(2)}%;top:${(y+h*.32).toFixed(2)}%" aria-hidden="true"></span>`:"";   // 擬真 ④:很淡的提示
-    const ob=wh+(oc?((A,B)=>A&&B?`<span class="ovbub" style="left:${((A[0]+B[0])/2).toFixed(2)}%;top:${(Math.min(A[1],B[1])-1.2).toFixed(2)}%;--a:${byId(oc.a).c};--b:${byId(oc.b).c}" aria-hidden="true"><i></i><i></i><i></i></span>`:"")(fpos[oc.a],fpos[oc.b]):"");
+    const wk=open&&!p.facOnly&&!oc?window.walkinAt?.(rm.pid):null, awake=open&&own&&!oc&&window.nightAwake?.(own), wh=(wk&&wk.hint!=="none")||awake?`<span class="wkhint ${wk&&["sound","door"].includes(wk.hint)?wk.hint:"light"}" style="left:${(x+w/2).toFixed(2)}%;top:${(y+h*.32).toFixed(2)}%" aria-hidden="true"></span>`:"";   // 深夜她在自己房間睡不著:房間裡一點暖光(night.js),跟「等你處理的狀況」同一種很淡的提示   // 擬真 ④:很淡的提示
+    const ob=wh+(oc?((A,B)=>A&&B?`<span class="ovbub" style="left:${((A[0]+B[0])/2).toFixed(2)}%;top:${(Math.min(A[1],B[1])-1.2).toFixed(2)}%;--a:${byId(oc.a).c};--b:${byId(oc.b).c}" aria-hidden="true"><i></i><i></i><i></i></span>`:"")(fpos[oc.a],fpos[oc.b]):"")+(awake&&fpos[own]?`<span class="ovbub awake" style="left:${fpos[own][0].toFixed(2)}%;top:${(fpos[own][1]-1.2).toFixed(2)}%;--a:${byId(own).c};--b:${byId(own).c}" aria-hidden="true"><i></i><i></i><i></i></span>`:"");   // 她頭上的小泡泡:深夜大家都在自己房間,要看得出只有她還醒著
     return `${figs}${ob}<button class="room${!open?" closed":""}${vis?" visited":""}${dis&&!rm.fac?" dis":""}${rm.fac?" hasfac":""}" data-pid="${rm.pid}" ${rm.fac?`data-both="${rm.fac}"`:""} style="left:${x}%;top:${y}%;width:${w}%;height:${h}%" ${dis&&!rm.fac?`aria-disabled="true" data-why="${st}"`:""} aria-label="${rm.fl} ${rm.n},${st}${rm.fac?",也可以使用設施":""}">
       <span class="hl"></span><span class="rp${rm.lp==="r"?" r":""}${rm.r[1]<15?" b":""}"><span class="fl">${rm.fl}</span><span><span class="rn">${rm.n}</span><br><span class="rs">${st}</span></span>${rm.noFig&&ppl.length?facesHTML(ppl):""}${rm.noFig&&oc?`<span class="ovbub inplate" style="--a:${byId(oc.a).c};--b:${byId(oc.b).c}" aria-hidden="true"><i></i><i></i><i></i></span>`:""}</span>
       ${!open?`<span class="lockc">${openText(p)}</span>`:""}</button>${hits}`}).join("");
@@ -788,7 +801,7 @@ document.addEventListener("visibilitychange",()=>{ $("#stage").classList.toggle(
 
 function absentReports(r){const out=[];
   for(const p of PLACES){if(S.entered.includes(p.id)) continue; const ppl=who(p.id); if(!ppl.length||r()>.45) continue;
-    const ids=ppl.map(m=>m.id), cs=snips().filter(sn=>sn.type==="away"&&sn.at===p.sp&&(!sn.sl?.length||sn.sl.includes(S.slot))&&sn.who?.length&&sn.who.every(id=>ids.includes(id))&&reqOk(sn)&&(!window.SNFIT||(SNFIT.ok(sn)&&SNFIT.match(sn,p.id)>=0&&SNFIT.scene(sn.sc)===sn.sc))&&(S.seen[sn.code]==null||S.day-S.seen[sn.code]>=(sn.cd||4)));
+    const ids=ppl.map(m=>m.id), cs=snips().filter(sn=>sn.type==="away"&&sn.at===p.sp&&(!sn.period||sn.period===periodNow())&&(!sn.sl?.length||sn.sl.includes(S.slot))&&sn.who?.length&&sn.who.every(id=>ids.includes(id))&&reqOk(sn)&&(!window.SNFIT||(SNFIT.ok(sn)&&SNFIT.match(sn,p.id)>=0&&SNFIT.scene(sn.sc)===sn.sc))&&(S.seen[sn.code]==null||S.day-S.seen[sn.code]>=(sn.cd||4)));
     const sn=pickW(cs,r);
     if(sn){S.seen[sn.code]=S.day; const f=punctSn(fillVars(window.SNFIT?SNFIT.adapt(sn):sn)), txt=[f.sc?esc(f.sc):"",...(f.nodes?.start?.L||[]).filter(l=>l[0]!=="@").map(l=>l[0]?`<b style="color:${byId(l[0])?.c||"inherit"}">${esc(byId(l[0])?.n||"")}</b>「${esc(l[1])}」`:esc(l[1]))].filter(Boolean).map((t,i)=>i?`<span class="abl">${t}</span>`:t).join("");
       out.push(`<b>${p.n}</b>:${txt}`); continue}
@@ -915,7 +928,7 @@ function menu(){
   sceneRoom(null); D=null; $("#vbox").classList.add("locked"); $("#vbox").classList.remove("wait");
   const opts=[];
   for(const id of V.present) if(!V.talked.has(id)) opts.push(`<button class="vopt${window.recallReady?.(id,V.pid)?" rc":""}" data-talk="${id}">跟${byId(id).n}聊聊<small>${window.recallReady?.(id,V.pid)?"她好像有話想說・":""}約 15~30 分鐘</small></button>`);
-  if(V.pid==="office"&&!V.summoned){const inCo=M.filter(m=>["practice","studio"].includes(S.where[m.id]));
+  if(V.pid==="office"&&!V.summoned){const inCo=M.filter(m=>SUMMON_FROM.includes(S.where[m.id]));
     for(const m of inCo) opts.push(`<button class="vopt" data-sum="${m.id}">請${m.n}到辦公室<small>她在${PL[S.where[m.id]].n}</small></button>`)}
   opts.push(`<button class="vopt" id="leave">離開<small>${V.spent?`這次花了 ${fmtMin(V.spent)}`:"回到主畫面"}</small></button>`);
   $("#vopts").innerHTML=opts.join("");
