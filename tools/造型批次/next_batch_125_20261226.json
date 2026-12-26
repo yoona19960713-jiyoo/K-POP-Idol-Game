@@ -1,0 +1,3233 @@
+[
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-01",
+  "type": "solo",
+  "target": "ys",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "春"
+  ],
+  "name": "丁香花苞",
+  "concept": "睡前澆完窗邊那盆丁香，她才肯關燈。煙灰丁香色的雙層紗，小立領，一排布包釦。",
+  "base": "Smoky lilac double-gauze pajama set for spring: a small ruffled stand collar, a row of fabric-covered buttons, three-quarter balloon sleeves and matching full-length trousers.",
+  "attrs": {
+   "sweet": -1,
+   "pure": -2,
+   "lively": 1,
+   "fancy": 1,
+   "retro": -2
+  },
+  "tags": [
+   "睡衣",
+   "丁香",
+   "雙層紗",
+   "立領"
+  ],
+  "rarity": "R",
+  "pose": "stand",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "Spring sleepwear in smoky lilac double gauze, crinkled, thick and fully opaque. The long-line top buttons all the way up to a small stand collar edged with one narrow ruffle; the closure is a neat row of tiny covered buttons in deeper violet, and the roomy sleeves gather into a buttoned band just below the elbow. A pleated yoke lets the fabric fall easily to the hip. The trousers are the same gauze, full-length and gently tapered, with side pockets and a flat drawcord. Mauve knitted ankle socks and grey felt house slippers. Plain silver stud earrings. Hidden touch: a sprig of lilac blossom embroidered in violet thread on the left cuff band.",
+    "twist": "袖口繡了一小枝丁香，是她窗邊那盆花開的樣子。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-02",
+  "type": "solo",
+  "target": "ys",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "夏"
+  ],
+  "name": "午夜藍莓",
+  "concept": "半夜冰箱前面，隊長偷吃了三顆藍莓，明天會自己招供。藍莓色泡泡紗，奶油白滾邊。",
+  "base": "Blueberry-blue seersucker summer pajama set with an open-collar short-sleeve shirt and knee-length wide shorts, cream piping and round navy buttons.",
+  "attrs": {
+   "sweet": 0,
+   "pure": -1,
+   "lively": 0,
+   "fancy": 2,
+   "retro": -1
+  },
+  "tags": [
+   "睡衣",
+   "泡泡紗",
+   "藍莓",
+   "短袖"
+  ],
+  "rarity": "R",
+  "pose": "drink",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "A blueberry-blue seersucker two-piece made for hot nights, puckered in fine tone-on-tone stripes and completely opaque. Its short-sleeved shirt has a rounded notch collar, five glossy navy buttons shaped like berries and a straight hem that covers the waistband. The matching shorts are cut wide and end at the knee, pleated under an elastic waist. Cream piping outlines the collar, sleeve edges, single pocket and side seams. Cream terry slides with a blueberry-blue strap. Small round amethyst stud earrings and a thin violet cord bracelet. Hidden touch: three berries and one leaf are embroidered low on the hem, as if they had rolled out of the pocket.",
+    "twist": "三顆藍莓繡在衣角，像從口袋滾出來的證據。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-03",
+  "type": "solo",
+  "target": "ys",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "秋"
+  ],
+  "name": "睡著的琴鍵",
+  "concept": "練完最後一首歌，琴蓋闔上，她也該睡了。黑色磨毛棉，袖口和褲口是一格一格的琴鍵。",
+  "base": "Black brushed-cotton autumn pajama set with a shawl collar and wrap tie; cuffs and trouser hems are bordered with black-and-ivory piano-key blocks.",
+  "attrs": {
+   "sweet": 1,
+   "pure": 1,
+   "lively": 2,
+   "fancy": 0,
+   "retro": -1
+  },
+  "tags": [
+   "睡衣",
+   "琴鍵",
+   "黑白",
+   "磨毛棉"
+  ],
+  "rarity": "R",
+  "pose": "clasp",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "Black brushed cotton, matte and velvety, sewn into a wrap pajama jacket with a wide shawl collar that crosses high over a black crew-neck undershirt and fastens with a soft self tie at the side of the waist. Long straight sleeves. The full-length trousers fall wide and heavy with a flat front. Around every cuff and trouser hem runs a border of ivory and black cotton blocks arranged like piano keys, clean and graphic. Charcoal wool-felt slippers with ivory stitching, black ribbed socks. Slim silver bar earrings. Hidden touch: a single key in the left cuff border is violet, the note she always starts the warm-up on.",
+    "twist": "左邊袖口有一個琴鍵是紫色的，是她每天開嗓的第一個音。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-04",
+  "type": "solo",
+  "target": "ys",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "冬"
+  ],
+  "name": "芋頭熱可可",
+  "concept": "冬天的宿舍，她一個人能喝掉兩杯。芋頭紫的鋪棉睡衣，縫線是一顆顆小星星。",
+  "base": "Taro-purple quilted winter pajama set stitched all over with small stars: a zip-free button jacket with a round collar, matching quilted trousers and fleece-lined slippers.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -1,
+   "lively": 1,
+   "fancy": 2,
+   "retro": 0
+  },
+  "tags": [
+   "睡衣",
+   "鋪棉",
+   "芋頭紫",
+   "星星"
+  ],
+  "rarity": "R",
+  "pose": "drink",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "Taro purple from shoulder to ankle in lightly padded cotton, the quilting lines drawn as rows of little stars instead of diamonds. The jacket has a round flat collar, dropped shoulders, large mother-of-pearl buttons and two deep patch pockets lined with cocoa-brown fleece; under it, a cocoa ribbed crew-neck top. The trousers are quilted to the knee and plain brushed cotton below, gathered softly at the ankle. Fluffy cocoa-brown slippers and lilac cable socks. Tiny silver star earrings. Hidden touch: one star near the hem is stitched in white thread with a tail, a falling star that only shows when she sits down.",
+    "twist": "衣襬有一顆拖著尾巴的白色流星，坐下來才看得到。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-05",
+  "type": "solo",
+  "target": "tr",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "春"
+  ],
+  "name": "靜音模式",
+  "concept": "手機調靜音，人也調靜音。石墨灰的圓領睡衣，只有一道紅。",
+  "base": "Graphite-grey jersey spring pajama set with a crew neck, one narrow red woven tape down the sleeve and a small plain red square stitched on the chest.",
+  "attrs": {
+   "sweet": 1,
+   "pure": 0,
+   "lively": 2,
+   "fancy": 2,
+   "retro": 1
+  },
+  "tags": [
+   "睡衣",
+   "石墨灰",
+   "紅線",
+   "極簡"
+  ],
+  "rarity": "R",
+  "pose": "phone",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "tr": {
+    "outfit": "Quiet on purpose. A graphite-grey pajama set in dense compact jersey: the long-sleeved crew-neck top is cut straight and a little long in the arm, with a ribbed neckline and split side hems, and a narrow red woven tape runs down the outside of the right sleeve from shoulder to cuff. The trousers are plain and full-length with a flat elastic waist and deep pockets. On the left chest sits one small smooth red cotton square with no lettering. Light grey ribbed socks and black suede house slippers. One silver ear cuff and a small silver hoop. Hidden touch: the inside of the neckband is red, visible only when the collar rolls.",
+    "twist": "領口裡面是紅色的，翻起來才看得到，像她很少說出口的那句話。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-06",
+  "type": "solo",
+  "target": "tr",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "夏"
+  ],
+  "name": "冰塊的聲音",
+  "concept": "冰塊在杯子裡敲了兩下，她說這個可以取樣。黑色棉麻，紅色抽繩。",
+  "base": "Black cotton-linen summer pajama set: a collarless short-sleeve tunic top with a slanted hem, wide knee-length shorts and one long red drawcord.",
+  "attrs": {
+   "sweet": 2,
+   "pure": 1,
+   "lively": 1,
+   "fancy": 2,
+   "retro": 0
+  },
+  "tags": [
+   "睡衣",
+   "棉麻",
+   "黑色",
+   "紅色抽繩"
+  ],
+  "rarity": "R",
+  "pose": "drink",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "tr": {
+    "outfit": "Black cotton-linen, washed until it hangs like water, still thick and opaque. The top is collarless with a clean round neck, wide elbow-length sleeves and a hem that slants from the left hip to the right thigh, held by one flat black snap at the side. Roomy shorts reach the knee, with front tucks and hidden pockets; their drawcord is a long red braided rope whose two ends hang unevenly. Bare ankles, black leather slide slippers with a wide strap. Two silver ear cuffs and a slim silver band ring. Hidden touch: a pale grey ice-cube outline is embroidered inside the left pocket flap, where only she sees it.",
+    "twist": "口袋蓋裡繡著一顆冰塊，只有她自己知道。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-07",
+  "type": "solo",
+  "target": "tr",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "秋"
+  ],
+  "name": "生鏽的月亮",
+  "concept": "月亮太低了，看起來像生鏽。鐵鏽紅的磨毛棉睡衣，口袋上一輪滿月。",
+  "base": "Rust-red brushed-cotton autumn pajama shirt and trousers with dark-brown piping, oversized chest pocket and a plain tarnished-copper full moon appliqué.",
+  "attrs": {
+   "sweet": 1,
+   "pure": -1,
+   "lively": 2,
+   "fancy": 1,
+   "retro": -2
+  },
+  "tags": [
+   "睡衣",
+   "鐵鏽紅",
+   "月亮",
+   "磨毛棉"
+  ],
+  "rarity": "R",
+  "pose": "stand",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "tr": {
+    "outfit": "Rust red like an old iron gate. A brushed-cotton pajama shirt with a pointed camp collar, long sleeves with deep turned-back cuffs and a hem that curves lower at the back; dark coffee-brown piping follows every edge and the buttons are carved wood. One oversized pocket covers half of the left chest, and on it sits a smooth round moon in tarnished-copper satin. The matching trousers are straight and full-length, with a brown side stripe and turned-up hems. Coffee-brown shearling slippers, oatmeal wool socks. A blackened-silver ear cuff. Hidden touch: the moon is only stitched on three sides, so it works as a second, secret pocket.",
+    "twist": "那顆月亮只縫了三邊，其實是第二個口袋。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-08",
+  "type": "solo",
+  "target": "tr",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "冬"
+  ],
+  "name": "數黑羊",
+  "concept": "睡不著就數羊，數到第七隻她開始幫牠們編節奏。黑色厚絨布，滿身小白羊，只有一隻是紅的。",
+  "base": "Black heavyweight flannelette winter pajama set printed with small white sheep and a single red one, with a funnel neck, ribbed cuffs and tapered trousers.",
+  "attrs": {
+   "sweet": 0,
+   "pure": -1,
+   "lively": 1,
+   "fancy": 2,
+   "retro": -1
+  },
+  "tags": [
+   "睡衣",
+   "絨布",
+   "小羊",
+   "黑色"
+  ],
+  "rarity": "R",
+  "pose": "clasp",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "tr": {
+    "outfit": "Heavyweight black flannelette scattered with small white sheep, each one facing the same way. The pullover has a low folded funnel neck, raglan sleeves and long ribbed cuffs she can pull over her hands, plus a kangaroo pocket across the front. The tapered trousers match the print and end in ribbed ankle bands. Thick cream bouclé socks and black fleece slippers complete the set, so the feet look like hooves. Small silver hoops, one on each ear. Hidden touch: exactly one sheep, placed near the right side seam, is crimson and faces the opposite way.",
+    "twist": "整群羊裡只有一隻是紅色的，而且走反方向。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-09",
+  "type": "solo",
+  "target": "hy",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "春"
+  ],
+  "name": "櫻餅",
+  "concept": "大阪的春天是用吃的。淡粉的圓領睡衣，衣領剪成櫻葉的形狀。",
+  "base": "Pale sakura-pink cotton sateen spring pajama set with a matcha-green leaf-shaped collar, cream buttons and cropped straight trousers and full-length comfort.",
+  "attrs": {
+   "sweet": -3,
+   "pure": -2,
+   "lively": 0,
+   "fancy": 1,
+   "retro": -1
+  },
+  "tags": [
+   "睡衣",
+   "櫻花",
+   "抹茶綠",
+   "圓領"
+  ],
+  "rarity": "R",
+  "pose": "heart",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hy": {
+    "outfit": "Named after the rice cake wrapped in a leaf. Soft sakura-pink cotton sateen makes a loose blouse-style pajama top with a gathered neckline and full sleeves caught in narrow cuffs, and the flat collar is cut from matcha-green cotton in the shape of two overlapping cherry leaves with embroidered veins. Cream pearl buttons run down the front. The trousers are the same pink, straight and cropped above the ankle, with a thin green binding at the hem. White cotton split-toe socks and woven rush-straw house sandals with pink straps. Tiny pearl studs. Hidden touch: a line of seed stitches along the pocket looks like grains of rice.",
+    "twist": "口袋邊的小針腳是一粒一粒的米，衣領是包住它的葉子。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-10",
+  "type": "solo",
+  "target": "hy",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "夏"
+  ],
+  "name": "彈珠汽水",
+  "concept": "把瓶子倒過來，彈珠會唱歌。淡藍細格紋的棉紗睡衣，釦子像一顆顆彈珠。",
+  "base": "Pale aqua micro-gingham gauze summer pajama set with short plain sleeves, marble-like glass buttons and three-quarter trousers with ribbon side ties.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -2,
+   "lively": -1,
+   "fancy": 1,
+   "retro": -2
+  },
+  "tags": [
+   "睡衣",
+   "彈珠汽水",
+   "淡藍",
+   "棉紗"
+  ],
+  "rarity": "R",
+  "pose": "drink",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hy": {
+    "outfit": "Cool as a glass bottle in the shade: pale aqua and white micro-gingham in triple cotton gauze, airy yet opaque. A short-sleeved top opens down the front with round clear-blue buttons that look like marbles; it has a neat V-shaped neckline that stays high at the collarbones and a boxy hem at the hip. Three-quarter trousers narrow below the knee and close at each side with a small champagne ribbon. Bare feet in white cotton-thong house sandals. Small glass drop earrings in the same blue. Hidden touch: the lowest button is champagne gold instead of blue, the marble she managed to take out of the bottle.",
+    "twist": "最下面那顆釦子是香檳金的，是她真的從瓶子裡拿出來的那一顆。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-11",
+  "type": "solo",
+  "target": "hy",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "秋"
+  ],
+  "name": "月見糰子",
+  "concept": "滿月的晚上要擺糰子和芒草。霧米色的長睡衣，下襬繡著一片秋天。",
+  "base": "Mist-beige washed-cotton autumn pajama set with a long tunic top, embroidered pampas grass and three round dumplings along the hem, slim matching trousers.",
+  "attrs": {
+   "sweet": -1,
+   "pure": -3,
+   "lively": 2,
+   "fancy": 1,
+   "retro": -2
+  },
+  "tags": [
+   "睡衣",
+   "月見",
+   "芒草",
+   "刺繡"
+  ],
+  "rarity": "R",
+  "pose": "stand",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hy": {
+    "outfit": "A mist-beige washed-cotton tunic that reaches mid-thigh, worn over slim full-length trousers of the same cloth. The tunic has a small round collar, a short buttoned placket and long sleeves with a single deep tuck at the wrist. Around its hem, silvery pampas grass is embroidered bending in one direction, and near the right side three round white dumplings are stacked on a tiny wooden stand. A slim champagne cord marks the side vents. Ivory wool socks, chestnut-brown felt slippers. Moon-white shell stud earrings. Hidden touch: on the back, just below the collar, one round champagne moon completes the picture.",
+    "twist": "月亮繡在背後，糰子在前面，中間隔著她。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-12",
+  "type": "solo",
+  "target": "hy",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "冬"
+  ],
+  "name": "雪兔",
+  "concept": "在托盤上捏一隻雪兔，隔天早上還在。雪白的長絨睡衣，口袋上的兔子有兩片葉子耳朵。",
+  "base": "Snow-white plush winter pajama set with a rounded ribbon-tied neckline and a pocket shaped like a Japanese snow rabbit with green leaf ears and red-berry eyes.",
+  "attrs": {
+   "sweet": -3,
+   "pure": -3,
+   "lively": 0,
+   "fancy": 2,
+   "retro": -1
+  },
+  "tags": [
+   "睡衣",
+   "雪兔",
+   "長絨",
+   "雪白"
+  ],
+  "rarity": "R",
+  "pose": "clasp",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hy": {
+    "outfit": "Snow-white long-pile plush, dense and cloudlike. The pullover has a softly rounded neckline tied with one champagne velvet ribbon, wide sleeves and a hem that ends below the hip. Its single front pocket is shaped like a yukiusagi, the little rabbit children press out of snow: a smooth white half-dome with two green felt leaves for ears and two tiny red beads for eyes. The matching trousers are straight and loose, banded in ribbed ivory knit at the ankle. White pom-pom slippers and pale green socks. Pearl stud earrings. Hidden touch: three small pawprints are embossed into the plush beside the left hem.",
+    "twist": "衣襬邊有三個小小的腳印，雪兔半夜出去走了一圈。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-13",
+  "type": "solo",
+  "target": "he",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "春"
+  ],
+  "name": "蜜桃優格",
+  "concept": "保養的最後一步是吃一碗優格。蜜桃色的羅紋針織睡衣，貝殼釦。",
+  "base": "Peach ribbed-knit spring pajama set: a fitted button cardigan top with a scalloped collarless neckline, shell buttons and flowing wide-leg trousers.",
+  "attrs": {
+   "sweet": -3,
+   "pure": -1,
+   "lively": 0,
+   "fancy": 0,
+   "retro": -1
+  },
+  "tags": [
+   "睡衣",
+   "蜜桃",
+   "羅紋針織",
+   "貝殼釦"
+  ],
+  "rarity": "R",
+  "pose": "heart",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "he": {
+    "outfit": "Peach yogurt in knitted form: a two-piece lounge-sleep set in dense ribbed cotton knit, opaque and gently stretchy. The top is a slim cardigan worn closed, with a round neckline finished in tiny scallops, seven shell buttons, bracelet-length sleeves and a hem that sits over the hips. Matching wide-leg trousers flow to the floor from a smooth foldover waistband. A creamy white satin edging outlines the front opening and pockets. White satin-trimmed slippers with a small bow. Pearl stud earrings and a peach fabric scrunchie worn on the wrist. Hidden touch: one of the seven buttons is heart-shaped, third from the top.",
+    "twist": "七顆貝殼釦裡，第三顆是愛心。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-14",
+  "type": "solo",
+  "target": "he",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "夏"
+  ],
+  "name": "檸檬塔",
+  "concept": "熱到只想吃酸的。奶油黃的泡泡紗短袖套裝，白色波浪領像塔皮。",
+  "base": "Buttery yellow seersucker summer pajama set with puffed short sleeves, a white crimped collar like tart crust, and gathered mid-thigh shorts.",
+  "attrs": {
+   "sweet": -3,
+   "pure": -1,
+   "lively": -2,
+   "fancy": 0,
+   "retro": -1
+  },
+  "tags": [
+   "睡衣",
+   "檸檬",
+   "奶油黃",
+   "波浪領"
+  ],
+  "rarity": "R",
+  "pose": "peace",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "he": {
+    "outfit": "A buttery-yellow seersucker set as bright as a slice of lemon tart. The short-sleeved top has puffed shoulders, a softly shaped waist and a round white collar whose edge is crimped like pastry crust; small white buttons close it to the neck. The matching shorts are full and gathered with a ruffled paper-bag waist, lined and ending at mid-thigh. White ankle socks with a yellow frill, white quilted slippers. Pearl studs with a tiny gold leaf. Hidden touch: a thin lemon slice is appliquéd on the back pocket of the shorts, one bite missing.",
+    "twist": "後口袋有一片檸檬，已經被咬了一口。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-15",
+  "type": "solo",
+  "target": "he",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "秋"
+  ],
+  "name": "烤地瓜晚安",
+  "concept": "她用鋁箔紙包好的地瓜，今天每人一條。地瓜黃的細燈芯絨，紫皮色滾邊。",
+  "base": "Sweet-potato gold fine-corduroy autumn pajama set with reddish-purple piping, a wide round collar and a pocket holding a little baked sweet potato.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -1,
+   "lively": 1,
+   "fancy": 1,
+   "retro": -2
+  },
+  "tags": [
+   "睡衣",
+   "燈芯絨",
+   "地瓜",
+   "秋天"
+  ],
+  "rarity": "R",
+  "pose": "heart",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "he": {
+    "outfit": "Baked sweet-potato gold in fine needlecord, warm and velvety. The button-front top has a wide round collar, slightly gathered shoulders and full-length sleeves; reddish-purple piping, the exact shade of the skin, runs around the collar, cuffs and front edge. A curved patch pocket holds a small padded sweet potato that peeks out as if wrapped in silver foil. Straight, ankle-length trousers with the same purple piping down the sides. Purple knitted socks and cream boiled-wool slippers. Pearl stud earrings. Hidden touch: the lining of the pocket is quilted silver cotton, so it looks like the foil has just been opened.",
+    "twist": "口袋的內裡是銀色的，像剛打開的鋁箔紙。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-16",
+  "type": "solo",
+  "target": "he",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "冬"
+  ],
+  "name": "外婆的棉被",
+  "concept": "大邱外婆家的那條棉被，她央求做成睡衣。珊瑚、奶油、淡粉的小方塊拼布。",
+  "base": "Patchwork-quilted winter pajama set in coral, cream and blush cotton squares, with a band collar, big fabric buttons and plain coral trousers.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -2,
+   "lively": 1,
+   "fancy": 1,
+   "retro": -3
+  },
+  "tags": [
+   "睡衣",
+   "拼布",
+   "鋪棉",
+   "珊瑚"
+  ],
+  "rarity": "R",
+  "pose": "drink",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "he": {
+    "outfit": "Like wearing the quilt from grandmother's house in Daegu. The padded cotton jacket is pieced from small squares of coral, cream, blush pink and faded rose, some plain, some with miniature flowers, all hand-quilted with visible white stitches. It has a low band collar, big fabric-covered buttons and wide sleeves bound in coral velvet. Below it, plain coral flannel trousers fall straight to the ankle with patchwork only along the hems. Cream knitted slipper-socks with leather soles. Pearl studs and a coral ribbon bracelet. Hidden touch: inside the left cuff, one square is cut from an old blue apron.",
+    "twist": "左邊袖口裡有一塊藍布，是外婆的舊圍裙。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-17",
+  "type": "solo",
+  "target": "hr",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "春"
+  ],
+  "name": "胡蘿蔔晚安",
+  "concept": "濟州不只有橘子，還有胡蘿蔔。淡綠格紋睡衣，滿身小胡蘿蔔。",
+  "base": "Pale green checked cotton spring pajama set printed with small orange carrots, a boxy pullover with a buttoned neck and rolled knee-length trousers.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -1,
+   "lively": -2,
+   "fancy": 2,
+   "retro": 0
+  },
+  "tags": [
+   "睡衣",
+   "胡蘿蔔",
+   "格紋",
+   "濟州"
+  ],
+  "rarity": "R",
+  "pose": "wave",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hr": {
+    "outfit": "Everybody knows the tangerines; she wants credit for the carrots too. Pale green and white checked cotton, printed all over with small orange carrots standing up in rows. The boxy pullover has a grandad neckline with three orange buttons, long sleeves pushed up once and a straight hem with side vents. Relaxed trousers are rolled to just below the knee, showing a plain orange facing. Leaf-green terry slippers and white socks with a green stripe. One small silver huggie earring. Hidden touch: a carrot-top tuft of green yarn sticks out of the chest pocket and wobbles when she laughs.",
+    "twist": "口袋上冒出一撮綠色毛線葉子，一笑就會晃。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-18",
+  "type": "solo",
+  "target": "hr",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "夏"
+  ],
+  "name": "西瓜皮",
+  "concept": "把西瓜吃完，剩下的皮穿在身上。深淺綠的西瓜紋，翻邊是西瓜紅。",
+  "base": "Watermelon-rind striped summer pajama set in two greens with juicy red facings, a boxy short-sleeve top and loose mid-thigh shorts.",
+  "attrs": {
+   "sweet": -1,
+   "pure": -1,
+   "lively": -3,
+   "fancy": 2,
+   "retro": 1
+  },
+  "tags": [
+   "睡衣",
+   "西瓜",
+   "條紋",
+   "短袖"
+  ],
+  "rarity": "R",
+  "pose": "peace",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hr": {
+    "outfit": "Two shades of green in wavy watermelon-rind stripes, printed on crisp cotton lawn with full lining. The short-sleeved top is square and roomy with a round neck, its sleeve hems turned back to reveal watermelon red. Loose shorts in the same stripe end at mid-thigh, also turned up in red, and their white elastic waist looks exactly like the pale part of the rind. Red rubber-soled house slides, no socks. One tiny black seed-shaped stud and one small hoop earring. Hidden touch: seven black seeds are embroidered on the red facings, and each sits in a different place because she sewed them herself.",
+    "twist": "紅色翻邊上有七顆西瓜籽，位置亂七八糟，是她自己縫的。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-19",
+  "type": "solo",
+  "target": "hr",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "秋"
+  ],
+  "name": "夜釣",
+  "concept": "爺爺說夜釣不能講話，她撐了十一分鐘。海軍藍睡衣，小魚和浮標。",
+  "base": "Navy brushed-cotton autumn pajama set scattered with little silver fish and orange floats, orange piping, a zipped mock neck and straight trousers.",
+  "attrs": {
+   "sweet": 0,
+   "pure": 0,
+   "lively": 0,
+   "fancy": 2,
+   "retro": 0
+  },
+  "tags": [
+   "睡衣",
+   "夜釣",
+   "海軍藍",
+   "小魚"
+  ],
+  "rarity": "R",
+  "pose": "phone",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hr": {
+    "outfit": "The sea at eleven at night, in navy brushed cotton. Silver-grey fish swim across it in every direction, with a few round orange-and-white floats bobbing between them. The top is a pullover with a short zipped mock neck, long sleeves and orange piping over the shoulders; its zip pull is a small round float. Straight full-length trousers repeat the print and carry a deep side pocket with a buttoned flap. Lime-green wool socks, navy fleece moccasin slippers. One silver huggie shaped like a plain ring. Hidden touch: a thin orange fishing line is stitched from the left cuff to the hem, with one very surprised fish at the end.",
+    "twist": "一條橘色釣線從袖口縫到衣角，盡頭的那隻魚很驚訝。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226F-20",
+  "type": "solo",
+  "target": "hr",
+  "occasion": "日常・睡衣",
+  "seasons": [
+   "冬"
+  ],
+  "name": "企鵝排隊",
+  "concept": "排隊睡覺，不可以插隊。冰藍刷毛睡衣，下襬一整圈企鵝。",
+  "base": "Ice-blue fleece winter pajama set with a border of marching penguins around the hem, a snap-neck pullover, lime cuffs and cosy jogger trousers.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -1,
+   "lively": -2,
+   "fancy": 2,
+   "retro": 0
+  },
+  "tags": [
+   "睡衣",
+   "企鵝",
+   "刷毛",
+   "冰藍"
+  ],
+  "rarity": "R",
+  "pose": "wave",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hr": {
+    "outfit": "Ice-blue fleece, thick and soft like fresh snow. The snap-neck pullover has a standing collar lined in lime green, dropped shoulders and lime ribbed cuffs, and a parade of small penguins waddles in a single line all the way around its hem. The matching trousers gather at the ankle with lime ribbing and have one zipped pocket. Chunky white knitted socks and rounded black slippers with orange soles, a little like penguin feet. One small silver huggie earring. Hidden touch: the last penguin, by the right side seam, has fallen over, and the one in front of it is looking back.",
+    "twist": "最後一隻企鵝跌倒了，前面那隻正在回頭看。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-01",
+  "type": "solo",
+  "target": "ys",
+  "occasion": "日常・居家",
+  "seasons": [
+   "春"
+  ],
+  "name": "宿舍公費帳本",
+  "concept": "每個月一號，隊長對帳。少了四千韓元，一定是河嵐買冰。淡灰紫的寬版襯衫，袖子捲好。",
+  "base": "Pale grey-lilac oversized cotton shirt worn as a home top with rolled sleeves, over charcoal knitted wide trousers, a plain pen in the chest pocket.",
+  "attrs": {
+   "sweet": 0,
+   "pure": 0,
+   "lively": 1,
+   "fancy": 2,
+   "retro": 0
+  },
+  "tags": [
+   "居家",
+   "襯衫",
+   "灰紫",
+   "對帳"
+  ],
+  "rarity": "R",
+  "pose": "clasp",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "The household accountant of the dorm. An oversized shirt in washed cotton poplin, pale grey-lilac, its sleeves rolled twice above the elbow and only the front half tucked in; under the open top button, a white crew-neck tee. Charcoal fine-gauge knitted trousers fall wide and soft to the floor with a ribbed waistband. A slim violet pen is clipped in the chest pocket beside a folded blank slip of paper. White quilted indoor slippers. Thin silver hoops and a black hair tie around the wrist. Finishing detail: the inside of the shirt cuffs is a tiny violet grid, like the ruled lines of a ledger with nothing written on it.",
+    "twist": "袖口翻起來是帳本的小方格，胸前那支筆是她的武器。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-02",
+  "type": "solo",
+  "target": "ys",
+  "occasion": "日常・居家",
+  "seasons": [
+   "夏"
+  ],
+  "name": "停電的晚上",
+  "concept": "整棟宿舍停電，她點了一根蠟燭，大家都跑來她房間。黑色亞麻長上衣，粉色寬短褲。",
+  "base": "Black linen sleeveless longline tunic with side slits below the hip over dusty-pink wide home shorts, moon-shaped wooden buttons, flat house sandals.",
+  "attrs": {
+   "sweet": 1,
+   "pure": 0,
+   "lively": 1,
+   "fancy": 1,
+   "retro": 0
+  },
+  "tags": [
+   "居家",
+   "亞麻",
+   "黑色",
+   "粉紅"
+  ],
+  "rarity": "R",
+  "pose": "stand",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "Black linen for a night without air conditioning: a sleeveless longline tunic with a high round neck, wide armholes finished in bias binding and three crescent-shaped wooden buttons on one shoulder. It hangs loose to the upper thigh, vented at the sides below the hip. Dusty-pink cotton-linen shorts show beneath, wide, pleated and ending just above the knee. Flat black fabric house sandals with a crossed strap. A slim silver anklet and small silver drop earrings that catch candlelight. Finishing detail: a pocket on the inside of the hem holds a tiny box shape in violet cotton, where she keeps the matches.",
+    "twist": "三顆木頭月牙釦在一邊肩上，停電的時候摸黑也扣得起來。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-03",
+  "type": "solo",
+  "target": "ys",
+  "occasion": "日常・居家",
+  "seasons": [
+   "秋"
+  ],
+  "name": "方塊毛線",
+  "concept": "她只會鉤一種花樣，就鉤了四十八塊。紫羅蘭色的方塊花開衫。",
+  "base": "Violet granny-square crochet cardigan with black borders, lined and opaque, over a black mock-neck top and black ribbed-knit long trousers.",
+  "attrs": {
+   "sweet": -1,
+   "pure": -1,
+   "lively": 1,
+   "fancy": 0,
+   "retro": -3
+  },
+  "tags": [
+   "居家",
+   "鉤針",
+   "方塊花",
+   "紫羅蘭"
+  ],
+  "rarity": "R",
+  "pose": "wave",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "She only knows one crochet pattern, so she made forty-eight of it. The boxy cardigan is joined from violet, plum, lilac and cream granny squares, each framed in black yarn, with a plain black cotton lining behind the stitches, wide sleeves and a deep black button band. Underneath, a smooth black mock-neck top tucks into black ribbed-knit trousers that skim the leg and flare gently over the foot. Black velvet house slippers with an embroidered violet flower. Small silver flower earrings. Finishing detail: one square at the back of the left elbow is pink, the first one she ever finished, a little crooked.",
+    "twist": "左手肘後面那塊粉紅色是她鉤的第一塊，歪歪的。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-04",
+  "type": "solo",
+  "target": "ys",
+  "occasion": "日常・居家",
+  "seasons": [
+   "冬"
+  ],
+  "name": "五人份火鍋",
+  "concept": "五個人、一個鍋、三種湯底，隊長負責顧火。酒紫色的粗針背心裙。",
+  "base": "Wine-purple chunky-knit pinafore dress over a pink-and-white striped turtleneck, thick black leggings-style knit trousers and shearling slippers with knotted straps.",
+  "attrs": {
+   "sweet": -1,
+   "pure": -1,
+   "lively": 0,
+   "fancy": 0,
+   "retro": -1
+  },
+  "tags": [
+   "居家",
+   "背心裙",
+   "酒紫",
+   "火鍋"
+  ],
+  "rarity": "R",
+  "pose": "heart",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "Hotpot night, and she is in charge of the stove. A wine-purple chunky-knit pinafore dress with a scooped yoke, broad straps and two big square pockets falls straight to just above the knee. Beneath it, a pink-and-white striped cotton turtleneck with long sleeves pushed to the forearm, and thick opaque black knitted tights. Plum shearling slippers. Oven-mitt clip shaped like a crescent hangs from one pocket. Small silver studs. Finishing detail: the pocket edges are blanket-stitched in pink wool, and a row of five little knitted knots, one in each member's color, closes the shoulder strap.",
+    "twist": "肩帶上有五顆小毛線結，一人一個顏色，她每天都數一次。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-05",
+  "type": "solo",
+  "target": "tr",
+  "occasion": "日常・居家",
+  "seasons": [
+   "春"
+  ],
+  "name": "修一條耳機線",
+  "concept": "耳機一邊沒有聲音，她坐在地上修了一個下午。洗白的黑色吊帶工裝褲，柔軟到可以睡覺。",
+  "base": "Washed-black soft cotton dungarees with rolled hems over a white crew-neck tee, a red cotton bandana hanging from the pocket and red ankle socks.",
+  "attrs": {
+   "sweet": 1,
+   "pure": 0,
+   "lively": 0,
+   "fancy": 2,
+   "retro": -1
+  },
+  "tags": [
+   "居家",
+   "吊帶褲",
+   "洗黑",
+   "紅襪"
+  ],
+  "rarity": "R",
+  "pose": "stand",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "tr": {
+    "outfit": "Washed-black cotton dungarees, broken in until they feel like pajamas, with a square bib, wide straight legs rolled twice at the ankle and long straps, one buckled a notch lower than the other. The buckles are matte silver and unmarked. Under them, a plain heavyweight white tee with elbow-length sleeves. A crimson cotton cloth hangs out of the back pocket and a coil of black cable sits in the bib pocket. Red ribbed ankle socks and black canvas indoor shoes with white soles. Silver ear cuff and a small hoop. Finishing detail: the bib pocket is stitched in five short red dashes, like the solder points on a circuit.",
+    "twist": "胸前口袋的紅色車線是五個小點，像她焊回去的那幾個接點。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-06",
+  "type": "solo",
+  "target": "tr",
+  "occasion": "日常・居家",
+  "seasons": [
+   "夏"
+  ],
+  "name": "陽台的仙人掌",
+  "concept": "宿舍裡唯一活下來的植物，因為她記得忘記澆水。沙色針織，黑白直條寬短褲。",
+  "base": "Sand-colored sleeveless knitted polo-style top buttoned to the collar with black-and-white vertical striped wide shorts and leather slides for a hot balcony.",
+  "attrs": {
+   "sweet": 1,
+   "pure": 0,
+   "lively": -1,
+   "fancy": 1,
+   "retro": -2
+  },
+  "tags": [
+   "居家",
+   "針織",
+   "直條紋",
+   "沙色"
+  ],
+  "rarity": "R",
+  "pose": "drink",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "tr": {
+    "outfit": "A sand-colored knitted sleeveless shirt with a flat open-weave stripe over a full lining, a pointed knit collar buttoned to the top and a ribbed hem that sits right on the waistband. The shorts are crisp cotton in black-and-white vertical stripes, wide as a skirt, pleated at the front and cut to just above the knee. Tan leather house slides with a buckle. A tiny enamel cactus stud in one ear, a plain silver cuff on the other. Finishing detail: three small green cross-stitches climb the side seam of the top, with one red one at the tip, the day the cactus finally bloomed.",
+    "twist": "側邊的綠色小十字繡是仙人掌，最上面那個紅的是它開花那天。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-07",
+  "type": "solo",
+  "target": "tr",
+  "occasion": "日常・居家",
+  "seasons": [
+   "秋"
+  ],
+  "name": "凌晨的泡麵",
+  "concept": "寫詞寫到兩點，宿舍的廚房亮著一盞燈。炭灰半拉鍊針織，磚紅色燈芯絨寬褲。",
+  "base": "Charcoal half-zip rib-knit sweater with a stand collar and brick-red wide-wale corduroy wide trousers, thick grey socks and suede slippers.",
+  "attrs": {
+   "sweet": 1,
+   "pure": 0,
+   "lively": 2,
+   "fancy": 1,
+   "retro": -2
+  },
+  "tags": [
+   "居家",
+   "燈芯絨",
+   "磚紅",
+   "半拉鍊"
+  ],
+  "rarity": "R",
+  "pose": "drink",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "tr": {
+    "outfit": "Two in the morning, one light on in the kitchen. A charcoal half-zip sweater in thick fisherman rib, its collar standing to the jaw when closed, with a slightly cropped body, dropped shoulders and thumbholes worked into the long cuffs. Brick-red corduroy trousers with wide ridges hang loose from a high drawstring waist and pool over the slippers. Heather-grey camp socks, dark brown suede slippers with a felt lining. Two mismatched silver hoops. Finishing detail: the zip pull is a short pair of wooden chopsticks in miniature, tied on with red thread.",
+    "twist": "拉鍊頭是一雙迷你筷子，用紅線綁著。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-08",
+  "type": "solo",
+  "target": "tr",
+  "occasion": "日常・居家",
+  "seasons": [
+   "冬"
+  ],
+  "name": "電視裡的壁爐",
+  "concept": "宿舍沒有壁爐，她把電視開成壁爐。黑白雪花紋的長開衫，灰色羅紋。",
+  "base": "Black-and-white Nordic snowflake longline cardigan over a grey ribbed long-sleeve top and matching ribbed trousers, red-tipped wool socks and warm layers.",
+  "attrs": {
+   "sweet": 0,
+   "pure": -1,
+   "lively": 2,
+   "fancy": 0,
+   "retro": -2
+  },
+  "tags": [
+   "居家",
+   "雪花紋",
+   "長開衫",
+   "灰色"
+  ],
+  "rarity": "R",
+  "pose": "phone",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "tr": {
+    "outfit": "The dorm has no fireplace, so she plays one on the television. A knee-length cardigan in heavy wool jacquard, black with white snowflake bands across the chest, sleeves and hem, has a shawl collar, leather toggle buttons and pockets deep enough for a remote control. Worn open over a matching heather-grey ribbed set: a long-sleeved round-neck top and straight ribbed trousers. Cream wool socks with crimson toes, pulled up over the trouser hems, and no slippers. A single silver ear cuff. Finishing detail: among the white snowflakes, one on the right sleeve is knitted in red, orange and yellow, a small flame.",
+    "twist": "右邊袖子有一片雪花是火的顏色。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-09",
+  "type": "solo",
+  "target": "hy",
+  "occasion": "日常・居家",
+  "seasons": [
+   "春"
+  ],
+  "name": "插一瓶鬱金香",
+  "concept": "花店說鬱金香會自己繼續長，她每天量。鼠尾草綠的交叉上衣，象牙白寬褲。",
+  "base": "Sage-green soft cotton wrap top tied at the side with ivory linen-blend wide trousers and a small tulip embroidery, bamboo slippers.",
+  "attrs": {
+   "sweet": -1,
+   "pure": -3,
+   "lively": 1,
+   "fancy": 1,
+   "retro": -1
+  },
+  "tags": [
+   "居家",
+   "交叉上衣",
+   "鼠尾草綠",
+   "鬱金香"
+  ],
+  "rarity": "R",
+  "pose": "clasp",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hy": {
+    "outfit": "Tulips keep growing after they are cut, so she measures them every morning. A sage-green wrap top in brushed cotton crosses high at the front over a cream round-neck underlayer and ties with long flat strings at the left hip; its kimono-cut sleeves end mid-forearm. Ivory linen-blend trousers with a wide pleated leg and a smooth waistband fall to the ankle bone. Flat bamboo house slippers with cream straps. Small gold leaf stud earrings. Finishing detail: a single champagne-pink tulip is embroidered on the lower edge of the right sleeve, its stem marked with four tiny stitches like the lines on a ruler.",
+    "twist": "袖口的鬱金香莖上有四個小刻度，是她量過的高度。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-10",
+  "type": "solo",
+  "target": "hy",
+  "occasion": "日常・居家",
+  "seasons": [
+   "夏"
+  ],
+  "name": "梅子蘇打",
+  "concept": "媽媽寄來自己醃的梅子，兌氣泡水，一人一杯。梅子粉的細條紋，白色燈籠短褲。",
+  "base": "Plum-pink pinstriped sleeveless cotton top with a square neckline and ribbon ties at the shoulders, and white cotton balloon shorts to the knee.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -2,
+   "lively": -1,
+   "fancy": 1,
+   "retro": -1
+  },
+  "tags": [
+   "居家",
+   "梅子",
+   "條紋",
+   "燈籠短褲"
+  ],
+  "rarity": "R",
+  "pose": "drink",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hy": {
+    "outfit": "Plum-pink pinstripes on white cotton, crisp and cool. The sleeveless top has a high square neckline, broad shoulder straps finished with flat ribbon knots and small gathers under a horizontal seam, so the hem swings out over the waistband. White cotton balloon shorts puff out from the waist and close just above the knee in narrow buttoned bands. Bare ankles, white-and-pink woven grass slippers. A thin gold chain with one round plum-red bead and tiny gold studs. Finishing detail: the buttons on the shorts are small and wrinkled like pickled plums, one of them greener than the rest because it was picked too early.",
+    "twist": "褲口的釦子像醃好的梅子，有一顆比較綠，摘得太早了。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-11",
+  "type": "solo",
+  "target": "hy",
+  "occasion": "日常・居家",
+  "seasons": [
+   "秋"
+  ],
+  "name": "縫新的舞鞋",
+  "concept": "新舞鞋的緞帶要自己縫，一雙大約二十分鐘。灰藍短開衫，手腕上還繞著一段緞帶。",
+  "base": "Grey-blue cropped ballet cardigan over a pale-pink fine turtleneck with off-white wool trousers; a length of satin ribbon wound round one wrist.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -3,
+   "lively": 2,
+   "fancy": 0,
+   "retro": -1
+  },
+  "tags": [
+   "居家",
+   "開衫",
+   "緞帶",
+   "芭蕾"
+  ],
+  "rarity": "R",
+  "pose": "stand",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hy": {
+    "outfit": "Every new pair of pointe shoes needs its ribbons sewn on by hand. She sits down to it in a grey-blue cropped cardigan of fine merino, buttoned only at the top, over a pale ballet-pink turtleneck tucked into high-waisted off-white wool trousers with a straight ankle-length leg. A length of champagne satin ribbon is wound three times around the left wrist and tied, waiting to be cut. Cream ribbed socks and dove-grey leather house ballerinas. Tiny pearl earrings. Finishing detail: a needle-thin line of champagne darning stitches, the same criss-cross she uses on her shoes, reinforces both cardigan elbows.",
+    "twist": "手肘的補強針法，和她縫舞鞋鞋尖的一模一樣。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-12",
+  "type": "solo",
+  "target": "hy",
+  "occasion": "日常・居家",
+  "seasons": [
+   "冬"
+  ],
+  "name": "雪天的繪本",
+  "concept": "下雪天她念繪本給大家聽，念到一半會跑出大阪腔。奶油色的毛海長背心，羊毛長裙。",
+  "base": "Cream mohair longline vest over a pale-blue cotton shirt with a rounded collar and a heather-oat wool long skirt, thick knitted socks.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -3,
+   "lively": 1,
+   "fancy": 0,
+   "retro": -2
+  },
+  "tags": [
+   "居家",
+   "毛海",
+   "長裙",
+   "淡藍"
+  ],
+  "rarity": "R",
+  "pose": "heart",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hy": {
+    "outfit": "Storybook afternoon, snow on the balcony. A cream mohair longline vest, brushed into a soft halo and fully lined, buttons down the front with cloth-covered buttons and reaches the hip. The pale-blue cotton shirt beneath has a rounded collar and full sleeves gathered into deep cuffs. An oat-colored wool skirt with wide box pleats falls to the calf. Thick ivory knitted socks and sheepskin slippers. A pressed-flower hair clip rests above one ear on her existing hair; small pearl studs. Finishing detail: a narrow ribbon bookmark in champagne satin is sewn into the vest pocket with its end hanging out.",
+    "twist": "背心口袋縫著一條書籤緞帶，念到哪裡就夾到哪裡。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-13",
+  "type": "solo",
+  "target": "he",
+  "occasion": "日常・居家",
+  "seasons": [
+   "春"
+  ],
+  "name": "陽台小番茄",
+  "concept": "陽台那盆番茄紅了三顆，她捨不得摘。番茄紅小圓點襯衫，淺丹寧吊帶褲裙。",
+  "base": "Tomato-red polka-dot cotton shirt with a round collar under light-wash denim pinafore culottes, a green ribbon tie and white canvas slippers.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -1,
+   "lively": -1,
+   "fancy": 1,
+   "retro": -2
+  },
+  "tags": [
+   "居家",
+   "圓點",
+   "吊帶褲裙",
+   "番茄"
+  ],
+  "rarity": "R",
+  "pose": "peace",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "he": {
+    "outfit": "Three tomatoes have turned red on the balcony and she cannot bring herself to pick them. A cotton shirt in tomato red with small white dots has a rounded collar, short puffed sleeves gathered above the elbow and a leaf-green ribbon tied at the neck like a stem. Over it, light-wash denim pinafore culottes with a fitted bib, wide straps crossed at the back and full legs that end at the knee. White canvas house shoes and white frilled ankle socks. Pearl studs. Finishing detail: the two bib buttons are round, red and glossy with tiny green felt tops, exactly like cherry tomatoes.",
+    "twist": "吊帶的兩顆釦子是小番茄，還戴著綠色的蒂。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-14",
+  "type": "solo",
+  "target": "he",
+  "occasion": "日常・居家",
+  "seasons": [
+   "夏"
+  ],
+  "name": "冰箱前三分鐘",
+  "concept": "打開冰箱想要拿什麼，結果只是在吹冷氣。奶油色鉤花背心，珊瑚色寬褲。",
+  "base": "Cream cotton crochet vest top with a full lining and wide shoulder straps, tucked into coral linen wide-leg trousers with a tied paper-bag waist.",
+  "attrs": {
+   "sweet": -2,
+   "pure": 0,
+   "lively": -1,
+   "fancy": 0,
+   "retro": -1
+  },
+  "tags": [
+   "居家",
+   "鉤花",
+   "亞麻",
+   "珊瑚"
+  ],
+  "rarity": "R",
+  "pose": "drink",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "he": {
+    "outfit": "Three minutes in front of the open refrigerator, looking for nothing. A cream cotton crochet vest worked in little shells, backed with a full opaque cotton lining, has wide shoulder straps, a softly curved neckline sitting high on the chest and a waist-length scalloped hem. Coral linen trousers rise high to a gathered paper-bag waist tied with a self sash and fall in wide, breezy legs to the ankle. Cork-soled house slides with a cream strap. Pearl stud earrings and a delicate gold anklet. Finishing detail: a row of tiny cold-blue glass beads edges the left shoulder strap like drops running down a cold bottle.",
+    "twist": "肩帶邊的一排藍色小珠子，像冰瓶子上的水珠。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-15",
+  "type": "solo",
+  "target": "he",
+  "occasion": "日常・居家",
+  "seasons": [
+   "秋"
+  ],
+  "name": "栗子飯",
+  "concept": "剝栗子剝了一個小時，飯煮好五分鐘就沒了。栗子色針織背心裙，奶油圓領襯衫。",
+  "base": "Chestnut-brown knitted pinafore dress with a defined waist over a cream blouse with a round scalloped collar, coral half apron and ribbed tights.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -2,
+   "lively": 1,
+   "fancy": 1,
+   "retro": -2
+  },
+  "tags": [
+   "居家",
+   "背心裙",
+   "栗子",
+   "圍裙"
+  ],
+  "rarity": "R",
+  "pose": "clasp",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "he": {
+    "outfit": "An hour to peel the chestnuts, five minutes to finish the rice. A chestnut-brown knitted pinafore dress with a V-shaped front, broad shoulders and a waist drawn in by cable stitches flares softly to the knee. The cream cotton blouse underneath has a round scalloped collar and long sleeves gathered at the wrist. A small coral linen half apron is tied around the waist with a big bow at the back. Oatmeal ribbed tights and brown leather house loafers lined in fleece. Pearl drop earrings. Finishing detail: the apron pocket is shaped like a chestnut, pale at the bottom and pointed at the top.",
+    "twist": "圍裙的口袋是一顆栗子的形狀，尖尖的朝上。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-16",
+  "type": "solo",
+  "target": "he",
+  "occasion": "日常・居家",
+  "seasons": [
+   "冬"
+  ],
+  "name": "視訊裡的媽媽",
+  "concept": "媽媽在視訊那頭一直說多穿一件，她就多穿了一件給她看。珊瑚粉羅紋，奶油鋪棉背心。",
+  "base": "Coral-pink ribbed knit two-piece with a turtleneck and long flared trousers, layered under a cream onion-quilted padded vest with pearl snaps.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -1,
+   "lively": 0,
+   "fancy": 0,
+   "retro": -1
+  },
+  "tags": [
+   "居家",
+   "鋪棉背心",
+   "珊瑚粉",
+   "羅紋"
+  ],
+  "rarity": "R",
+  "pose": "phone",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "he": {
+    "outfit": "Wear one more layer, says her mother on the video call, so she puts one on to show her. A coral-pink ribbed knit set, smooth and warm: a fitted turtleneck with long sleeves and high-waisted trousers that skim the hips and flare gently from the knee. Over it, a cream padded vest with curved onion quilting, a round collarless neck edged in coral satin and pearl snap buttons, cut just to the waist. Cream shearling slippers with a coral lining. Pearl studs and a fine gold bracelet. Finishing detail: a small coral heart is quilted into the padding on the left, almost hidden among the curves.",
+    "twist": "鋪棉的線條裡藏了一顆愛心，媽媽在螢幕那頭一眼就看到了。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-17",
+  "type": "solo",
+  "target": "hr",
+  "occasion": "日常・居家",
+  "seasons": [
+   "春"
+  ],
+  "name": "陽台衝浪課",
+  "concept": "沒有海也可以練平衡，燙衣板借一下。藍白粗條紋毛圈上衣，橘色短褲。",
+  "base": "Blue-and-white wide-striped loop-terry sweatshirt with a boat neck, tangerine cotton-twill shorts, mismatched socks and a shell cord necklace and lime slides.",
+  "attrs": {
+   "sweet": -1,
+   "pure": 0,
+   "lively": -3,
+   "fancy": 2,
+   "retro": -1
+  },
+  "tags": [
+   "居家",
+   "條紋",
+   "毛圈",
+   "衝浪"
+  ],
+  "rarity": "R",
+  "pose": "peace",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hr": {
+    "outfit": "No waves on the balcony, but there is an ironing board. A loop-terry sweatshirt in wide sea-blue and white stripes with a shallow boat neck, loose three-quarter sleeves and a boxy waist-length body. Tangerine cotton-twill shorts with a white drawcord, curved side hems and a fit that ends at mid-thigh. One blue sock, one white, both slouched, and lime foam slides. A short cord necklace with one small shell and a single silver huggie earring. Finishing detail: a patch shaped like a tiny surfboard is sewn over the right back pocket at a slant, still a little bit sandy in color.",
+    "twist": "後口袋縫了一塊斜斜的小衝浪板。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-18",
+  "type": "solo",
+  "target": "hr",
+  "occasion": "日常・居家",
+  "seasons": [
+   "夏"
+  ],
+  "name": "冰棒滴下來",
+  "concept": "還沒吃到一半就開始滴了。萊姆、橘子、白三段色塊的背心，灰色棉短褲。",
+  "base": "Color-blocked lime, white and tangerine ribbed tank with wide straps and a dripping wavy seam, heather-grey sweat shorts and white slides.",
+  "attrs": {
+   "sweet": -1,
+   "pure": 0,
+   "lively": -3,
+   "fancy": 2,
+   "retro": 0
+  },
+  "tags": [
+   "居家",
+   "冰棒",
+   "色塊",
+   "背心"
+  ],
+  "rarity": "R",
+  "pose": "wave",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hr": {
+    "outfit": "It started melting before she got halfway. A wide-strapped ribbed cotton tank with a high round neck and a relaxed waist-length cut is divided into three blocks like an ice bar: lime at the top, white in the middle, tangerine at the bottom. The seam between white and tangerine is wavy and runs down in a few long drips. Heather-grey sweat shorts with a tangerine drawcord end at mid-thigh. White cushioned slides and short white socks with a lime heel. One small huggie earring and a woven cord bracelet. Finishing detail: the hem label at the side is a plain wooden stick shape in tan twill.",
+    "twist": "側邊的布標是一根木頭冰棒棍。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-19",
+  "type": "solo",
+  "target": "hr",
+  "occasion": "日常・居家",
+  "seasons": [
+   "秋"
+  ],
+  "name": "積木之夜",
+  "concept": "規定是每人一塊、輪流放，倒的人洗碗。三種顏色拼接的大學 T，炭灰寬褲。",
+  "base": "Block-pieced sweatshirt in lime, cobalt and tangerine panels with an ivory collar, charcoal jersey wide trousers and thick striped socks.",
+  "attrs": {
+   "sweet": -1,
+   "pure": 0,
+   "lively": -2,
+   "fancy": 2,
+   "retro": -1
+  },
+  "tags": [
+   "居家",
+   "拼接",
+   "大學T",
+   "積木"
+  ],
+  "rarity": "R",
+  "pose": "stand",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hr": {
+    "outfit": "Whoever knocks the tower over does the dishes. Her sweatshirt is built out of blocks as well: brushed-cotton panels in lime green, cobalt blue and tangerine, stacked at uneven heights across the front and sleeves, with an ivory ribbed collar and hem and a relaxed oversized fit. Charcoal jersey trousers, wide and slouchy, gather lightly over the feet. Ivory socks with two cobalt stripes, no slippers. One silver huggie and a chunky wooden-bead bracelet. Finishing detail: a single small square on the left cuff is set in crooked, about to fall out of the wall, and she is very proud of it.",
+    "twist": "左邊袖口有一塊歪掉的小方塊，就是它害大家倒的。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226G-20",
+  "type": "solo",
+  "target": "hr",
+  "occasion": "日常・居家",
+  "seasons": [
+   "冬"
+  ],
+  "name": "暖暖包",
+  "concept": "她的口袋永遠有兩個暖暖包，一個是給別人的。橘色鋪棉背心，奶油色絨褲。",
+  "base": "Tangerine padded gilet with big snap pockets over a lime-striped long-sleeve tee, cream sherpa-fleece trousers and green knitted slipper boots.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -1,
+   "lively": -2,
+   "fancy": 1,
+   "retro": 0
+  },
+  "tags": [
+   "居家",
+   "鋪棉背心",
+   "橘色",
+   "絨褲"
+  ],
+  "rarity": "R",
+  "pose": "heart",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hr": {
+    "outfit": "Her pockets always hold two hand warmers, and one is for somebody else. A puffy tangerine gilet with a rounded stand collar, horizontal channels and two oversized snap pockets is worn open over a long-sleeved cotton tee in lime and white stripes. Cream sherpa-fleece trousers, straight and very fluffy, sit on a wide ribbed waistband. Knitted slipper boots in leaf green reach the ankle, each with a pom-pom. One small silver huggie earring. Finishing detail: the pocket linings are bright yellow fleece shaped like two little suns, so when she offers you the warm one the whole pocket seems to light up.",
+    "twist": "口袋內裡是兩顆小太陽，拿出暖暖包的時候整個口袋都亮了。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-01",
+  "type": "solo",
+  "target": "ys",
+  "occasion": "節日",
+  "seasons": [
+   "冬"
+  ],
+  "name": "聖誕・黑森林蛋糕",
+  "concept": "聖誕夜的蛋糕她選了黑森林，然後穿得和它一樣：黑絲絨是巧克力，紗裙是櫻桃酒，白蕾絲是鮮奶油。",
+  "base": "Christmas-night party look inspired by a Black Forest cake: a black velvet long-sleeve top, a cherry-wine layered tulle midi skirt and whipped-cream white lace.",
+  "attrs": {
+   "sweet": -1,
+   "pure": -1,
+   "lively": 1,
+   "fancy": -2,
+   "retro": -2
+  },
+  "tags": [
+   "聖誕",
+   "黑森林蛋糕",
+   "絲絨",
+   "紗裙"
+  ],
+  "rarity": "R",
+  "pose": "heart",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "Christmas dressed as a Black Forest cake. A black velvet top with long slim sleeves and a wide square neckline is edged with a thick whipped-cream band of white guipure lace and tucks into a high satin waistband. The skirt is five layers of cherry-wine tulle over an opaque satin lining, full and light, ending at mid-calf. Black opaque tights and black velvet pointed flats with a slim ankle strap. Small dark-red cherry drop earrings on silver stems. Finishing touch: a pair of glossy glass cherries with one green leaf is pinned at the left shoulder, exactly where the baker would put it.",
+    "twist": "左肩別著一對玻璃櫻桃，是蛋糕最上面的那一顆。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-02",
+  "type": "solo",
+  "target": "tr",
+  "occasion": "節日",
+  "seasons": [
+   "冬"
+  ],
+  "name": "聖誕・銀色雪橇",
+  "concept": "她負責放聖誕歌單，沒有一首是大家會唱的。銀灰亮片針織，黑長褲，一顆紅鈴鐺。",
+  "base": "Christmas-night party look: a silver-grey sequin-flecked slouchy knit over black tailored wide trousers with one red bell on a leather cord.",
+  "attrs": {
+   "sweet": 1,
+   "pure": 0,
+   "lively": 0,
+   "fancy": -1,
+   "retro": 0
+  },
+  "tags": [
+   "聖誕",
+   "亮片針織",
+   "銀灰",
+   "鈴鐺"
+  ],
+  "rarity": "R",
+  "pose": "drink",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "tr": {
+    "outfit": "Silver like a sleigh left out under the moon. A slouchy boat-neck sweater knitted from soft grey yarn with tiny flat silver sequins, fully opaque, slides evenly along both collarbones and ends at the hip; its cuffs are long ribbed bands. Black high-waisted wool trousers with sharp creases fall wide over black patent loafers with a silver bar. A thin black leather cord circles the neck with a single round red bell the size of a cherry. Two silver ear cuffs. Finishing touch: the bell has no clapper, because she took it out so it would not ruin the playlist.",
+    "twist": "那顆紅鈴鐺不會響，鈴舌被她拿掉了，怕吵到歌。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-03",
+  "type": "solo",
+  "target": "hy",
+  "occasion": "節日",
+  "seasons": [
+   "冬"
+  ],
+  "name": "聖誕・雪花音樂盒",
+  "concept": "轉緊發條，她就會開始轉圈。冰藍緞面圓裙，背後的蝴蝶結是發條的形狀。",
+  "base": "Christmas-night party look like a music-box dancer: an ice-blue satin circle dress with silver snowflake embroidery, long organza cuffs and a key-shaped bow at the back.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -2,
+   "lively": 2,
+   "fancy": -2,
+   "retro": -2
+  },
+  "tags": [
+   "聖誕",
+   "音樂盒",
+   "雪花",
+   "冰藍"
+  ],
+  "rarity": "R",
+  "pose": "stand",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hy": {
+    "outfit": "Wind the key and she starts to turn. An ice-blue duchess satin dress has a round jewel neckline, a smooth fitted bodice, elbow-length sleeves with soft white velvet bands and a full circle skirt to the knee, held out by layered petticoats. Silver-thread snowflakes are scattered densely at the hem and thin out toward the waist. White opaque tights and silver satin ballet flats with ribbon ties at the ankles. Tiny crystal snowflake studs and a slim silver ribbon tied over her existing hair. Finishing touch: at the back of the waist, a stiff silver bow is shaped like the wind-up key of a music box.",
+    "twist": "背後的蝴蝶結是發條的形狀，轉三圈她就跳給你看。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-04",
+  "type": "solo",
+  "target": "he",
+  "occasion": "節日",
+  "seasons": [
+   "冬"
+  ],
+  "name": "聖誕・拐杖糖",
+  "concept": "她做了二十根拐杖糖餅乾，沒有一根是直的。紅白斜條紋的針織洋裝，白色毛領。",
+  "base": "Christmas-night party look: a candy-cane knit dress in diagonal coral-red and white stripes with a fluffy white collar and pearl-button cuffs.",
+  "attrs": {
+   "sweet": -3,
+   "pure": -1,
+   "lively": -1,
+   "fancy": -1,
+   "retro": -1
+  },
+  "tags": [
+   "聖誕",
+   "拐杖糖",
+   "針織洋裝",
+   "毛領"
+  ],
+  "rarity": "R",
+  "pose": "peace",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "he": {
+    "outfit": "Sweet and striped like a candy cane. A fine-gauge knitted dress in coral red and white is cut so that the stripes run diagonally around the body, with long sleeves, a gently fitted waist and a flared hem ending above the knee. A removable collar of fluffy white faux fur sits around the neck, tied with a red velvet ribbon. White opaque tights and glossy cherry-red ankle boots with a low block heel. Pearl earrings and one pearl hair clip set beside her existing bangs. Finishing touch: the stripes meet at a single point on the left side of the waist, marked by a small green velvet leaf.",
+    "twist": "所有條紋在腰邊轉到同一個點，那裡別著一片綠絨葉子。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-05",
+  "type": "solo",
+  "target": "hr",
+  "occasion": "節日",
+  "seasons": [
+   "冬"
+  ],
+  "name": "聖誕・馴鹿駕駛",
+  "concept": "她說要當拉雪橇的那隻，結果一直在搶方向盤。焦糖色毛絨外套，萊姆格紋短褲，小鹿角。",
+  "base": "Christmas-night party look: a caramel teddy-fleece bomber, a cream cable vest, lime-and-pine checked shorts and a small felt antler hairband.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -1,
+   "lively": -3,
+   "fancy": 0,
+   "retro": -1
+  },
+  "tags": [
+   "聖誕",
+   "馴鹿",
+   "毛絨外套",
+   "格紋"
+  ],
+  "rarity": "R",
+  "pose": "wave",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hr": {
+    "outfit": "The reindeer who insists on driving. A caramel teddy-fleece bomber jacket with dark brown ribbing and big wooden toggles hangs open over a cream cable-knit vest and a white round-neck tee. Lime-and-pine checked wool shorts with turned-up hems end at mid-thigh above thick forest-green tights. Chunky brown lace-up boots with cream shearling cuffs. A slim headband with two small felt antlers sits on her existing hair, well clear of her face, and one silver huggie earring shines on one side. Finishing touch: a tangerine pom-pom is clipped to the zip pull like a reindeer nose that has slipped down.",
+    "twist": "拉鍊頭那顆橘色毛球，是滑下來的馴鹿鼻子。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-06",
+  "type": "solo",
+  "target": "ys",
+  "occasion": "節日",
+  "seasons": [
+   "夏"
+  ],
+  "name": "生日・藍莓慕斯",
+  "concept": "隊長的生日，她把第一塊蛋糕切成五份。黑色方領小禮服，淡紫薄紗披肩。",
+  "base": "August birthday dress: a black crepe square-neck short-sleeve cocktail dress with a structured A-line skirt and a separate lilac organza capelet tied at the front.",
+  "attrs": {
+   "sweet": 1,
+   "pure": -1,
+   "lively": 2,
+   "fancy": -2,
+   "retro": -2
+  },
+  "tags": [
+   "生日",
+   "小禮服",
+   "披肩",
+   "藍莓"
+  ],
+  "rarity": "R",
+  "pose": "clasp",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "Her birthday look has the calm of a dark glazed cake. A black crepe cocktail dress with a wide square neckline, short structured sleeves and a clean A-line skirt ends just at the knee; the waist is marked by a flat satin band. Over the shoulders lies a short capelet of layered lilac organza, floating to the elbow and fastened at the collarbone with a cluster of five round blueberry-colored glass buttons. Black slingback heels with a rounded toe. Small silver drop earrings with an amethyst bead. Finishing touch: the hem of the black dress is lined in violet, so a soft glow appears whenever she turns.",
+    "twist": "披肩用五顆藍莓釦扣住，剛好一人一顆。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-07",
+  "type": "solo",
+  "target": "tr",
+  "occasion": "節日",
+  "seasons": [
+   "冬"
+  ],
+  "name": "生日・冬至的煙火",
+  "concept": "一年裡最長的那個晚上是她的生日。銅紅亮片短外套，黑緞長褲。",
+  "base": "Winter-solstice birthday look: a cropped collarless jacket in copper-red sequins over a black silk-satin blouse, with black satin wide trousers and pointed boots.",
+  "attrs": {
+   "sweet": 2,
+   "pure": 1,
+   "lively": -1,
+   "fancy": -2,
+   "retro": -1
+  },
+  "tags": [
+   "生日",
+   "亮片",
+   "銅紅",
+   "煙火"
+  ],
+  "rarity": "R",
+  "pose": "hipone",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "tr": {
+    "outfit": "Born on the longest night of the year, she dresses like the only firework in it. A collarless waist-length jacket is covered in matte and glossy copper-red sequins laid in bursts that radiate from the left shoulder, lined in black satin, with bracelet-length sleeves. The black silk-satin blouse beneath is buttoned to a narrow band collar and tucked away neatly. High-waisted black satin trousers fall straight and heavy over pointed black leather boots. A long thin silver chain earring on one side, a cuff on the other. Finishing touch: a few loose copper sequins trail down the right trouser leg like sparks still falling.",
+    "twist": "右邊褲管上有幾片還在往下掉的火花。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-08",
+  "type": "solo",
+  "target": "hy",
+  "occasion": "節日",
+  "seasons": [
+   "冬"
+  ],
+  "name": "生日・珍珠貝",
+  "concept": "二月的海很冷，貝殼裡卻有光。珍珠白的緞面洋裝，領口像剛打開的貝殼。",
+  "base": "February birthday dress in pearl-white duchess satin with a pleated shell-shaped neckline, long bishop sleeves and a softly gathered tea-length skirt.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -3,
+   "lively": 2,
+   "fancy": -2,
+   "retro": -1
+  },
+  "tags": [
+   "生日",
+   "珍珠白",
+   "貝殼",
+   "緞面"
+  ],
+  "rarity": "R",
+  "pose": "heart",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hy": {
+    "outfit": "Pearl-white satin with the quiet shine of the inside of a shell. The dress has a fan-pleated neckline that opens outward like a scallop and lies flat against the collarbones, long bishop sleeves caught in narrow pearl-buttoned cuffs, and a tea-length skirt gathered into soft vertical folds. It is fully lined in ivory. A slim champagne-gold cord circles the waist twice. Ivory satin kitten-heel shoes with a round toe. One pearl on each ear and a thin gold ring. Finishing touch: a single larger pearl is sewn at the deepest fold of the neckline, half hidden, where you would expect to find it.",
+    "twist": "領口最深的那道褶子裡，藏著一顆真的珍珠。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-09",
+  "type": "solo",
+  "target": "he",
+  "occasion": "節日",
+  "seasons": [
+   "秋"
+  ],
+  "name": "生日・焦糖蘋果",
+  "concept": "十月三日，蘋果剛好裹上糖。焦糖紅的緞面泡泡袖洋裝，亮得像一層糖殼。",
+  "base": "October birthday dress in glossy caramel-red satin with puffed elbow sleeves, a sweetheart-shaped seam, a full short skirt and a green velvet leaf bow.",
+  "attrs": {
+   "sweet": -2,
+   "pure": 0,
+   "lively": 0,
+   "fancy": -2,
+   "retro": -1
+  },
+  "tags": [
+   "生日",
+   "焦糖蘋果",
+   "緞面",
+   "泡泡袖"
+  ],
+  "rarity": "R",
+  "pose": "peace",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "he": {
+    "outfit": "Shiny as an apple just dipped in caramel. The dress is deep caramel-red satin with a gently rounded neckline, a heart-shaped seam across the bodice, puffed sleeves gathered above the elbow and a full skirt that stands away from the body and ends above the knee, lined and layered. A narrow golden-brown satin band follows the waist. Every layer is opaque. Cream heeled Mary Janes with a pearl strap and cream ankle socks. Pearl drop earrings and a thin pearl bracelet. Finishing touch: a stiff leaf-green velvet bow is pinned at the back of the neckline like the leaf on the stem.",
+    "twist": "背後領口那個綠絨蝴蝶結，是蘋果蒂上的葉子。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-10",
+  "type": "solo",
+  "target": "hr",
+  "occasion": "節日",
+  "seasons": [
+   "春"
+  ],
+  "name": "生日・日落派對",
+  "concept": "五月的生日要在漢江過，太陽下山才准切蛋糕。藍到橘的漸層緞面襯衫，白短褲。",
+  "base": "May birthday look: a satin camp-collar shirt fading from sea blue to sunset tangerine, white pleated shorts, a shell choker and woven sandals.",
+  "attrs": {
+   "sweet": -1,
+   "pure": 1,
+   "lively": -3,
+   "fancy": -1,
+   "retro": -1
+  },
+  "tags": [
+   "生日",
+   "漸層",
+   "緞面襯衫",
+   "日落"
+  ],
+  "rarity": "R",
+  "pose": "peace",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hr": {
+    "outfit": "No cake until the sun touches the river. Her satin camp-collar shirt fades from deep sea blue at the shoulders through a thin line of lime to glowing tangerine at the hem, with short wide sleeves, closed shell buttons and the front hem tied once at the waistband. White pleated shorts in crisp cotton end at mid-thigh with a neat cuff. Flat woven tan sandals. A short necklace of small white shells with one tangerine glass bead, one gold huggie earring and a stack of bright cord bracelets. Finishing touch: a tiny white sun is embroidered exactly on the lime line, half above it and half below.",
+    "twist": "那條萊姆綠的線是海平面，小太陽剛好沉到一半。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-11",
+  "type": "solo",
+  "target": "ys",
+  "occasion": "節日",
+  "seasons": [
+   "秋"
+  ],
+  "name": "萬聖節・黑貓管家",
+  "concept": "先幫大家發糖果的，永遠是她。黑色燕尾背心，貓耳，紫色領結。",
+  "base": "Halloween costume: a black cat butler in a tailcoat waistcoat, white wing-collar shirt, violet bow tie, black culottes and a small cat-ear headband.",
+  "attrs": {
+   "sweet": 1,
+   "pure": 0,
+   "lively": 1,
+   "fancy": -1,
+   "retro": -1
+  },
+  "tags": [
+   "萬聖節",
+   "黑貓",
+   "管家",
+   "燕尾"
+  ],
+  "rarity": "R",
+  "pose": "clasp",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "Halloween as the household's black cat, on duty. A crisp white wing-collar shirt with full sleeves and pleated front is closed by a violet velvet bow tie. Over it, a black satin-backed waistcoat with a double row of silver buttons drops into two long swallowtail points behind. Tailored black culottes reach the knee over opaque black tights, with black heeled lace-up shoes. A slim headband carries two small velvet cat ears set on her existing hair, and a long black velvet tail curls from beneath the coat tails. Small silver bell earrings. Finishing touch: a folded white cloth lies over one forearm loop, embroidered with one violet pawprint.",
+    "twist": "手臂上那條白巾繡著一個紫色貓掌印，是她的簽名。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-12",
+  "type": "solo",
+  "target": "tr",
+  "occasion": "節日",
+  "seasons": [
+   "秋"
+  ],
+  "name": "萬聖節・紅心女王",
+  "concept": "話最少的人當女王，一個眼神就好了。紅黑不對稱的裙子，歪戴的小皇冠。",
+  "base": "Halloween costume: a playing-card queen in crimson and black with a high fan collar, an asymmetric panelled skirt, heart motifs and a tiny tilted crown.",
+  "attrs": {
+   "sweet": 2,
+   "pure": 0,
+   "lively": 1,
+   "fancy": -2,
+   "retro": -2
+  },
+  "tags": [
+   "萬聖節",
+   "紅心女王",
+   "紅黑",
+   "皇冠"
+  ],
+  "rarity": "R",
+  "pose": "point",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "tr": {
+    "outfit": "Halloween as a queen who never has to raise her voice. A crimson satin bodice with long black sleeves is seamed in card-like diamonds, its stiff white fan collar standing behind the neck. The skirt is split into two halves, black velvet to the knee on the left and crimson pleats to mid-calf on the right, both fully lined. Opaque black tights, black ankle boots with a red heel. A tiny black-and-gold crown sits tilted on her existing hair, and gold hearts hang from one ear only. Finishing touch: smooth red heart patches without letters or numbers march down the left sleeve, the last one upside down.",
+    "twist": "袖子上最後一顆愛心是倒過來的，那是她心情好的意思。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-13",
+  "type": "solo",
+  "target": "hy",
+  "occasion": "節日",
+  "seasons": [
+   "秋"
+  ],
+  "name": "萬聖節・狐狸的和菓子店",
+  "concept": "半夜才開門的店，收的是落葉。白色狐耳，淡橘色的和風短外衣。",
+  "base": "Halloween costume: a fox who runs a sweets shop, in a persimmon short haori-style jacket, cream wrap top, dark-brown hakama-style culottes and white fox ears.",
+  "attrs": {
+   "sweet": -1,
+   "pure": -1,
+   "lively": 0,
+   "fancy": 0,
+   "retro": -3
+  },
+  "tags": [
+   "萬聖節",
+   "狐狸",
+   "和風",
+   "和菓子"
+  ],
+  "rarity": "R",
+  "pose": "heart",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hy": {
+    "outfit": "Halloween as the fox who opens a sweets shop at midnight and accepts fallen leaves as payment. A cream cotton wrap top crosses high at the neck beneath a short persimmon-orange haori-style jacket, its wide sleeves lined in white and fastened with a braided cord. Dark-brown pleated culottes in the shape of a hakama tie at the waist with a champagne bow and end below the knee. White split-toe socks and lacquered wooden sandals. Two white fox ears on a hidden band rest on her existing hair, and a thick white tail with a cream tip swings behind. Finishing touch: three maple leaves are tucked into the bow, today's earnings.",
+    "twist": "腰帶上插著三片楓葉，是今天晚上的營業額。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-14",
+  "type": "solo",
+  "target": "he",
+  "occasion": "節日",
+  "seasons": [
+   "秋"
+  ],
+  "name": "萬聖節・南瓜公主",
+  "concept": "十二點以前是公主，十二點以後是南瓜，她決定兩個都要。橘色蓬蓬的南瓜裙。",
+  "base": "Halloween costume: a pumpkin princess in a segmented orange balloon skirt, cream puff-sleeve blouse, laced green vest and a leafy vine hair clip.",
+  "attrs": {
+   "sweet": -3,
+   "pure": -1,
+   "lively": -1,
+   "fancy": -1,
+   "retro": -2
+  },
+  "tags": [
+   "萬聖節",
+   "南瓜",
+   "公主",
+   "蓬裙"
+  ],
+  "rarity": "R",
+  "pose": "wave",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "he": {
+    "outfit": "Princess before midnight, pumpkin after; she refuses to choose. The skirt is a round, padded balloon of warm orange satin divided into plump segments like a real pumpkin, ending above the knee over built-in shorts and cream petticoat frills. A cream cotton blouse with a square neckline and generous puffed sleeves tucks into a moss-green velvet waistcoat laced with gold cord. White opaque tights and gold glitter Mary Jane shoes. A small clip of curling green vine and one velvet leaf sits at the side of her existing hair, with pearl earrings. Finishing touch: a little gold clock-hand charm hangs at the waist, stopped just before twelve.",
+    "twist": "腰間掛著一根小金指針，永遠停在十二點之前。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-15",
+  "type": "solo",
+  "target": "hr",
+  "occasion": "節日",
+  "seasons": [
+   "秋"
+  ],
+  "name": "萬聖節・太空人",
+  "concept": "她說月球上可以跳得更高，要先練習落地。白色短版太空裝，萊姆和橘色滾邊。",
+  "base": "Halloween costume: a cheerful astronaut in a white padded short space suit with lime and tangerine trims, round control buttons and moon boots.",
+  "attrs": {
+   "sweet": -1,
+   "pure": 0,
+   "lively": -3,
+   "fancy": -1,
+   "retro": 1
+  },
+  "tags": [
+   "萬聖節",
+   "太空人",
+   "白色",
+   "連身裝"
+  ],
+  "rarity": "R",
+  "pose": "peace",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hr": {
+    "outfit": "Halloween as an astronaut who has only come to jump. A white padded one-piece space suit with a round raised neck ring, zip front, puffed long sleeves and shorts that end at mid-thigh is panelled in silver at the shoulders and trimmed in lime and tangerine. Round colored buttons without symbols sit on a small chest panel, and a coiled lime hose loops from the panel to the belt. White ribbed knee socks and oversized silver moon boots. One small silver planet earring. No helmet, her face completely open. Finishing touch: a smooth patch on the sleeve shows a small tangerine orbiting a blue planet, no lettering.",
+    "twist": "袖子上的徽章是一顆繞著地球轉的橘子。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-16",
+  "type": "solo",
+  "target": "ys",
+  "occasion": "節日",
+  "seasons": [
+   "冬"
+  ],
+  "name": "情人節・寫不完的信",
+  "concept": "寫了三張還沒寫完，最後只放了一顆巧克力。玫瑰粉的大衣式洋裝。",
+  "base": "Valentine's Day look: a rose-pink double-breasted wool coat-dress with a deep-plum velvet collar, plum opaque tights and polished ankle boots.",
+  "attrs": {
+   "sweet": -1,
+   "pure": -1,
+   "lively": 1,
+   "fancy": -1,
+   "retro": -2
+  },
+  "tags": [
+   "情人節",
+   "大衣洋裝",
+   "玫瑰粉",
+   "信"
+  ],
+  "rarity": "R",
+  "pose": "clasp",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "Three pages and still not finished. A rose-pink wool coat-dress, double-breasted with plum-colored buttons, closes from collarbone to waist and flares into a neat skirt that ends just above the knee. The rounded collar and turn-back cuffs are deep-plum velvet; a half belt at the back shapes the waist. Plum opaque tights and polished black ankle boots with a small heel. Fine silver chain with an envelope-shaped pendant, plain and unmarked, and small silver studs. Finishing touch: the right pocket is cut like an envelope flap and sealed with one round plum wax-like button, slightly open, as if she had changed her mind.",
+    "twist": "右邊口袋做成信封的樣子，封蠟的那顆釦子沒有扣好。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-17",
+  "type": "solo",
+  "target": "tr",
+  "occasion": "節日",
+  "seasons": [
+   "冬"
+  ],
+  "name": "情人節・黑巧克力",
+  "concept": "她送的巧克力是 85%，附的紙條只有一個句點。可可色針織長裙，紅色圍巾。",
+  "base": "Valentine's Day look: a cocoa-black ribbed knit long dress with a mock neck under a short dark leather-look jacket, with a long narrow crimson scarf.",
+  "attrs": {
+   "sweet": 2,
+   "pure": -1,
+   "lively": 2,
+   "fancy": 1,
+   "retro": 0
+  },
+  "tags": [
+   "情人節",
+   "針織長裙",
+   "可可色",
+   "紅圍巾"
+  ],
+  "rarity": "R",
+  "pose": "stand",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "tr": {
+    "outfit": "Eighty-five percent cacao, no sugar added. A long ribbed-knit dress in cocoa so dark it is almost black follows the body loosely from a mock neck to the ankle, with long sleeves and a straight, closed hem. Over it, a waist-length matte leather-look jacket in bitter-chocolate brown has a clean zip front and no visible hardware. A narrow crimson wool scarf goes once around the neck and hangs down to the knees on one side. Chocolate suede boots with a flat heel. A silver cuff and a small square stud. Finishing touch: the scarf ends in one small knitted heart, turned to the wrong side so nobody notices.",
+    "twist": "圍巾尾巴織了一顆愛心，她故意翻到背面。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-18",
+  "type": "solo",
+  "target": "hy",
+  "occasion": "節日",
+  "seasons": [
+   "冬"
+  ],
+  "name": "情人節・草莓大福",
+  "concept": "在日本是女生送巧克力，她決定改送草莓大福。白色短外套，草莓粉百褶裙。",
+  "base": "Valentine's Day look: a cropped mochi-white wool jacket with round edges over a strawberry-pink fine knit and a matching pleated midi skirt.",
+  "attrs": {
+   "sweet": -3,
+   "pure": -3,
+   "lively": 0,
+   "fancy": 0,
+   "retro": -1
+  },
+  "tags": [
+   "情人節",
+   "草莓大福",
+   "百褶裙",
+   "白外套"
+  ],
+  "rarity": "R",
+  "pose": "heart",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hy": {
+    "outfit": "Soft and white outside, strawberry inside. A short mochi-white boiled-wool jacket has rounded shoulders, a collarless neckline, curved front edges and two hidden snaps; dusted along the hem is a faint powdery nap like potato starch. When it opens, a strawberry-pink fine merino top with a small round neck appears, tucked into a knife-pleated midi skirt in the same pink. Cream opaque tights and pale pink leather ballet flats with a flat bow. Tiny gold strawberry studs. Finishing touch: the jacket lining is strawberry red silk with a thin border of red-bean brown, all three layers in the right order.",
+    "twist": "外套翻開是紅豆色滾邊加草莓紅內裡，層次和大福一樣。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-19",
+  "type": "solo",
+  "target": "he",
+  "occasion": "節日",
+  "seasons": [
+   "冬"
+  ],
+  "name": "情人節・糖霜餅乾",
+  "concept": "她烤了一盤愛心餅乾，自己先吃了破掉的那幾片。小愛心針織，淡珊瑚色短褲套裝。",
+  "base": "Valentine's Day look: a white knit top with raised little hearts, a pale coral tweed vest-and-shorts set with icing-white scalloped trims and pearl buttons.",
+  "attrs": {
+   "sweet": -3,
+   "pure": -1,
+   "lively": -1,
+   "fancy": -1,
+   "retro": -1
+  },
+  "tags": [
+   "情人節",
+   "愛心",
+   "粗花呢",
+   "珍珠釦"
+  ],
+  "rarity": "R",
+  "pose": "heart",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "he": {
+    "outfit": "Iced like a tray of heart cookies. A white fine-knit top with small raised hearts, a round neck and long balloon sleeves sits under a pale coral tweed waistcoat with a softly curved neckline and pearl buttons. Matching high-waisted tweed shorts end at mid-thigh with a rounded hem; every edge of the set is piped in glossy icing-white scallops. White opaque tights and coral patent Mary Janes with a low heel. Pearl studs and a narrow coral satin ribbon tied over her existing half-up hair. Finishing touch: one of the raised hearts on the left sleeve is split neatly in two, the cookie she had to eat first.",
+    "twist": "左邊袖子有一顆裂成兩半的愛心，那片她先吃掉了。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-20",
+  "type": "solo",
+  "target": "hr",
+  "occasion": "節日",
+  "seasons": [
+   "冬"
+  ],
+  "name": "情人節・籃球與花束",
+  "concept": "投進十球就把花送出去，她投了四十分鐘。紅白條紋橄欖球衫，丹寧吊帶裙。",
+  "base": "Valentine's Day look: a red-and-white striped rugby shirt with a white collar under an indigo denim pinafore skirt, lime socks and high-top sneakers.",
+  "attrs": {
+   "sweet": -1,
+   "pure": 0,
+   "lively": -3,
+   "fancy": 1,
+   "retro": -1
+  },
+  "tags": [
+   "情人節",
+   "橄欖球衫",
+   "吊帶裙",
+   "丹寧"
+  ],
+  "rarity": "R",
+  "pose": "wave",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hr": {
+    "outfit": "Ten baskets first, then the flowers. A thick cotton rugby shirt in wide red and white stripes, with a white twill collar and rubber buttons and no numbers, is worn under a mid-blue denim pinafore skirt with a square bib, tool-loop side and a hem at mid-thigh over built-in shorts. Cream ribbed tights, slouched lime socks and white canvas high-tops with red laces. One silver huggie earring and a red cord bracelet. Finishing touch: the bib pocket holds three small fabric tulips in red, tangerine and lime, sewn in place so that no dribble, jump or victory lap can shake them loose.",
+    "twist": "胸前口袋縫了三朵布花，怎麼運球都不會掉。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-21",
+  "type": "solo",
+  "target": "ys",
+  "occasion": "節日",
+  "seasons": [
+   "秋"
+  ],
+  "name": "韓服・夜丁香",
+  "concept": "月亮升起來以後，花的顏色會變深。深紫的薄紗長衣，銀灰色的裙。",
+  "base": "Contemporary Chuseok hanbok: a wisteria silk jeogori under a floor-length plum organza overcoat, a silver-grey chima and a white-jade norigae.",
+  "attrs": {
+   "sweet": 1,
+   "pure": -2,
+   "lively": 3,
+   "fancy": -2,
+   "retro": -3
+  },
+  "tags": [
+   "韓服",
+   "中秋",
+   "紫色",
+   "薄紗長衣"
+  ],
+  "rarity": "R",
+  "pose": "clasp",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "Flowers grow darker once the moon is up. This year's hanbok layers a long open overcoat in plum silk organza, narrow-sleeved and finely pleated at the back, over a fitted wisteria silk jeogori with a white collar strip and a silver-grey ribbon tie. The chima beneath is opaque silver-grey silk, high-waisted, falling in broad quiet folds to the floor with a tonal woven pattern of lilac branches. White padded socks and grey silk shoes with violet tips. A norigae of white jade and plum tassel hangs at the chest, and a plain silver binyeo pin rests against her existing hair. Finishing touch: moonlight-white blossoms are embroidered only on the back hem of the overcoat.",
+    "twist": "白色的花只繡在長衣背後，轉身離開的時候才看得到。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-22",
+  "type": "solo",
+  "target": "tr",
+  "occasion": "節日",
+  "seasons": [
+   "秋"
+  ],
+  "name": "韓服・墨竹",
+  "concept": "一筆畫下去就不能改。象牙白上衣繡著墨色的竹子，炭黑長裙，紅色繫帶。",
+  "base": "Chuseok hanbok in ivory and ink: an ivory ramie-silk jeogori with ink-black bamboo embroidery, a charcoal chima, a long crimson ribbon tie.",
+  "attrs": {
+   "sweet": 2,
+   "pure": -1,
+   "lively": 3,
+   "fancy": 0,
+   "retro": -3
+  },
+  "tags": [
+   "韓服",
+   "中秋",
+   "墨竹",
+   "黑白"
+  ],
+  "rarity": "R",
+  "pose": "stand",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "tr": {
+    "outfit": "Painted in one stroke, no corrections. An ivory silk jeogori with a crisp white collar strip carries ink-black bamboo, embroidered as if brushed, climbing from the left cuff across the sleeve to the shoulder. The ribbon tie is crimson, long and narrow, falling almost to the knee. A charcoal silk chima, matte and completely opaque, opens in deep folds to the floor and shows a thin ivory underskirt line at the hem. White padded socks and black silk shoes. A small norigae in blackened silver with a single black tassel, one slim silver ear cuff. Finishing touch: one bamboo leaf near the wrist is crimson, where the brush was dipped in the wrong bowl.",
+    "twist": "靠近手腕的一片竹葉是紅的，是筆沾錯了碗，她覺得這樣比較好。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-23",
+  "type": "solo",
+  "target": "hy",
+  "occasion": "節日",
+  "seasons": [
+   "秋"
+  ],
+  "name": "韓服・秋水",
+  "concept": "在韓國過的中秋，她學會了把裙襬收好再坐下。青瓷色上衣，象牙白的裙。",
+  "base": "Chuseok hanbok in celadon and ivory: a celadon-green silk jeogori with crane embroidery, an ivory chima with a watery celadon hem and a champagne tie.",
+  "attrs": {
+   "sweet": -1,
+   "pure": -3,
+   "lively": 3,
+   "fancy": -1,
+   "retro": -3
+  },
+  "tags": [
+   "韓服",
+   "中秋",
+   "青瓷",
+   "鶴"
+  ],
+  "rarity": "R",
+  "pose": "heart",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hy": {
+    "outfit": "Still water in autumn, the color of old celadon. A pale blue-green silk jeogori with softly curved sleeves has a white collar strip, ivory cuffs and a champagne-gold ribbon tie; two white cranes are embroidered facing each other below the shoulders. The ivory silk chima is full and floor-length, opaque, and deepens to celadon only in the last hand's breadth of its hem, as though it had brushed the surface of a pond. White padded socks, celadon silk shoes. A norigae with a small jade fish and an ivory tassel; a jade-tipped hairpin on her existing hair. Finishing touch: ripples of silver thread circle the hem in widening rings.",
+    "twist": "裙襬繡著一圈一圈的水紋，是她走過去留下的。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-24",
+  "type": "solo",
+  "target": "he",
+  "occasion": "節日",
+  "seasons": [
+   "秋"
+  ],
+  "name": "韓服・松糕",
+  "concept": "松糕捏得漂亮，以後會有好事。艾草綠上衣，淡粉色長裙，一包的是芝麻，一包的是栗子。",
+  "base": "Chuseok hanbok inspired by songpyeon rice cakes: a mugwort-green jeogori with blush cuffs, a layered blush and white chima and a tiny rice-cake norigae.",
+  "attrs": {
+   "sweet": -3,
+   "pure": -2,
+   "lively": 2,
+   "fancy": -1,
+   "retro": -3
+  },
+  "tags": [
+   "韓服",
+   "中秋",
+   "松糕",
+   "艾草綠"
+  ],
+  "rarity": "R",
+  "pose": "heart",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "he": {
+    "outfit": "Shaped with care, like the prettiest rice cake on the plate. A mugwort-green silk jeogori has blush-pink cuffs and collar, a white collar strip and a wide coral ribbon tie. The chima is blush silk under a second layer of white patterned gauze, opaque together, spreading from a high waist into a full round shape that reaches the floor, with a border of small golden pine needles. White padded socks and coral silk shoes with flower toes. Pearl earrings and a braided coral ribbon laid along her existing hair. Finishing touch: her norigae is three tiny half-moon rice cakes in green, pink and white silk, strung above a coral tassel.",
+    "twist": "垂飾是三顆小松糕，綠的、粉的、白的，都是她捏的形狀。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-25",
+  "type": "solo",
+  "target": "hr",
+  "occasion": "節日",
+  "seasons": [
+   "秋"
+  ],
+  "name": "韓服・海霧",
+  "concept": "中秋的早上，濟州的海是白的。天藍上衣，深海藍的裙，裙襬有浪花。",
+  "base": "Chuseok hanbok of a misty sea: a sky-blue jeogori with white fog-like gradation, a deep-sea-blue shorter chima with wave embroidery and a tangerine tie.",
+  "attrs": {
+   "sweet": -1,
+   "pure": -1,
+   "lively": 1,
+   "fancy": 0,
+   "retro": -3
+  },
+  "tags": [
+   "韓服",
+   "中秋",
+   "海",
+   "天藍"
+  ],
+  "rarity": "R",
+  "pose": "peace",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hr": {
+    "outfit": "On Chuseok morning the Jeju sea disappears into fog. A sky-blue silk jeogori fades to white at both sleeve ends, with a white collar strip and a bright tangerine ribbon tie. Her chima is deep-sea blue and cut a little shorter than tradition, brushing the ankle so she can run, opaque and full, with foaming white waves embroidered around the hem over a pale blue underskirt. White padded socks and navy silk shoes with tangerine soles. The norigae is a small carved stone grandfather figure in grey with a lime tassel; one tiny shell stud earring. Finishing touch: a single silver diver's float bobs on one of the waves.",
+    "twist": "浪花上漂著一顆銀色浮球，是海女留下的。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226H-26",
+  "type": "group",
+  "target": "",
+  "occasion": "節日",
+  "seasons": [
+   "冬"
+  ],
+  "name": "韓服・雪地拜年",
+  "concept": "除夕下了一整夜的雪。五個人披上同一款雪白長衣去拜年，走近了才看得出裡面是誰的顏色。",
+  "base": "Lunar New Year group hanbok: identical long snow-white silk overcoats with white fur trim, worn open over each member's own-color jeogori and matching deep-toned chima, with an embroidered fortune pouch.",
+  "attrs": {
+   "sweet": -1,
+   "pure": -2,
+   "lively": 1,
+   "fancy": -1,
+   "retro": -3
+  },
+  "tags": [
+   "韓服",
+   "春節",
+   "團體",
+   "福袋"
+  ],
+  "rarity": "R",
+  "pose": "clasp",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "From far away all five look the same; up close her color is violet. A snow-white silk overcoat, long to mid-calf with straight sleeves and a narrow border of white fur, hangs open over a lavender jeogori with a white collar strip and a plum ribbon tie. The floor-length chima is deep plum silk, opaque, with small silver clouds woven in. White padded socks and violet silk shoes. A silver hairpin with a tiny moon rests on her existing hair, and small amethyst studs. At her waist hangs a violet fortune pouch embroidered with a crane, its cord tied in a double butterfly knot.",
+    "twist": "五個福袋都是她縫的，她自己那個繡的是鶴。"
+   },
+   "tr": {
+    "outfit": "Black and red under the snow. The white silk overcoat, mid-calf length with straight sleeves and white fur edging, falls open on a black jeogori with a crimson ribbon tie, crimson cuffs and a white collar strip. Below it, a crimson silk chima, opaque and floor-length, is woven with tone-on-tone plum branches. White padded socks and black silk shoes. One plain silver ear cuff. Her fortune pouch is crimson with a black tiger's paw embroidered on it, hung lower than everybody else's on a longer black cord, and one collar corner of the overcoat is turned back so the red lining shows.",
+    "twist": "她的福袋繡著一隻老虎的腳掌，掛得比大家低一點。"
+   },
+   "hy": {
+    "outfit": "Learning the New Year's bow took her three winters. Beneath the shared snow-white silk overcoat, mid-calf with straight sleeves and white fur edging, she wears a champagne-ivory jeogori with a pale pink ribbon tie and a white collar strip. The chima is warm rose-beige silk, opaque, in full soft folds to the floor, scattered with little golden plum blossoms. White padded socks and pale gold silk shoes. A pearl-tipped hairpin on her existing hair and tiny pearl studs. Her fortune pouch is champagne silk embroidered with one white rabbit, closed with a knot her grandmother in Osaka would also recognize.",
+    "twist": "她的福袋是白兔，繩結用的是大阪外婆教的綁法。"
+   },
+   "he": {
+    "outfit": "The warmest color in the row. The same snow-white silk overcoat, mid-calf with straight sleeves and white fur edging, opens over a coral jeogori with a cream ribbon tie, a white collar strip and five narrow rainbow bands at each cuff. Her chima is deep coral-red silk, opaque and floor-length, with a hem of gold-stamped peonies. White padded socks and coral silk shoes with flower toes. Pearl earrings and a coral ribbon laid along her existing hair. Her fortune pouch is cream with a plump red persimmon embroidered on it, and it is visibly fuller than the others because it is packed with candy.",
+    "twist": "她的福袋鼓鼓的，裡面全是要發給大家的糖。"
+   },
+   "hr": {
+    "outfit": "First one out into the snow. Her overcoat matches the others, snow-white silk with straight sleeves and white fur edging, but it is cut to the knee so it will not trip her. Inside is a lime-green jeogori with a tangerine ribbon tie and a white collar strip, over a deep pine-green silk chima that stops at the ankle, opaque, with a border of small gold tangerines. White padded socks and lime silk shoes. One small gold huggie earring. Her fortune pouch is tangerine with a green leaf on top, so it looks exactly like the fruit, and there is a dusting of embroidered snow on its cord.",
+    "twist": "她的福袋就是一顆橘子，長衣比大家短一截，方便打雪仗。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226J-01",
+  "type": "group",
+  "target": "",
+  "occasion": "打歌舞台",
+  "seasons": [],
+  "name": "霧中的鏡子",
+  "concept": "鏡子裡的人慢了半拍才抬頭。煙灰紫的紗像霧，身上的碎鏡片拼起來，剛好是一面完整的鏡子。",
+  "base": "Mysterious stage set in smoky mauve-grey and matte silver: layered smoke-like chiffon over opaque satin, scattered faceted mirror shards, one silver crack line running through all five outfits at different angles.",
+  "attrs": {
+   "sweet": 2,
+   "pure": 0,
+   "lively": 1,
+   "fancy": -1,
+   "retro": 0
+  },
+  "tags": [
+   "神祕",
+   "鏡子",
+   "煙灰紫",
+   "碎鏡片",
+   "打歌舞台"
+  ],
+  "rarity": "R",
+  "pose": "stand",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "The frame of the mirror. A floor-length smoky mauve satin column dress with a high round neck and long narrow sleeves stands perfectly still while an overlayer of ash-grey chiffon drifts from both shoulders like fog, lifting when she turns; the skirt is closed and fully lined. Faceted mirror shards are set around the neckline and wrists in the shape of an antique oval frame. Matte silver pointed heels. Long thin mirror-bar earrings. Her piece of the crack: a silver line starts at the left collarbone and runs diagonally down to the right hip, traced in crushed crystal, the longest of the five.",
+    "twist": "領口和手腕的鏡片圍成一圈橢圓鏡框，裂痕從她的鎖骨開始。"
+   },
+   "tr": {
+    "outfit": "The reflection that does not obey. A sharp one-shouldered jacket in gunmetal-mauve satin, single long sleeve on the right and a structured bare left shoulder, closes with hidden hooks above slim, high-waisted ash-black trousers. A half-skirt of torn-edged smoke chiffon hangs from the left side of the waist to the ankle. Mirror shards climb the sleeve like broken glass, dense at the wrist and scattered at the shoulder. Matte silver lace-up boots. A mirror ear cuff and no other jewelry. Her piece of the crack: the silver line cuts straight across the chest from the shoulder seam and ends abruptly at the waist.",
+    "twist": "只有她是反過來的：袖子在右邊，裂痕走到腰就斷了。"
+   },
+   "hy": {
+    "outfit": "Breath on the glass. A dove-grey satin bodice with a wide boat neckline and tiny pleats that fan out from the center is joined to a knee-length skirt of twelve layers of mauve and mist-white chiffon over an opaque grey lining, each layer a little shorter than the last, moving like exhaled air. Loose chiffon sleeves are gathered at the wrist. Mirror shards the size of dewdrops cling to the edges of the layers. Silver satin dance shoes with ankle ribbons. Mist-grey crystal studs. Her piece of the crack: a fine silver line that circles the skirt once, spiralling down like a turn.",
+    "twist": "裂痕繞著裙子走一圈，她轉的時候剛好接起來。"
+   },
+   "he": {
+    "outfit": "The face in the middle of the mirror. A fitted, fully lined mini dress in pale rose-mauve satin has a sweetheart-shaped seam under a smooth grey chiffon yoke, short petal sleeves and a flared skirt over built-in shorts, wrapped from waist to hem in one swirl of smoke-grey chiffon. A panel of large mirror shards covers the bodice like a cracked hand mirror, brightest at the center. Pearl-grey tights and silver block-heel Mary Janes. Pearl drop earrings with a chip of mirror. Her piece of the crack: every line radiates from one point at her heart, because this is where the mirror was struck.",
+    "twist": "鏡子是從她心口的位置裂開的，五個人的裂痕都從這裡出發。"
+   },
+   "hr": {
+    "outfit": "The one who already stepped through. A cropped, boxy jacket in silver-mauve taffeta, its high collar standing open, is layered over a long charcoal jersey top and wide pleated shorts in ash satin that end at mid-thigh. Strips of smoke chiffon trail from both cuffs and from the back hem as if part of the fog came with her. Mirror shards are scattered across one shoulder and one knee-high silver boot only. One small mirror huggie earring. Her piece of the crack: a jagged silver line jumps from the left shoulder to the right boot, skipping everything in between.",
+    "twist": "裂痕從肩膀直接跳到靴子，中間那段她已經走過去了。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226J-02",
+  "type": "group",
+  "target": "",
+  "occasion": "打歌舞台",
+  "seasons": [],
+  "name": "桃紅警報",
+  "concept": "不用介紹，走進來就知道是誰。整套桃紅色西裝拆成五種穿法，黑色緞面收邊。",
+  "base": "Confident stage set in saturated fuchsia-pink suiting cut five different ways, with sharp shoulders, black satin lapels and piping, polished black hardware and glossy black footwear.",
+  "attrs": {
+   "sweet": 2,
+   "pure": 1,
+   "lively": 0,
+   "fancy": -1,
+   "retro": 1
+  },
+  "tags": [
+   "自信",
+   "桃紅",
+   "西裝",
+   "俐落",
+   "打歌舞台"
+  ],
+  "rarity": "R",
+  "pose": "hipone",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "The full suit, no compromise. A long fuchsia-pink blazer with razor-sharp shoulders, black satin peak lapels and a single polished black button is belted at the waist over a black high-neck sleeveless top. Matching trousers with a knife crease run all the way to the floor over glossy black pointed heels. The sleeves are pushed up just enough to show black satin cuffs. Large plain black hoop earrings and one wide black lacquer bangle. Every seam of the jacket is piped in black so her outline stays clear under any stage light. Her detail: a violet pocket square folded into a perfect straight line.",
+    "twist": "她是整套穿好的那一個，口袋巾折成一條直線。"
+   },
+   "tr": {
+    "outfit": "The suit with half of it thrown away. A sleeveless fuchsia waistcoat with black satin lapels, buttoned up with four polished black buttons and structured like armor, ends right at the waistband of low-slung but full-length fuchsia trousers, extra wide, with a black satin stripe down the outside. A black satin tie hangs loose and long around the neck without a shirt collar. Black fingerless leather gloves leave every fingertip free. Glossy black square-toe boots. Two black ear cuffs and a slim chain. Her detail: the tie is knotted a hand's width too low and pinned there with a tiny crimson bar.",
+    "twist": "領帶故意打低了一個手掌，用一根紅色別針釘住。"
+   },
+   "hy": {
+    "outfit": "The suit that learned to dance. A cropped double-breasted fuchsia jacket with rounded black satin lapels and bracelet sleeves stops at the natural waist, above a high-waisted pleated wrap skirt in the same suiting that swings to the knee and flashes black satin inside each pleat, built over shorts. A black ribbed top with a square neck sits underneath. Black opaque tights and glossy black heeled jazz shoes with a strap. Small black pearl studs. Her detail: a champagne-gold satin ribbon is laced through the back of the jacket from waist to shoulder blades, tied in a bow with long ends that follow each turn.",
+    "twist": "百褶一甩開裡面全是黑緞，背後的香檳金緞帶慢半拍才跟上。"
+   },
+   "he": {
+    "outfit": "The center of the poster. A fuchsia blazer dress, strong in the shoulder and drawn in hard at the waist by a wide black satin belt, buttons twice on the side and ends at mid-thigh over built-in black shorts, fully lined. Black satin lapels frame a black high-neck top scattered with tiny black crystals. Glossy black over-the-knee boots with a slim heel. Pearl drop earrings, the only white in the entire set, and a stack of thin black bangles. Her detail: the buttons are oversized faceted coral stones ringed in black, and when she puts a hand on her hip the light goes straight to them.",
+    "twist": "全隊只有她戴白色的珍珠，手一扠腰，光就跑到釦子上。"
+   },
+   "hr": {
+    "outfit": "The suit that came on a skateboard. A boxy short-sleeved fuchsia suit jacket, worn closed with a black zip instead of buttons, has black satin lapels, a dropped shoulder and rolled cuffs. Matching tailored bermuda shorts hit just above the knee with a sharp pleat and a black drawcord. Underneath, a black mock-neck tee; below, black ribbed socks and chunky glossy black sneakers with fuchsia laces. One black huggie earring and a black leather wristband. Her detail: the inside of each rolled cuff is lime green, so that every time she throws her hands up two flashes of the wrong color appear, and everyone looks.",
+    "twist": "袖口裡面是萊姆綠，手一舉起來就會閃兩下。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226J-03",
+  "type": "group",
+  "target": "",
+  "occasion": "打歌舞台",
+  "seasons": [],
+  "name": "日落海岸線",
+  "concept": "車窗搖下來，收音機剛好在放那首歌。粉橘色的漸層天空、青綠色的海，寬寬的肩膀和白色長褲。",
+  "base": "Eighties city-pop stage set: sunset gradients from peach pink to tangerine, clean teal and bright white, broad padded shoulders, push-up sleeves, loose pleated trousers and glossy enamel accessories.",
+  "attrs": {
+   "sweet": -1,
+   "pure": 1,
+   "lively": -1,
+   "fancy": 0,
+   "retro": -3
+  },
+  "tags": [
+   "City Pop",
+   "復古",
+   "日落",
+   "青綠",
+   "打歌舞台"
+  ],
+  "rarity": "R",
+  "pose": "point",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "The driver, one hand on the wheel. A wide-shouldered blazer in lustrous satin fades from peach pink at the lapels to deep sunset mauve at the hem, sleeves pushed to the elbow with a white lining turned out. Beneath it, a white crew-neck top is tucked into high-waisted white pleated trousers, tapered at the ankle, with a slim teal belt. White pointed pumps with a low heel. Large round teal enamel earrings and a flat gold chain. Everything about her is relaxed except the parting of the lapels. Her detail: a violet silk scarf is folded in the breast pocket and flutters as if the car window were open.",
+    "twist": "胸前那條紫色絲巾像從車窗飄出去的一樣。"
+   },
+   "tr": {
+    "outfit": "The passenger choosing the tape. An oversized teal satin bowling shirt with a white camp collar and a palm-shadow pattern in darker teal hangs open over a white ribbed high-neck tank, its short sleeves reaching the elbow. Loose white pleated trousers sit on the waist with a sunset-orange woven belt. White loafers, no visible socks. Small gold hoops, one of them doubled, and orange foam headphones resting around the neck with a thin cable that disappears into a pocket. Her detail: a smooth cassette-shaped enamel pin without any writing is fixed on the collar tip, crimson on one side and white on the other.",
+    "twist": "領尖別著一枚卡帶胸針，A 面是紅的，B 面是白的。"
+   },
+   "hy": {
+    "outfit": "The breeze off the water. A white satin blouse with padded puffed shoulders and a softly draped neckline crosses at the waist and tucks into a tea-length circle skirt painted with a horizontal sunset: peach, coral, tangerine and one thin band of teal sea at the hem, lined and opaque. The skirt opens like a beach umbrella when she turns. White T-strap dance shoes with a small heel. Teal enamel shell earrings and a slim white hair ribbon tied over her existing hair. Her detail: tiny champagne-gold sequins are sewn only along the painted horizon, so the light sparkles there and nowhere else.",
+    "twist": "亮片只縫在海平面那一條線上，像真的有光在跳。"
+   },
+   "he": {
+    "outfit": "The girl on the billboard. A tangerine-to-pink ombre wrap dress in fluid satin has broad padded shoulders, elbow-length dolman sleeves, a high crossover front with an inner panel and a gathered hip knot that throws the skirt into soft folds ending just above the knee. A white belt with a round teal buckle sits on the waist. White opaque tights and coral patent pumps. Big pearl button earrings and a white bangle on each wrist. Her smile does the rest. Her detail: the hip knot is held with a coral enamel hibiscus, and a second, smaller one is hidden inside the left cuff for the ending pose.",
+    "twist": "左邊袖口裡還藏了一朵小扶桑花，留給最後一個鏡頭。"
+   },
+   "hr": {
+    "outfit": "The one hanging out of the window, waving at the sea. A white cropped windbreaker with wide teal and tangerine chevrons across the chest, a stand collar and elasticated sleeves pushed up is worn half-zipped over a lime cotton tee. High-waisted peach satin track shorts with white piping end at mid-thigh over built-in liners. White tube socks with a teal and an orange stripe and chunky white retro trainers. A teal enamel huggie earring and a rainbow of thin plastic bangles. Her detail: a tangerine bandana is tied through the back belt loop and streams behind her when she runs across the stage.",
+    "twist": "後腰那條橘色方巾，跑起來就是車尾的風。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226J-04",
+  "type": "group",
+  "target": "",
+  "occasion": "打歌舞台",
+  "seasons": [],
+  "name": "無人的劇場",
+  "concept": "謝幕以後，燈一盞一盞關掉，有人還站在台上。灰藍色的長紗，乾燥玫瑰的顏色，裙襬故意沒有收邊。",
+  "base": "Melancholic stage set for sorrowful songs: dusty grey-blue tulle and matte satin with dried-rose accents, raw unfinished hems, faded theater braid and small wilted silk roses.",
+  "attrs": {
+   "sweet": 1,
+   "pure": -1,
+   "lively": 3,
+   "fancy": 0,
+   "retro": -1
+  },
+  "tags": [
+   "悲傷",
+   "劇場",
+   "灰藍",
+   "乾燥玫瑰",
+   "打歌舞台"
+  ],
+  "rarity": "R",
+  "pose": "clasp",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "She is the curtain. A dusty grey-blue satin gown with a softly draped high neckline and long sleeves falls in heavy vertical folds from the shoulders to the floor, like stage drapery seen from the last row, with a full opaque lining and a quiet train that stops at her heels. Faded silver theater braid outlines the cuffs. The hem is left raw, its threads loose. Grey satin low heels. Long tarnished-silver drop earrings. Nothing on her moves until she breathes in to sing. Her rose: a dried-violet silk rose, petals browned at the edges, is fastened at the back of the neck where the curtain would be tied.",
+    "twist": "她就是那面布幕，玫瑰別在後頸，像把布幕綁起來的那個結。"
+   },
+   "tr": {
+    "outfit": "She is the last light left on. A charcoal-blue tailored tailcoat, faded as if it had hung in a dressing room for years, is worn closed over a dried-rose satin blouse with an undone cravat, above slim ash-grey trousers whose hems are frayed. One tail of the coat is longer and dissolves into strips of tulle that brush the floor. Flat black leather lace-up boots, scuffed. A single tarnished ear cuff. Her hands stay empty and visible. Her rose: a deep dried-crimson silk rose hangs upside down from the breast pocket on a thread, the way flowers are hung up to keep them a little longer.",
+    "twist": "她的玫瑰倒掛在口袋上，那是把花留久一點的方法。"
+   },
+   "hy": {
+    "outfit": "She is the dance nobody watched. A grey-blue ballet dress with a matte satin bodice, a modest scooped neckline and long fitted tulle sleeves over opaque lining opens into a romantic-length skirt of eight uneven layers of tulle, blue at the top and turning ash-rose toward the raw, torn edge below the knee. Pale grey opaque tights and worn dried-rose satin pointe-style flats with ribbons, one of them slightly loose. Tiny grey pearl studs. When she turns, the layers settle one after another. Her rose: small champagne-dust petals are caught between the layers of tulle, falling lower and lower, none reaching the floor.",
+    "twist": "花瓣夾在一層層的紗裡，一直往下掉，沒有一片碰到地上。"
+   },
+   "he": {
+    "outfit": "She is the letter returned with the bouquet. A dried-rose satin dress with a round neckline, gathered bodice, short soft sleeves and a waist tied by a long grey-blue sash ends at mid-calf in a frayed, uneven hem over an opaque slip skirt. Across the shoulders lies a small shawl of grey-blue tulle, knotted once. Pearl-grey heeled pumps with an ankle strap. Two single pearls, one hanging a little lower than the other. Her makeup stays fresh; only the clothes have aged. Her rose: a whole bouquet of faded coral silk roses is sewn along the end of the sash, so she carries it even when her hands are empty.",
+    "twist": "花束縫在腰帶的尾端，她空著手也帶著它。"
+   },
+   "hr": {
+    "outfit": "She is the one who still laughs in the wings, more quietly tonight. A cropped grey-blue velvet jacket, rubbed pale at the elbows, with faded gold braid and one missing button, is worn over a loose ivory cotton blouse with long ribbon-tied cuffs. Below, a dried-rose satin bubble skirt gathered at mid-thigh over built-in shorts, its raw threads hanging, with opaque dusty-blue tights and soft brown lace-up boots. One small tarnished huggie earring. A strip of tulle is tied around one wrist. Her rose: a dusty orange silk rose sits where the missing button should be, because she found it on the stage floor.",
+    "twist": "少掉的那顆釦子，她用在台上撿到的一朵玫瑰補起來。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226J-05",
+  "type": "group",
+  "target": "",
+  "occasion": "寫真",
+  "seasons": [
+   "春"
+  ],
+  "name": "五件白襯衫",
+  "concept": "編輯只給了一個題目：一件白襯衫。五個人交了五種答案，每個人身上只准有一個地方是自己的顏色。",
+  "base": "Spring magazine editorial built on the white shirt: five crisp white cotton shirts in five different cuts with clean black pieces, minimal silver jewelry and one small accent in each member's color.",
+  "attrs": {
+   "sweet": 1,
+   "pure": -1,
+   "lively": 1,
+   "fancy": 1,
+   "retro": -1
+  },
+  "tags": [
+   "春季",
+   "白襯衫",
+   "黑白",
+   "極簡",
+   "寫真"
+  ],
+  "rarity": "R",
+  "pose": "hipone",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "Answer one: the shirt as a dress. White poplin, crisp enough to hold its own shape, runs in one line from a sharp pointed collar to the ankle, buttoned all the way with hidden closures, long sleeves folded back once in deep cuffs. A wide black leather belt with a plain buckle marks the waist, and the skirt is gently pleated behind it, closed and lined. Black leather flat boots. One slim silver cuff on the wrist and small silver bar earrings. No other decoration at all. Her color appears once: the button at the very top is violet, and it is the only one that can be seen.",
+    "twist": "全部的釦子都藏起來，只有最上面那顆看得到，是紫色的。"
+   },
+   "tr": {
+    "outfit": "Answer two: the shirt back to front. A heavyweight white cotton shirt is worn reversed, its collar standing smooth and closed across the throat while the button placket runs down the spine; the wide body is tucked on one side only into long black wool trousers with a deep pleat. Sleeves hang past the wrist, cuffs unbuttoned and turned back. Black leather loafers with a square toe. Silver ear cuff, silver chain bracelet. From the front, it is the plainest thing in the room. Her color appears once: a line of crimson stitching closes the right cuff, by hand, slightly uneven.",
+    "twist": "她把襯衫前後反過來穿，右邊袖口是自己用紅線縫的。"
+   },
+   "hy": {
+    "outfit": "Answer three: the shirt in motion. White cotton lawn, lined, becomes a wrap blouse with a soft pointed collar and sleeves so full they gather into six-button cuffs, its long tails crossing at the waist and tying behind. Below it, a black knife-pleated skirt in matte crepe falls to mid-calf from a flat waistband. White socks, black leather ballet shoes with elastic straps. Tiny silver studs. Caught mid-step, the sleeves fill like sails. Her color appears once: the ends of the wrap ties are dipped in champagne gold, a finger's length on each side, and only show when the bow swings around.",
+    "twist": "綁帶的尾端沾了一截香檳金，蝴蝶結甩出來才看得到。"
+   },
+   "he": {
+    "outfit": "Answer four: the shirt off duty. An oversized white poplin shirt with an open pointed collar, one front tail knotted at the waist and the sleeves rolled above the elbow, is worn over a white ribbed high-necked tank. High-waisted black tailored shorts with a crease end at mid-thigh, cinched by a slim black belt with a silver buckle. Black opaque tights and black patent loafers with a low heel. Pearl studs and a thin silver necklace. She looks as if somebody called her name just before the shutter. Her color appears once: a coral ribbon marks the page, tied to the third buttonhole.",
+    "twist": "第三個釦眼綁著一段珊瑚色緞帶，像夾在雜誌裡的書籤。"
+   },
+   "hr": {
+    "outfit": "Answer five: the shirt with somewhere to go. A boxy cropped white shirt in stiff cotton twill with two big chest pockets, short square sleeves and a clean straight hem at the waist closes with black snaps. Black cotton culottes, wide and pleated, end at the knee over white ribbed socks and black canvas high-tops. A white long-sleeved tee underneath shows at the wrists. One silver huggie earring, a black cord bracelet. She has already undone the top snap and nobody is going to do it up again. Her color appears once: a lime-green pencil stub sticks out of the left pocket, freshly sharpened.",
+    "twist": "左邊口袋插著一截萊姆綠的鉛筆，剛削好。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226J-06",
+  "type": "group",
+  "target": "",
+  "occasion": "寫真",
+  "seasons": [
+   "秋"
+  ],
+  "name": "馬場的早晨",
+  "concept": "天剛亮，草地上還有霧，馬已經醒了。奶油色馬褲、墨綠和深棕的外套、擦得很亮的長靴。",
+  "base": "Autumn equestrian magazine editorial: cream riding breeches and skirts, hunter-green and dark-brown wool jackets, polished tall boots, brass horse-bit hardware and silk stock ties in each member's color.",
+  "attrs": {
+   "sweet": 1,
+   "pure": -1,
+   "lively": 0,
+   "fancy": 0,
+   "retro": -2
+  },
+  "tags": [
+   "秋季",
+   "騎馬裝",
+   "墨綠",
+   "長靴",
+   "寫真"
+  ],
+  "rarity": "R",
+  "pose": "hipone",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "The rider who arrives first. A long hunter-green wool riding coat with a dark velvet collar, single-breasted with brass buttons, is shaped at the waist and flares to the knee with a deep vent behind. Under it, a white high-collared shirt with a violet silk stock tie folded flat and pinned with a plain brass bar. Cream stretch riding breeches with suede knee patches disappear into tall black leather boots, polished to a mirror. Dark brown leather gloves are tucked through the belt rather than worn. Small brass stirrup-shaped earrings. In the breast pocket, one violet clover blossom from the edge of the field.",
+    "twist": "胸前口袋有一朵紫色苜蓿，是在馬場邊摘的。"
+   },
+   "tr": {
+    "outfit": "The rider who does not talk to anyone but the horse. A dark-brown waxed-cotton field jacket with a corduroy collar, bellows pockets and storm cuffs is worn half-open over a black fine-knit turtleneck, a crimson silk scarf knotted close at the throat. High-waisted breeches in deep espresso, full-seat and matte, are tucked into worn brown leather field boots with laces at the ankle. A braided leather belt with a brass horse-bit buckle. One brass ear cuff. Mud on nothing except the left heel. In the lower pocket, the tip of a carrot, which she will deny.",
+    "twist": "外套口袋露出一截胡蘿蔔，問她，她會說沒有。"
+   },
+   "hy": {
+    "outfit": "The rider in the painting. A cream wool jacket, cropped at the waist with a rounded peter-pan collar in hunter-green velvet and two rows of small brass buttons, sits above a full side-pleated riding skirt in dark-brown wool that sweeps to mid-calf over a cream underskirt. A champagne silk stock is tied in a soft bow at the neck. Slim brown leather lace-up boots with a small heel. Brown leather gloves held at the belt by a brass ring. Small brass horseshoe studs. Along the hem of the skirt, a row of champagne-colored grasses is embroidered, bent as if a horse had just run through.",
+    "twist": "裙襬繡的草往同一個方向倒，馬剛剛跑過去。"
+   },
+   "he": {
+    "outfit": "The rider everyone photographs. A fitted hunter-green velvet hacking jacket with a nipped waist, slanted flap pockets and a single brass button is worn over a cream silk blouse whose coral stock tie blooms into a ruffled bow. A cream wool A-line skirt with a front inverted pleat ends just above the knee. Tall chestnut-brown leather boots with a folded cuff reach the knee over cream tights. Pearl earrings set in brass and a thin leather bracelet. She braided the ribbon in the horse's mane herself. On the jacket lapel, the same coral ribbon is tied in a prize rosette, plain and without a number.",
+    "twist": "外套領子上的緞帶花，和她綁在馬鬃上的是同一條。"
+   },
+   "hr": {
+    "outfit": "The rider who has fallen off twice this morning and is getting back on. A quilted cream gilet with hunter-green piping and brass snaps is layered over a chunky lime cable-knit sweater, its sleeves shoved up. Dark-brown jodhpur-cut trousers, roomy at the thigh and snug from the knee, tuck into short brown leather paddock boots with thick cream socks folded over the top. A tangerine cotton scarf is tied at the neck like a cowherd's. One brass huggie earring. Grass stains are embroidered, not real, in green thread on the right knee patch, two of them, one for each fall.",
+    "twist": "膝蓋上有兩塊繡出來的草漬，摔一次繡一塊。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226J-07",
+  "type": "group",
+  "target": "",
+  "occasion": "寫真",
+  "seasons": [
+   "冬"
+  ],
+  "name": "冬日靜電",
+  "concept": "脫下毛衣的那一秒，空氣裡劈啪一聲。毛茸茸的毛海碰到冰涼的緞面，一整套深深淺淺的銀灰。",
+  "base": "Winter magazine editorial in silver-grey and ice blue: brushed mohair against cool liquid satin, fuzzy next to smooth, tonal layering with small sparks of crystal and each member's own shade of grey.",
+  "attrs": {
+   "sweet": -1,
+   "pure": -1,
+   "lively": 1,
+   "fancy": 0,
+   "retro": 0
+  },
+  "tags": [
+   "冬季",
+   "毛海",
+   "緞面",
+   "銀灰",
+   "寫真"
+  ],
+  "rarity": "R",
+  "pose": "clasp",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "Grey number one, with a drop of violet. An enormous brushed mohair cardigan in lavender-grey, long to the knee with a deep V-shaped front and balloon sleeves, slips open over a column dress of cool silver satin with a high draped neckline and a straight ankle-length skirt, fully lined and closed. Suede ankle boots in the same grey. Two long strands of tiny crystals hang from each ear like static in slow motion. Where the mohair touches the satin, single crystal beads are caught in the fuzz along the front edge, as if a spark had jumped there and stayed.",
+    "twist": "毛海邊緣黏著一顆一顆小水晶，是跳過來就不走的靜電。"
+   },
+   "tr": {
+    "outfit": "Grey number two, almost black. A cropped mohair sweater in smoke-charcoal, thick as a cloud, with a wide funnel neck and sleeves that swallow the hands to the knuckles, meets high-waisted liquid-satin trousers in gunmetal that pour straight to the floor. A black leather belt so narrow it reads as a line. Pointed black boots. One silver cuff climbing the ear. Her sweater is brushed in only one direction, so half of it looks darker than the other half, and it changes sides when she turns. On the inside of the left cuff, a short zigzag of red thread, the spark.",
+    "twist": "毛衣只往一邊刷，轉個身，深色和淺色就換邊。"
+   },
+   "hy": {
+    "outfit": "Grey number three, warmed with champagne. A soft mohair bolero in pearl-grey with short rounded fronts and long sleeves ties at the chest with a satin ribbon over a full-skirted dress in ice-blue satin, its round neckline and bodice quietly gathered, its skirt falling to mid-calf over a layer of grey tulle. Pale grey tights and satin pumps with a small curved heel. Crystal dewdrop studs. A fine champagne net of thread is woven through the mohair, invisible until light hits it from the side. Snow does not melt on this sleeve; three crystal flakes near the shoulder prove it.",
+    "twist": "肩膀上有三片不會化的雪花。"
+   },
+   "he": {
+    "outfit": "Grey number four, the pink one. A short mohair dress in rose-grey with a wide round collar of its own fluff, dropped shoulders, long sleeves and a cozy A-line shape ends above the knee over a silver satin underskirt that shows two fingers of shine at the hem. Dove-grey opaque tights, silver satin block-heel shoes with a bow of the same mohair. Pearl earrings surrounded by tiny crystals, a satin ribbon in ice blue laid across her existing hair. She keeps petting her own sleeve. On the left side, the fluff has been brushed into a heart; stroke it the wrong way and it disappears.",
+    "twist": "左邊的毛可以順成一顆愛心，逆著摸就不見了。"
+   },
+   "hr": {
+    "outfit": "Grey number five, with electricity in it. A boxy mohair pullover in ice blue and silver-grey stripes, slightly shrunken at the waist, is worn over an untucked silver satin shirt whose tails and cuffs stick out everywhere. Pleated satin shorts in storm grey end at mid-thigh over thick ribbed grey tights and chunky silver lace-up boots. One crystal huggie earring shaped like a small bolt. Her clothes are the only ones in the shoot that crackle. Along the shoulders, the longest mohair fibers have been brushed straight up on purpose, tipped with lime, the moment just after pulling off a sweater.",
+    "twist": "肩膀上的毛故意往上刷，尖端是萊姆綠，像剛脫完毛衣。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226J-08",
+  "type": "group",
+  "target": "",
+  "occasion": "綜藝",
+  "seasons": [
+   "夏"
+  ],
+  "name": "水槍大作戰",
+  "concept": "規則只有一條：衣服濕了就算輸。每個人都說自己沒有濕。各自顏色的渲染 T 恤、快乾短褲、斜背一個水壺。",
+  "base": "Summer variety show water-gun game outfits: opaque quick-dry tie-dye tops in each member's color, white swim-fabric shorts or skorts, waterproof sandals and a small round colored water flask on a cross-body strap.",
+  "attrs": {
+   "sweet": -2,
+   "pure": 1,
+   "lively": -3,
+   "fancy": 1,
+   "retro": 0
+  },
+  "tags": [
+   "綜藝",
+   "夏天",
+   "渲染",
+   "水槍",
+   "團體"
+  ],
+  "rarity": "R",
+  "pose": "peace",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "Team captain, dry so far. An oversized violet-and-lilac spiral tie-dye tee in thick opaque quick-dry jersey is belted by the strap of her bag and falls to the upper thigh over white knee-length board shorts with violet side seams. A small round violet water flask hangs across the body on a wide white strap. White sporty sandals with cushioned straps and white ankle socks. A violet terry sweatband on one wrist, waterproof silver studs. The strategy is written nowhere, but everybody on her team knows it. Her badge: a smooth white enamel droplet pinned to the sleeve, still perfectly clean, one for each round she has survived.",
+    "twist": "袖子上的白色水滴別針，活過一回合就多一顆。"
+   },
+   "tr": {
+    "outfit": "She will not run, and she will not miss. A sleeveless crimson-and-black tie-dye tee in heavy opaque quick-dry jersey with wide cut armholes sits over a black swim-fabric crew-neck top. Black waterproof cargo shorts hang to the knee with a white drawcord. A slim black flask is strapped flat against the back like a quiver, on a crimson strap across the chest. Black sport sandals. One black rubber ear cuff and a crimson terry wristband. She found the only shaded spot on the whole field and is waiting there. Her badge: a crimson enamel droplet, upside down, pinned where the strap crosses the heart.",
+    "twist": "她的水滴別針是倒過來的，因為從來沒有人射中過她。"
+   },
+   "hy": {
+    "outfit": "Graceful, and secretly the best shot. A champagne-and-peach tie-dye wrap top in opaque quick-dry jersey with short fluttering sleeves ties at the side over a white high-necked swim layer. A white pleated sport skort swings to mid-thigh over built-in shorts. Her flask is a small peach sphere on a braided cord, worn at the hip. White water shoes with satin-look laces crossed at the ankle. Tiny waterproof pearl studs and a peach terry scrunchie on the wrist. She apologizes every time, in two languages, right after hitting someone. Her badge: a champagne enamel droplet with a very small swan inside it.",
+    "twist": "每打中一個人她就說一次對不起，用兩種語言。"
+   },
+   "he": {
+    "outfit": "Everyone's first target, because everyone wants to see her laugh. A coral-and-pink sunburst tie-dye tee in thick opaque quick-dry jersey is knotted at one side of the waist above high-waisted white swim-fabric shorts with a scalloped hem, ending at mid-thigh. A heart-shaped coral flask bounces on a white cross-body strap. White jelly sandals with a small block heel and coral ankle socks. Waterproof pearl studs and a coral terry wristband. She brought towels for both teams, and has already used three of them. Her badge: a coral enamel droplet pinned to the knot, next to a real one.",
+    "twist": "她幫兩隊都準備了毛巾，自己先用掉三條。"
+   },
+   "hr": {
+    "outfit": "Soaked in the first ten seconds, still claims to be dry. A lime-and-tangerine double-spiral tie-dye tee in opaque quick-dry jersey, boxy with rolled sleeves, is worn over a long-sleeved white rash top. Bright tangerine board shorts with lime piping end at mid-thigh. Two flasks, not one, hang crossed on her chest, lime on the left and tangerine on the right. Lime clog sandals. A shell cord bracelet and one waterproof huggie earring. She learned to aim from an aunt who dives for abalone. Her badge: seven enamel droplets in every color, all pinned crookedly, all taken from other people.",
+    "twist": "她身上七顆水滴別針，全部是從別人那裡贏來的。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226J-09",
+  "type": "group",
+  "target": "",
+  "occasion": "綜藝",
+  "seasons": [
+   "秋"
+  ],
+  "name": "廚房對決",
+  "concept": "食材有栗子、地瓜、一整條鯖魚，時間四十分鐘。短版廚師外套，圍裙和領巾是自己的顏色。",
+  "base": "Autumn variety show cooking battle outfits: cropped white chef jackets with double rows of colored buttons, neckerchiefs and aprons in each member's color, dark checked trousers or skirts and kitchen clogs.",
+  "attrs": {
+   "sweet": -1,
+   "pure": 0,
+   "lively": -1,
+   "fancy": 1,
+   "retro": -1
+  },
+  "tags": [
+   "綜藝",
+   "秋天",
+   "料理",
+   "廚師",
+   "團體"
+  ],
+  "rarity": "R",
+  "pose": "clasp",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "Head chef by seniority, timekeeper by nature. A crisp white double-breasted chef jacket with violet knot buttons and turned-back cuffs is tailored to the waist over charcoal-and-white checked straight trousers. A long violet bistro apron ties twice around and falls below the knee, with a folded white cloth at the hip. Violet cotton neckerchief knotted at the side. Black leather kitchen clogs. Small silver studs. A thin wooden spoon is tucked in the sleeve pocket where the thermometer should be. Her apron pocket is divided into five narrow slots, each edged in one member's color, for five tasting spoons.",
+    "twist": "圍裙口袋分成五格，一人一支試吃湯匙。"
+   },
+   "tr": {
+    "outfit": "Says she cannot cook. Has made the same ramen perfectly four hundred times. A black cropped chef jacket, the only dark one, with crimson knot buttons and the sleeves rolled above the elbow, leaves a plain white tee visible at the hem. Wide black-and-white checked trousers sit high on the waist. A short crimson waist apron is folded in half and tied low. Crimson neckerchief rolled thin like a cord. Black slip-on kitchen shoes with thick soles. One silver ear cuff. Hanging from the apron string is a tiny metal timer shape, plain and unmarked, stopped at three minutes, forever.",
+    "twist": "圍裙上掛著一個小計時器的吊飾，永遠停在三分鐘。"
+   },
+   "hy": {
+    "outfit": "Every slice exactly the same thickness. A white cropped chef jacket with a soft wrap front, champagne knot buttons and three-quarter sleeves is worn above a long pleated skirt in brown-and-cream check that reaches mid-calf. A champagne linen apron with crossed back straps covers the front to the knee. The neckerchief is a small Japanese tenugui cloth in champagne and white waves, folded into a triangle. Cream leather clogs with a low wooden sole and white socks. Tiny gold studs. Tucked in the apron tie is one perfect paper-thin carrot flower, embroidered, not edible, cut with thirteen petals.",
+    "twist": "圍裙上繡著一朵切成十三瓣的胡蘿蔔花。"
+   },
+   "he": {
+    "outfit": "This is her home ground. A white chef jacket with puffed shoulders, a rounded coral collar and two rows of coral knot buttons is fitted at the waist over a brown-and-coral checked skirt that ends just above the knee. A full coral apron with a scalloped bib, wide bow and more pockets than anyone else's. Coral neckerchief tied in front like a rosette. Chocolate-brown tights and coral leather clogs. Pearl earrings and a pearl hairpin on her existing hair, set well back from the face. Six pockets: measuring spoons, a whisk, chestnuts, candy for the judges, a folded note from her mother, and one she will not explain.",
+    "twist": "六個口袋，其中一個她不肯說裡面裝什麼。"
+   },
+   "hr": {
+    "outfit": "In charge of the mackerel, because nobody else would touch it. A short white chef jacket with tangerine knot buttons and a lime collar, half unbuttoned over a lime striped tee, with the sleeves pushed past the elbow. Navy-and-white checked bermuda shorts end just above the knee, held up by a tangerine half apron in waterproof canvas with a towel loop. Lime neckerchief tied behind like a cape. White crew socks and orange rubber kitchen boots cut at the ankle. One silver huggie earring. On the apron, a silver fish is appliquéd with its eyes wide open; it looks even more surprised than she does.",
+    "twist": "圍裙上那條鯖魚的眼睛，瞪得比她還大。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226K-01",
+  "type": "solo",
+  "target": "ys",
+  "occasion": "機場",
+  "seasons": [
+   "夏"
+  ],
+  "name": "機場・黑色亞麻背心套裝",
+  "concept": "護照五本，防曬五條，她比集合時間早到四十分鐘。黑色亞麻背心配同色寬褲。",
+  "base": "Summer airport look: a black linen tailored waistcoat worn as a top with matching wide-leg trousers, a silver moon pendant and a structured violet tote.",
+  "attrs": {
+   "sweet": 1,
+   "pure": -1,
+   "lively": 1,
+   "fancy": 1,
+   "retro": -1
+  },
+  "tags": [
+   "機場",
+   "夏天",
+   "亞麻",
+   "背心套裝"
+  ],
+  "rarity": "R",
+  "pose": "bag",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "Forty minutes early, as usual. A black linen waistcoat, tailored close at the waist and fully lined, buttons high to a neat V below the collarbones and covers the waistband with two small points. Wide-leg trousers in the same linen fall in an unbroken line to flat black leather sandals. A white cotton shirt is folded over her bag for the cold cabin. The bag is a structured tote in deep violet leather, unmarked. Silver crescent pendant on a fine chain, a slim silver bangle and tiny hoops. Hidden detail: the back of the waistcoat is lilac satin with an adjustable strap, the only soft thing she allows herself.",
+    "twist": "正面全黑，背後是一整片淡紫緞面。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226K-02",
+  "type": "solo",
+  "target": "tr",
+  "occasion": "機場",
+  "seasons": [
+   "夏"
+  ],
+  "name": "機場・紅條紋長襯衫",
+  "concept": "在飛機上睡覺，在機場也睡覺。白底紅細條紋的長襯衫，黑色及膝短褲。",
+  "base": "Summer airport look: an oversized white shirt with fine red pinstripes worn open over a black tee and knee-length black shorts, with a slouchy black duffel.",
+  "attrs": {
+   "sweet": 1,
+   "pure": 0,
+   "lively": 0,
+   "fancy": 2,
+   "retro": -1
+  },
+  "tags": [
+   "機場",
+   "夏天",
+   "條紋",
+   "長襯衫"
+  ],
+  "rarity": "R",
+  "pose": "phone",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "tr": {
+    "outfit": "Ready to sleep anywhere. An oversized white cotton shirt with fine red pinstripes, long enough to be a coat and soft enough to be a blanket, hangs open over a plain black heavyweight tee. Tailored black shorts end just below the knee with a loose, square cut. Black leather fisherman sandals over thin black socks. A slouchy black nylon duffel with a crimson handle wrap. Two silver ear cuffs, a silver ring, wired red earphones looped around the collar. Hidden detail: the left cuff of the shirt is twice as long as the right and buttons closed, because she uses it as a pillowcase.",
+    "twist": "左邊袖子特別長，扣起來就是枕頭套。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226K-03",
+  "type": "solo",
+  "target": "hy",
+  "occasion": "機場",
+  "seasons": [
+   "夏"
+  ],
+  "name": "機場・天藍襯衫裙",
+  "concept": "回大阪的那班飛機，她坐在靠窗的位子。天藍色的襯衫裙，奶油色帆布鞋。",
+  "base": "Summer airport look: a sky-blue cotton shirt-dress with a pleated midi skirt, a champagne ribbon belt, cream canvas shoes and a small rattan bag.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -3,
+   "lively": 0,
+   "fancy": 1,
+   "retro": -2
+  },
+  "tags": [
+   "機場",
+   "夏天",
+   "襯衫裙",
+   "天藍"
+  ],
+  "rarity": "R",
+  "pose": "wave",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hy": {
+    "outfit": "The color of the window seat. A sky-blue cotton shirt-dress has a small rounded collar, short sleeves with a single pleat and white shell buttons down to the hem, where a pleated skirt moves softly around mid-calf. A flat champagne ribbon threads through the waist and ties at the front. Cream canvas lace-ups and white ankle socks. A round rattan shoulder bag lined in cream cotton with a tiny glass wind-chime charm. Small pearl studs and a thin gold bracelet. Hidden detail: small white clouds are embroidered on the inside of the hem, so they appear only when she hurries up the stairs of the plane.",
+    "twist": "裙襬內側繡著白雲，趕飛機跑起來才看得到。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226K-04",
+  "type": "solo",
+  "target": "he",
+  "occasion": "機場",
+  "seasons": [
+   "夏"
+  ],
+  "name": "機場・珊瑚與奶油",
+  "concept": "一出海關就有人喊她的名字，她每一聲都回頭。珊瑚色無袖針織，奶油色寬褲。",
+  "base": "Summer airport look: a coral sleeveless fine-knit top with a mock neck, high-waisted cream wide trousers, pearl accents and a cream quilted handbag.",
+  "attrs": {
+   "sweet": -1,
+   "pure": -1,
+   "lively": -1,
+   "fancy": 0,
+   "retro": -1
+  },
+  "tags": [
+   "機場",
+   "夏天",
+   "針織",
+   "寬褲"
+  ],
+  "rarity": "R",
+  "pose": "wave",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "he": {
+    "outfit": "Every time someone calls her name she turns around, so the outfit works from every side. A coral fine-knit sleeveless top with a mock neck and softly ribbed waist tucks into cream crepe trousers with a very high waistband, front pleats and a long fluid leg. A cream cropped cardigan rests over her shoulders, joined by a small pearl chain. Cream leather sandals with a low block heel. A quilted cream handbag with a coral satin ribbon tied to the strap. Pearl earrings, slim gold bracelet. Hidden detail: a row of six tiny pearl buttons runs down the back of the neck, the last one shaped like a heart.",
+    "twist": "後頸有一排珍珠釦，最後一顆是愛心，轉身走掉的時候才看得到。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226K-05",
+  "type": "solo",
+  "target": "hr",
+  "occasion": "機場",
+  "seasons": [
+   "夏"
+  ],
+  "name": "機場・海藍工裝短褲",
+  "concept": "她的行李超重三公斤，全部是要送人的橘子巧克力。海藍色連身工裝短褲，橘色背包。",
+  "base": "Summer airport look: a sea-blue cotton utility playsuit with rolled sleeves and shorts, a white tee, tangerine backpack and chunky sport sandals.",
+  "attrs": {
+   "sweet": -1,
+   "pure": 1,
+   "lively": -3,
+   "fancy": 2,
+   "retro": 0
+  },
+  "tags": [
+   "機場",
+   "夏天",
+   "工裝",
+   "連身短褲"
+  ],
+  "rarity": "R",
+  "pose": "bag",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hr": {
+    "outfit": "Three kilos overweight, all of it tangerine chocolate for other people. A sea-blue cotton-twill utility playsuit with a pointed collar, rolled short sleeves, a two-way white zip and a drawn-in waist ends in roomy shorts at mid-thigh; a white tee shows at the open neck. Lots of pockets, all of them in use. A bright tangerine backpack with lime zip pulls. Chunky white sport sandals over white socks with an orange stripe. One silver huggie and a woven friendship bracelet with five colors. Hidden detail: one thigh pocket is lined with foil cloth to keep the chocolate from melting, and it only half works.",
+    "twist": "大腿口袋有保冷內裡，專門放要送你的那一盒。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226K-06",
+  "type": "solo",
+  "target": "ys",
+  "occasion": "日常・外出",
+  "seasons": [
+   "春",
+   "夏",
+   "秋"
+  ],
+  "name": "葡萄色之雨",
+  "concept": "下雨天她走在最外側，傘往別人那邊歪。葡萄紫的長雨衣，黑色雨靴。",
+  "base": "Rainy-day outing: a grape-purple matte raincoat to mid-calf with a storm collar, black knit dress, black rain boots and a closed violet umbrella.",
+  "attrs": {
+   "sweet": 0,
+   "pure": -1,
+   "lively": 2,
+   "fancy": 0,
+   "retro": -1
+  },
+  "tags": [
+   "雨天",
+   "雨衣",
+   "葡萄紫",
+   "外出"
+  ],
+  "rarity": "R",
+  "pose": "stand",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "ys": {
+    "outfit": "Rain suits her. A long raincoat in matte grape-purple coated cotton, belted, with a wide storm collar, raglan sleeves and covered buttons, reaches mid-calf; water rolls off it in beads. Under it, a simple black ribbed knit dress with a round neck and a hem just above the coat's. Glossy black rain boots to the knee with a violet pull tab. In one hand hangs a closed long umbrella in deep violet with a curved wooden handle, its tip near the floor. Small silver raindrop earrings. Hidden detail: the right shoulder of the coat is a shade darker, permanently, because the umbrella always leans toward somebody else.",
+    "twist": "雨衣右肩顏色比較深，因為傘永遠歪向別人那邊。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226K-07",
+  "type": "solo",
+  "target": "tr",
+  "occasion": "日常・外出",
+  "seasons": [
+   "春",
+   "夏",
+   "秋"
+  ],
+  "name": "白噪音",
+  "concept": "她喜歡下雨天，因為大家都比較安靜。黑色雨披，紅色雨靴。",
+  "base": "Rainy-day outing: a black matte rain cape with a high collar over a grey sweatshirt and black trousers tucked into crimson rain boots.",
+  "attrs": {
+   "sweet": 1,
+   "pure": 0,
+   "lively": 1,
+   "fancy": 1,
+   "retro": 0
+  },
+  "tags": [
+   "雨天",
+   "雨披",
+   "紅雨靴",
+   "外出"
+  ],
+  "rarity": "R",
+  "pose": "stand",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "tr": {
+    "outfit": "The best kind of white noise. A black matte rain cape, wide and geometric, drops from a high snap collar to the mid-thigh with two bound slits for the arms; the seams are taped in grey and the back is longer than the front. Beneath it, a heather-grey sweatshirt and slim black cotton trousers tucked into crimson rubber boots that stop below the knee, the only color on the street. A small waterproof black pouch crosses the chest. Two silver ear cuffs. Hidden detail: inside the collar is a pocket the size of one earphone, with a tiny microphone-mesh patch, because she records the rain and uses it in songs.",
+    "twist": "領子裡有個小口袋，她用來錄雨聲，之後會出現在歌裡。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226K-08",
+  "type": "solo",
+  "target": "hy",
+  "occasion": "日常・外出",
+  "seasons": [
+   "春",
+   "夏",
+   "秋"
+  ],
+  "name": "紫陽花",
+  "concept": "梅雨季的大阪，路邊全是紫陽花。淡藍色的 A 字雨衣，繡球花色的絲巾。",
+  "base": "Rainy-day outing: a powder-blue A-line raincoat with a rounded collar, a hydrangea-print silk scarf, a white dress hem and pale grey rain boots.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -3,
+   "lively": 1,
+   "fancy": 0,
+   "retro": -2
+  },
+  "tags": [
+   "雨天",
+   "雨衣",
+   "紫陽花",
+   "淡藍"
+  ],
+  "rarity": "R",
+  "pose": "clasp",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hy": {
+    "outfit": "In Osaka, the rainy season belongs to the hydrangeas. A powder-blue raincoat in soft matte coated cotton swings out in an A-line from a small rounded collar, with a row of pearl-grey buttons, bell-shaped sleeves and a hem at the knee, below which a hand's width of white pleated skirt shows. A silk scarf printed with blue and lilac hydrangea petals is tied loosely at the neck. Pale grey rubber rain boots with a slim shape and white knit socks folded over. Tiny glass droplet earrings. Hidden detail: on wet days, petal shapes appear around the hem in a deeper blue, embroidered in thread that darkens with water.",
+    "twist": "裙襬邊的花瓣繡線，碰到水顏色會變深。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226K-09",
+  "type": "solo",
+  "target": "he",
+  "occasion": "日常・外出",
+  "seasons": [
+   "春",
+   "夏",
+   "秋"
+  ],
+  "name": "雨後的鬆餅",
+  "concept": "下雨天就是要去吃鬆餅，雨停了也要去。奶油黃雨衣，珊瑚色雨靴。",
+  "base": "Rainy-day outing: a butter-yellow short raincoat with a scalloped collar and pearl snaps over a cream knit and coral checked skirt, coral rain boots.",
+  "attrs": {
+   "sweet": -3,
+   "pure": -1,
+   "lively": -2,
+   "fancy": 1,
+   "retro": -2
+  },
+  "tags": [
+   "雨天",
+   "雨衣",
+   "奶油黃",
+   "珊瑚"
+  ],
+  "rarity": "R",
+  "pose": "peace",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "he": {
+    "outfit": "Pancakes are for rainy days, and also for right after. A butter-yellow raincoat, glossy like melted butter and lined in cream cotton, is cut short and full with a scalloped collar, big patch pockets and pearl snaps, worn open at the bottom over a cream fine-knit top and a coral gingham skirt that ends above the knee. White ribbed tights and coral rubber rain boots with a small bow at the ankle. A round cream cross-body bag. Pearl earrings and a yellow satin ribbon on her existing hair. Hidden detail: the left pocket flap has a drip of embroidered syrup running down from under it.",
+    "twist": "口袋蓋下面流出一道糖漿，是繡上去的。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226K-10",
+  "type": "solo",
+  "target": "hr",
+  "occasion": "日常・外出",
+  "seasons": [
+   "春",
+   "夏",
+   "秋"
+  ],
+  "name": "專門踩水坑",
+  "concept": "水坑分等級，漢江公園停車場那個是滿分。萊姆綠短雨衣，橘色雨靴。",
+  "base": "Rainy-day outing: a lime-green cropped fisherman raincoat with a hood worn down, navy shorts, striped tee, tangerine rain boots and yellow socks.",
+  "attrs": {
+   "sweet": -2,
+   "pure": 0,
+   "lively": -3,
+   "fancy": 2,
+   "retro": 0
+  },
+  "tags": [
+   "雨天",
+   "雨衣",
+   "萊姆綠",
+   "橘色雨靴"
+  ],
+  "rarity": "R",
+  "pose": "wave",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:下一批新衣服企劃 125 張全部做(12/26 晚)",
+  "members": {
+   "hr": {
+    "outfit": "Puddles come in grades, and she has jumped in all of them. A lime-green fisherman's raincoat in thick matte rubberized cotton, cropped at the hip, has metal clasp closures, a corduroy collar and a big hood down flat on her back. Under it, a navy-and-white striped tee and navy cotton shorts to mid-thigh. Tangerine rubber boots reach mid-calf, with bright yellow socks folded over the tops. A waterproof net bag with one tangerine in it. One silver huggie shaped like a drop. Hidden detail: little white splash marks are printed up the back of the coat, so her mother can never tell which ones are real.",
+    "twist": "背後印了一片水花，媽媽永遠看不出哪些是真的。"
+   }
+  }
+ }
+]

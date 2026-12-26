@@ -17,6 +17,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   拜訪      每一個可以去的地點走進去、對話往下點、離開
   四季背景  每個地點、每個時段、四個季節的背景圖都讀得到;冬天的房間用積雪的那張(2026-12-25)
   手機      8 個 App
+  預熱      出道前 13 次公開:出道預告日程(整頁)、換日期與對調、五張正式預告照、公開過的再看一次(2026-12-26)
   選單      選單、成員抽屜、日記、相簿
   時間      連續過 3 天(每個時段),途中跳出的視窗都關得掉
   宣傳期    試玩存檔跳到「宣傳期第 2 週」→ 待機室打一場歌 → 看結果 → 結束試玩回到正式存檔
@@ -1551,9 +1552,9 @@ async def g_concertdress(r):
       const mk=(code,album,sweet,lively,fancy)=>{ ITEMS[code]={kind:'look',type:'group',code,name:code,occasion:'打歌舞台',album,attrs:{sweet,pure:0,lively,fancy,retro:0},members:Object.fromEntries(Object.keys(WMEM).map(k=>[k,{}]))} };
       mk('CI-DARK','a1',2,0,-1); mk('CI-SWEET','',-2,-1,-1); mk('CI-COOL','',-1,-2,1);
       const f=(mood,alb)=>[...new Set(M.map(m=>stageAutoLook(m.id,mood,alb)))].join('+'), out=[f('自信','a1'),f('甜蜜','a1'),f('甜蜜','a9'),f('清涼','a9'),f('自信','a9')];
-      ITEMS['CI-SWEET'].tags=['迪斯可']; ITEMS['CI-COOL'].tags=['嘻哈']; const g=(mood,genre)=>[...new Set(M.map(m=>stageAutoLook(m.id,mood,'a9',genre)))].join('+'); out.push(g('自信','disco'),g('自信','trap'),g('悲傷','disco'),g('自信','synthpop'));
+      ITEMS['CI-SWEET'].tags=['迪斯可']; ITEMS['CI-COOL'].tags=['嘻哈']; const g=(mood,genre)=>[...new Set(M.map(m=>stageAutoLook(m.id,mood,'a9',genre)))].join('+'); out.push(g('自信','disco'),g('自信','trap'),g('悲傷','disco'),g('自信','synthpop')); ITEMS['CI-COOL'].tags=['City Pop']; out.push(g('自信','citypop'),g('自信','disco'));
       ['CI-DARK','CI-SWEET','CI-COOL'].forEach(c=>delete ITEMS[c]); off.forEach(l=>delete l.deleted); WMEM=keep; return out })()""")
-    r.bad_if(p != ["CI-DARK", "CI-DARK", "CI-SWEET", "CI-COOL", "CI-DARK", "CI-SWEET", "CI-COOL", "CI-DARK", "CI-DARK"], f"自動挑的打歌服跟曲風不合({p})")
+    r.bad_if(p != ["CI-DARK", "CI-DARK", "CI-SWEET", "CI-COOL", "CI-DARK", "CI-SWEET", "CI-COOL", "CI-DARK", "CI-DARK", "CI-COOL", "CI-SWEET"], f"自動挑的打歌服跟曲風不合({p})")
 
 
 async def g_occasion(r):
@@ -1582,6 +1583,17 @@ async def g_occasion(r):
     r.bad_if(o["gala"] != ["CI-G1", "CI-G2"], f"出道那年的頒獎典禮、年末舞台穿錯({o['gala']})")
     r.bad_if(o["tour"] != [["tour", 1, True]], f"宣傳期結束後沒有排海外行程({o['tour']})")
     r.bad_if(o["stay"] != 0, "2020 年底不該出國")
+    # 2026-12-26:標籤「雨天」的外出服只在下雨天穿(多半會穿);幫她挑明天的衣服時,明天會下雨才有得選
+    w = await pg.evaluate("""(()=>{ const off=Object.values(ITEMS).filter(l=>/^日常(・外出)?$/.test(l.occasion)&&!l.deleted); off.forEach(l=>l.deleted=true);
+      const mk=(code,tags)=>{ ITEMS[code]={kind:'look',type:'group',code,name:code,occasion:'日常・外出',seasons:[],tags,concept:'',members:Object.fromEntries(Object.keys(WMEM).map(k=>[k,{sprites:{neutral:'x'}}]))} };
+      const day=S.day, wear=S.wear, last=S.lastWear, pick=S.wearPick; S.wearPick={}; mk('CI-DRY',[]); mk('CI-DRY2',[]); mk('CI-WET',['雨天']);
+      const n={dry:0,dryBad:0,rain:0,wet:0,none:0}; for(let d=ciDay(2017,3,1);d<ciDay(2017,9,1);d++){ S.day=d; ensureWear(); const rain=weatherOf(d)==='rain';
+        for(const m of M){ const c=S.wear.m[m.id].外出; if(!c) n.none++; else if(rain){ n.rain++; n.wet+=c==='CI-WET' } else { n.dry++; n.dryBad+=c==='CI-WET' } } }
+      delete ITEMS['CI-WET']; delete ITEMS['CI-DRY2']; delete ITEMS['CI-DRY']; mk('CI-WET',['雨天']); let sunny=0; for(let d=ciDay(2017,3,1);d<ciDay(2017,4,1);d++){ S.day=d; ensureWear(true); if(weatherOf(d)!=='rain') sunny+=M.filter(m=>S.wear.m[m.id].外出).length }
+      delete ITEMS['CI-WET']; off.forEach(l=>delete l.deleted); S.day=day; S.wear=wear; S.lastWear=last; S.wearPick=pick; n.sunny=sunny; return n })()""")
+    r.bad_if(w["dryBad"] or w["sunny"], f"沒下雨卻穿了雨天的外出服({w})")
+    r.bad_if(w["none"] or not .3 < w["wet"] / max(1, w["rain"]) < .8, f"下雨天換上雨天外出服的比例不對({w})")
+    r.notes.append(f"下雨天 {w['wet']}/{w['rain']} 次穿雨天的外出服,晴天 0 次")
     # 場景:出發 → 典禮(看完,出結果卡片)→ 年末舞台(中途離開,卡片照出、不重演)
     go = """([y,m,d,min,trip])=>{ document.querySelectorAll('.bigev,#cgView').forEach(e=>e.remove()); S.mile=Object.fromEntries(Object.keys(DAILY.MILESTONES).map(k=>[k,0])); S.day=ciDay(y,m,d); S.min=min; S.slot=slotOfMin(min);
       S.stats=S.stats||{fans:300,wins:12,firstWin:true,awards:[]}; S.stats.winsByYear={2017:12}; S.stats.fans=300; S.trips=trip?[{k:'awards',y:2017,from:ciDay(2017,12,1),to:ciDay(2017,12,3),city:'香港',...(m===12&&d>1?{out:1}:{})}]:[]; S.whereKey=''; assign(); for(const k of [...pausers]) setPause(k,false) }"""
@@ -1793,11 +1805,20 @@ async def g_tease(r):
         if not await pg.evaluate("(()=>{ const b=document.querySelector('.tzdock'); b?.click(); return !!b })()"):
             raise Fail(f"第 {i+1} 次:手機沒有出道預告那一條")
         await pg.wait_for_timeout(200)
-        if i in (0, 8): await r.audit(f"出道預告頁({i} 次之後)", "#phone")
-        await pg.evaluate("document.querySelector('[data-tease]').click()"); await pg.wait_for_timeout(350)
-        if i == 0: await r.audit("選要公開什麼", ".tzk")
-        if not await pg.evaluate("(()=>{ const b=document.querySelector('.tzkinds .rec'); b?.click(); return !!b })()"):
+        if i in (0, 4, 8, 12): await r.audit(f"出道預告日程({i} 次之後)", ".tzw")
+        if i == 0:
+            await pg.evaluate("TEASE.choose()"); await pg.wait_for_timeout(350); await r.audit("選要公開什麼", ".tzk"); await pg.evaluate("document.querySelector('.tzno').click()"); await pg.wait_for_timeout(350)
+            await pg.evaluate("document.querySelector('[data-u=\"member#3\"]').click()"); await pg.wait_for_timeout(250); await r.audit("換日期", ".tzd")
+            mv = await pg.evaluate("""(()=>{ const at=k=>TEASE.upcoming().find(x=>x.key===k)?.day, d=at('practice1'), d0=at('concept#1'); document.querySelector('.tzd .tzno').click();
+                const free=d0+1, days0=JSON.stringify(TEASE.upcoming().map(x=>x.day)); document.querySelector('[data-u="concept#1"]').click(); document.querySelector(`.tzd [data-d="${free}"]`).click(); const moved=at('concept#1')===free;
+                const b=at('busking'); document.querySelector('[data-u="practice1#1"]').click(); document.querySelector(`.tzd [data-d="${TEASE.upcoming().find(x=>x.k==='busking').day}"]`).click();
+                const U=TEASE.upcoming(), p=U.find(x=>x.k==='practice1').day, q=U.find(x=>x.k==='busking').day; const early=TEASE.move('busking#1',TEASE.A+4), rest=TEASE.move('concept#1',TEASE.PLAN[0].day+30), last=TEASE.move('live2#1',TEASE.A+20);
+                const o={moved,swap:p>q,n:U.length,early,rest,last,uniq:new Set(U.map(x=>x.day)).size}; S.tease.when=null; closePhone(); teaseOpen(); return o })()""")
+            r.bad_if(not mv["moved"] or not mv["swap"] or mv["n"] != 13 or mv["uniq"] != 13 or mv["early"] or mv["rest"] or mv["last"], f"預告換日期不對 {mv}")
+        lab = await pg.evaluate("(()=>{ const b=document.querySelector('.tzpub'); const t=b.textContent; b.click(); return t })()"); await pg.wait_for_timeout(350)
+        if lab == "今天要公開什麼?":
             raise Fail(f"第 {i+1} 次:建議的那一種不能公開")
+        await pg.wait_for_selector(".tzok", timeout=8000)
         await pg.wait_for_timeout(500)
         if i in (0, 5, 6, 8, 11): await r.audit(f"決定卡片 {i+1}", ".tzk")
         await pg.evaluate("document.querySelector('.tzok').click()"); await pg.wait_for_timeout(500)
@@ -1807,9 +1828,21 @@ async def g_tease(r):
             await pg.wait_for_timeout(40)
         else:
             raise Fail(f"第 {i+1} 次:場景演不完")
+        if i < 5:   # 成員公開:正式預告照 → 看留言 → 回到日程
+            await pg.wait_for_selector(".tzv .see", timeout=5000); await pg.wait_for_timeout(300 if i else 2600); await r.audit(f"預告照 {i+1}", ".tzv")
+            await pg.evaluate("document.querySelector('.tzv .see').click()"); await pg.wait_for_timeout(700); await r.audit(f"預告照的留言 {i+1}", ".tzv")
+            r.bad_if(await pg.evaluate("document.querySelectorAll('.tzv li').length") < 2, "預告照沒有留言")
+            await pg.evaluate("teaseBack()"); await pg.wait_for_timeout(350)
+            r.bad_if(not await pg.evaluate("!!document.querySelector('.tzw .tzpn[data-e]')"), "關掉預告照沒有回到日程")
+        while await pg.evaluate("teaseBack()"): await pg.wait_for_timeout(350)
+        r.bad_if(await pg.evaluate("pausers.has('tzwall')||pausers.has('tzreveal')||pausers.has('tease')"), "關掉預告日程以後時間還停著")
         await pg.wait_for_timeout(300)
     o = await pg.evaluate("({n:S.tease.list.length,f:S.stats.fans,h:S.hype,fan:fanPosts().map(p=>p.text).join('')+S.phone.feed.map(f=>JSON.stringify(f.lines)).join('')})")
     r.bad_if(o["n"] != 13 or not 5.7 < o["f"] < 6 or not 9.9 < o["h"] < 10.1, f"13 次公開後的數字不對(次數 {o['n']}、粉絲 {o['f']}、話題 {o['h']})")
+    await pg.evaluate("teaseOpen()"); await pg.wait_for_timeout(300)
+    for j in range(13):   # 公開過的都能再看一次
+        await pg.evaluate("j=>document.querySelector(`.tzw [data-e=\"${j}\"]`).click()", j); await pg.wait_for_selector(".tzv", timeout=5000); await pg.wait_for_timeout(350); await r.audit(f"再看一次 {j+1}", ".tzv"); await pg.evaluate("teaseBack()"); await pg.wait_for_timeout(320)
+    await pg.evaluate("teaseBack()")
     r.bad_if("{" in o["fan"] or "未命名" in o["fan"], "貼文或留言裡有沒換掉的變數")
     await pg.evaluate("S.tease=null; S.stats.fans=0; S.hype=0"); await pg.evaluate(go, [days[10], 1150])
     late = await pg.evaluate("({f:S.stats.fans,u:TEASE.upcoming().map(x=>x.day),w:TEASE.why('practice2')})")
@@ -1846,7 +1879,7 @@ async def g_smooth(r):
     r.bad_if(await pg.evaluate("!!document.querySelector('.cine')"), "過場略過以後沒有關掉")
 
 async def g_cgv(r):
-    """2026-12-26:會動的 CG 從 2 支變 36 支。清單裡每一支都有影片和同名的 CG 圖;每一種相簿照片打開後影片都有播起來、關掉就拿掉。"""
+    """2026-12-26:會動的 CG 從 2 支變 39 支。清單裡每一支都有影片和同名的 CG 圖;每一種相簿照片打開後影片都有播起來、關掉就拿掉。"""
     d = os.path.join(WWW, "assets")
     L = json.load(open(os.path.join(d, "cgv", "list.json"), encoding="utf-8"))
     have = sorted(f[:-4] for f in os.listdir(os.path.join(d, "cgv")) if f.endswith(".mp4"))
@@ -1856,7 +1889,7 @@ async def g_cgv(r):
     await r.start()
     pg = r.pg
     await pg.evaluate("""(()=>{ S.cg=S.cg||{}; for(const m of M) S.cg[m.id]={信任:1,夥伴:1,心動:1,戀人:1,親密:1};
-        S.cgDuo={}; for(const m of M) for(const n of M) S.cgDuo[m.id+'-'+n.id]=1; S.cgEx={g_newyear:1,g_anniv1:1,g_firstwin:1,g_daesang:1,concert_first:1}; S.cgNew=[] })()""")
+        S.cgDuo={}; for(const m of M) for(const n of M) S.cgDuo[m.id+'-'+n.id]=1; S.cgEx={g_debut:1,g_newyear:1,g_anniv1:1,g_firstwin:1,g_daesang:1,concert_first:1}; S.cgNew=[] })()""")
     seen = 0
     for tab in ("ys", "tr", "hy", "he", "hr", "duo", "extra"):
         n = await pg.evaluate("""t=>{ let b=document.querySelector('#cgvT'); if(!b){ b=document.createElement('div'); b.id='cgvT'; b.style.display='none'; document.querySelector('#stage').appendChild(b) }
