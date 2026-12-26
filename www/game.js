@@ -22,6 +22,10 @@ async function copyText(t){
   try{ await navigator.clipboard.writeText(t); return true }catch(e){window.logErr?.("game",e)}
   try{ const a=document.createElement("textarea"); a.value=t; a.setAttribute("readonly",""); a.style.cssText="position:fixed;left:-9999px;top:0;opacity:0";
     document.body.appendChild(a); a.select(); const ok=document.execCommand("copy"); a.remove(); return ok }catch(e){ return false } }
+/* 2026-12-26(健檢):一個小功能出錯時只記下來,不拖累整個遊戲(以前時鐘裡任何一個出錯,時間就永遠停在那裡)。同一處 10 秒內只記一次 */
+const SAFE_AT={}; function safe(where,f){ try{ return f() }catch(e){ const n=Date.now(); if(n-(SAFE_AT[where]||0)>10000){ SAFE_AT[where]=n; window.logErr?.(where,e) } } }
+/* 本機空間滿的時候,同步要用的小紀錄先放在記憶體,雲端同步才不會跟著壞掉(空間滿時提示玩家的補救就是登入同步) */
+const LSM={}, lsGet=k=>k in LSM?LSM[k]:localStorage.getItem(k), lsSet=(k,v)=>{ try{ localStorage.setItem(k,v); delete LSM[k] }catch(e){ LSM[k]=String(v) } }, lsDel=k=>{ delete LSM[k]; localStorage.removeItem(k) };
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -164,25 +168,34 @@ try{ const o=JSON.parse(localStorage.getItem("kpopGame.t")||"null"); if(o&&o.d==
 /* updatedAt 只在有進度時更新(換時段、拜訪、做選擇),用來判斷雲端與本機哪份較新;時間流動只存本機 */
 /* 存檔:寫入失敗(多半是手機的網頁儲存空間滿了)會提示,並改存到 IndexedDB 的備份區,下次啟動會自動接回 */
 let saveFail=false;
-function save(progress){ if(progress){ S.updatedAt=Date.now(); try{ localStorage.setItem("kpopGame.sySeq",String((+localStorage.getItem("kpopGame.sySeq")||0)+1)) }catch(e){} } const js=JSON.stringify(S);
+/* 2026-12-26(健檢):同一台裝置開了兩個分頁(視窗)時,後開的那個為準,先開的停下來、不再存檔。
+   以前兩個都會存,舊分頁一切換或關掉就把新分頁的進度蓋回舊的(本機和雲端都會) */
+let TAB_OLD=false;
+const TABK="kpopGame.tab", tabClaim=()=>{ try{ localStorage.setItem(TABK,Date.now()+"-"+Math.random().toString(36).slice(2,8)) }catch(e){} };
+window.addEventListener("storage",e=>{ if(e.key!==TABK||!e.newValue||TAB_OLD||window.SANDBOX) return; TAB_OLD=true; clearTimeout(pushT); setPause("tab",true);
+  const el=document.createElement("div"); el.className="syconf"; el.id="otherTab";
+  el.innerHTML=`<div class="sybox"><h3>遊戲在另一個分頁開著</h3><p>為了不讓兩邊的進度互相蓋掉,這個分頁先停下來了。想在這裡玩的話,按下面的按鈕,會接上最新的進度。</p><div class="sych"><button style="grid-column:1/-1"><b>在這裡繼續</b><span>重新載入最新的進度</span></button></div></div>`;
+  $("#stage").appendChild(el); el.querySelector("button").onclick=()=>location.reload() });
+function save(progress){ if(TAB_OLD) return; if(progress){ S.updatedAt=Date.now(); lsSet("kpopGame.sySeq",String((+lsGet("kpopGame.sySeq")||0)+1)) } const js=JSON.stringify(S);
   try{ localStorage.setItem(KEY,js); if(saveFail){ saveFail=false; window.toast2?.("存檔恢復正常了") } }
   catch(e){ if(!saveFail){ saveFail=true; setTimeout(()=>window.toast2?.("存檔失敗:手機的網頁儲存空間可能滿了。進度先存到備份區,建議登入雲端同步"),0) } }
   backupTick(js) }
 /* 自動備份:每 30 分鐘一份,保留最近 6 份 + 最近 3 天每天一份(選單「存檔備份」可以回到其中一份) */
 let bakAt=+localStorage.getItem("kpopGame.bakAt")||0, bakBusy=false;
-async function backupTick(js,force,why){ if(window.SANDBOX) return;   /* 試玩存檔不寫進正式存檔的備份 */ if(saveFail&&IDB.db) IDB.set("saveFallback",js);
-  if(bakBusy||!IDB.db||(!force&&Date.now()-bakAt<30*60e3)) return; bakBusy=true;
+async function backupTick(js,force,why){ if(window.SANDBOX) return false;   /* 試玩存檔不寫進正式存檔的備份 */ if(saveFail&&IDB.db) IDB.set("saveFallback",js);
+  if(force) for(let i=0;i<60&&bakBusy;i++) await new Promise(r=>setTimeout(r,50));   // 指定要備份的(讀雲端前、重新開始前)等前一份存完,不能跳過
+  if(bakBusy||!IDB.db||(!force&&Date.now()-bakAt<30*60e3)) return false; bakBusy=true; let ok=false;
   try{ const L=(await IDB.get("saveBackups"))||[]; L.unshift({t:Date.now(),day:why?(()=>{try{return JSON.parse(js).day}catch(e){return S.day}})():S.day,json:js,why:why||""});
     const keep=L.slice(0,6), days=new Set(keep.map(b=>new Date(b.t).toDateString()));
     for(const b of L.slice(6)){ const d=new Date(b.t).toDateString(); if(!days.has(d)&&days.size<9){ keep.push(b); days.add(d) } if(keep.length>=9) break }
-    await IDB.set("saveBackups",keep); bakAt=Date.now(); localStorage.setItem("kpopGame.bakAt",String(bakAt)) }catch(e){window.logErr?.("game",e)} bakBusy=false }
+    ok=await IDB.set("saveBackups",keep); bakAt=Date.now(); lsSet("kpopGame.bakAt",String(bakAt)) }catch(e){window.logErr?.("game",e)} bakBusy=false; return ok }
 
 /* ---------- 本機快取(IndexedDB):片段庫與衣櫃 ---------- */
 const IDB={db:null,
   open(){return new Promise(ok=>{try{const r=indexedDB.open("kpopGame",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>{this.db=r.result;ok()};r.onerror=()=>ok()}catch(e){ok()}})},
   get(k){return new Promise(ok=>{if(!this.db) return ok(null);const q=this.db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>ok(q.result??null);q.onerror=()=>ok(null)})},
-  set(k,v){return new Promise(ok=>{if(!this.db) return ok();const t=this.db.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=()=>ok();t.onerror=()=>ok()})},
-  del(k){return new Promise(ok=>{if(!this.db) return ok();const t=this.db.transaction("kv","readwrite");t.objectStore("kv").delete(k);t.oncomplete=()=>ok();t.onerror=()=>ok()})}};
+  set(k,v){return new Promise(ok=>{if(!this.db) return ok(false);const t=this.db.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)})},   // onabort:空間不夠時是「中止」,不會有 onerror,少了它會一直等下去
+  del(k){return new Promise(ok=>{if(!this.db) return ok();const t=this.db.transaction("kv","readwrite");t.objectStore("kv").delete(k);t.oncomplete=()=>ok();t.onerror=t.onabort=()=>ok()})}};
 let SCRIPTS={};   // code → 片段(只留已收錄的)
 let ITEMS={};     // code → 衣帽間造型(精簡)
 let WMEM={};      // 衣帽間成員欄位 m1..m5 → ys..hr
@@ -191,7 +204,7 @@ let WMETA=[];     // 衣帽間成員資料(含生圖底模 gen 的 blob 參照)
 /* ---------- 雲端(Firestore REST,跟其他工具同一套) ---------- */
 const SY_CFG="kpopSync.cfg",SY_AUTH="kpopSync.auth";
 const syCfg=()=>{try{return JSON.parse(localStorage.getItem(SY_CFG)||"null")}catch(e){return null}};
-const syAuth=()=>{try{return JSON.parse(localStorage.getItem(SY_AUTH)||"null")}catch(e){return null}};
+const syAuth=()=>{try{return JSON.parse(lsGet(SY_AUTH)||"null")}catch(e){return null}};
 let syTok=null,syBusy=false,syLastPush=0,pushT=0;
 const SY_ERR={INVALID_LOGIN_CREDENTIALS:"Email 或密碼錯誤。",INVALID_PASSWORD:"Email 或密碼錯誤。",EMAIL_NOT_FOUND:"Email 或密碼錯誤。",INVALID_EMAIL:"Email 格式不對。",
   API_KEY_INVALID:"Firebase 設定的 apiKey 不正確。",PERMISSION_DENIED:"Firestore 安全規則擋住了,請確認規則已發布。",NOT_FOUND:"找不到 Firestore 資料庫。",TOKEN_EXPIRED:"登入已過期,請重新登入。",network:"連不上雲端,請確認網路。"};
@@ -208,7 +221,7 @@ async function syJSON(url,opt){let r;try{r=await fetch(url,opt)}catch(e){throw {
   const j=await r.json().catch(()=>({})); opCount(url,opt,j); if(!r.ok) throw {code:String(j?.error?.message||j?.error?.status||"HTTP "+r.status),status:r.status,st:String(j?.error?.status||"")}; return j}
 async function syToken(){ if(window.SANDBOX) throw {code:"試玩存檔中"};   /* 1.2 第 5 包:試玩存檔不碰雲端(sandbox.js) */ const a=syAuth(),c=syCfg(); if(!a||!c) throw {code:"未登入"}; if(syTok&&syTok.exp>Date.now()) return syTok.id;
   const j=await syJSON(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(c.apiKey)}`,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(a.refreshToken)});
-  a.refreshToken=j.refresh_token; localStorage.setItem(SY_AUTH,JSON.stringify(a)); syTok={id:j.id_token,exp:Date.now()+(+j.expires_in-60)*1000}; return syTok.id}
+  a.refreshToken=j.refresh_token; lsSet(SY_AUTH,JSON.stringify(a)); syTok={id:j.id_token,exp:Date.now()+(+j.expires_in-60)*1000}; return syTok.id}
 const syBase=()=>{const c=syCfg(),a=syAuth();return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(c.projectId)}/databases/(default)/documents/users/${a.uid}`};
 async function syGet(path){const t=await syToken();try{return await syJSON(syBase()+"/"+path,{headers:{Authorization:"Bearer "+t}})}catch(e){if(e.status===404) return null;throw e}}
 async function syPatch(path,fields){const t=await syToken();return syJSON(syBase()+"/"+path,{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify({fields})})}
@@ -254,30 +267,43 @@ async function pullContent(){
    (kpopGame.sySeq 每次有進度 +1,kpopGame.syPushed 是上次上傳或讀雲端時的值),不比較各裝置的時鐘。
    上傳時要求雲端還是那一版(currentDocument.updateTime 前提);不是就代表別台存過:
    這台沒有新進度 → 直接讀雲端(先備份本機);兩邊都有新進度 → 跳出選擇。啟動、App 回到前景時也檢查。 */
-const SY_UT="kpopGame.syUT", SY_PS="kpopGame.syPushed";
-const syUT=()=>localStorage.getItem(SY_UT)||"", seqNow=()=>+localStorage.getItem("kpopGame.sySeq")||0, seqPushed=()=>+localStorage.getItem(SY_PS)||0;
-function syMark(ut,seq){ if(ut) localStorage.setItem(SY_UT,ut); localStorage.setItem(SY_PS,String(seq||0)) }
+const SY_UT="kpopGame.syUT", SY_PS="kpopGame.syPushed", SY_TRY="kpopGame.syTry";
+const syUT=()=>lsGet(SY_UT)||"", seqNow=()=>+lsGet("kpopGame.sySeq")||0, seqPushed=()=>+lsGet(SY_PS)||0;
+function syMark(ut,seq){ if(ut) lsSet(SY_UT,ut); lsSet(SY_PS,String(seq||0)) }
+/* 2026-12-26(健檢):這台最近送出去的存檔(updatedAt、計數)。送到了、但回覆在路上不見(切到背景、斷線)時,
+   雲端那份其實就是這台自己存的,不能當成「另一台裝置」跳出來問 */
+const syTries=()=>{ try{ return JSON.parse(lsGet(SY_TRY)||"[]") }catch(e){ return [] } };
+const syTryAdd=(at,seq)=>lsSet(SY_TRY,JSON.stringify([...syTries().filter(x=>x[0]!==at),[at,seq]].slice(-20)));
 let syConflict=false;
 const cloudSave=d=>{ try{ const o=JSON.parse(d.fields.json.stringValue); return o&&o.m?o:null }catch(e){ return null } };
 async function adoptCloud(d,o,why){ await backupTick(JSON.stringify(S),true,why||"讀取雲端進度前的本機進度");
-  S=migrate(o); try{ localStorage.setItem(KEY,JSON.stringify(S)) }catch(e){window.logErr?.("game",e)} syMark(d.updateTime,seqNow()) }
+  S=migrate(o); try{ localStorage.setItem(KEY,JSON.stringify(S)) }catch(e){window.logErr?.("game",e)} saveT(); if(V) V.snap=JSON.stringify(S); syMark(d.updateTime,seqNow()) }
 /* 雲端那份跟這台不同時怎麼辦。回傳 "adopt"=已改用雲端、"ask"=跳出選擇、false=沒事(呼叫端照常上傳) */
 async function cloudChanged(d){ const o=cloudSave(d); if(!o) return false;
   const cAt=+d.fields.updatedAt?.integerValue||0, mine=S.updatedAt||0, known=syUT();
-  if(!known){ if(cAt>mine){ await adoptCloud(d,o); return "adopt" } syMark(d.updateTime,seqPushed()); return false }   // 第一次:照舊規則,較新的那份為準
+  if(!mine){ await adoptCloud(d,o); return "adopt" }                        // 這台還沒有任何進度(新裝置,或本機存檔壞掉重來):一定用雲端的
   if(d.updateTime===known) return false;                                   // 雲端沒被別台改過
+  const own=syTries().find(x=>x[0]===cAt); if(own){ syMark(d.updateTime,Math.max(own[1],seqPushed())); return false }   // 雲端那份是這台自己送的
+  if(!known){ if(cAt>mine){ await adoptCloud(d,o); return "adopt" }          // 第一次登入:雲端比較新就用雲端(這台的先備份)
+    if(cAt===mine){ syMark(d.updateTime,seqPushed()); return false }
+    showConflict(d,o,cAt); return "ask" }                                  // 登入前在這台玩過:以前會直接把雲端蓋掉,改成讓玩家選
   if(seqNow()<=seqPushed()){ await adoptCloud(d,o); return "adopt" }        // 這台沒有新進度:直接讀雲端
   showConflict(d,o,cAt); return "ask" }
 async function pullSave(){ const d=await syGet("game/state"); if(!d) return false; const r=await cloudChanged(d); return r==="adopt"?true:r }
-async function pushSave(force){ if(window.SANDBOX||!syAuth()||!syCfg()||!S.updatedAt) return; if(syConflict&&!force) return;
+/* 一次只上傳一份:前一份還沒收到回覆又要傳時,等它回來再傳最新的(以前兩份撞在一起,會誤判成兩台裝置)。超過 30 秒沒回覆就不等了 */
+let syPushing=null, syPushAt=0, syAgain=false, syForce=false;
+function pushSave(force){ if(syPushing&&Date.now()-syPushAt<30000){ syAgain=true; syForce=syForce||!!force; return syPushing }
+  syPushAt=Date.now(); const p=(async()=>{ await pushOnce(force); for(let i=0;i<3&&syAgain;i++){ const f=syForce; syAgain=syForce=false; syPushAt=Date.now(); await pushOnce(f) } })().finally(()=>{ if(syPushing===p) syPushing=null }); return syPushing=p }
+async function pushOnce(force,again=0){ if(TAB_OLD||window.SANDBOX||!syAuth()||!syCfg()||!S.updatedAt) return; if(syConflict&&!force) return;
   try{ syLastPush=Date.now(); save(); let ut=syUT();
     if(!ut){ const d=await syGet("game/state"); if(d){ const r=await cloudChanged(d); if(r){ if(r==="adopt"){ ensureWear(true); renderAll(); toast2("已讀取雲端較新的進度") } return } ut=syUT() } }
-    const at=S.updatedAt, seq=seqNow(), r=await syPatch("game/state"+(ut?"?currentDocument.updateTime="+encodeURIComponent(ut):""),{json:{stringValue:JSON.stringify(S)},updatedAt:{integerValue:String(at)}});
+    const at=S.updatedAt, seq=seqNow(), js=JSON.stringify(S); syTryAdd(at,seq);
+    const r=await syPatch("game/state"+(ut?"?currentDocument.updateTime="+encodeURIComponent(ut):""),{json:{stringValue:js},updatedAt:{integerValue:String(at)}});
     syMark(r?.updateTime,seq); syStatus("已同步 "+new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit"})) }
   catch(e){ if(e.st==="FAILED_PRECONDITION"||(e.st==="NOT_FOUND"&&syUT())){   // 雲端被別台改過(或刪掉了):重新看一次
-      let d=null; try{ d=await syGet("game/state") }catch(_){window.logErr?.("game",_)}
-      if(!d){ localStorage.removeItem(SY_UT); if(!force) return pushSave(true); return }
-      const r=await cloudChanged(d); if(r==="adopt"){ ensureWear(true); renderAll(); toast2("另一台裝置有較新的進度,已讀取(這台原本的進度在選單的存檔備份)") } return }
+      let d=null; try{ d=await syGet("game/state") }catch(_){ window.logErr?.("game",_); return }   // 沒連上:不能當成雲端是空的,下次再看
+      if(!d){ lsDel(SY_UT); if(!again) return pushOnce(true,1); return }
+      const r=await cloudChanged(d); if(r==="adopt"){ ensureWear(true); renderAll(); toast2("另一台裝置有較新的進度,已讀取(這台原本的進度在選單的存檔備份)") } else if(!r&&again<2) return pushOnce(force,again+1); return }
     syStatus(syMsg(e),true); logErr("上傳存檔",e) } }
 function showConflict(d,o,cAt){ if(syConflict) return; syConflict=true; setPause("sync",true);
   const ft=t=>t?new Date(t).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"—";
@@ -291,8 +317,8 @@ function showConflict(d,o,cAt){ if(syConflict) return; syConflict=true; setPause
     if(k==="cloud"){ await adoptCloud(d,o,"改用雲端進度前的本機進度"); ensureWear(true); renderAll(); toast2("已改用雲端的進度(這台原本的進度在存檔備份)") }
     else { await backupTick(d.fields.json.stringValue,true,"被這台覆蓋前的雲端進度"); syMark(d.updateTime,seqPushed()) }
     el.remove(); syConflict=false; setPause("sync",false); if(k==="here") pushSave(true) }) }
-function schedulePush(){if(window.SANDBOX||!syAuth()) return; clearTimeout(pushT); pushT=setTimeout(pushSave,Math.max(3000,20000-(Date.now()-syLastPush)))}
-async function syncAll(manual,atStart){
+function schedulePush(){if(TAB_OLD||window.SANDBOX||!syAuth()) return; clearTimeout(pushT); pushT=setTimeout(pushSave,Math.max(3000,20000-(Date.now()-syLastPush)))}
+async function syncAll(manual,atStart){ if(TAB_OLD) return;
   if(window.SANDBOX){ if(manual) toast2("試玩存檔中,不會同步雲端"); return }
   if(!syAuth()||!syCfg()){ if(manual) toast2("請先登入雲端同步"); renderSources(); return }
   if(syBusy) return; syBusy=true; syStatus("同步中…");
@@ -362,7 +388,7 @@ function stageDir(t){ const [k,v]=String(t||"").split(":");
     if(v==="flash"){ const f=document.createElement("div"); f.className="vflash"; $("#visit").appendChild(f); f.animate([{opacity:0},{opacity:.85,offset:.18},{opacity:0}],{duration:650,easing:"ease-out"}).finished.then(()=>f.remove(),()=>f.remove()) } }
   return 0 }
 /* 日期條件(2026-10-29):date:["2016-08-20",""] = 那天以後才出現(第二格是到哪天為止) */
-const ymdNow=()=>{ const d=dateOf(S.day); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}` };
+const ymdOf=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`, ymdNow=()=>ymdOf(dateOf(S.day));   // 不要用 toISOString:那是格林威治時間,在台灣會變成前一天
 function dateOk(sn){ const d=sn.date; if(!Array.isArray(d)) return true; const n=ymdNow(); return (!d[0]||n>=d[0])&&(!d[1]||n<=d[1]) }
 function reqOk(sn){ if(!dateOk(sn)) return false; if(sn.req&&[].concat(sn.req).some(k=>!STORY_REQ[k]?.())) return false; return varsOf(sn).every(k=>STORY_VARS[k]?.()!=null) }
 function fillVars(sn){ if(!varsOf(sn).length) return sn;
@@ -768,7 +794,7 @@ let last=performance.now();
 function tick(){const now=performance.now(), dt=Math.min(1,(now-last)/1000); last=now;
   if(paused()) return; const sl=SLOTS[S.slot];
   S.min+=dt*(sl.to-sl.from)/sl.sec;
-  window.nightTick?.(); window.mileTick?.(); window.sickTick?.(); window.promoDayTick?.(); window.occTick?.();   // 深夜訊息、里程碑(mile.js)、生病那天深夜的訊息(sick.js)
+  safe("深夜訊息",()=>window.nightTick?.()); safe("里程碑",()=>window.mileTick?.()); safe("生病",()=>window.sickTick?.()); safe("宣傳期",()=>window.promoDayTick?.()); safe("場合",()=>window.occTick?.());   // 深夜訊息、里程碑(mile.js)、生病那天深夜的訊息(sick.js)
   if(S.min>=sl.to) passSlots(); else { if(S.whereKey!==whereKey()){ assign(); FIG_FADE=true; renderAll() } renderHud(); if(TFX&&!TFX_RUN) playTimeFx() } }
 /* 互動完成時扣遊戲時間(改版 1.0):時鐘往前跳。對話、設施開著時先記著,畫面都關了、時鐘再走的時候才處理跨過的時段,
    頂部的時間「往前轉」到新的時間,旁邊冒出「+20 分」 */
@@ -785,11 +811,11 @@ function playTimeFx(){ const f=TFX; TFX=null; if(!f) return;
     if(k<1) requestAnimationFrame(step); else { TFX_RUN=false; renderHud() } }; requestAnimationFrame(step) }
 /* 跨過時段:一次可能跨好幾段(例如做完一件很久的事),中間的段安靜處理,最後才重畫、存檔、提示 */
 function passSlots(){ let n=0; while(S.min>=SLOTS[S.slot].to&&n<10){ slotEnd(); n++ }
-  renderAll(); save(true); pushSave(); if(TFX&&!TFX_RUN) playTimeFx();
+  safe("換時段的畫面",renderAll); save(true); pushSave(); if(TFX&&!TFX_RUN) playTimeFx();
   toast(SLOTS[S.slot].n,n>1?`時間來到${SLOTS[S.slot].n}`:"進入下一個時段") }
 /* 存檔排程(第二輪優化):每 3 秒只記時間(小鍵 kpopGame.t);整份存檔改成閒置時每 30 秒一次(內容庫一萬段時整份 JSON 化+寫入約 20 ms,
    以前每 3 秒一次會讓動畫掉格)。有進度的動作(換時段、拜訪、選擇…)照舊立刻整份存;切到背景、關掉頁面時也整份存 */
-function saveT(){ try{ localStorage.setItem("kpopGame.t",JSON.stringify({d:S.day,m:Math.round(S.min*10)/10})) }catch(e){} }
+function saveT(){ if(!TAB_OLD) try{ localStorage.setItem("kpopGame.t",JSON.stringify({d:S.day,m:Math.round(S.min*10)/10})) }catch(e){} }
 every(3000,()=>{ if(!paused()) saveT() });
 every(30000,()=>{ if(!paused()) (window.requestIdleCallback?requestIdleCallback(()=>save(),{timeout:3000}):save()) });
 window.addEventListener("pagehide",()=>save());
@@ -797,7 +823,7 @@ let hiddenAt=0;
 document.addEventListener("visibilitychange",()=>{ $("#stage").classList.toggle("paused",paused()); save();
   if(document.hidden){ hiddenAt=Date.now(); pushSave(); return }
   /* 離開超過 20 秒再回來:看一下雲端有沒有別台裝置的新進度 */
-  if(hiddenAt&&Date.now()-hiddenAt>20000&&syAuth()&&syCfg()&&!syBusy&&!syConflict) syGet("game/state").then(async d=>{ if(!d) return;
+  if(hiddenAt&&Date.now()-hiddenAt>20000&&syAuth()&&syCfg()&&!syBusy&&!syConflict&&!TAB_OLD) syGet("game/state").then(async d=>{ if(!d) return;
     const r=await cloudChanged(d); if(r==="adopt"){ ensureWear(true); renderAll(); toast2("已讀取另一台裝置的最新進度(這台原本的進度在存檔備份)") } }).catch(e=>logErr("回到前景",e)) });
 
 function absentReports(r){const out=[];
@@ -813,16 +839,16 @@ function absentReports(r){const out=[];
 function newMessage(r){ window.phoneIncoming?.(r) }   // 訊息、群組、STARLOG 由 phone.js 處理
 function slotEnd(){
   const r=rng(seedOf(S.day,S.slot,"end"));
-  S.absent=absentReports(r); window.sickAbsent?.(S.absent);
+  S.absent=safe("你不在場時",()=>absentReports(r))||[]; safe("生病",()=>window.sickAbsent?.(S.absent));
   /* 壓力(改版 1.0 第 5 輪):平日上午個人課 +3、下午團體練習 +4(評估日再 +4)、清晨與晚上 +1、睡覺 −6;週日與中秋連假整天往下 */
   const hol=dateOf(S.day).getDay()===0||window.mileHoliday?.(S.day), evalD=window.evalOn?.(S.day);
   const dS=hol?[-2,-4,-4,-3,-5][S.slot]:[1,3,4+(evalD?4:0),1,-6][S.slot];   /* 一週約打平(平日 +3、週日 −18),評估日多 +4 */
   for(const m of M){const s=S.m[m.id], ill=window.sickIs?.(m.id);s.stress=clamp(s.stress+(ill?[-3,-5,-5,-4,-6][S.slot]:dS),0,100);s.mood=clamp(s.mood+Math.sign((window.moodBase?.(m.id)??60)-s.mood)-(s.stress>=75&&S.slot===2?1:0),0,100)}   // 被冷落時基準點變低(miss.js)
-  window.sickOnSlotEnd?.();   // 1.1 第 3 輪第 2 包:白天壓力到 85 以上就記下來(隔天早上微燒)
-  if(window.growthOnSlotEnd) growthOnSlotEnd();
-  window.choreoOnSlotEnd?.(who("practice").map(m=>m.id));   // 待在練習室的成員自己練主打的編舞
-  S.slot++; if(S.slot>4){S.slot=0;S.day++;S.min-=1440; wxDaily(); window.missOnDay?.(S.day-1); window.sickOnDay?.()}   // 新的一天:昨天生病的恢復、今天會不會生病(sick.js)
-  S.entered=[]; assign(); window.lifeOnSlot?.(); ensureWear(); newMessage(r) }
+  safe("生病",()=>window.sickOnSlotEnd?.());   // 1.1 第 3 輪第 2 包:白天壓力到 85 以上就記下來(隔天早上微燒)
+  safe("養成",()=>window.growthOnSlotEnd?.());
+  safe("練舞",()=>window.choreoOnSlotEnd?.(who("practice").map(m=>m.id)));   // 待在練習室的成員自己練主打的編舞
+  S.slot++; if(S.slot>4){S.slot=0;S.day++;S.min-=1440; safe("天氣",wxDaily); safe("冷落的心情",()=>window.missOnDay?.(S.day-1)); safe("生病",()=>window.sickOnDay?.())}   // 新的一天:昨天生病的恢復、今天會不會生病(sick.js)
+  S.entered=[]; safe("作息",assign); safe("真人化",()=>window.lifeOnSlot?.()); safe("換衣服",ensureWear); safe("手機",()=>newMessage(r)) }
 
 /* =====================================================================
    拜訪與對話
@@ -1019,9 +1045,11 @@ window.testPlay=function(sn,onDone){
   V={pid:room,room,present:(sn.who||[]).filter(id=>byId(id)),talked:new Set(),summoned:null,test:true}; logLines=[]; setBack();
   $("#vbg").style.backgroundImage=`url(${seasonArt("bg",room,SLOTS[S.slot].light)})`; $("#vtitle").textContent="試玩"; $("#vsub").textContent="不花時間,也不會影響存檔";
   drawPeople(); visitIn(bgOf($("#vbg"))); setPause("visit",true); $("#vopts").innerHTML="";
-  play({...sn,code:"test"},()=>{ const o=JSON.parse(backup); S.m=o.m; S.flags=o.flags; S.seen=o.seen; S.memx=o.memx; S.flagAt=o.flagAt; S.diaryPick=o.diaryPick; save();
-    $("#vopts").innerHTML=`<button class="vopt" id="testEnd">試玩結束<small>回到製作者模式</small></button>`;
-    $("#testEnd").onclick=()=>{ stageReset(); $("#visit").classList.remove("on"); $("#vlog").classList.remove("on"); setPause("visit",false); V=null; stopAuto(); onDone&&onDone() } });
+  const undo=()=>{ const o=JSON.parse(backup); S.m=o.m; S.flags=o.flags; S.seen=o.seen; S.memx=o.memx; S.flagAt=o.flagAt; S.diaryPick=o.diaryPick; save() },
+    end=()=>{ D=null; clearTimeout(typing); typing=null; $("#vopts").innerHTML=""; stageReset(); $("#visit").classList.remove("on"); $("#vlog").classList.remove("on"); setPause("visit",false); V=null; stopAuto(); stopSkip(); onDone&&onDone() };
+  V.testQuit=()=>{ undo(); end() };   // 返回鍵:中途結束試玩(以前會去關底下的製作者模式,試玩還留在畫面上)
+  play({...sn,code:"test"},()=>{ undo();
+    $("#vopts").innerHTML=`<button class="vopt" id="testEnd">試玩結束<small>回到製作者模式</small></button>`; $("#testEnd").onclick=end });
 };
 /* ---- 對話引擎:劇本工坊的節點格式 {start:{L:[[說話者,台詞,表情?]],C:[{t,s,to,g,next,r,set,mood,stress,heart}]}} ---- */
 function play(sn,onEnd,cost){
@@ -1097,7 +1125,7 @@ function applyChoice(c){
   const xp=applyGain(id,c,(i,t)=>fx(i,t)); window.lifeRemember?.(id,c,D?.sn,xp);
   if(c.bw&&c.bv&&window.addBond&&byId(c.bw)) addBond([id,c.bw],c.bv);   // 這個選擇讓兩位成員之間的默契改變
   if(xp>0&&V&&(V.room==="practice"||V.room==="studio")) coachGrowth(id,V.room);
-  save(!V?.test)}
+  if(!V?.test) save(true)}   // 製作者模式試玩時不存檔
 /* 擬真第一階段 ⑦:擬真模式(預設開)不跳「好感 +15」「信任 +1」這類數字,關係的變化從她的行為感覺;數字還在,成員檔案頁看得到 */
 window.realMode=()=>{ try{ return localStorage.getItem("kpopGame.real")!=="off" }catch(e){ return true } };
 function fx(id,t){ if(window.realMode()&&/[+\-]\s*\d/.test(t)) return; const m=byId(id),e=document.createElement("span");e.style.setProperty("--c",m?.c||"#E85C8A");e.textContent=`${m?.n||""} ${t}`;$("#fx").appendChild(e);setTimeout(()=>e.remove(),2700)}
@@ -1138,7 +1166,9 @@ $("#cfgSave").onclick=()=>{const t=$("#cfgIn").value; const k=t.match(/apiKey["'
   localStorage.setItem(SY_CFG,JSON.stringify({apiKey:k[1],projectId:p[1]})); $("#cfgIn").value=""; renderSet(); toast2("Firebase 設定已儲存")};
 $("#signIn").onclick=async()=>{const c=syCfg(); if(!c){toast2("先貼上 Firebase 設定");return} syStatus("登入中…");
   try{const j=await syJSON(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(c.apiKey)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("#syEmail").value.trim(),password:$("#syPw").value,returnSecureToken:true})});
-    localStorage.setItem(SY_AUTH,JSON.stringify({uid:j.localId,email:j.email,refreshToken:j.refreshToken})); syTok={id:j.idToken,exp:Date.now()+(+j.expiresIn-60)*1000};
+    /* 這台第一次登入這個帳號:歌曲企劃、待機室的資料以雲端為準(在這台打開過企劃室就會有一份空白的、時間還比較新,以前會把雲端的蓋掉) */
+    if((lsGet("kpopGame.syUid")||(syUT()?j.localId:""))!==j.localId){ lsDel(SY_UT); lsDel(SY_TRY); lsSet("kpopGame.first.songs","1"); lsSet("kpopGame.first.stage","1") } lsSet("kpopGame.syUid",j.localId);
+    lsSet(SY_AUTH,JSON.stringify({uid:j.localId,email:j.email,refreshToken:j.refreshToken})); syTok={id:j.idToken,exp:Date.now()+(+j.expiresIn-60)*1000};
     $("#syPw").value=""; renderSet(); syncAll(true,true)}catch(e){syStatus(syMsg(e),true)}};
 /* ---------- 雲端用量(2026-10-29 改版 1.0):圖片、劇情、存檔各佔多少(估算,Firestore 免費 1 GiB),以及這台裝置今天的讀寫次數 ---------- */
 const GiB=1073741824, fmtB=b=>!b?"0":b>=1048576?(b/1048576).toFixed(b>=104857600?0:1)+" MB":Math.max(1,Math.round(b/1024))+" KB";
@@ -1321,9 +1351,11 @@ $("#reprocAll")&&($("#reprocAll").onclick=async()=>{ const b=$("#reprocAll"); if
   for(const [i,[code,slot]] of jobs.entries()){ b.textContent=`處理中 ${i+1}/${jobs.length}…`; try{ await processSprites(code,slot); ok++ }catch(e){window.logErr?.("game",e)} }
   REPROC_BUSY=false; b.disabled=false; toast2(`完成:${ok}/${jobs.length} 張已更新`); renderReproc() });
 $("#makerBtn").onclick=()=>{setDlg.close(); window.openMaker&&openMaker()};
-$("#signOut").onclick=()=>{localStorage.removeItem(SY_AUTH);syTok=null;renderSet();syStatus("");toast2("已登出,本機進度保留")};
+$("#signOut").onclick=()=>{lsDel(SY_AUTH);syTok=null;renderSet();syStatus("");toast2("已登出,本機進度保留")};
 $("#syncBtn").onclick=()=>syncAll(true,false);
-$("#resetBtn").onclick=()=>{if(!confirm("確定從第一天重新開始?目前的進度會清掉(雲端存檔也會被覆蓋)。"))return;S=fresh();assign();ensureWear();setDlg.close();renderAll();save(true);pushSave();toast("清晨","第 1 天開始")};
+$("#resetBtn").onclick=async()=>{if(!confirm("確定從第一天重新開始?目前的進度會清掉(雲端存檔也會被覆蓋),清掉前會先放一份進「存檔備份」。"))return;
+  if(!window.SANDBOX&&!(await backupTick(JSON.stringify(S),true,"重新開始前的進度"))&&!confirm("這台裝置沒辦法備份目前的進度。還是要重新開始嗎?")) return;
+  S=fresh();assign();ensureWear();setDlg.close();renderAll();save(true);saveT();pushSave();toast("清晨","第 1 天開始")};
 
 /* ---------- 版本更新(跟其他工具相同) ---------- */
 const isNative=!!window.Capacitor?.isNativePlatform?.();
@@ -1357,7 +1389,7 @@ async function boot(){
   if(!Object.keys(S.where).length||Object.values(S.where).includes("bedroom")) assign();
   ensureWear(true); try{ window.memEnsure?.() }catch(e){ logErr("記憶",e) } renderAll();
   $("#boot").classList.add("done");
-  last=performance.now(); setInterval(()=>{ tick(); runTasks() },250);
+  tabClaim(); last=performance.now(); setInterval(()=>{ safe("時鐘",tick); runTasks() },250);
   setTimeout(()=>checkUpdate(false),3000);
   titleReady();
 }
@@ -1421,7 +1453,7 @@ function titleReady(){
     ()=>{const d=document.querySelector("#facDetail"); if(d&&!d.classList.contains("hide")){(d.querySelector("#dClose")||d).click(); d.classList.add("hide"); return true}},
     ()=>{const p=document.querySelector("#phone"); if(p&&p.classList.contains("on")){document.querySelector("#pHome")?.click(); return true}},
     ()=>{const l=document.querySelector("#vlog"); if(l&&l.classList.contains("on")){l.classList.remove("on"); return true}},
-    ()=>{ if(V&&!V.test){ backOut(); return true } },
+    ()=>{ if(V?.testQuit){ V.testQuit(); return true } if(V&&!V.test){ backOut(); return true } },
     ()=>{const b=[...document.querySelectorAll(".fac-close")].find(vis); if(b){b.click(); return true}},
     ()=>window.tvRoomBack?.(),   // 打歌日的待機室(promoday.js)→ 回地圖
     ()=>{const d=document.querySelector("#drawer"); if(d&&d.classList.contains("on")){d.classList.remove("on"); setPause("drawer",false); return true}},
@@ -1629,8 +1661,8 @@ async function renderBak(){ const ul=$("#bakList"); if(!ul) return; const L=(awa
   ul.querySelectorAll("[data-v0bak]").forEach(b=>b.onclick=()=>{ const x=L[+b.dataset.v0bak]; if(x) downloadJSON(`完美女團_改版前存檔_${v0Date(x.day).replace(/\./g,"")}.json`,x.json) });
   const v0=localStorage.getItem("kpopGame.saveV0"), dl=$("#v0Dl"); if(dl){ dl.hidden=!v0; dl.onclick=()=>{ const s=localStorage.getItem("kpopGame.saveV0"); if(s) downloadJSON("完美女團_改版前存檔.json",s) } }
   ul.querySelectorAll("[data-bak]").forEach(b=>b.onclick=async()=>{ const x=L[+b.dataset.bak]; if(!x||!confirm("回到這份備份?目前的進度會被取代(目前的進度會先另外備份一份)。")) return;
-    await backupTick(JSON.stringify(S),true); const o=migrate(JSON.parse(x.json)); o.updatedAt=Date.now(); S=o; save(); location.reload() }) }
-$("#bakNow")&&($("#bakNow").onclick=async()=>{ await backupTick(JSON.stringify(S),true); toast2("已備份"); renderBak() });
+    await backupTick(JSON.stringify(S),true,"回到備份前的進度"); S=migrate(JSON.parse(x.json)); save(true); saveT(); location.reload() }) }   // saveT:不然重新載入時會接到原本的時間
+$("#bakNow")&&($("#bakNow").onclick=async()=>{ toast2(await backupTick(JSON.stringify(S),true)?"已備份":window.SANDBOX?"試玩存檔不會備份":"備份失敗:這台裝置的儲存空間可能滿了"); renderBak() });
 /* 說話提示音:每人不同音高的輕柔短音(設定裡可以關) */
 const BLIP_HZ={ys:520,tr:390,hy:690,he:575,hr:770}; let AC=null;
 function blip(id){ if(localStorage.getItem("kpopGame.blip")==="0"||!V) return; const f=BLIP_HZ[id]; if(!f) return;

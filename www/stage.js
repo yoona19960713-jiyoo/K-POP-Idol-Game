@@ -45,7 +45,7 @@ const RIVALS=[
   {n:"GLOW",note:"清新系的人氣團",pw:.95,song:["Neon Jelly","Glow Up","Lemon Light"]},
   {n:"PEACH",note:"可愛系的人氣團",pw:.94,song:["Peach Soda","Pink Parade","Hello Peach"]}];
 /* 2026-11-15:原本寫 window.dateOf(dateOf 是 game.js 的 const,不在 window 上),所以日期一直是 2017/1/13,PRISM 9 解散後還會出現;改成直接看 dateOf */
-const rivalOf=(i,base)=>{ const day=(base??S.promoStart??S.day??0)+Math.floor(i/6)*7, d=typeof dateOf==="function"?dateOf(day):new Date(2017,0,13), iso=d.toISOString?.().slice(0,10)||"",
+const rivalOf=(i,base)=>{ const day=(base??S.promoStart??S.day??0)+Math.floor(i/6)*7, iso=ymdOf(dateOf(day)),
     L=RIVALS.filter(r=>(!r.from||iso>=r.from)&&(!r.to||iso<=r.to)), w=Math.floor(i/6), h=Math.abs(((base??0)*31+w*17+(+S.year||0))%L.length), R=L[h]||RIVALS[0];
   return {...R,songName:R.song[(w+(+S.year||0))%R.song.length]} };
 let RIVAL=RIVALS[0];
@@ -280,11 +280,12 @@ function loadLinked(){
 /* ---------- 雲端(users/{uid}/stage/state,與打歌準備室共用) ---------- */
 let pT=0;
 function schedulePush(){clearTimeout(pT); pT=setTimeout(push,4000)}
-async function push(){ if(!syAuth()||!syCfg()) return; try{ const t=await syToken();
+async function push(){ if(!syAuth()||!syCfg()||lsGet("kpopGame.first.stage")) return; try{ const t=await syToken();
   await syJSON(syBase()+"/stage/state",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify({fields:{json:{stringValue:JSON.stringify(S)},updatedAt:{integerValue:String(S.updatedAt||Date.now())}}})}) }catch(e){window.logErr?.("stage",e)} }
 async function sync(){ if(!syAuth()||!syCfg()) return;
   const d=await syGet("stage/state"); const remoteAt=d?+d.fields.updatedAt.integerValue:0, localAt=+(S.updatedAt||0);
-  if(remoteAt>localAt){ try{S=JSON.parse(d.fields.json.stringValue);S.updatedAt=remoteAt;save(false);if(OPEN) render()}catch(e){window.logErr?.("stage",e)} }
+  const first=lsGet("kpopGame.first.stage"); lsDel("kpopGame.first.stage");
+  if(remoteAt>localAt||first&&d){ clearTimeout(pT); try{S=JSON.parse(d.fields.json.stringValue);S.updatedAt=remoteAt;save(false);if(OPEN) render()}catch(e){window.logErr?.("stage",e)} }
   else if(localAt>remoteAt||!d){ if(!S.updatedAt){S.updatedAt=Date.now();save(false)} await push() } }
 (window.SYNC_HOOKS=window.SYNC_HOOKS||[]).push(sync);
 

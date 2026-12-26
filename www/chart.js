@@ -47,7 +47,7 @@ const FT=["Stay a Little","Rainy Platform","First Snow Again","Polaroid","Late B
 const curve=a=>a<3?.93+.025*a:a<21?1-.005*(a-3):Math.max(.5,.91*Math.pow(.5,(a-21)/34));   // 新歌的熱度:頭三天往上、三週內很高、之後慢慢退
 const FCACHE={};
 function field(d){ if(FCACHE.d===d&&FCACHE.k===fieldKey(d)) return FCACHE.L;
-  const iso=dateOf(d).toISOString().slice(0,10), out=[], put=e=>{ const i=out.findIndex(o=>o.t===e.t&&o.a===e.a); if(i<0) out.push(e); else if(e.s>out[i].s||e.fix) out[i]=e };
+  const iso=ymdOf(dateOf(d)), out=[], put=e=>{ const i=out.findIndex(o=>o.t===e.t&&o.a===e.a); if(i<0) out.push(e); else if(e.s>out[i].s||e.fix) out[i]=e };
   const acts=[...(window.stageRivalList?.()||[]).map((r,i)=>({n:r.n,pk:84*(r.pw||1),c:98+(i*13)%40,o:(i*29)%97,song:r.song,from:r.from,to:r.to})),...EXTRA];
   for(const A of acts){ if((A.from&&iso<A.from)||(A.to&&iso>A.to)) continue;
     const t=d+A.o, k=Math.floor(t/A.c), age=t%A.c, L=A.song.length;

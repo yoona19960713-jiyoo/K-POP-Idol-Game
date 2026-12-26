@@ -256,7 +256,7 @@ if(!R||!Array.isArray(R.tracks)||!R.tracks.length) R=fresh();
 let AVS=null, pushT=0, dirty=false;
 function save(bump=true){ if(bump){R.updatedAt=Date.now(); dirty=true; if(OPEN&&WORK[OPEN]) WORKED.add(OPEN); clearTimeout(pushT); pushT=setTimeout(()=>push(),4000)} try{localStorage.setItem(SKEY,JSON.stringify(R))}catch(e){window.logErr?.("songs",e)} }
 async function push(){
-  if(!syAuth()||!syCfg()) return;
+  if(!syAuth()||!syCfg()||lsGet("kpopGame.first.songs")) return;   // 第一次登入還沒讀過雲端:先不要上傳
   try{ const t=await syToken();
     await syJSON(syBase()+"/songs/state",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},
       body:JSON.stringify({fields:{json:{stringValue:JSON.stringify({release:R,avatars:AVS||{},summary:songSummary()})},updatedAt:{integerValue:String(R.updatedAt||Date.now())}}})});
@@ -265,8 +265,8 @@ async function push(){
 async function sync(){
   if(!syAuth()||!syCfg()) return;
   const d=await syGet("songs/state"); const remoteAt=d?+d.fields.updatedAt.integerValue:0, localAt=+(R.updatedAt||0);
-  if(d){ try{const o=JSON.parse(d.fields.json.stringValue); AVS=o.avatars||{}; if(remoteAt>localAt&&o.release?.tracks?.length){R=o.release;R.updatedAt=remoteAt;save(false);if(OPEN)render()}}catch(e){window.logErr?.("songs",e)} }
-  if(localAt>remoteAt||!d) await push();
+  if(d){ try{const o=JSON.parse(d.fields.json.stringValue); AVS=o.avatars||{}; const first=lsGet("kpopGame.first.songs")&&localAt; if((first||remoteAt>localAt)&&o.release?.tracks?.length){ if(first) await IDB.set("songsBefore",{t:Date.now(),release:R}); clearTimeout(pushT); R=o.release;R.updatedAt=remoteAt;save(false);if(OPEN)render(); lsDel("kpopGame.first.songs"); return }}catch(e){window.logErr?.("songs",e)} }
+  lsDel("kpopGame.first.songs"); if(localAt>remoteAt||!d) await push();
 }
 (window.SYNC_HOOKS=window.SYNC_HOOKS||[]).push(sync);
 
