@@ -136,16 +136,22 @@ async function runConcert(c){
   const STG=$c(".cnstage"), figs=[...el.querySelectorAll(".cnfig")];
   const figH=()=>Math.ceil(((STG?.clientHeight||0)*1.2*(devicePixelRatio||1)*2)/16)*16||320;   // 個人舞台放大到 120%
   const figFit=(id,looks)=>fitFig(spr(id,looks[id]||lookFor(c,id),"smile"),figH());
-  const setFig=f=>{ const o=figFit(f.dataset.id,cur); f._o=o; const put=u=>{ if(f._o===o&&f.getAttribute("src")!==u) f.src=u }; if(o.url) put(o.url); else o.p.then(put) };
-  const warmFigs=async looks=>{ for(const f of figs) await figFit(f.dataset.id,looks).p };   // 一張一張縮,不搶
+  /* 2026-12-26(實機看到:安可時只有藝瑟換好,其他四人還穿著上一套):造型圖第一次用時要從雲端或硬碟讀,以前一位一位排隊,上台時還沒讀到就畫白 T 或舊的那套。
+     現在五個人同時讀;「換裝中」和開場 VCR 等圖都好了才開燈(最多多等 6 秒);還沒好的人先不換,一好馬上換上 */
+  const codeOf=(id,looks)=>looks[id]||lookFor(c,id), dynOk=(id,looks)=>{ const co=codeOf(id,looks); if(!co) return true; const k=co+"@"+id, d=window.DYN?.[k]; if(!d?.smile) spr(id,co,"smile"); return !!d&&(!!d.smile||!window.dynBusy?.(k)) };
+  const ready=async(looks,max)=>{ const t=performance.now(), ids=figIds.filter(id=>looks[id]); while(el.isConnected&&ids.filter(id=>!dynOk(id,looks)).length&&performance.now()-t<max) await new Promise(r=>setTimeout(r,120)) };
+  const setFig=f=>{ const id=f.dataset.id, code=codeOf(id,cur); if(!dynOk(id,cur)){ if(f._w!==code){ f._w=code; ready({[id]:code},8000).then(()=>{ if(f._w!==code) return; f._w=null; if(codeOf(id,cur)!==code) return; if(dynOk(id,cur)) setFig(f); else if(!f.getAttribute("src")) f.src=spr(id,code,"smile") }) } return } f._w=null;
+    const o=figFit(id,cur); f._o=o; const put=u=>{ if(f._o===o&&f.getAttribute("src")!==u) f.src=u }; if(o.url) put(o.url); else o.p.then(put) };
+  const warmFigs=async looks=>{ await ready(looks,20000); for(const f of figs) if(dynOk(f.dataset.id,looks)) await figFit(f.dataset.id,looks).p };   // 一張一張縮,不搶
   warmFigs(cur); figs.forEach(setFig);
   const stage=(on,solo)=>{ if(!STG) return; figs.forEach(f=>{ setFig(f); f.hidden=!!solo&&f.dataset.id!==solo||!cur[f.dataset.id]&&!lookFor(c,f.dataset.id) }); STG.classList.toggle("solo",!!solo&&figs.some(f=>f.dataset.id===solo)); STG.classList.toggle("on",on&&(!solo||figs.some(f=>f.dataset.id===solo))) };
+  const hold=ms=>{ const at=i; timer=setTimeout(async()=>{ await Promise.race([warmFigs(L.slice(i).find(x=>x.looks)?.looks||cur),new Promise(r=>setTimeout(r,6000))]); if(i===at&&!skip&&el.isConnected) step() },ms) };   // 等下一套衣服的圖好了才開燈;等的時候點了畫面就直接往下走
   const step=()=>{ clearTimeout(timer); if(i>=L.length) return finish(); const s=L[i++]; sayN++; LN.classList.remove("on"); T.classList.remove("on"); el.classList.remove("dark","encore");
     if(s.looks) cur=s.looks;
     { const nx=L.slice(i).find(x=>x.looks); if(nx&&nx.looks!==cur) setTimeout(()=>warmFigs(nx.looks),1600) }   // 下一套打歌服的小圖先備好
     stage(s.k==="song"||s.k==="solo"||s.k==="mc"||s.k==="end",s.k==="solo"?s.id:null);
-    if(s.k==="vcr2"){ el.classList.add("dark"); screen(null); wave(.3); T.querySelector("small").textContent="VCR"; T.querySelector("b").textContent="換裝中……"; T.classList.add("on"); timer=setTimeout(step,2600); return }
-    if(s.k==="vcr"){ el.classList.add("dark"); T.querySelector("small").textContent=`PERFECT GIRL GROUP ${c.first?"1ST ":""}CONCERT`; T.querySelector("b").textContent=`〈${c.title}〉`; T.classList.add("on","big"); wave(.3); timer=setTimeout(step,3200); return }
+    if(s.k==="vcr2"){ el.classList.add("dark"); screen(null); wave(.3); T.querySelector("small").textContent="VCR"; T.querySelector("b").textContent="換裝中……"; T.classList.add("on"); hold(2600); return }
+    if(s.k==="vcr"){ el.classList.add("dark"); T.querySelector("small").textContent=`PERFECT GIRL GROUP ${c.first?"1ST ":""}CONCERT`; T.querySelector("b").textContent=`〈${c.title}〉`; T.classList.add("on","big"); wave(.3); hold(3200); return }
     T.classList.remove("big");
     if(s.k==="song"||s.k==="solo"){ col=s.fan?"#FF2E63":LIGHT[songs.length%LIGHT.length]; paintSticks(); songs.push(s); wave(s.fan?.6:1.2);
       el.style.setProperty("--beam",col); T.querySelector("small").textContent=s.k==="solo"?`SOLO STAGE ・ ${byId(s.id).n}`:s.fan?"ENCORE ・ 粉絲之歌":`SONG ${songs.filter(x=>x.k==="song"&&!x.fan).length}`;   // 個人舞台不算進團體歌的編號
