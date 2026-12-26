@@ -89,17 +89,23 @@ const MC2={ys:"今天來到這裡的每一位,謝謝你們。每一次看到這�
 const MC={ys:"今天來到這裡的每一位,謝謝你們。一年前的我們,連做夢都不敢想有這麼多的手燈。",he:"我剛剛偷看了一下……真的是一整片的紅色海洋!大家今天吃飽了嗎?",
   hr:"下一首,是我們第一次在大家面前唱的歌,要一起大聲唱喔!",tr:"……說實話,剛剛上台前有點緊張。但現在,只想再多唱一首。",hy:"みなさん、ありがとう!一年間、本当にありがとうございました!"};
 
+/* 1.2 第 3 包(2026-11-04):唱到有自己打歌服的歌,換成那首的打歌服(企劃室/待機室「〈歌名〉的打歌服」的第 1 套,stage.js 的 stageSongLooks);
+   沒有就穿這場演唱會的造型。前後兩首穿的不一樣時,中間放一段換裝的 VCR。個人舞台、MC 穿當下那套 */
+/* 2026-12-26:第一首穿演唱會造型開場,之後才換各首的打歌服;安可換安可的造型。都沒有的就穿前一首那套,台上不會空著
+   (以前首場和「不指定」的演唱會,安可換裝之後台上一個人都沒有) */
+function dressed(c,L0){
+  const trackOf=t=>(window.SONGS_API?.albums?.()||[]).flatMap(a=>a.tracks||[]).find(x=>!x.inst&&x.name===t)||null;
+  const songLooks=t=>{ const T=trackOf(t), R=T?(window.stageSongLooks?.(T)||[]):[]; return Object.fromEntries(M.map(m=>[m.id,R.find(code=>hasLook(code,m.id))||lookFor(c,m.id)||anyStage(m.id)])) };
+  const L=[]; let prevL=null;
+  for(const s of L0){ if(s.k==="song"&&!s.fan){ const own=songLooks(s.t); s.looks=prevL?own:Object.fromEntries(M.map(m=>[m.id,lookFor(c,m.id)||own[m.id]])); if(prevL&&JSON.stringify(prevL)!==JSON.stringify(s.looks)) L.push({k:"vcr2"}); prevL=s.looks }
+    else if(s.k==="song"&&s.fan){ s.looks=Object.fromEntries(M.map(m=>[m.id,lookFor(c,m.id,true)||prevL?.[m.id]||anyStage(m.id)])); if(prevL&&JSON.stringify(prevL)!==JSON.stringify(s.looks)) L.push({k:"vcr2"}); prevL=s.looks }
+    L.push(s) }
+  return L }
+
 /* ---- 演出畫面 ---- */
 async function runConcert(c){
   const V0=VENUES[c.venue], bg=await pick([V0.art,V0.fb]), L0=setlist(c);
-  /* 1.2 第 3 包(2026-11-04):唱到有自己打歌服的歌,換成那首的打歌服(企劃室/待機室「〈歌名〉的打歌服」的第 1 套,stage.js 的 stageSongLooks);
-     沒有就穿這場演唱會的造型。前後兩首穿的不一樣時,中間放一段換裝的 VCR。個人舞台、MC 穿當下那套 */
-  const trackOf=t=>(window.SONGS_API?.albums?.()||[]).flatMap(a=>a.tracks||[]).find(x=>!x.inst&&x.name===t)||null;
-  const songLooks=t=>{ const T=trackOf(t), R=T?(window.stageSongLooks?.(T)||[]):[]; return Object.fromEntries(M.map(m=>[m.id,R.find(code=>hasLook(code,m.id))||lookFor(c,m.id)])) };
-  const L=[]; let prevL=null;
-  for(const s of L0){ if(s.k==="song"&&!s.fan){ s.looks=songLooks(s.t); if(prevL&&JSON.stringify(prevL)!==JSON.stringify(s.looks)) L.push({k:"vcr2"}); prevL=s.looks }
-    else if(s.k==="song"&&s.fan){ s.looks=Object.fromEntries(M.map(m=>[m.id,lookFor(c,m.id)])); if(prevL&&JSON.stringify(prevL)!==JSON.stringify(s.looks)) L.push({k:"vcr2"}); prevL=s.looks }
-    L.push(s) }
+  const L=dressed(c,L0);
   let cur=L.find(x=>x.looks)?.looks||Object.fromEntries(M.map(m=>[m.id,lookFor(c,m.id)]));
   const el=document.createElement("div"); el.id="cnView"; el.className="cnview";
   const figIds=M.map(m=>m.id).filter(id=>lookFor(c,id)||L.some(x=>x.looks?.[id])), real=bg===V0.art;
@@ -199,8 +205,17 @@ window.concertVenue=k=>VENUES[k]?{n:VENUES[k].n,cap:VENUES[k].cap,art:VENUES[k].
 /* 演唱會造型:造型室「演唱會」類、已經處理成遊戲立繪(sprites)的造型 */
 const slotOf=mid=>Object.keys(WMEM||{}).find(k=>WMEM[k]===mid);
 const hasLook=(code,mid)=>{ const l=ITEMS?.[code], s=slotOf(mid); return !!(l&&!l.deleted&&s&&l.members?.[s]?.sprites) };
-const concertLooks=()=>Object.values(ITEMS||{}).filter(l=>l&&!l.deleted&&l.occasion==="演唱會"&&M.some(m=>hasLook(l.code,m.id))).sort((a,b)=>M.filter(m=>hasLook(b.code,m.id)).length-M.filter(m=>hasLook(a.code,m.id)).length);
-const lookFor=(c,mid)=>{ if(c.look&&hasLook(c.look,mid)) return c.look; return c.look?concertLooks().find(l=>hasLook(l.code,mid))?.code||null:null };
+const looksOf=occ=>Object.values(ITEMS||{}).filter(l=>l&&!l.deleted&&l.occasion===occ&&M.some(m=>hasLook(l.code,m.id))).sort((a,b)=>M.filter(m=>hasLook(b.code,m.id)).length-M.filter(m=>hasLook(a.code,m.id)).length);
+const concertLooks=()=>looksOf("演唱會");
+/* 2026-12-26:沒有指定造型時自動挑當季的:只給這一季的 → 四季都能穿的 → 水炸彈音樂節的(夏天才會輪到)。
+   名字或標籤有「安可」的造型留給安可 */
+const isEnc=l=>/安可/.test([l.name,...(l.tags||[])].join(" ")), isFest=l=>/水炸彈/.test((l.name||"")+(l.concept||""));
+const seasonLooks=c=>{ const s=seasonOf(dateOf(c.day??S.day)), rank=l=>isFest(l)?2:l.seasons?.length?0:1;
+  return concertLooks().filter(l=>!l.seasons?.length||l.seasons.includes(s)).sort((a,b)=>rank(a)-rank(b)) };
+const mainLook=c=>(c.look&&concertLooks().find(l=>l.code===c.look))||seasonLooks(c).find(l=>!isEnc(l))||null;
+const lookFor=(c,mid,enc)=>{ const fit=seasonLooks(c), main=mainLook(c), own=fit.filter(l=>!isEnc(l));
+  return [...(enc?fit.filter(isEnc):[]),...(main?[main]:[]),...own].find(l=>hasLook(l.code,mid))?.code||null };
+const anyStage=mid=>looksOf("打歌舞台").find(l=>hasLook(l.code,mid))?.code||null;   // 一套演唱會造型都沒有時,至少穿打歌服上台
 const unlocked=()=>st().length>0;
 const SUGGEST=["STARLIGHT","OUR TIME","FOREVER YOUNG","SCARLET NIGHT","HELLO, AGAIN"];
 const songPool=()=>{ const out=[]; for(const p of [...(S.promoHist||[])].reverse()) for(const t of [p.title,...(p.tracks||[])]) if(t&&!out.includes(t)) out.push(t); return out.length?out:["出道曲"] };
@@ -212,7 +227,7 @@ const fmtS=d=>{const x=dateOf(d); return `${x.getMonth()+1}/${x.getDate()}`};
 const minSongs=()=>Math.min(6,songPool().length);
 let DR=null;   // 企劃中的草稿
 function draft(days){ if(!DR){ const pool=songPool(), r=rng(seedOf(S.day,"concertDraft"));
-    DR={title:"",venue:venueFor(fansMan()),day:days[0],list:pool.slice(0,Math.min(8,pool.length)),solos:[...M].sort(()=>r()-.5).slice(0,2).map(m=>m.id),look:concertLooks()[0]?.code||""} }
+    DR={title:"",venue:venueFor(fansMan()),day:days[0],list:pool.slice(0,Math.min(8,pool.length)),solos:[...M].sort(()=>r()-.5).slice(0,2).map(m=>m.id),look:""} }
   if(!days.includes(DR.day)) DR.day=days[0]; return DR }
 function grade(c){ const ready=Math.min(100,c.ready??25), mood=M.reduce((a,m)=>a+(S.m[m.id]?.mood??60),0)/M.length,
     n=(c.list||[]).length, sl=Math.min(100,56+Math.min(n,8)*5-(n>9?6:0)+((c.solos||[]).length===2?4:0));
@@ -222,7 +237,7 @@ window.concertPlanRender=(B,rerender)=>{
   const c=S.concertNext, fans=fansMan(), demand=Math.round(fans*40);
   if(c){ const V0=VENUES[c.venue];
     B.innerHTML=`<div class="pdesk cplan"><div class="pcol paper"><h3>${c.first?"首場演唱會":"下一場演唱會"}</h3><p class="cpt">〈${esc(c.title)}〉</p>
-      <p class="psub">${fmt(c.day)}(週${wk(c.day)})・${V0.n}(${V0.cap.toLocaleString()} 席)・還有 ${Math.max(0,c.day-S.day)} 天${c.look&&ITEMS?.[c.look]?`・造型〈${esc(ITEMS[c.look].name||"")}〉`:""}</p>
+      <p class="psub">${fmt(c.day)}(週${wk(c.day)})・${V0.n}(${V0.cap.toLocaleString()} 席)・還有 ${Math.max(0,c.day-S.day)} 天${mainLook(c)?`・造型〈${esc(mainLook(c).name||"未命名")}〉`:""}</p>
       ${c.first?`<p class="psub">首場演唱會的歌單由公司安排,當天直接演出。</p>`:`<h4>彩排完成度</h4><div class="cbar"><i style="width:${Math.min(100,c.ready??25)}%"></i></div><p class="psub">${Math.min(100,c.ready??25)}%・演出前三週每週一次彩排(已進行 ${(c.rehDone||[]).length}/3)</p>
       <button class="fbtn" id="cpCancel">取消這場</button>`}</div>
       <div class="pcol paper"><h4>歌單</h4><ol class="csl ro">${setlist(c).filter(s=>s.k==="song"||s.k==="solo").map(s=>`<li><b>${esc(s.t)}</b>${s.k==="solo"?`<small>個人舞台・${byId(s.id).n}</small>`:s.fan?"<small>安可</small>":""}</li>`).join("")}</ol></div></div>`;
@@ -230,7 +245,7 @@ window.concertPlanRender=(B,rerender)=>{
   if(!unlocked()){ B.innerHTML=`<div class="pdesk cplan"><div class="pcol paper"><h3>演唱會</h3><p class="psub">首場演唱會〈PERFECT DAY〉會在出道一週年由公司安排。辦完之後,就可以在這裡自己企劃下一場:場館、日期、歌單都由你決定。</p></div></div>`; return }
   const days=planDays();
   if(!days.length){ const e=earliest(); B.innerHTML=`<div class="pdesk cplan"><div class="pcol paper"><h3>演唱會企劃</h3><p class="psub">兩場演唱會至少要隔三個月,而且要選 4~12 週後、不撞打歌期的週末。下一場最早可以辦在 ${fmt(e)},${fmt(e-AHEAD_MAX)} 起可以開始企劃。</p></div></div>`; return }
-  const D=draft(days), pool=songPool(), mn=minSongs(), okN=D.list.length>=mn&&D.list.length<=10, title=D.title.trim()||SUGGEST[0];
+  const D=draft(days), pool=songPool(), mn=minSongs(), okN=D.list.length>=mn&&D.list.length<=10, title=D.title.trim()||SUGGEST[0], auto=mainLook({day:D.day}), enc=seasonLooks(D).find(isEnc);
   B.innerHTML=`<div class="pdesk cplan">
     <div class="pcol paper"><h3>演唱會企劃</h3>
       <input class="pin-in big" id="cpTitle" value="${esc(D.title)}" placeholder="演唱會標題(例如 ${esc(SUGGEST[0])})" maxlength="24">
@@ -246,8 +261,8 @@ window.concertPlanRender=(B,rerender)=>{
       <h4>個人舞台<small>選兩位</small></h4>
       <div class="pchips">${M.map(m=>`<button class="pchip${D.solos.includes(m.id)?" on":""}" data-so="${m.id}">${m.n}<small>〈${SOLO[m.id]}〉</small></button>`).join("")}</div>
       <h4>演唱會造型<small>造型室「演唱會」類</small></h4>
-      ${concertLooks().length?`<div class="pchips">${[["","不指定"],...concertLooks().map(l=>[l.code,l.name||"未命名"])].map(([k,n])=>`<button class="pchip${(D.look||"")===k?" on":""}" data-lk="${esc(k)}">${esc(n)}${k?`<small>${M.filter(m=>hasLook(k,m.id)).length}/5 人</small>`:""}</button>`).join("")}</div>
-        <p class="psub">演出時台上會換成這套造型;沒有這套的成員穿她自己的其他演唱會造型。</p>`:`<p class="psub">造型室還沒有處理成遊戲立繪的「演唱會」造型。有的話,演出時台上會換成那套造型。</p>`}
+      ${concertLooks().length?`<div class="pchips">${[["","自動"],...concertLooks().filter(l=>!isEnc(l)||l.code===D.look).map(l=>[l.code,l.name||"未命名"])].map(([k,n])=>`<button class="pchip${(D.look||"")===k?" on":""}" data-lk="${esc(k)}">${esc(n)}<small>${k?`${M.filter(m=>hasLook(k,m.id)).length}/5 人`:esc(auto?.name||"當季的造型")}</small></button>`).join("")}</div>
+        <p class="psub">開場穿這套,沒有專屬打歌服的歌也穿它;缺這套的成員穿她自己的其他造型。${enc?`安可換上〈${esc(enc.name||"未命名")}〉。`:""}</p>`:`<p class="psub">造型室還沒有處理成遊戲立繪的「演唱會」造型。有的話,開場時台上會換成那套造型。</p>`}
       <p class="psub">安可固定是粉絲之歌〈${FAN_SONG}〉。決定之後,演出前三週每週一次彩排。</p>
       <button class="fbtn pri" id="cpGo" ${okN&&D.solos.length===2?"":"disabled"}>決定舉辦〈${esc(title)}〉</button></div></div>`;
   const q=s=>B.querySelectorAll(s);
@@ -301,5 +316,6 @@ async function rehCard(c,left){
 const prev=window.timelineOnDayStart;
 window.timelineOnDayStart=()=>{ prev?.(); try{ scheduleFirst(); rehearsal(); concertDay() }catch(e){ console.error(e) } };
 window.concertUnlocked=unlocked;
+window.concertDress=c=>dressed(c,setlist(c)).filter(s=>s.k==="song").map(s=>({t:s.t,fan:!!s.fan,looks:s.looks}));   // 2026-12-26:自動檢查用,看每首歌穿哪套
 window.concertBench=()=>{ try{ runConcert({bench:true,first:true,title:"效能自測",venue:"arena",look:concertLooks()[0]?.code||null}) }catch(e){ window.logErr?.("效能自測",e) } };   // 2026-11-30:一鍵效能自測
 })();

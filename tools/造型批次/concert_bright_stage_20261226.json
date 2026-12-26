@@ -1,0 +1,206 @@
+[
+ {
+  "kind": "look",
+  "code": "LOOK-B261226-01",
+  "type": "group",
+  "target": "",
+  "occasion": "演唱會",
+  "seasons": [],
+  "name": "白晝進行曲",
+  "concept": "演唱會的第一首歌：燈一亮，五個人像凱旋的儀隊走上台。象牙白禮服外套、金色繩飾、緋紅內襯，紅是台下手燈的顏色。",
+  "base": "Triumphant marching-band concert opening set: ivory-white structured parade jackets with rich gold braid frogging and epaulettes, crimson satin linings that flash in motion, smooth unmarked domed gold buttons, polished white boots, and one enamel star medal in each member's own color.",
+  "attrs": {
+   "sweet": 1,
+   "pure": 0,
+   "lively": 0,
+   "fancy": -3,
+   "retro": 0
+  },
+  "tags": [
+   "演唱會",
+   "開場",
+   "儀隊",
+   "象牙白",
+   "華麗"
+  ],
+  "rarity": "R",
+  "pose": "hipone",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:補演唱會開場、安可和甜美、清爽打歌服(12/26 盤點的弱項)",
+  "members": {
+   "ys": {
+    "outfit": "The drum major of the parade. An ivory-white wool tailcoat, buttoned to a high stand collar, carries five rows of gold braid frogging across the chest and heavy gold fringe on the epaulettes; the back falls into two long tails lined in crimson satin that reach the calves. Beneath it, high-waisted ivory shorts with a structured opaque lining, almost hidden by the front of the coat, and opaque white tights. Polished white leather over-the-knee boots with a gold edge. A thick gold cord loops from the left shoulder to the third button. Small gold crescent earrings. Her medal: a violet enamel star on a short violet ribbon pinned over the heart.",
+    "twist": "領隊的燕尾禮服：扣到最高的立領，走路時背後兩片長尾翻出緋紅內襯，胸口別紫色星形勳章。"
+   },
+   "tr": {
+    "outfit": "The guard captain, all straight lines. A cropped ivory parade jacket with razor-sharp shoulders closes along a diagonal row of domed gold buttons up to a stand collar and ends right at the waistband, leaving a sliver of waist when she moves. High-waisted full-length ivory trousers carry a wide crimson satin stripe edged in gold down each outer leg, with pressed creases and a structured opaque waistband. A white leather cross-strap runs from the right shoulder to a square gold buckle at the left hip. White leather lace-up boots under the trousers. Gold ear cuffs. Her medal: a deep red enamel star hung on a black ribbon at the end of the strap.",
+    "twist": "全隊唯一的長褲：斜排金扣短禮服，褲側一條緋紅寬邊，斜背白色皮帶，紅星掛在皮帶尾端。"
+   },
+   "hy": {
+    "outfit": "The color guard who spins. A fitted ivory bodice is cut like a parade jacket, with a small stand collar, gold braid curling into scrolls on both sides of the buttons and long sleeves ending in pointed gold-edged cuffs. It joins a knee-length ivory satin skirt of deep box pleats, every inner fold faced in crimson satin so that a turn opens it like a flag. Opaque ivory shorts underneath and opaque white tights. White leather ankle boots with a low heel and gold laces. A wide champagne satin sash is tied at the back in a long flat bow. Tiny gold stud earrings. Her medal: a champagne-gold enamel star at the center of the sash.",
+    "twist": "裙褶裡面全是緋紅色，一轉身整條裙子像旗子一樣打開；香檳金腰帶在背後綁成長長的蝴蝶結。"
+   },
+   "he": {
+    "outfit": "The center of the formation and its brightest piece. An ivory satin coat-dress ends just above the knee, with a sweetheart-shaped front panel outlined in gold braid and pearls over a fully lined bodice, short structured puff sleeves under gold fringe epaulettes, a nipped waist and a flared skirt that opens slightly in front over a crimson satin underskirt. Two rows of round pearl-and-gold buttons run down the front. Wrist-length white gloves with a pearl button. Opaque ivory tights and white leather knee-high boots with a block heel. Pearl drop earrings. Her medal: a large coral enamel star ringed with small pearls, set at the top of the front panel.",
+    "twist": "正中央最亮的一件：金繩與珍珠描出心形前襟，裙襬露出緋紅襯裙，珊瑚色星章鑲一圈珍珠。"
+   },
+   "hr": {
+    "outfit": "The snare drummer, ready to run. A short ivory bolero jacket with gold braid loops, rounded shoulders and sleeves cut to the elbow is worn open over a crimson satin waistcoat buttoned up with domed gold buttons and a crisp white shirt collar. High-waisted ivory tailored shorts with a gold stripe at each side seam, ending at mid-thigh, are held by a wide white leather drummer's belt with a round plain gold buckle. White knee socks with two gold bands and chunky white leather lace-up boots. One small gold huggie earring and white fingerless gloves. Her medal: a lime-green enamel star with a tiny tangerine center, pinned on the waistcoat.",
+    "twist": "小鼓手：短外套敞開，露出緋紅緞面背心，配短褲和金線長襪，隨時可以繞場跑一圈。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226-02",
+  "type": "group",
+  "target": "",
+  "occasion": "演唱會",
+  "seasons": [],
+  "name": "安可・寫給星星",
+  "concept": "安可時間。五個人換上同一款緋紅色的巡演 T 恤回到台上，每件都自己動手改過；銀色的星星灑在身上，像台下那片手燈。",
+  "base": "Encore-stage set: matching soft crimson cotton tour tees scattered with small silver foil stars and no lettering, each one customized by its owner in a different way, worn with easy ivory-white bottoms, comfortable white shoes, and one satin wrist ribbon in each member's own color.",
+  "attrs": {
+   "sweet": -2,
+   "pure": -1,
+   "lively": -2,
+   "fancy": 0,
+   "retro": 0
+  },
+  "tags": [
+   "演唱會",
+   "安可",
+   "T恤",
+   "星星",
+   "緋紅"
+  ],
+  "rarity": "R",
+  "pose": "wave",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:補演唱會開場、安可和甜美、清爽打歌服(12/26 盤點的弱項)",
+  "members": {
+   "ys": {
+    "outfit": "The leader keeps hers long and graceful. The soft crimson cotton tee with scattered silver foil stars is worn at its full relaxed size, its neckline finished by hand with a narrow band of white lace, the hem gathered at one side by a small silver ring. Below it flows a high-waisted ivory cotton maxi skirt in soft tiers, fully lined, swinging just above the ankles. White canvas sneakers with violet laces. A plain ivory cotton towel with no lettering hangs around her neck. Small silver crescent earrings and a fine silver chain with one star. Her ribbon: a wide violet satin ribbon tied around the right wrist, its ends left long.",
+    "twist": "隊長把 T 恤領口縫上一圈蕾絲，配飄飄的白色長裙；紫色緞帶綁在手腕上，揮手時會跟著飄。"
+   },
+   "tr": {
+    "outfit": "The rapper took scissors to hers. The crimson cotton tee with scattered silver foil stars has lost its sleeves, leaving wide raw-edged armholes over a black ribbed athletic tank, and the shoulder seams are joined again with a row of plain silver safety pins. It is tucked at the front into high-waisted ivory cotton cargo trousers, full length and wide, with flat pockets and an ivory webbing belt. White high-top sneakers with a thick sole. Silver ear cuffs and a short silver chain necklace. A black cap hooked on the belt loop, plain and unmarked. Her ribbon: a deep red satin ribbon wrapped three times around the left wrist and tucked in.",
+    "twist": "嘴上說「隨便剪的」，其實袖口剪得很整齊，肩線用一排銀色別針接回去；配白色寬工裝褲。"
+   },
+   "hy": {
+    "outfit": "The dancer tied hers for one more turn. The crimson cotton tee with scattered silver foil stars is slit neatly up both sides and laced back together with champagne satin ribbon, ballet-slipper style, so that it follows the waist over an ivory camisole layer. A knee-length ivory tulle skirt in many soft opaque layers over a cotton lining has a few silver stars caught between the layers. Ivory ribbed ankle socks and white leather ballet sneakers with ribbon laces. Tiny silver star stud earrings. Her ribbon: a champagne-gold satin ribbon tied around the left wrist in a neat bow, matching the lacing on the tee.",
+    "twist": "T 恤兩側剪開，再用香檳金緞帶像舞鞋一樣交叉綁回來；薄紗裙的夾層裡藏了幾顆銀色星星。"
+   },
+   "he": {
+    "outfit": "The center decorated hers until the last minute. The crimson cotton tee with scattered silver foil stars is neatly fitted, with small puffed sleeves gathered by elastic and a curved row of pearls sewn by hand along the neckline, the hem tucked in all around. A high-waisted ivory denim A-line mini skirt with a front button placket and pearl buttons ends at mid-thigh over built-in shorts. White ankle socks with a frill and white platform sneakers. Pearl stud earrings, and one plain silver star clip set above the ear. Her ribbon: a coral pink satin ribbon tied around the right wrist in a big soft bow.",
+    "twist": "開演前還在縫珍珠的人：小泡泡袖、珍珠領口，手腕上的珊瑚色蝴蝶結比誰的都大。"
+   },
+   "hr": {
+    "outfit": "The youngest wears hers like a sports captain. The crimson cotton tee with scattered silver foil stars is oversized and boxy, both sleeves rolled up to the shoulder, one front corner knotted at the hip. Under it, ivory cotton dungarees cut as shorts at mid-thigh, the bib folded down and the straps hanging loose at the sides over a lime-green ribbed tank that shows at the neckline. Lime-and-white striped tube socks and chunky white sneakers with one tangerine lace. One small silver huggie earring. Three plain glow-stick bracelets in soft white. Her ribbon: a lime-green satin ribbon knotted around the upper left arm like a captain's band.",
+    "twist": "袖子捲到肩膀、吊帶褲的吊帶垂著，萊姆綠緞帶綁在上臂當隊長臂章，準備喊到沒聲音為止。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226-03",
+  "type": "group",
+  "target": "",
+  "occasion": "打歌舞台",
+  "seasons": [],
+  "name": "馬卡龍心跳",
+  "concept": "把告白裝進甜點盒：五種馬卡龍的顏色，中間夾一層打發的鮮奶油。每人一個口味，站在一起就是一整盒。",
+  "base": "Macaron gift-box stage set: smooth pastel duchess satin in one macaron flavor per member, layered with whipped-cream white organza ruffles like filling between two shells, rounded scalloped edges, pearl-white covered buttons, soft gold piping and one oversized satin bow placed differently on each.",
+  "attrs": {
+   "sweet": -3,
+   "pure": -1,
+   "lively": -1,
+   "fancy": -1,
+   "retro": 0
+  },
+  "tags": [
+   "甜美",
+   "馬卡龍",
+   "粉彩",
+   "蝴蝶結",
+   "打歌舞台"
+  ],
+  "rarity": "R",
+  "pose": "heart",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:補演唱會開場、安可和甜美、清爽打歌服(12/26 盤點的弱項)",
+  "members": {
+   "ys": {
+    "outfit": "Lavender flavor, the tallest macaron in the box. A knee-length tea dress in pastel lavender satin has a small round scalloped collar in cream, a neat row of pearl-white covered buttons, short bell sleeves and a princess-line skirt that splits into two layers with a thick band of whipped-cream organza ruffle between them, fully lined over built-in shorts. Soft gold piping traces every scallop. White opaque knee socks with a lace top and lavender satin Mary Jane heels with a rounded toe. Small gold crescent earrings and a thin gold bracelet. Her bow: an oversized lavender satin bow at the back of the waist, its tails falling to the hem.",
+    "twist": "薰衣草口味：兩層裙片中間夾一圈奶油荷葉邊，像把馬卡龍放大；大蝴蝶結藏在背後，轉身才看得到。"
+   },
+   "tr": {
+    "outfit": "Raspberry flavor, sweet with a sharp edge. A cropped raspberry-red satin jacket with rounded scalloped lapels, soft gold piping and pearl-white covered buttons is closed over a high-necked cream blouse whose organza ruffle stands up at the collar and spills from both cuffs. High-waisted tailored shorts in the same raspberry satin end at mid-thigh with a scalloped hem and a structured lining. Cream opaque tights and raspberry patent leather ankle boots with a block heel. Gold ear cuffs shaped like tiny scallops. Her bow: a stiff cream satin bow worn at the throat like a necktie, one end cut longer than the other.",
+    "twist": "覆盆子口味，甜裡帶酸：俐落的短外套配荷葉邊領口，奶油色蝴蝶結打在脖子上當領帶。"
+   },
+   "hy": {
+    "outfit": "Vanilla flavor, light as whipped cream. A champagne-cream satin bodice with a softly curved square neckline and tiny cap sleeves of layered organza petals sits above a short ballet-style skirt built from six scalloped layers, satin and whipped-cream organza by turns, over built-in cream shorts. Soft gold piping outlines the waist, which dips to a point in front. Opaque cream tights and champagne satin dance heels with crossed ankle ribbons. Pearl-tipped gold stud earrings. Her bow: two small champagne satin bows, one on each shoulder, with long narrow tails that lift when she turns.",
+    "twist": "香草口味：六層扇貝邊的短蓬裙，緞面和奶油薄紗一層夾一層，肩上兩個小蝴蝶結的尾巴會跟著轉。"
+   },
+   "he": {
+    "outfit": "Strawberry flavor, the one placed in the middle of the box. A coral pink satin pinafore dress ending at mid-thigh is worn over a cream short-puff-sleeved blouse with a round scalloped collar; its wide straps button onto a fully lined square bib like the lid of a gift box. The bell skirt is rounded like a macaron shell, and a full ruffle of whipped-cream organza pushes out below its scalloped edge over built-in shorts. Soft gold piping follows every curve. Cream lace-top ankle socks and coral patent T-strap platform shoes. Small pearl earrings. Her bow: a very large coral satin bow set at the center of the waist, one round pearl button as its knot.",
+    "twist": "草莓珊瑚口味，放在盒子正中間：鐘形裙襬露出滿滿的奶油荷葉邊，吊帶裙的前襟像禮盒蓋，腰上一個大蝴蝶結。"
+   },
+   "hr": {
+    "outfit": "Pistachio flavor with an orange jam center. A pastel pistachio-green satin playsuit has a rounded scalloped collar in tangerine, short puffed sleeves with whipped-cream organza peeking from the cuffs, pearl-white covered buttons to the waist and full, bubble-shaped shorts gathered at mid-thigh by a soft gold band. A narrow tangerine satin belt marks the waist. White crew socks with a scalloped pistachio edge and white patent platform shoes with a tangerine strap. One small gold huggie earring and a chunky pearl-white bangle. Her bow: a pistachio satin bow pinned at one hip, tilted, with a tiny gold bell for a knot.",
+    "twist": "開心果夾橘子醬：泡泡短褲連身裝，領子是橘色的，歪歪的蝴蝶結上掛一顆小鈴鐺，跳起來會響。"
+   }
+  }
+ },
+ {
+  "kind": "look",
+  "code": "LOOK-B261226-04",
+  "type": "group",
+  "target": "",
+  "occasion": "打歌舞台",
+  "seasons": [],
+  "name": "汽水晴天",
+  "concept": "剛打開的汽水，和一整片沒有雲的天空。白色到天空藍的漸層、輕快的百褶和水手領，亮片像氣泡一樣往上冒。",
+  "base": "Sparkling-soda summer stage set: crisp white fading into clear sky blue on light sporty fabrics, sailor collars and knife pleats that bounce, rising clusters of round iridescent bubble sequins, silver snap hardware with no markings, and one bright stripe in each member's own color.",
+  "attrs": {
+   "sweet": -1,
+   "pure": -1,
+   "lively": -2,
+   "fancy": 1,
+   "retro": 0
+  },
+  "tags": [
+   "清爽",
+   "汽水",
+   "天空藍",
+   "百褶",
+   "打歌舞台"
+  ],
+  "rarity": "R",
+  "pose": "peace",
+  "notes": "Claude 批次設計",
+  "source": "使用者直接交代:補演唱會開場、安可和甜美、清爽打歌服(12/26 盤點的弱項)",
+  "members": {
+   "ys": {
+    "outfit": "The long cool drink of the group. A sleeveless white cotton-blend top with a deep square sailor collar in sky blue, fully lined, ends at the waistband and fades to pale blue at its hem. A high-waisted asymmetrical pleated skirt runs from white at the waist to clear sky blue, short in front at mid-thigh over built-in shorts and falling to the calf at the back, so every step opens it. Bubble sequins climb one side of the pleats. White leather ankle boots with a slim heel. Small silver crescent earrings and a silver bangle. Her stripe: violet, drawn twice around the sailor collar and once along the skirt hem.",
+    "twist": "前短後長的漸層百褶裙，走一步就打開一次；水手領上兩條紫線，氣泡亮片從裙側一路往上冒。"
+   },
+   "tr": {
+    "outfit": "Straight from the ice bucket. A white sleeveless zip vest in light technical fabric with a stand collar, silver snaps and a structured lining is closed to the top and stops at the ribs' edge, just meeting the waistband. High-waisted straight track trousers in sky blue fade to white at the ankles, with a snap placket down each side fastened to the knee and left open below, moving over white low boots. A flat white utility belt with a silver ring. Bubble sequins are scattered along one trouser leg. Silver ear cuffs and a slim silver chain. Her stripe: crimson, one bold line running from the collar down the vest and along the trouser seam.",
+    "twist": "拉鍊拉到最上面，褲側的暗扣從膝蓋以下打開；一條紅線從領口直直畫到褲腳。"
+   },
+   "hy": {
+    "outfit": "A splash caught in the air. A white cap-sleeve top in smooth stretch knit, fully lined, with a small sky-blue sailor collar crossing in front like a ballet wrap and tied at the side. A high-waisted circle-pleated skirt in graded blues, from almost white to clear sky, ends above the knee over built-in white shorts and rises into a full ring on each turn; a line of bubble sequins follows its hem. White ankle socks and white lace-up jazz sneakers with sky-blue ribbon laces. Tiny silver stud earrings. Her stripe: champagne gold, a fine satin line along the wrap, the waistband and the skirt hem.",
+    "twist": "轉圈時百褶裙會整個浮起來，裙邊一圈氣泡亮片像濺起的水花；香檳金細線沿著綁帶走。"
+   },
+   "he": {
+    "outfit": "The first sip. A sky-blue pleated tennis-style mini dress with a white sailor collar, wide shoulder straps and a structured fully lined bodice fades to white at the flared hem, with built-in shorts beneath. Round bubble sequins gather at the neckline and thin out toward the waist, where a white elastic belt closes with a round silver snap. A cropped white windbreaker in crisp opaque nylon is worn off the shoulders and caught at the elbows. White socks and white platform sneakers with a pearl charm on the laces. Pearl stud earrings. Her stripe: coral pink, two lines around the sailor collar and one at the hem.",
+    "twist": "像第一口汽水：漸層百褶洋裝，氣泡亮片聚在領口往下散開，白色風衣鬆鬆掛在手肘上。"
+   },
+   "hr": {
+    "outfit": "Shaken before opening. A boxy short-sleeved white sport tee in light breathable knit over an opaque lining, with a sky-blue sailor collar and a hem that stops at the waist, is worn with high-waisted sky-blue running shorts edged in white, ending at mid-thigh, and a white drawcord with silver tips. A small white crossbody pouch, plain and unmarked, sits at the hip. Bubble sequins fizz up from the hem of the tee. White sports socks pulled to mid-calf and white chunky sneakers with sky-blue soles. White sweatbands on both wrists and one small silver huggie earring. Her stripe: lime green with a thin tangerine line beside it, along the sleeves and shorts.",
+    "twist": "搖一搖才打開的那罐：寬鬆球衣配運動短褲，氣泡從衣襬往上冒，袖口一條萊姆綠貼著一條橘線。"
+   }
+  }
+ }
+]

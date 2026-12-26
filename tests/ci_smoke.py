@@ -31,6 +31,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   存檔備份  手動備份 → 回到那一份(回去前先另外備份目前的進度)(2026-11-30)
   停頓      對話、演唱會、過場的圖都先備好再出現(A55 自測的停頓,2026-12-25)
   雙人長對話  兩位成員都到片段標示的關係階段才演(2026-12-25)
+  演唱會造型  首場和「自動」造型的演唱會,從開場到安可五個人都有衣服(2026-12-26)
   紀錄與一鍵工具  出道後不辦月評、三冠王/大滿貫/一週全殺、獎盃牆「紀錄」、一鍵效能自測不動存檔、一鍵匯出給大腦的 ZIP(2026-11-30)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -1236,6 +1237,31 @@ async def g_pairstage(r):
     r.notes.append("雙人長對話等兩位都到階段才演,其他多人片段不變")
 
 
+async def g_concertdress(r):
+    """2026-12-26:首場演唱會和「自動」造型的演唱會,每首歌(連安可)五個人都有衣服;開場、安可、季節各挑對的造型。"""
+    await r.boot()
+    await r.start()
+    o = await r.pg.evaluate("""(()=>{ const keep=WMEM; if(!Object.keys(WMEM||{}).length) WMEM=Object.fromEntries(M.map((m,i)=>['m'+(i+1),m.id]));
+      const added=[], hist=S.promoHist, mk=(code,name,occasion,seasons,tags=[],concept='')=>{ added.push(code);
+        ITEMS[code]={kind:'look',type:'group',code,name,occasion,seasons,tags,concept,members:Object.fromEntries(Object.keys(WMEM).map(k=>[k,{sprites:{neutral:'x'}}]))} };
+      const off=Object.values(ITEMS).filter(l=>/演唱會|打歌舞台/.test(l.occasion)&&!l.deleted); off.forEach(l=>l.deleted=true);
+      const at=m=>{ let d=400; while(dateOf(d).getMonth()+1!==m) d++; return d }, run=(d,more={})=>concertDress({day:d,venue:'hall',title:'CI',first:true,...more}).map(x=>[...new Set(Object.values(x.looks))].join('+'));
+      S.promoHist=[{title:'CI-1',tracks:[]},{title:'CI-2',tracks:[]}]; const out={};
+      out.none=run(at(1)); mk('CI-S','打歌','打歌舞台',[]); out.stage=run(at(1));
+      mk('CI-F','水炸彈・CI','演唱會',['夏']); out.fest=[run(at(1)),run(at(7))];
+      mk('CI-M','開場','演唱會',[]); out.main=[run(at(1)),run(at(7))]; out.pick=run(at(7),{look:'CI-F'});
+      mk('CI-E','CI 安可','演唱會',[]); out.enc=run(at(1));
+      added.forEach(c=>delete ITEMS[c]); off.forEach(l=>delete l.deleted); S.promoHist=hist; WMEM=keep; return out })()""")
+    n = len(o["none"])
+    r.bad_if(n < 3, f"首場演唱會的歌單太短({o['none']})")
+    r.bad_if(o["stage"] != ["CI-S"] * n, f"沒有演唱會造型時,台上沒有穿打歌服({o['stage']})")
+    r.bad_if(o["fest"] != [["CI-S"] * n, ["CI-F"] * n], f"水炸彈造型的季節不對({o['fest']})")
+    r.bad_if(o["main"] != [["CI-M"] * n] * 2, f"自動挑的演唱會造型不對({o['main']})")
+    r.bad_if(o["pick"] != ["CI-F"] * n, f"玩家指定的演唱會造型沒有穿上({o['pick']})")
+    r.bad_if(o["enc"] != ["CI-M"] * (n - 1) + ["CI-E"], f"安可沒有換上安可的造型({o['enc']})")
+    r.notes.append("首場與「自動」演唱會從開場到安可,五個人都有衣服")
+
+
 async def g_simfix(r):
     """2026-12-25 模擬整年遊玩後修的:出道日上午十點的過場與卡片(舊存檔不重播)、出道與一位不演月評的事件、
     走進房間的描寫(每個時段都有、出道前不寫粉絲與打歌服)、活動場景的時段、「你不在場時」先收成一則。"""
@@ -1495,6 +1521,7 @@ GROUPS = [
     ("匯入片段", g_import),
     ("文字對現場", g_fit),
     ("雙人長對話", g_pairstage),
+    ("演唱會造型", g_concertdress),
     ("模擬後修正", g_simfix),
     ("作息", g_sched),
     ("深夜", g_nightbed),
