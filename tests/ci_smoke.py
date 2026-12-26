@@ -33,6 +33,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   停頓      對話、演唱會、過場的圖都先備好再出現(A55 自測的停頓,2026-12-25)
   雙人長對話  兩位成員都到片段標示的關係階段才演(2026-12-25)
   演唱會造型  首場和「自動」造型的演唱會,從開場到安可五個人都有衣服;新專輯沒有打歌服時照曲風挑(2026-12-26)
+  場合服裝  節日、機場、頒獎典禮的衣服在對應的日子自動換上;頒獎出國、宣傳期後的海外行程、典禮晚上的場景與結果卡片(2026-12-26)
   紀錄與一鍵工具  出道後不辦月評、三冠王/大滿貫/一週全殺、獎盃牆「紀錄」、一鍵效能自測不動存檔、一鍵匯出給大腦的 ZIP(2026-11-30)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -743,7 +744,7 @@ async def g_balance(r):
     r.bad_if(fans != [1.2, 2.2, 2.5, 8], f"每場打歌漲的粉絲不對(沒拿一位觀看 100/300/900、一位觀看 400 應該是 1.2/2.2/2.5/8 萬,現在是 {fans})")
     aw = await pg.evaluate("""async()=>{ let d=DEBUT_DAY; while(!(dateOf(d).getMonth()===11&&dateOf(d).getDate()===2)) d++; const out=[];
         for(const [w,f] of [[4,500],[5,50],[12,100],[30,419],[30,420]]){ S.stats.awards=[]; S.stats.winsByYear={[dateOf(d).getFullYear()]:w}; S.stats.fans=f; S.awardYear=null; S.day=d; S.min=360;
-          window.timelineOnDayStart(); await new Promise(q=>setTimeout(q,1400)); out.push((S.stats.awards[0]?.got||[]).length) } return out }""")
+          window.yearAwards(); out.push((S.stats.awards[0]?.got||[]).length) } return out }""")
     r.bad_if(aw != [1, 2, 3, 3, 4], f"年末頒獎的門檻不對(一位 4/5/12/30/30 次、粉絲 500/50/100/419/420 萬應該拿 1/2/3/3/4 個獎,現在是 {aw};2026-11-25 大賞收緊成一位 30 次+粉絲 420 萬)")
     try:
         async with pg.expect_navigation(timeout=20000):
@@ -966,7 +967,7 @@ async def g_awards(r):
     await r.pg.evaluate("S.day=40; save(true)")
     await _enter(r, _dayof(2017, 12, 1), "2017 年末")
     pg = r.pg
-    await pg.evaluate("S.stats.winsByYear={2017:BALANCE.daesang+1}; S.stats.fans=Math.max(S.stats.fans||0,BALANCE.daesangFans+10); S.awardYear=null; S.day+=1; S.min=360; window.timelineOnDayStart()")
+    await pg.evaluate("S.stats.winsByYear={2017:BALANCE.daesang+1}; S.stats.fans=Math.max(S.stats.fans||0,BALANCE.daesangFans+10); S.day+=1; S.min=360; S.awardYear=2017; window.yearAwards()")
     await pg.wait_for_timeout(2500)
     got = await pg.evaluate("(S.stats.awards||[]).map(a=>(a.got||[]).length)")
     r.bad_if(not got or got[-1] != 4, f"一位和粉絲都過大賞門檻應該拿 4 個獎,現在是 {got}")
@@ -1311,6 +1312,62 @@ async def g_concertdress(r):
     r.bad_if(p != ["CI-DARK", "CI-DARK", "CI-SWEET", "CI-COOL", "CI-DARK"], f"自動挑的打歌服跟曲風不合({p})")
 
 
+async def g_occasion(r):
+    """2026-12-26:節日服、機場服、頒獎典禮服在對應的日子自動換上;出國行程、機場與典禮的場景會演、會存、中途離開不重演。"""
+    await r.boot(); await r.start()
+    pg = r.pg
+    o = await pg.evaluate("""(()=>{ if(!Object.keys(WMEM||{}).length) WMEM=Object.fromEntries(M.map((m,i)=>['m'+(i+1),m.id]));
+      Object.values(ITEMS).filter(l=>/節日|機場|頒獎典禮/.test(l.occasion)).forEach(l=>l.deleted=true);
+      const mk=(code,name,occasion,seasons=[],tags=[])=>{ ITEMS[code]={kind:'look',type:'group',code,name,occasion,seasons,tags,concept:'',members:Object.fromEntries(Object.keys(WMEM).map(k=>[k,{sprites:{neutral:'x'}}]))} };
+      mk('CI-X','聖誕夜・CI','節日',['冬'],['聖誕']); mk('CI-B','生日・CI','節日',[],['生日']); mk('CI-A1','機場・冬','機場',['冬']); mk('CI-A2','機場・夏','機場',['夏']); mk('CI-G1','新人・CI','頒獎典禮'); mk('CI-G2','年末・CI','頒獎典禮');
+      window.ciDay=(y,m,d)=>Math.round((new Date(y,m-1,d)-dateOf(0))/864e5); const D=ciDay, out={}; S.debuted=true; S.groupName='NOVA'; S.trips=[]; S.promo=null; S.concertNext=null; S.sick=null;
+      const all=f=>[...new Set(M.map(f))].join('+');
+      out.fest=[all(m=>OCC.festLook(m.id,'dorm',D(2016,12,24),1200)),all(m=>OCC.festLook(m.id,'dorm',D(2016,12,10),1200))];
+      const b=M[0], bd=(()=>{ for(let d=D(2017,1,20);d<D(2018,1,20);d++) if(M.some(m=>OCC.festLook(m.id,'dorm',d,1200)==='CI-B')) return M.filter(m=>OCC.festLook(m.id,'dorm',d,1200)==='CI-B').length })(); out.bday=bd;
+      S.day=D(2017,11,28); OCC.planTrips(); out.trip=S.trips.map(t=>[t.k,t.city,t.from-D(2017,12,1),t.to-t.from]);
+      out.air=all(m=>OCC.airLook(m.id,D(2017,12,1))); out.gala=[all(m=>OCC.galaLook(m.id,'awards',D(2017,12,2))),all(m=>OCC.galaLook(m.id,'fest',D(2017,12,31)))];
+      S.trips=[]; S.tourN=0; S.promo={start:D(2017,1,13),kind:'debut',title:'CI',release:'',tracks:[],n:1,settled:true}; S.day=D(2017,2,12); OCC.planTrips(); out.tour=S.trips.map(t=>[t.k,t.to-t.from,t.from-S.promo.start>=33]);
+      S.trips=[]; S.tourN=undefined; S.promo=null; S.day=D(2020,11,28); OCC.planTrips(); out.stay=S.trips.length;
+      return out })()""")
+    r.bad_if(o["fest"] != ["CI-X", ""], f"聖誕夜沒有換節日服,或平常日也換了({o['fest']})")
+    r.bad_if(o["bday"] != 1, f"生日那天應該只有壽星換生日的衣服(現在 {o['bday']} 位)")
+    r.bad_if(o["trip"] != [["awards", "香港", 0, 2]], f"十二月頒獎典禮的出國行程不對({o['trip']})")
+    r.bad_if(o["air"] != "CI-A1", f"十二月的機場沒有穿冬天的機場服({o['air']})")
+    r.bad_if(o["gala"] != ["CI-G1", "CI-G2"], f"出道那年的頒獎典禮、年末舞台穿錯({o['gala']})")
+    r.bad_if(o["tour"] != [["tour", 1, True]], f"宣傳期結束後沒有排海外行程({o['tour']})")
+    r.bad_if(o["stay"] != 0, "2020 年底不該出國")
+    # 場景:出發 → 典禮(看完,出結果卡片)→ 年末舞台(中途離開,卡片照出、不重演)
+    go = """([y,m,d,min,trip])=>{ document.querySelectorAll('.bigev,#cgView').forEach(e=>e.remove()); S.mile=Object.fromEntries(Object.keys(DAILY.MILESTONES).map(k=>[k,0])); S.day=ciDay(y,m,d); S.min=min; S.slot=slotOfMin(min);
+      S.stats=S.stats||{fans:300,wins:12,firstWin:true,awards:[]}; S.stats.winsByYear={2017:12}; S.stats.fans=300; S.trips=trip?[{k:'awards',y:2017,from:ciDay(2017,12,1),to:ciDay(2017,12,3),city:'香港',...(m===12&&d>1?{out:1}:{})}]:[]; S.whereKey=''; assign(); for(const k of [...pausers]) setPause(k,false) }"""
+    clear = "if(!V){ document.querySelectorAll('.bigev,#cgView').forEach(e=>e.remove()); for(const k of [...pausers]) setPause(k,false) }"
+    async def scene(args, room, label):
+        await pg.evaluate(go, args)
+        for i in range(60):
+            if await pg.evaluate("V&&V.room") == room:
+                break
+            if i % 5 == 4:
+                await pg.evaluate(clear)
+            await pg.wait_for_timeout(300)
+        else:
+            raise Fail(f"{label}的場景沒有開始({await pg.evaluate('S.day+[S.min,[...pausers]].join()')})")
+        await pg.wait_for_timeout(900)
+        await r.audit(label, "#visit")
+    async def leave():
+        await pg.evaluate("document.querySelector('#vback').click()")
+        await pg.wait_for_timeout(1500)
+    await scene([2017, 12, 1, 598, True], "airport", "機場出發")
+    await leave()
+    r.bad_if(not await pg.evaluate("S.trips[0]&&S.trips[0].out"), "機場送行中途離開後,沒有記成出發了(會一直重演)")
+    await scene([2017, 12, 2, 1138, True], "gala", "頒獎典禮")
+    await leave()
+    a = await pg.evaluate("[S.awardYear,(S.stats.awards||[]).filter(a=>a.y===2017).length,!!document.querySelector('.bigev')]")
+    r.bad_if(a != [2017, 1, True], f"頒獎典禮之後的結果卡片不對({a})")
+    await scene([2017, 12, 31, 1348, False], "gala", "年末舞台")
+    await leave()
+    r.bad_if(await pg.evaluate("S.festYear") != 2017, "年末舞台沒有記成演過了")
+    r.notes.append("節日、機場、頒獎服照日子換上;出發、典禮、年末舞台都演得到")
+
+
 async def g_simfix(r):
     """2026-12-25 模擬整年遊玩後修的:出道日上午十點的過場與卡片(舊存檔不重播)、出道與一位不演月評的事件、
     走進房間的描寫(每個時段都有、出道前不寫粉絲與打歌服)、活動場景的時段、「你不在場時」先收成一則。"""
@@ -1572,6 +1629,7 @@ GROUPS = [
     ("文字對現場", g_fit),
     ("雙人長對話", g_pairstage),
     ("演唱會造型", g_concertdress),
+    ("場合服裝", g_occasion),
     ("模擬後修正", g_simfix),
     ("作息", g_sched),
     ("深夜", g_nightbed),

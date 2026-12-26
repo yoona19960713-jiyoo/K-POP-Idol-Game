@@ -258,25 +258,25 @@ function settle(P){ const s=st(), w=P.wins||0, n=P.shows||0, sum=window.songSumm
     lead:`四週的${P.kind==="debut"?"出道":"回歸"}活動結束了:${rank}。公司為大家準備了慶功宴,成員們的壓力都放下了一些。下一次回歸日可以到 2F 企劃室決定。`,
     stats:[["一位",`${w} 次`],["完成打歌",`${n} 場`],["新增粉絲",`+${gain} 萬`],["粉絲總數",fansText()]],html:`<h4 class="evgh">這次宣傳期的成長</h4><div class="evgrow">${grow}</div>`,ok:"慶功宴乾杯"}) }
 /* 年末:12/2 亞洲音樂大獎、12/31 年末歌謠大祭典 */
-function awards(){ const s=st(), y=yr(), w=s.winsByYear[y]||0, debutYear=dateOf(DEBUT_DAY).getFullYear()===y;
+function awards(y=yr()){ const s=st(), w=s.winsByYear[y]||0, debutYear=dateOf(DEBUT_DAY).getFullYear()===y;
   const got=[]; if(debutYear) got.push("最佳新人獎"); if(w>=BAL.bonsang) got.push("年度本賞"); if(w>=BAL.best) got.push("最佳女子團體獎"); if(w>=BAL.daesang&&s.fans>=BAL.daesangFans) got.push("年度大賞・年度歌手");
   const firstDaesang=got.some(g=>g.includes("大賞"))&&!s.awards.some(a=>(a.got||[]).some(g=>g.includes("大賞")));
   const hasDae=a=>(a?.got||[]).some(g=>g.includes("大賞")); let streak=0;   // 2026-11-30(3B):大賞連霸
   if(got.some(g=>g.includes("大賞"))){ streak=1; for(let yy=y-1;hasDae(s.awards.find(a=>a.y===yy));yy--) streak++ }
   if(streak>=2) recAdd("dae",{n:streak,y});
   s.awards.push({y,got}); for(const m of M) S.m[m.id].xp+=got.length*80; if(firstDaesang) window.cgGroupUnlock?.("g_daesang");
-  card({tag:`ASIA MUSIC AWARDS ・ ${y}`,bg:"assets/bg/ev_awards.webp",title:got.length?`拿下 ${got.length} 個獎`:"第一次站上頒獎典禮",
+  card({tag:`ASIA MUSIC AWARDS ・ ${y}`,bg:"assets/bg/ev_awards.webp",title:got.length?`拿下 ${got.length} 個獎`:s.awards.length>1?"又站上了頒獎典禮":"第一次站上頒獎典禮",
     lead:got.length?`今年的${window.groupName?.()||"完美女團"}拿下了:${got.join("、")}。${got.some(g=>g.includes("大賞"))?(debutYear?"出道第一年就拿下大賞,整個會場都在喊她們的名字。":firstDaesang?"第一次拿下大賞,整個會場都在喊她們的名字。":streak>=2?`大賞 ${streak} 連霸,整個會場都在喊她們的名字。`:"又一次站上大賞的舞台,整個會場都在喊她們的名字。"):""}`:"這一年雖然沒有拿獎,但能站在這個舞台上表演,已經是很多團體夢寐以求的事。",
     stats:[["今年一位",`${w} 次`],["粉絲總數",fansText()]],
     lines:got.length?[["ys","代表……這座獎,是我們六個人一起拿的。","sad"],["hr","我要把獎盃帶回濟州給奶奶看!","laugh"]]:[["he","明年,我們一定會拿到。","smile"]],ok:"一起拍張照"}) }
-function festival(){ const y=yr(); window.cgGroupUnlock?.("g_newyear");
+function festival(y=yr()){ window.cgGroupUnlock?.("g_newyear");
   card({tag:`YEAR-END FESTIVAL ・ ${y}`,bg:"assets/bg/ev_festival.webp",title:"年末歌謠大祭典",lead:"年末歌謠祭的舞台一結束,五個人沒有回宿舍,套上羽絨外套就拉著你跑到下雪的漢江邊——她們說,今年的倒數,想跟代表一起數。",
     lines:[["tr","……新年快樂,代表。明年也請多指教。","shy"],["hy","来年もよろしくね!明年也要在一起喔!","laugh"]],ok:"新年快樂"}) }
+window.yearAwards=awards; window.yearFestival=festival;
 const _ds=window.timelineOnDayStart;
-window.timelineOnDayStart=()=>{ _ds?.(); if(S.day<DEBUT_DAY) return; const d=dateOf(S.day);
+window.timelineOnDayStart=()=>{ _ds?.(); if(S.day<DEBUT_DAY) return;
   const P=S.promo; if(P&&!P.settled&&S.day>=P.start+28) setTimeout(()=>settle(P),900);
-  if(d.getMonth()===11&&d.getDate()===2&&S.awardYear!==d.getFullYear()){ S.awardYear=d.getFullYear(); setTimeout(awards,1200) }
-  if(d.getMonth()===11&&d.getDate()===31&&S.festYear!==d.getFullYear()){ S.festYear=d.getFullYear(); setTimeout(festival,1200) }
+  /* 12/2 頒獎典禮、12/31 歌謠祭:2026-12-26 起改成晚上先演典禮的場景再出卡片(occasion.js 的 occTick;以前一早六點就跳卡片) */
   if(S.day===DEBUT_DAY+365) window.cgGroupUnlock?.("g_anniv1") };
 })();
 
