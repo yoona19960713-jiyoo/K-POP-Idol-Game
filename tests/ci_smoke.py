@@ -398,6 +398,46 @@ async def g_phone(r):
         r.bad_if("phone" in await r.pausers(), f"手機「{n}」:關不掉")
         await pg.evaluate("document.querySelector('#cgView')?.remove(); for(const k of [...pausers]) setPause(k,false)")
 
+    # 2026-12-26 在貼文留言:顯示這個選項的回覆以後,接下一段的句子和下一輪選項;關掉再開、重開遊戲以後留言串一樣
+    MK = """(()=>{ const ys=(t,e)=>['ys',t,e||'smile'];
+      SCRIPTS['ci-s1']=slimSnip({code:'ci-s1',type:'social',k:'貼文',member:'ys',who:['ys'],at:'phone',status:'ok',sc:'',nodes:{
+        start:{L:[ys('今天的練習結束!')],C:[{t:'「辛苦了。」',s:'鼓勵',to:'ys',g:1,next:'b'},{t:'「早點睡。」',s:'安慰',to:'ys',g:1,r:[ys('好~')]},{t:'「吃了嗎?」',s:'陪著',to:'ys',g:1,r:[ys('還沒!')],next:'b'}]},
+        b:{L:[ys('還沒!'),['','(她補了一張便當的照片。)'],ys('代表也辛苦了。')],C:[{t:'「明天見。」',s:'陪著',to:'ys',g:1,set:'ysCiCmt',r:[ys('明天見!','laugh')]}]}}}); window.scriptsRev=(window.scriptsRev||0)+1 })()"""
+    await pg.evaluate(MK)
+    o = await pg.evaluate("""(()=>{ const F=S.phone.feed, mk=x=>({code:'ci-s1',id:'ys',sc:'',lines:[['ys','今天的練習結束!']],likes:10,cm:2,day:S.day,slot:S.slot,hm:'21:00',seen:true,photo:null,choice:'start',...x}), tx=f=>(f.cmts||[]).map(l=>l[0]+':'+l[1]).join('|');
+      F.length=0; F.push(mk(),mk(),mk(),mk({choice:null,reply:'舊留言',r:[['ys','舊回覆','smile']]})); delete S.flags.ysCiCmt; const out={};
+      phoneComment(0,0); out.a1=[tx(F[0]),F[0].choice]; phoneComment(1,1); out.b=[tx(F[1]),F[1].choice]; phoneComment(2,2); out.c=[tx(F[2]),F[2].choice]; out.none=phoneComment(1,0); save(true); return out })()""")
+    r.bad_if(o["a1"] != ["me:辛苦了。|ys:還沒!|:(她補了一張便當的照片。)|ys:代表也辛苦了。", "b"], f"只寫了下一段的留言選項,按了沒有接著演({o['a1']})")
+    r.bad_if(o["b"] != ["me:早點睡。|ys:好~", None], f"只有回覆的留言選項不對({o['b']})")
+    r.bad_if(o["c"] != ["me:吃了嗎?|ys:還沒!|:(她補了一張便當的照片。)|ys:代表也辛苦了。", "b"], f"回覆和下一段都有的留言選項不對,或同一句顯示兩次({o['c']})")
+    r.bad_if(o["none"], "已經留言完的貼文還能再留言")
+    await r.boot()
+    await r.start()
+    await pg.evaluate(MK)
+    await pg.evaluate("openPhone()")
+    await pg.wait_for_timeout(500)
+    await pg.evaluate("document.querySelector('#phone .papp[data-app=star]').click()")
+    await pg.wait_for_timeout(600)
+    POSTS = "[...document.querySelectorAll('#phone .ppost')].map(a=>({t:a.innerText.replace(/\\s+/g,' '),b:[...a.querySelectorAll('[data-cmt]')].map(x=>x.textContent)}))"
+    st = await pg.evaluate(POSTS)
+    r.bad_if(len(st) < 4 or "你:辛苦了。" not in st[0]["t"] or "代表也辛苦了。" not in st[0]["t"] or st[0]["b"] != ["明天見。"] or st[1]["b"] or "好~" not in st[1]["t"], f"重開遊戲以後,貼文的留言串或下一輪選項不見了({st[:2]})")
+    r.bad_if(len(st) >= 4 and ("你:舊留言" not in st[3]["t"] or "舊回覆" not in st[3]["t"]), f"舊存檔的留言沒有顯示({st[3:4]})")
+    await r.audit("貼文留言(第二輪選項)", "#phone")
+    await pg.evaluate("document.querySelector('#phone .ppost [data-cmt]').click()")
+    await pg.wait_for_timeout(400)
+    await pg.evaluate("closePhone()")
+    await pg.wait_for_timeout(300)
+    await pg.evaluate("openPhone()")
+    await pg.wait_for_timeout(400)
+    await pg.evaluate("document.querySelector('#phone .papp[data-app=star]').click()")
+    await pg.wait_for_timeout(500)
+    st = await pg.evaluate(POSTS)
+    fl = await pg.evaluate("S.flags.ysCiCmt||0")
+    r.bad_if(not st or st[0]["b"] or not st[0]["t"].rstrip().endswith("明天見!") or st[0]["t"].count("明天見。") != 1, f"第二輪留言以後,關掉再打開不一樣({st[:1]})")
+    r.bad_if(fl != 1, f"第二輪裡會記住的選項沒有記到({fl})")
+    await r.audit("貼文留言(留完)", "#phone")
+    await pg.evaluate("closePhone(); delete SCRIPTS['ci-s1']; S.phone.feed.length=0; delete S.flags.ysCiCmt; save(true)")
+
 
 async def g_menu(r):
     await r.boot()
@@ -1208,6 +1248,15 @@ async def g_simfix(r):
       SCRIPTS['ci-d1']=slimSnip({code:'ci-d1',type:'event',ev:'debut',member:'ys',who:M.map(m=>m.id),sc:'出道 Showcase 的後台。',status:'ok',nodes:{start:{L:M.map(m=>[m.id,m.id==='ys'?'代表,我們站上舞台了。':'嗯!','smile']),C:[]}}}); window.scriptsRev++;
       const cold={code:'ci-c',type:'chat',sc:'客廳的暖氣開得很足。',nodes:{start:{L:[]}}}, dd=S.day; S.day=200; out.cold=[SNFIT.ok(cold)]; S.day=20; out.cold.push(SNFIT.ok(cold)); S.day=dd;
       const win={code:'ci-w',type:'msg',season:'冬',sc:'玄關。',nodes:{start:{L:[['','圍著厚圍巾的自拍。']]}}}; S.day=214; out.sea=[SNFIT.ok(win)]; S.day=20; out.sea.push(SNFIT.ok(win)); S.day=dd;
+      for(const k of Object.keys(SCRIPTS)) if(SCRIPTS[k].type==='act'&&(SCRIPTS[k].act==='dance'||SCRIPTS[k].act==='river')) delete SCRIPTS[k];
+      SCRIPTS['ci-a1']=slimSnip({code:'ci-a1',type:'act',act:'dance',member:'ys',who:['ys'],period:'練習生期',stage:'',status:'ok',sc:'練習室。',nodes:{start:{L:[['ys','下次月評前再練一次。','smile']],C:[]}}}); window.scriptsRev++;
+      { const d1=S.day, pk=(d,k,id,rm)=>{ S.day=d; const p=actPickInfo(k,id,rm,false); return p?[p.code,/出道/.test(p.text)]:null }, D=window.DEBUT_DAY;
+        out.act=[pk(100,'dance','ys','practice'),pk(D+30,'dance','ys','practice'),pk(100,'river','hr','river'),pk(D+30,'river','hr','river'),pk(D+30,'roof','hr','roof'),pk(D+30,'ys_fangirl','ys','bed_ys')]; S.day=d1; delete SCRIPTS['ci-a1']; window.scriptsRev++ }
+      { const d1=S.day, en=S.entered; S.entered=[]; const p=PLACES.find(p=>who(p.id).length); out.away=[!!p];
+        if(p){ for(const k of Object.keys(SCRIPTS)) if(SCRIPTS[k].type==='away') delete SCRIPTS[k]; const id=who(p.id)[0].id;
+          SCRIPTS['ci-aw']=slimSnip({code:'ci-aw',type:'away',at:p.sp,who:[id],period:'練習生期',status:'ok',sc:'',nodes:{start:{L:[[id,'CI不在場','smile']]}}}); window.scriptsRev++;
+          for(const d of [100,window.DEBUT_DAY+30]){ S.day=d; delete S.seen['ci-aw']; out.away.push(absentReports(()=>0).some(t=>t.includes('CI不在場'))) } delete SCRIPTS['ci-aw']; delete S.seen['ci-aw']; window.scriptsRev++ }
+        S.day=d1; S.entered=en }
       const pr=S.promo; S.promo={start:window.DEBUT_DAY}; out.wk=[0,5,6,9,11,12].map(i=>promoWeekOfIdx(i)); S.promo=pr;
       const sc=(d,m,t)=>{ const a=S.day,b=S.min; S.day=d; S.min=m; const o=SNFIT.scene(t); S.day=a; S.min=b; return o };
       out.when=[sc(118,748,'週日中午的街角咖啡廳。'),sc(123,748,'週日中午的街角咖啡廳。'),sc(300,1150,'週日晚上九點的宿舍客廳。'),sc(300,1270,'晚上九點的宿舍客廳。'),sc(300,1520,'凌晨一點的廚房。'),sc(300,755,'週三中午十二點半的轉角咖啡廳。')];
@@ -1220,6 +1269,9 @@ async def g_simfix(r):
     r.bad_if(o["miss"] or o["fan"], f"房間的描寫有缺,或出道前寫到粉絲、打歌服({o['miss'][:5]},{o['fan'][:3]})")
     r.bad_if(o["sea"] != [False, True], f"標了冬天的訊息在八月也會收到({o['sea']})")
     r.bad_if(o["wk"] != [1, 1, 1, 2, 2, 2], f"待機室上面寫的第幾週,跟宣傳期的算法不一樣({o['wk']})")
+    r.bad_if(o["act"][0] != ["ci-a1", False] or not o["act"][1] or o["act"][1][0] != "fbact-dance-ys", f"標了練習生期的活動劇情,出道前要演、出道後不演(改演內建的)({o['act'][:2]})")
+    r.bad_if(not o["act"][2] or not o["act"][2][1] or any(not x or x[1] for x in o["act"][3:]), f"內建的活動劇情在出道後還在說「等出道」({o['act'][2:]})")
+    r.bad_if(o["away"] != [True, True, False], f"標了練習生期的「你不在場時」,出道前要出現、出道後不出現({o['away']})")
     r.bad_if(o["cold"] != [False, True], f"寫暖氣的片段在夏天也演({o['cold']})")
     r.bad_if(o["when"] != ["中午的街角咖啡廳。", "週日中午的街角咖啡廳。", "晚上的宿舍客廳。", "晚上九點的宿舍客廳。", "凌晨一點的廚房。", "中午十二點半的轉角咖啡廳。"], f"場景的星期、幾點沒有照現在的時間({o['when']})")
     r.bad_if(o["news"] != [1, 3], f"「你不在場時」收合不對({o['news']})")
@@ -1271,6 +1323,39 @@ async def g_sched(r):
     tx = await pg.evaluate("document.querySelector('#vtext')?.textContent||''")
     r.bad_if("CI 話題來了" not in tx, f"請她到辦公室以後,寫在辦公室的話題沒有演({tx})")
     r.notes.append(f"一年 {o['days']} 個平日:上午試裝或拍攝 {o['am']} 次、午休全員 {o['noon']} 次")
+
+
+async def g_nightbed(r):
+    """2026-12-26:失眠那晚偶爾在她自己的房間(內容庫有寫在她房間的失眠才排;客廳、廚房仍是主要的),地圖上房間有一點暖光,走進去演那一則。"""
+    await r.boot(); await r.start()
+    pg = r.pg
+    o = await pg.evaluate("""(()=>{ const out={}, d0=S.day, m0=S.min, s0=S.slot;
+      for(const k of Object.keys(SCRIPTS)) if(SCRIPTS[k].type==='night'&&SCRIPTS[k].nk==='insomnia'&&String(SCRIPTS[k].room).startsWith('bed_')) delete SCRIPTS[k];
+      const scan=()=>{ const o={ins:0,bed:0,who:{},win:{},day:null}; for(let d=5;d<405;d++){ S.day=d; delete S.night; nightKey(); for(const e of S.night.ev){ if(e.k!=='insomnia') continue; o.ins++;
+        if(e.room.startsWith('bed_')){ o.bed++; o.who[e.id]=1; o.win[e.from+'-'+e.to]=1; if(o.day==null&&e.room==='bed_hy') o.day=d } } } return o };
+      window.scriptsRev=(window.scriptsRev||0)+1; out.none=scan().bed;
+      SCRIPTS['ci-n1']=slimSnip({code:'ci-n1',type:'night',k:'深夜',nk:'insomnia',member:'hy',who:['hy'],at:'dorm',room:'bed_hy',hour:[24,26],status:'ok',sc:'凌晨一點,日和房間的門留了一道縫。',nodes:{start:{L:[['hy','……代表?我睡不著。','shy']],C:[]}}}); window.scriptsRev++;
+      const sc=scan(); out.ins=sc.ins; out.bed=sc.bed; out.who=Object.keys(sc.who); out.win=Object.keys(sc.win); out.day=sc.day;
+      if(sc.day!=null){ S.day=sc.day; delete S.night; S.min=1480; S.slot=slotOfMin(S.min); S.whereKey=''; assign(); renderAll();
+        out.on=[nightAwake('hy'),S.where.hy,S.doing.hy,nightScene('bed_hy')?.sn.code]; S.min=1570; out.late=nightAwake('hy'); S.min=1480 }
+      return out })()""")
+    r.bad_if(o["none"] != 0, f"內容庫沒有寫在她房間的失眠,卻把失眠排到房間({o['none']})")
+    r.bad_if(not (0 < o["bed"] < o["ins"] / 2) or o["who"] != ["hy"] or o["win"] != ["1470-1560"], f"失眠排到她房間的次數、對象或時段不對(失眠 {o['ins']} 晚、房間 {o['bed']} 晚、{o['who']}、{o['win']})")
+    if o["day"] is None:
+        raise Fail("400 天裡沒有一晚把失眠排到她自己的房間")
+    r.bad_if(o["on"] != [True, "bed_hy", "睡不著", "ci-n1"] or o["late"], f"她在自己房間睡不著的那段時間不對({o['on']},{o['late']})")
+    await pg.evaluate("document.querySelectorAll('.cine,.bigev').forEach(e=>e.remove()); enter('dorm')")
+    await pg.wait_for_timeout(1200)
+    r.bad_if(await pg.evaluate("[document.querySelectorAll('#rooms .wkhint').length,document.querySelectorAll('#rooms .ovbub.awake').length]") != [1, 1], "她在自己房間睡不著時,宿舍畫面上看不出她還醒著(房間的暖光、頭上的小泡泡)")
+    await r.audit("深夜她在自己房間睡不著")
+    await pg.evaluate("visit('bed_hy')")
+    await pg.wait_for_timeout(1500)
+    tx = await pg.evaluate("(document.querySelector('#vtext')?.textContent||'')+'|'+(document.querySelector('#vtitle')?.textContent||'')")
+    r.bad_if("日和房間的門留了一道縫" not in tx or "日和的房間" not in tx, f"走進她的房間沒有演寫在她房間的失眠({tx})")
+    await r.audit("她房間裡的失眠", "#visit")
+    fb = await pg.evaluate("(()=>{ delete SCRIPTS['ci-n1']; window.scriptsRev++; S.night.ev.forEach(e=>e.done=0); const sn=nightScene('bed_hy')?.sn; return [sn?.code,sn?.sc] })()")
+    r.bad_if(fb[0] != "fbnight-insomnia-hy" or "房門" not in (fb[1] or ""), f"內建的失眠在她房間演的時候,場景還在寫客廳({fb})")
+    r.notes.append(f"400 天裡失眠 {o['ins']} 晚,其中 {o['bed']} 晚在她自己的房間")
 
 
 async def g_records(r):
@@ -1412,6 +1497,7 @@ GROUPS = [
     ("雙人長對話", g_pairstage),
     ("模擬後修正", g_simfix),
     ("作息", g_sched),
+    ("深夜", g_nightbed),
     ("紀錄與一鍵工具", g_records),
 ]
 
