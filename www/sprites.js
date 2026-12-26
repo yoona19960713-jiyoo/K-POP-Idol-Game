@@ -265,7 +265,8 @@ function hqEdge(B,rawD,Bf,W,H,pos,cw,ch,face,P,hqM){
   for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ const X=x+pos.x, Y=y+pos.y; if(X<0||Y<0||X>=W||Y>=H) continue; const p=y*cw+x, q=Y*W+X; let s=0; ok[p]=1; hm[p]=hqM[q];
     for(let c=0;c<3;c++){ const v=rawD[q*4+c], b=Bf[q*3+c]; R[p*3+c]=v; G[p*3+c]=b; s+=(v-b)*(v-b) } db[p]=Math.sqrt(s) }
   /* 地面的影子(畫面最下面兩成):顏色是底色等比例變暗、而且很平滑(人的輪廓線會一下子變色)。只算它「偏離變暗的底色」多少,不算變暗多少 */
-  for(let y=Math.max(1,Math.ceil(H*.8)-pos.y);y<ch-1;y++) for(let x=1;x<cw-1;x++){ const p=y*cw+x, a=p*3; if(!ok[p]||hm[p]>=.98) continue;
+  const raw=db.slice(), FLOOR=Math.max(1,Math.ceil(H*.8)-pos.y);
+  for(let y=FLOOR;y<ch-1;y++) for(let x=1;x<cw-1;x++){ const p=y*cw+x, a=p*3; if(!ok[p]||hm[p]>=.98) continue;
     const t=(R[a]*G[a]+R[a+1]*G[a+1]+R[a+2]*G[a+2])/(G[a]*G[a]+G[a+1]*G[a+1]+G[a+2]*G[a+2]||1); if(t>=1||t<.62) continue;
     let mn=999,mx=0; for(const n of [p,p-1,p+1,p-cw,p+cw]){ const L=R[n*3]+R[n*3+1]+R[n*3+2]; if(L<mn) mn=L; if(L>mx) mx=L } if(mx-mn>42) continue;
     db[p]=Math.min(db[p],Math.hypot(R[a]-t*G[a],R[a+1]-t*G[a+1],R[a+2]-t*G[a+2])) }
@@ -284,7 +285,11 @@ function hqEdge(B,rawD,Bf,W,H,pos,cw,ch,face,P,hqM){
   for(let p0=0;p0<N;p0++){ if(seen[p0]||!cand(p0)) continue; const c=[p0]; seen[p0]=1; let edge=0, sharp=0;
     for(let h=0;h<c.length;h++){ const p=c[h]; for(const n of nb(p)){ if(n<0||n>=N) continue; if(cand(n)){ if(!seen[n]){ seen[n]=1; c.push(n) } continue }
       const f=p+(n-p)*4; if(f<0||f>=N) continue; edge++; if(db[f]>NEAR*2.2) sharp++ } }
-    const v=c.map(p=>hm[p]).sort((a,b)=>a-b)[c.length>>1]; if(c.length>=12&&(v<.86||v<.96&&sharp>edge*.52)) for(const p of c) gap[p]=1 }
+    const mid=A=>c.map(p=>A[p]).sort((a,b)=>a-b)[c.length>>1], v=mid(hm);
+    if(c.length<12||!(v<.86||v<.96&&sharp>edge*.52||p0>=FLOOR*cw&&c.length>=40&&mid(raw)<n0*.7)) continue; for(const p of c) gap[p]=1;
+    /* 高跟鞋的鞋弓下面:模型常常整塊當成鞋子(分數 0.98),可是顏色跟地板一模一樣。旁邊接著的地面影子(等比例變暗、慢慢變色)一起算 */
+    if(p0>=FLOOR*cw) for(let h=0;h<c.length;h++){ const p=c[h]; for(const n of nb(p)){ if(n<FLOOR*cw||n>=N||gap[n]||sure[n]||hm[n]<.3||Math.abs(raw[n]-raw[p])>9) continue; const a=n*3, t=(R[a]+R[a+1]+R[a+2])/(G[a]+G[a+1]+G[a+2]||1);
+      if(t>1.02||t<.6||Math.hypot(R[a]-t*G[a],R[a+1]-t*G[a+1],R[a+2]-t*G[a+2])>n0*1.6) continue; gap[n]=seen[n]=1; db[n]=0; c.push(n) } } }
   gap=morph(gap,3,false);
   for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ const p=y*cw+x, i=p*4; if(!ok[p]) continue;
     if(inFace(x,y)||hair[p]&&(same[p]>.5||y<fy-140)) continue;
