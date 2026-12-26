@@ -29,6 +29,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   舊裝置    很久沒開的裝置第一次開新版,不會把雲端的新劇情蓋回舊版(2026-12-23)
   雲端同步  假的雲端:第一次上傳、兩台裝置進度不同時選雲端/選這台、讀雲端前先備份、回到前景接上(2026-11-30)
   雲端用量  用到七成時提醒一次、選單的「!」看過就消失;檢查沒在用的舊圖只數不刪(2026-12-26)
+  存檔安全  新裝置先玩再登入、本機存檔壞掉、上傳後沒收到回覆、兩個分頁、重新開始、同一天的備份、小功能出錯、空間滿、台灣時區(2026-12-26 健檢)
   存檔備份  手動備份 → 回到那一份(回去前先另外備份目前的進度)(2026-11-30)
   停頓      對話、演唱會、過場的圖都先備好再出現(A55 自測的停頓,2026-12-25)
   雙人長對話  兩位成員都到片段標示的關係階段才演(2026-12-25)
@@ -1132,6 +1133,96 @@ async def g_usage(r):
     r.notes.append("七成提醒一次、看過就消失;舊圖只數不刪")
 
 
+async def g_safe(r):
+    """存檔安全(2026-12-26 健檢):以前會弄丟進度、或讓遊戲停住的情況。每一種都開一個乾淨的瀏覽器。"""
+    K = "projects/p/databases/(default)/documents/users/U/"
+    AUTH = "localStorage.setItem('kpopSync.cfg',JSON.stringify({apiKey:'k',projectId:'p'}));localStorage.setItem('kpopSync.auth',JSON.stringify({uid:'U',email:'a@b.c',refreshToken:'R'}));"
+    ASK = "!!document.querySelector('#syConf')"
+    PUSH = "d=>(async()=>{ S.day=d; save(true); await pushSave() })()"
+
+    async def new(auth=True):
+        x = Run(r.b, r.base, r.vw, r.vh, r.name); await x.open(); m = _fs_mock()
+        await x.ctx.route("https://securetoken.googleapis.com/**", m[1]); await x.ctx.route("https://firestore.googleapis.com/**", m[2])
+        if auth: await x.ctx.add_init_script(AUTH)
+        await x.boot(); await x.start(); return x, x.pg, m
+
+    async def done(x):   # 這幾種是故意弄壞的,只看程式錯誤,不看遊戲的錯誤紀錄
+        r.problems += ["程式錯誤:" + e[:200] for e in dict.fromkeys(x.jserr)]; await x.ctx.close()
+
+    async def newdevice():
+        x, pg, m = await new(False); st = m[0]["store"]
+        o = json.loads(await pg.evaluate("JSON.stringify(S)")); o["day"] = 200; o["updatedAt"] = 1000
+        rel = json.loads(await pg.evaluate("JSON.stringify(SONGS_API.R)")); rel["name"] = "雲端的專輯"
+        for k, v in (("game", o), ("songs", {"release": rel, "avatars": {}})):
+            st[K + k + "/state"] = {"name": K + k + "/state", "fields": {"json": {"stringValue": json.dumps(v)}, "updatedAt": {"integerValue": "1000"}}, "updateTime": "2026-10-26T12:00:00.000000Z"}
+        async def signin(route): await route.fulfill(json={"localId": "U", "email": "a@b.c", "refreshToken": "R", "idToken": "T", "expiresIn": "3600"})
+        await x.ctx.route("https://identitytoolkit.googleapis.com/**", signin)
+        await pg.evaluate("S.day=1; save(true); openFac('planning')"); await pg.wait_for_timeout(900)
+        await pg.evaluate("document.querySelector('#sfClose')?.click(); localStorage.setItem('kpopSync.cfg',JSON.stringify({apiKey:'k',projectId:'p'})); $('#signIn').click()")
+        try: await pg.wait_for_function(ASK, timeout=30000)
+        except Exception: pass
+        await pg.wait_for_timeout(300)
+        r.bad_if(m[4]() != 200 or not await pg.evaluate(ASK), f"新裝置先玩再登入,雲端第 200 天的進度沒有保住、或沒有問要用哪一份({m[4]()})")
+        r.bad_if(await pg.evaluate("SONGS_API.R.name") != "雲端的專輯" or json.loads(st[K + "songs/state"]["fields"]["json"]["stringValue"])["release"]["name"] != "雲端的專輯", "新裝置打開過企劃室再登入,雲端的歌曲企劃被空白的蓋掉")
+        await done(x)
+
+    async def corrupt():
+        x, pg, m = await new(); await pg.evaluate(PUSH, 88)
+        await pg.goto(x.base + "/manifest.webmanifest"); await pg.evaluate("localStorage.setItem('kpopGame.save','{\"v\":3,\"da')")
+        await x.boot()
+        try: await pg.wait_for_function("S.day===88", timeout=20000)
+        except Exception: pass
+        r.bad_if(await pg.evaluate("S.day") != 88 or m[4]() != 88, f"本機存檔壞掉重開,沒有接回雲端的進度(雲端 {m[4]()})"); await done(x)
+
+    async def upload():   # 送到了但回覆不見;兩份幾乎同時送
+        x, pg, m = await new(); await pg.evaluate(PUSH, 5); fs, mode = m[2], ["lost"]
+        async def f2(route):
+            if route.request.method != "PATCH" or "game/state" not in route.request.url or not mode: return await fs(route)
+            how = mode.pop()
+            class Fake:
+                request = route.request
+                async def fulfill(self, **k):
+                    if how == "lost": return await route.abort()
+                    await asyncio.sleep(1); await route.fulfill(**k)
+            await fs(Fake())
+        await x.ctx.route("https://firestore.googleapis.com/**", f2)
+        await pg.evaluate(PUSH, 6); await pg.evaluate(PUSH, 7)
+        r.bad_if(m[4]() != 7 or await pg.evaluate(ASK), f"上傳後沒收到回覆,被當成另一台裝置(雲端 {m[4]()})")
+        mode.append("slow"); await pg.evaluate("S.day=8; save(true); pushSave(); setTimeout(()=>{ S.day=9; save(true); pushSave() },200)"); await pg.wait_for_timeout(2600)
+        r.bad_if(m[4]() != 9 or await pg.evaluate(ASK), f"同一台連續上傳兩次,被當成另一台裝置(雲端 {m[4]()})")
+        await pg.evaluate("Storage.prototype.setItem=()=>{ throw new DOMException('full','QuotaExceededError') }; syTok=null"); await pg.evaluate(PUSH, 10); await pg.evaluate(PUSH, 11)
+        r.bad_if(m[4]() != 11 or await pg.evaluate(ASK), f"本機空間滿的時候,雲端同步跟著壞掉({m[4]()})"); await done(x)
+
+    async def local():   # 兩個分頁、重新開始、同一天的備份
+        x, a, m = await new(False); await a.evaluate("S.day=1; save(true)")
+        b = await x.ctx.new_page(); await b.goto(x.base + "/index.html"); await b.wait_for_function(READY, timeout=60000); await b.evaluate("S.day=9; save(true)"); await b.wait_for_timeout(300)
+        r.bad_if(not await a.evaluate("!!document.querySelector('#otherTab')"), "開了第二個分頁,舊的分頁沒有停下來")
+        await x.audit("另一個分頁的提示"); r.problems += x.problems
+        await b.close(); await a.evaluate("save(true); saveT()")
+        r.bad_if(await a.evaluate("JSON.parse(localStorage.getItem(KEY)).day") != 9, "舊分頁把新分頁的進度蓋掉了")
+        await a.evaluate("document.querySelector('#otherTab button').click()"); await a.wait_for_timeout(1200); await a.wait_for_function(READY, timeout=60000)
+        r.bad_if(await a.evaluate("S.day") != 9, "按「在這裡繼續」沒有接上最新的進度")
+        await a.evaluate("(async()=>{ S.day=3; S.slot=1; S.min=600; save(true); await backupTick(JSON.stringify(S),true,'測'); S.slot=3; S.min=1250; save(true); saveT(); await renderBak(); const L=await IDB.get('saveBackups'); document.querySelector('[data-bak=\"'+L.findIndex(b=>b.why==='測')+'\"]').click() })()")
+        await a.wait_for_timeout(1500); await a.wait_for_function(READY, timeout=60000)
+        n = await a.evaluate("S.min"); r.bad_if(n > 605, f"回到同一天較早的備份,時間卻被往前跳({n})")
+        await a.evaluate("S.day=120; save(true); $('#resetBtn').click()"); await a.wait_for_timeout(700)
+        v = await a.evaluate("(async()=>[S.day,(await IDB.get('saveBackups')||[]).map(b=>b.day)])()")
+        r.bad_if(v[0] != 0 or 120 not in v[1], f"從第一天重新開始,沒有先備份原本的進度({v})"); await done(x)
+
+    async def clock():   # 一個小功能一直出錯,時間照樣走;數值不會一直加
+        x, pg, _ = await new(False)
+        await pg.evaluate("window.nightTick=window.growthOnSlotEnd=()=>{ throw new Error('故意弄壞') }; S.slot=1; S.min=SLOTS[1].to-1; window.__s=S.m.ys.stress"); await pg.wait_for_timeout(2600)
+        v = await pg.evaluate("[S.slot,S.m.ys.stress-__s]"); r.bad_if(v[0] != 2 or v[1] > 8, f"一個小功能出錯,遊戲時間就停住了({v})")
+        await x.ctx.close()
+        c = await r.b.new_context(timezone_id="Asia/Taipei"); await c.route(lambda u: not u.startswith(r.base), lambda q: q.abort()); pg = await c.new_page()
+        await pg.goto(r.base + "/index.html"); await pg.wait_for_function(READY, timeout=60000)
+        v = await pg.evaluate("(()=>{ const D=(y,m,d)=>Math.round((new Date(y,m,d)-dateOf(0))/864e5), on=(s,e,n)=>{ for(let i=s;i<=e;i++) if(stageRivalsAt(i)[0].n===n) return true; return false }; return [ymdOf(dateOf(D(2016,7,1))),on(D(2016,5,1),D(2016,6,31),'CARAT NOIR'),on(D(2017,1,1),D(2017,3,1),'PRISM 9')] })()")
+        r.bad_if(v[0] != "2016-08-01" or v[1] or v[2], f"台灣時區的日期差一天({v})"); await c.close()
+
+    await asyncio.gather(newdevice(), corrupt(), upload(), local(), clock())
+    r.notes.append("新裝置登入、壞檔、斷線、兩個分頁、重新開始、備份時間、小功能出錯、空間滿、時區都對")
+
+
 async def g_backup(r):
     """存檔備份:手動備份 → 進度往前 → 從選單「存檔備份」回到那一份(回去前會先另外備份目前的進度)。"""
     await r.boot()
@@ -1624,6 +1715,7 @@ GROUPS = [
     ("雲端同步", g_cloud),
     ("雲端用量", g_usage),
     ("舊裝置", g_olddev),
+    ("存檔安全", g_safe),
     ("存檔備份", g_backup),
     ("匯入片段", g_import),
     ("文字對現場", g_fit),
