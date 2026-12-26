@@ -17,6 +17,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   拜訪      每一個可以去的地點走進去、對話往下點、離開
   四季背景  每個地點、每個時段、四個季節的背景圖都讀得到;冬天的房間用積雪的那張(2026-12-25)
   手機      8 個 App
+  預熱      出道前 13 次公開:出道預告日程(整頁)、換日期與對調、五張正式預告照、公開過的再看一次(2026-12-26)
   選單      選單、成員抽屜、日記、相簿
   時間      連續過 3 天(每個時段),途中跳出的視窗都關得掉
   宣傳期    試玩存檔跳到「宣傳期第 2 週」→ 待機室打一場歌 → 看結果 → 結束試玩回到正式存檔
@@ -1792,11 +1793,20 @@ async def g_tease(r):
         if not await pg.evaluate("(()=>{ const b=document.querySelector('.tzdock'); b?.click(); return !!b })()"):
             raise Fail(f"第 {i+1} 次:手機沒有出道預告那一條")
         await pg.wait_for_timeout(200)
-        if i in (0, 8): await r.audit(f"出道預告頁({i} 次之後)", "#phone")
-        await pg.evaluate("document.querySelector('[data-tease]').click()"); await pg.wait_for_timeout(350)
-        if i == 0: await r.audit("選要公開什麼", ".tzk")
-        if not await pg.evaluate("(()=>{ const b=document.querySelector('.tzkinds .rec'); b?.click(); return !!b })()"):
+        if i in (0, 4, 8, 12): await r.audit(f"出道預告日程({i} 次之後)", ".tzw")
+        if i == 0:
+            await pg.evaluate("TEASE.choose()"); await pg.wait_for_timeout(350); await r.audit("選要公開什麼", ".tzk"); await pg.evaluate("document.querySelector('.tzno').click()"); await pg.wait_for_timeout(350)
+            await pg.evaluate("document.querySelector('[data-u=\"member#3\"]').click()"); await pg.wait_for_timeout(250); await r.audit("換日期", ".tzd")
+            mv = await pg.evaluate("""(()=>{ const at=k=>TEASE.upcoming().find(x=>x.key===k)?.day, d=at('practice1'), d0=at('concept#1'); document.querySelector('.tzd .tzno').click();
+                const free=d0+1, days0=JSON.stringify(TEASE.upcoming().map(x=>x.day)); document.querySelector('[data-u="concept#1"]').click(); document.querySelector(`.tzd [data-d="${free}"]`).click(); const moved=at('concept#1')===free;
+                const b=at('busking'); document.querySelector('[data-u="practice1#1"]').click(); document.querySelector(`.tzd [data-d="${TEASE.upcoming().find(x=>x.k==='busking').day}"]`).click();
+                const U=TEASE.upcoming(), p=U.find(x=>x.k==='practice1').day, q=U.find(x=>x.k==='busking').day; const early=TEASE.move('busking#1',TEASE.A+4), rest=TEASE.move('concept#1',TEASE.PLAN[0].day+30), last=TEASE.move('live2#1',TEASE.A+20);
+                const o={moved,swap:p>q,n:U.length,early,rest,last,uniq:new Set(U.map(x=>x.day)).size}; S.tease.when=null; closePhone(); teaseOpen(); return o })()""")
+            r.bad_if(not mv["moved"] or not mv["swap"] or mv["n"] != 13 or mv["uniq"] != 13 or mv["early"] or mv["rest"] or mv["last"], f"預告換日期不對 {mv}")
+        lab = await pg.evaluate("(()=>{ const b=document.querySelector('.tzpub'); const t=b.textContent; b.click(); return t })()"); await pg.wait_for_timeout(350)
+        if lab == "今天要公開什麼?":
             raise Fail(f"第 {i+1} 次:建議的那一種不能公開")
+        await pg.wait_for_selector(".tzok", timeout=8000)
         await pg.wait_for_timeout(500)
         if i in (0, 5, 6, 8, 11): await r.audit(f"決定卡片 {i+1}", ".tzk")
         await pg.evaluate("document.querySelector('.tzok').click()"); await pg.wait_for_timeout(500)
@@ -1806,9 +1816,21 @@ async def g_tease(r):
             await pg.wait_for_timeout(40)
         else:
             raise Fail(f"第 {i+1} 次:場景演不完")
+        if i < 5:   # 成員公開:正式預告照 → 看留言 → 回到日程
+            await pg.wait_for_selector(".tzv .see", timeout=5000); await pg.wait_for_timeout(300 if i else 2600); await r.audit(f"預告照 {i+1}", ".tzv")
+            await pg.evaluate("document.querySelector('.tzv .see').click()"); await pg.wait_for_timeout(700); await r.audit(f"預告照的留言 {i+1}", ".tzv")
+            r.bad_if(await pg.evaluate("document.querySelectorAll('.tzv li').length") < 2, "預告照沒有留言")
+            await pg.evaluate("teaseBack()"); await pg.wait_for_timeout(350)
+            r.bad_if(not await pg.evaluate("!!document.querySelector('.tzw .tzpn[data-e]')"), "關掉預告照沒有回到日程")
+        while await pg.evaluate("teaseBack()"): await pg.wait_for_timeout(350)
+        r.bad_if(await pg.evaluate("pausers.has('tzwall')||pausers.has('tzreveal')||pausers.has('tease')"), "關掉預告日程以後時間還停著")
         await pg.wait_for_timeout(300)
     o = await pg.evaluate("({n:S.tease.list.length,f:S.stats.fans,h:S.hype,fan:fanPosts().map(p=>p.text).join('')+S.phone.feed.map(f=>JSON.stringify(f.lines)).join('')})")
     r.bad_if(o["n"] != 13 or not 5.7 < o["f"] < 6 or not 9.9 < o["h"] < 10.1, f"13 次公開後的數字不對(次數 {o['n']}、粉絲 {o['f']}、話題 {o['h']})")
+    await pg.evaluate("teaseOpen()"); await pg.wait_for_timeout(300)
+    for j in range(13):   # 公開過的都能再看一次
+        await pg.evaluate("j=>document.querySelector(`.tzw [data-e=\"${j}\"]`).click()", j); await pg.wait_for_selector(".tzv", timeout=5000); await pg.wait_for_timeout(350); await r.audit(f"再看一次 {j+1}", ".tzv"); await pg.evaluate("teaseBack()"); await pg.wait_for_timeout(320)
+    await pg.evaluate("teaseBack()")
     r.bad_if("{" in o["fan"] or "未命名" in o["fan"], "貼文或留言裡有沒換掉的變數")
     await pg.evaluate("S.tease=null; S.stats.fans=0; S.hype=0"); await pg.evaluate(go, [days[10], 1150])
     late = await pg.evaluate("({f:S.stats.fans,u:TEASE.upcoming().map(x=>x.day),w:TEASE.why('practice2')})")
