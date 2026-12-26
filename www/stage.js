@@ -72,9 +72,10 @@ function defaultPlan(){return {looks:Object.fromEntries(M.map(m=>[m.id,(LOOKS.fi
 const curAlb=()=>{ const P=window.promoInfo?.(); return P?.active?"a"+P.n:(window.albumList?.().find(a=>a.upcoming)?.key||"a1") };
 const albN=k=>+(String(k||"").match(/^a(\d+)$/)?.[1]||0);
 function autoLook(mid,avoid,song=SONG,A=curAlb()){ const ok=LOOKS.filter(l=>l.g||l.own===mid), st=ok.filter(l=>l.occ==="打歌舞台");
-  /* 2026-12-26:這張專輯還沒有打歌服時,挑風格最接近這首歌的團體打歌服(以前拿最新專輯的,甜蜜的歌也會穿到暗黑系) */
+  /* 2026-12-26:這張專輯還沒有打歌服時,挑風格最接近這首歌的團體打歌服(以前拿最新專輯的,甜蜜的歌也會穿到暗黑系);
+     緋紅搖籃曲・改 照使用者的決定不自動穿 */
   const far=l=>Math.round(AX.reduce((x,k)=>x+(l.a[k]-song.target[k])**2,0)), near=(a,b)=>far(a)-far(b)||albN(b.alb)-albN(a.alb)||b.t-a.t;
-  const tiers=[st.filter(l=>l.alb===A&&l.g),st.filter(l=>l.alb===A),st.filter(l=>l.g).sort(near),st.slice().sort(near),ok];
+  const tiers=[st.filter(l=>l.alb===A&&l.g),st.filter(l=>l.alb===A),st.filter(l=>l.g&&!SEED_OUT.test(l.n)).sort(near),st.slice().sort(near),ok];
   for(const c of tiers){ if(!c.length) continue; const f=c.filter(l=>l.id!==avoid); return (f[0]||c[0]).id } return "" }
 /* ---------- 1.2 第 1 包(2026-11-03):每首歌自己的打歌服,打歌時照順序輪流 ----------
    存在企劃室的 R.stageLooks[歌曲代號]={list:[造型代號…],mode:"show"(每場換)|"week"(每週換),out:[移出過的]},跟著企劃室一起上雲端;演唱會唱這首時也照這份(第 3 包)。
