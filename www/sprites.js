@@ -166,11 +166,13 @@ async function priorOf(f,pose,nD,cw,ch,face){
 const morpher=(cw,ch)=>(A,r,min)=>{ const T=new Uint8Array(cw*ch), O=new Uint8Array(cw*ch);   // 方形的侵蝕(min)或膨脹,只有 0 和 1;框外當成 0
   for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ let m=min?1:0; for(let k=-r;k<=r;k++){ const v=x+k>=0&&x+k<cw?A[y*cw+x+k]:0; if(min?v<m:v>m) m=v } T[y*cw+x]=m }
   for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ let m=min?1:0; for(let k=-r;k<=r;k++){ const v=y+k>=0&&y+k<ch?T[(y+k)*cw+x]:0; if(min?v<m:v>m) m=v } O[y*cw+x]=m } return O };
-/* 頭髮區:底模(或表情組)的深色或高彩度像素,先去掉細線(肩膀的輪廓線),留下從臉連出去的那一塊(含臉);黑短褲靠高度和彩度排除 */
+/* 頭髮區:底模(或表情組)的深色或高彩度像素,先去掉細線(肩膀的輪廓線)和小塊(手指的陰影);被手臂隔開的長髮也算。含臉;黑短褲靠高度和彩度排除 */
 function hairCore(P,cw,ch,face){ const N=cw*ch, [fx,fy]=face, morph=morpher(cw,ch), hs=new Uint8Array(N), K=new Uint8Array(N);
   for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ const p=y*cw+x, i=p*4; if(P[i+3]<60||gray(P,i)>=165) continue; const chroma=Math.max(P[i],P[i+1],P[i+2])-Math.min(P[i],P[i+1],P[i+2]); if(y<fy+380||chroma>30) hs[p]=1 }
   const core=morph(morph(hs,2,true),2,false); for(let y=0;y<fy+AXR[1];y++) for(let x=Math.max(0,fx-AXR[0]);x<Math.min(cw,fx+AXR[0]);x++) if(P[(y*cw+x)*4+3]>200) core[y*cw+x]=1;
-  const q=[fy*cw+fx]; K[q[0]]=1; for(let h=0;h<q.length;h++){ const p=q[h], x=p%cw; for(const n of [x>0?p-1:-1,x<cw-1?p+1:-1,p-cw,p+cw]) if(n>=0&&n<N&&core[n]&&!K[n]){ K[n]=1; q.push(n) } }
+  const seen=new Uint8Array(N); for(let p0=0;p0<N;p0++){ if(!core[p0]||seen[p0]) continue; const q=[p0]; seen[p0]=1;
+    for(let h=0;h<q.length;h++){ const p=q[h], x=p%cw; for(const n of [x>0?p-1:-1,x<cw-1?p+1:-1,p-cw,p+cw]) if(n>=0&&n<N&&core[n]&&!seen[n]){ seen[n]=1; q.push(n) } }
+    if(q.length>=200) for(const p of q) K[p]=1 }
   return K }
 const boxer=(cw,ch)=>(A,r)=>{ const T=new Float32Array(cw*ch), O=new Float32Array(cw*ch);
   for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ let s=0,n=0; for(let k=-r;k<=r;k++) if(x+k>=0&&x+k<cw){ s+=A[y*cw+x+k]; n++ } T[y*cw+x]=s/n }
@@ -281,21 +283,21 @@ function hqEdge(B,rawD,Bf,W,H,pos,cw,ch,face,P,hqM){
      縫隙的邊界一下子就變色,模型也比較猶豫;衣服的顏色是慢慢變的。整塊一起決定,不會挖成碎洞。
      量過 9 張圖:縫隙的分數中位數 0.38~0.90、變色的邊界佔 57% 以上;衣服是 0.89 以上、45% 以下 */
   const NEAR=n0*2.2, m3=new Uint8Array(N); for(let p=0;p<N;p++) if(hm[p]>=.3) m3[p]=1;
-  const deep=morph(m3,3,true), cand=p=>deep[p]&&!sure[p]&&dbs[p]<NEAR, seen=new Uint8Array(N); let gap=new Uint8Array(N);
+  const deep=morph(m3,3,true), cand=p=>deep[p]&&!sure[p]&&dbs[p]<NEAR, seen=new Uint8Array(N); let gap=new Uint8Array(N), cloth=new Uint8Array(N);
   for(let p0=0;p0<N;p0++){ if(seen[p0]||!cand(p0)) continue; const c=[p0]; seen[p0]=1; let edge=0, sharp=0;
     for(let h=0;h<c.length;h++){ const p=c[h]; for(const n of nb(p)){ if(n<0||n>=N) continue; if(cand(n)){ if(!seen[n]){ seen[n]=1; c.push(n) } continue }
       const f=p+(n-p)*4; if(f<0||f>=N) continue; edge++; if(db[f]>NEAR*2.2) sharp++ } }
     const mid=A=>c.map(p=>A[p]).sort((a,b)=>a-b)[c.length>>1], v=mid(hm);
-    if(c.length<12||!(v<.86||v<.96&&sharp>edge*.52||p0>=FLOOR*cw&&c.length>=40&&mid(raw)<n0*.7)) continue; for(const p of c) gap[p]=1;
+    if(c.length<12||!(v<.86||v<.96&&sharp>edge*.52||p0>=FLOOR*cw&&c.length>=40&&mid(raw)<n0*.7)){ if(v>=.8) for(const p of c) cloth[p]=1; continue } for(const p of c) gap[p]=1;
     /* 高跟鞋的鞋弓下面:模型常常整塊當成鞋子(分數 0.98),可是顏色跟地板一模一樣。旁邊接著的地面影子(等比例變暗、慢慢變色)一起算 */
     if(p0>=FLOOR*cw) for(let h=0;h<c.length;h++){ const p=c[h]; for(const n of nb(p)){ if(n<FLOOR*cw||n>=N||gap[n]||sure[n]||hm[n]<.3||Math.abs(raw[n]-raw[p])>9) continue; const a=n*3, t=(R[a]+R[a+1]+R[a+2])/(G[a]+G[a+1]+G[a+2]||1);
       if(t>1.02||t<.6||Math.hypot(R[a]-t*G[a],R[a+1]-t*G[a+1],R[a+2]-t*G[a+2])>n0*1.6) continue; gap[n]=seen[n]=1; db1[n]=0; c.push(n) } } }
-  gap=morph(gap,3,false);
+  gap=morph(gap,3,false); cloth=morph(cloth,3,false);
   for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ const p=y*cw+x, i=p*4; if(!ok[p]) continue;
     if(inFace(x,y)||hair[p]&&(same[p]>.5||y<fy-140)) continue;
     const hc=cl((hm[p]-.12)/.76); let a=1;
     if(!sure[p]){
-      if(gap[p]||!deep[p]||hair[p]&&hc<.999){ let dF=45; if(wn[p]>.004){ let s=0; for(let c=0;c<3;c++){ const v=F[c][p]/wn[p]-G[p*3+c]; s+=v*v } s=Math.sqrt(s); dF=s>28?s*.8:0 }
+      if(gap[p]||!deep[p]||hc<.999&&(hair[p]||!cloth[p])){ let dF=45; if(wn[p]>.004){ let s=0; for(let c=0;c<3;c++){ const v=F[c][p]/wn[p]-G[p*3+c]; s+=v*v } s=Math.sqrt(s); dF=s>28?s*.8:0 }
         a=Math.min(hc,dF?cl((db1[p]-n0)/Math.max(dF-n0,8)):1) }                              // 輪廓和縫隙:照顏色算透明度。dF=0:衣服跟底色太像,顏色分不出來,只聽模型的
       if(P[i+3]>=250&&same[p]>.7&&db[p]>TB*3&&hm[p]<.9&&(hm[p]>=.5||y+pos.y<=H*.7)) a=1 }
     const k=Math.max(a,.08); for(let c=0;c<3;c++) B[i+c]=Math.max(0,Math.min(255,G[p*3+c]+(R[p*3+c]-G[p*3+c])/k)); B[i+3]=Math.round(a*255) }
