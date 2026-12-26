@@ -788,7 +788,7 @@ document.addEventListener("visibilitychange",()=>{ $("#stage").classList.toggle(
 
 function absentReports(r){const out=[];
   for(const p of PLACES){if(S.entered.includes(p.id)) continue; const ppl=who(p.id); if(!ppl.length||r()>.45) continue;
-    const ids=ppl.map(m=>m.id), cs=snips().filter(sn=>sn.type==="away"&&sn.at===p.sp&&(!sn.sl?.length||sn.sl.includes(S.slot))&&sn.who?.length&&sn.who.every(id=>ids.includes(id))&&reqOk(sn)&&(!window.SNFIT||(SNFIT.ok(sn)&&SNFIT.match(sn,p.id)>=0&&SNFIT.scene(sn.sc)===sn.sc))&&(S.seen[sn.code]==null||S.day-S.seen[sn.code]>=(sn.cd||4)));
+    const ids=ppl.map(m=>m.id), cs=snips().filter(sn=>sn.type==="away"&&sn.at===p.sp&&(!sn.period||sn.period===periodNow())&&(!sn.sl?.length||sn.sl.includes(S.slot))&&sn.who?.length&&sn.who.every(id=>ids.includes(id))&&reqOk(sn)&&(!window.SNFIT||(SNFIT.ok(sn)&&SNFIT.match(sn,p.id)>=0&&SNFIT.scene(sn.sc)===sn.sc))&&(S.seen[sn.code]==null||S.day-S.seen[sn.code]>=(sn.cd||4)));
     const sn=pickW(cs,r);
     if(sn){S.seen[sn.code]=S.day; const f=punctSn(fillVars(window.SNFIT?SNFIT.adapt(sn):sn)), txt=[f.sc?esc(f.sc):"",...(f.nodes?.start?.L||[]).filter(l=>l[0]!=="@").map(l=>l[0]?`<b style="color:${byId(l[0])?.c||"inherit"}">${esc(byId(l[0])?.n||"")}</b>「${esc(l[1])}」`:esc(l[1]))].filter(Boolean).map((t,i)=>i?`<span class="abl">${t}</span>`:t).join("");
       out.push(`<b>${p.n}</b>:${txt}`); continue}
