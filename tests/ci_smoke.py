@@ -31,6 +31,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   企劃備份  歌曲企劃和待機室:舊裝置不能蓋掉新的、兩邊都改過時另一份留備份、頭像不會被清掉、備份連這兩項一起回去(2026-12-26 加)
   雲端用量  用到七成時提醒一次、選單的「!」看過就消失;檢查沒在用的舊圖只數不刪(2026-12-26)
   存檔安全  新裝置先玩再登入、本機存檔壞掉、上傳後沒收到回覆、兩個分頁、重新開始、同一天的備份、小功能出錯、空間滿、台灣時區(2026-12-26 健檢)
+  清舊圖    備份寫進資料夾、讀回來比對才算數;只刪備份過的,刪之前重新看雲端,現在有人用的、三天內的、不完整的都留著(2026-12-26)
   存檔備份  手動備份 → 回到那一份(回去前先另外備份目前的進度)(2026-11-30)
   停頓      對話、演唱會、過場的圖都先備好再出現(A55 自測的停頓,2026-12-25)
   雙人長對話  兩位成員都到片段標示的關係階段才演(2026-12-25)
@@ -1136,6 +1137,68 @@ async def g_usage(r):
     r.notes.append("七成提醒一次、看過就消失;舊圖只數不刪")
 
 
+async def g_oldpics(r):
+    """清舊圖(假的 Firestore,備份寫進瀏覽器自己的暫存資料夾):沒備份的不能刪、備份的 ZIP 內容正確、只刪該刪的、額度用完會接著做。"""
+    import base64, hashlib, io, zipfile, datetime
+    from urllib.parse import unquote, urlparse
+    M, sec, fs0, _, _ = _fs_mock()
+    ROOT = "projects/p/databases/(default)/documents/users/U/"
+    pic = lambda i: bytes([i]) * (3000 + i)
+    url = lambda i: "data:image/webp;base64," + base64.b64encode(pic(i)).decode()
+    H = {i: hashlib.sha256(url(i).encode()).hexdigest()[:32] for i in range(1, 9)}
+    blobs, limit = {}, [99]
+    old = "2026-01-01T00:00:00Z"; now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    def new(i, at=old): blobs[H[i]] = ({"m": {"stringValue": "image/webp"}, "b": {"bytesValue": url(i).split(",")[1]}, "n": {"integerValue": "1"}}, at)
+    def text(i, bad=False):   # 舊存法:文字,兩塊
+        s = url(i); a, b = s[:2000], s[2000:]
+        blobs[H[i] + "-0"] = ({"d": {"stringValue": a}, "n": {"integerValue": "2"}}, old)
+        if not bad: blobs[H[i] + "-1"] = ({"d": {"stringValue": b}, "n": {"integerValue": "2"}}, old)
+    new(1); new(2); text(3); new(4, now); text(5, bad=True); new(6); new(7)   # 1 在用;2、3、6、7 是舊圖;4 剛上傳;5 缺一塊
+    async def fs(route):
+        rq = route.request; path = unquote(urlparse(rq.url).path)
+        if path.endswith("/blobs"):
+            return await route.fulfill(json={"documents": [{"name": ROOT + "blobs/" + k, "createTime": v[1]} for k, v in blobs.items()]})
+        if "/blobs/" in path:
+            k = path.split("/")[-1]
+            if rq.method == "DELETE":
+                if limit[0] <= 0: return await route.fulfill(status=429, json={"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": "Quota exceeded."}})
+                limit[0] -= 1; blobs.pop(k, None); return await route.fulfill(json={})
+            if rq.method == "GET" and k in blobs: return await route.fulfill(json={"name": k, "fields": blobs[k][0]})
+        await fs0(route)
+    def look(*n):   # 雲端的造型用到哪幾張(只放立繪:假的圖解不開,放原圖的話背景做縮圖會記錯誤)
+        it = {"code": "LOOK-T", "kind": "look", "type": "solo", "seasons": [], "members": {f"m{j+1}": {"sprites": {"neutral": "blob:" + H[i]}} for j, i in enumerate(n)}}
+        M["store"][ROOT + "items/LOOK-T"] = {"name": ROOT + "items/LOOK-T", "fields": {"json": {"stringValue": json.dumps(it)}, "updatedAt": {"integerValue": "1000000"}}, "updateTime": old}
+    look(1)
+    await r.ctx.route("https://securetoken.googleapis.com/**", sec)
+    await r.ctx.route("https://firestore.googleapis.com/**", fs)
+    await r.ctx.add_init_script("window.USE_WAIT=1e9;window.showDirectoryPicker=()=>navigator.storage.getDirectory();window.confirm=()=>true;localStorage.setItem('kpopSync.cfg',JSON.stringify({apiKey:'k',projectId:'p'}));localStorage.setItem('kpopSync.auth',JSON.stringify({uid:'U',email:'a@b.c',refreshToken:'R'}))")
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    await pg.evaluate("$('#menuBtn').click()"); await pg.wait_for_timeout(300)
+    await pg.evaluate("$('#useBtn').click()"); await pg.wait_for_selector("#unusedGo", timeout=8000)
+    await pg.evaluate("$('#unusedGo').click()")
+    await pg.wait_for_selector("#oldBak", state="attached", timeout=8000)
+    u = await pg.evaluate("IDB.get('blobUnused')")
+    r.bad_if((u["n"], u["fresh"], u["all"]) != (5, 1, 7), f"舊圖數錯了({u})")
+    r.bad_if(await pg.evaluate("!!$('#oldDel')"), "還沒備份就可以刪")
+    done = lambda w: pg.wait_for_function("w=>$('#oldMsg')?.textContent.startsWith(w)&&!$('#unusedGo').disabled", arg=w, timeout=10000)
+    await pg.evaluate("$('#oldBak').click()"); await done("備份完成")
+    await pg.evaluate("$('#oldMsg').scrollIntoView({block:'end'})"); await r.audit("清舊圖")
+    packs = await pg.evaluate("""(async()=>{ const d=await navigator.storage.getDirectory(), o=[]; for await(const [n,h] of d.entries()) if(n.endsWith('.zip')){ const u=new Uint8Array(await (await h.getFile()).arrayBuffer()); let s=''; for(const x of u) s+=String.fromCharCode(x); o.push(btoa(s)) } return o })()""")
+    files = {}
+    for p in packs:
+        z = zipfile.ZipFile(io.BytesIO(base64.b64decode(p))); files.update({n: z.read(n) for n in z.namelist()})
+    r.bad_if(files != {H[i] + ".webp": pic(i) for i in (2, 3, 6, 7)}, f"備份的內容不對({sorted((k[:6], len(v)) for k, v in files.items())})")
+    look(1, 6)   # 備份之後,另一台裝置又用回第 6 張
+    limit[0] = 2; await pg.evaluate("$('#oldDel').click()"); await done("今天的雲端刪除額度用完了")
+    limit[0] = 99; await pg.evaluate("$('#oldDel').click()"); await done("刪除完成")
+    left = {k.split("-")[0] for k in blobs}
+    r.bad_if(left != {H[i] for i in (1, 4, 5, 6)}, f"刪錯了,雲端剩下 {sorted(i for i in H if H[i] in left)}(應該是 1、4、5、6)")
+    await pg.evaluate("setDlg.close()")
+    r.notes.append("備份內容相符;只刪備份過又沒人用的")
+
+
 async def g_safe(r):
     """存檔安全(2026-12-26 健檢):以前會弄丟進度、或讓遊戲停住的情況。每一種都開一個乾淨的瀏覽器。"""
     K = "projects/p/databases/(default)/documents/users/U/"
@@ -1804,6 +1867,7 @@ GROUPS = [
     ("舊存檔", g_oldsave),
     ("雲端同步", g_cloud),
     ("雲端用量", g_usage),
+    ("清舊圖", g_oldpics),
     ("舊裝置", g_olddev),
     ("存檔安全", g_safe), ("企劃備份", g_docs),
     ("存檔備份", g_backup),

@@ -1267,15 +1267,16 @@ window.useWatch=()=>{ clearTimeout(useWT); useWT=setTimeout(async()=>{ if(window
   try{ const U=await usageTotal(); localStorage.setItem(USE_DAY,day); useMark(U) }catch(e){ logErr("雲端用量",e) } },window.USE_WAIT??15000) };
 /* 沒有造型在用的舊圖(2026-12-26):列出雲端所有圖片的編號(只讀編號,不下載圖),跟衣櫃、底模、待審、待上傳用到的比對。
    只數、不刪;結果記在這台,一起算進總用量。大小用這台量過的,量不到的用平均 */
-async function unusedScan(prog){ const ids=new Map(); let page="";
+async function unusedScan(prog){ const ids=new Map(), FRESH=Date.now()-3*864e5; let page="";
   do{ const t=await syToken(), j=await syJSON(`${syBase()}/blobs?pageSize=300&mask.fieldPaths=n${page?"&pageToken="+encodeURIComponent(page):""}`,{headers:{Authorization:"Bearer "+t}});
-    for(const d of j.documents||[]){ const id=decodeURIComponent(d.name.split("/").pop()), h=id.split("-")[0]; ids.set(h,(ids.get(h)||false)||/-\d+$/.test(id)) } page=j.nextPageToken||""; prog?.(ids.size) }while(page);
-  /* 列完才讀參照:中途新加的造型不會被當成沒在用 */
-  const used=refsOf([Object.values(ITEMS),WMETA,await IDB.get("wmetaRaw"),await IDB.get("pending"),await IDB.get("outbox")]), cache=await IDB.get("blobSizes")||{};
-  let n=0, bytes=0, known=0; const kv=Object.values(cache), avg=kv.length?kv.reduce((a,b)=>a+b,0)/kv.length:60000;
-  for(const [h,old] of ids){ if(used.has(h)) continue; n++; if(cache[h]!=null) known++; bytes+=(cache[h]??avg)*(old?1:.75)+300 }
-  const r={n,bytes:Math.round(bytes),known,all:ids.size,at:Date.now()}; await IDB.set("blobUnused",r); return r }
-function unusedHTML(U){ const u=U.un; return `<div class="useact"><p class="hint">${u?`沒在用的舊圖:${new Date(u.at).toLocaleDateString("zh-TW")} 檢查過,雲端 ${u.all} 張圖裡有 ${u.n} 張沒有造型在用${u.n?`,約 ${fmtB(u.bytes)}(已算進上面的總量)`:""}。`:"換掉或刪掉的造型,舊圖有時會留在雲端,上面的總量還沒算到它們。"}檢查只會數,不會刪任何東西;每張圖算一次讀取。</p>
+    for(const d of j.documents||[]){ const id=decodeURIComponent(d.name.split("/").pop()), h=id.split("-")[0], o=ids.get(h)||{h,ids:[],old:true,at:0};
+      o.ids.push(id); if(id===h) o.old=false; o.at=Math.max(o.at,Date.parse(d.createTime||"")||0); ids.set(h,o) } page=j.nextPageToken||""; prog?.(ids.size) }while(page);
+  /* 列完才讀參照:中途新加的造型不會被當成沒在用。三天內才上傳的也不算舊圖(可能正在做立繪,造型還沒存好) */
+  const used=refsOf([Object.values(ITEMS),WMETA,await IDB.get("wmetaRaw"),await IDB.get("pending"),await IDB.get("outbox")]), cache=await IDB.get("blobSizes")||{}, bak=await IDB.get("blobBackup")||{};
+  let known=0, fresh=0; const kv=Object.values(cache), avg=kv.length?kv.reduce((a,b)=>a+b,0)/kv.length:60000, list=[];
+  for(const o of ids.values()){ if(used.has(o.h)) continue; if(o.at>FRESH){ fresh++; continue } const c=cache[o.h]; if(c!=null||bak[o.h]) known++; list.push({h:o.h,ids:o.ids,old:o.old,b:Math.round(bak[o.h]??(c??avg)*(o.old?1:.75))}) }
+  const r={n:list.length,bytes:list.reduce((a,x)=>a+x.b+300,0),known,fresh,all:ids.size,at:Date.now()}; await IDB.set("blobUnusedList",list); await IDB.set("blobUnused",r); return r }
+function unusedHTML(U){ const u=U.un; return `<div class="useact"><p class="hint">${u?`沒在用的舊圖:${new Date(u.at).toLocaleDateString("zh-TW")} 檢查過,雲端 ${u.all} 張圖裡有 ${u.n} 張沒有造型在用${u.n?`,約 ${fmtB(u.bytes)}(已算進上面的總量${u.known<u.n*.9?";大部分是用平均大小估的,備份時會量到真正的大小":""})`:""}${u.fresh?`;另外 ${u.fresh} 張是三天內才上傳的,先不算`:""}。`:"換掉或刪掉的造型,舊圖有時會留在雲端,上面的總量還沒算到它們。"}檢查只會數,不會刪任何東西;每張圖算一次讀取。</p>
   <div class="row"><button class="b" id="unusedGo">${u?"再檢查一次":"檢查沒在用的舊圖"}</button></div></div>` }
 async function renderUse(){ const el=$("#usePanel"); if(!el||USE_BUSY) return; USE_BUSY=true; el.classList.remove("hidden"); el.innerHTML=`<p class="hint">計算中…</p>`;
   try{ const U=await usageTotal((i,n)=>{ el.innerHTML=`<p class="hint">計算中…圖片 ${i}/${n}</p>` }), {sc,img,save,other,story,legacy,total,pct}=U, room=useRoom(U);
@@ -1292,7 +1293,7 @@ async function renderUse(){ const el=$("#usePanel"); if(!el||USE_BUSY) return; U
       <p class="hint">這台裝置今天:讀取 ${N(o.r)} 次、寫入 ${N(o.w)} 次、刪除 ${N(o.x)} 次。免費額度每天讀取 5 萬、寫入與刪除各 2 萬(兩台裝置合計,台灣時間下午三、四點重置)。</p>
       ${img.guess>img.n*.3?`<p class="hint warn">這台裝置還沒有大部分的圖片,上面是粗估。用平常玩的那台(圖片都在的電腦或手機)打開一次「雲端用量」,它會把實際大小放上雲端,這台再打開就會準。</p>`:""}
       <p class="hint">${pct>=85?(img.guess>img.n*.3?"粗估已經接近 1 GiB;先到平常玩的那台看實際用量再決定要不要省空間。":"快到 1 GiB 了:先用下面的「原圖壓縮與轉存」「立繪瘦身」「刪除上一版備份」把空間省下來。"):pct>=70?"已經用到七成以上。還可以繼續加衣服;想先準備的話,可以用下面的按鈕省空間,或把 Firebase 改成用多少付多少的方案。":"離 1 GiB 還遠。"}${room&&img.guess<=img.n*.3?`照現在的平均,大約還放得下 ${N(room.solo)} 套單人造型,或 ${N(room.group)} 套五人團體服。`:""}</p>
-      ${slimHTML(img)}${syAuth()&&syCfg()?unusedHTML(U):""}` ; bindSlim(img);
+      ${slimHTML(img)}${syAuth()&&syCfg()?unusedHTML(U)+(await window.oldPics?.html()||""):""}` ; bindSlim(img); window.oldPics?.bind();
     const ug=$("#unusedGo"); if(ug) ug.onclick=async()=>{ ug.disabled=true; try{ await unusedScan(n=>{ ug.textContent=`檢查中…${N(n)} 張` }); renderUse() }catch(e){ logErr("雲端用量",e); toast2(syMsg(e)); ug.disabled=false; ug.textContent="再試一次" } } }
   catch(e){ el.innerHTML=`<p class="hint">算不出來:${esc(String(e?.message||e))}</p>`; logErr("雲端用量",e) }
   finally{ USE_BUSY=false } }
