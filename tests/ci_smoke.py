@@ -38,6 +38,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   演唱會造型  首場和「自動」造型的演唱會,從開場到安可五個人都有衣服;新專輯沒有打歌服時照曲風挑(2026-12-26)
   場合服裝  節日、機場、頒獎典禮的衣服在對應的日子自動換上;頒獎出國、宣傳期後的海外行程、典禮晚上的場景與結果卡片(2026-12-26)
   紀錄與一鍵工具  出道後不辦月評、三冠王/大滿貫/一週全殺、獎盃牆「紀錄」、一鍵效能自測不動存檔、一鍵匯出給大腦的 ZIP(2026-11-30)
+  會動的相簿  清單、影片、CG 圖三邊對得上;戀愛紀念、雙人、回憶打開後影片真的在播,關得掉(2026-12-26)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
 之後每做一包新功能,就在最下面的 GROUPS 加一項。在大腦的工作環境也是跑這一支(不用另外開伺服器)。
@@ -1843,6 +1844,37 @@ async def g_smooth(r):
     await pg.wait_for_timeout(1000)
     r.bad_if(await pg.evaluate("!!document.querySelector('.cine')"), "過場略過以後沒有關掉")
 
+async def g_cgv(r):
+    """2026-12-26:會動的 CG 從 2 支變 36 支。清單裡每一支都有影片和同名的 CG 圖;每一種相簿照片打開後影片都有播起來、關掉就拿掉。"""
+    d = os.path.join(WWW, "assets")
+    L = json.load(open(os.path.join(d, "cgv", "list.json"), encoding="utf-8"))
+    have = sorted(f[:-4] for f in os.listdir(os.path.join(d, "cgv")) if f.endswith(".mp4"))
+    r.bad_if(sorted(L) != have, f"影片清單和檔案對不上({set(L) ^ set(have)})")
+    r.bad_if(any(not os.path.exists(os.path.join(d, "cg", k + ".webp")) for k in L), "有影片沒有對應的 CG 圖")
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    await pg.evaluate("""(()=>{ S.cg=S.cg||{}; for(const m of M) S.cg[m.id]={信任:1,夥伴:1,心動:1,戀人:1,親密:1};
+        S.cgDuo={}; for(const m of M) for(const n of M) S.cgDuo[m.id+'-'+n.id]=1; S.cgEx={g_newyear:1,g_anniv1:1,g_firstwin:1,g_daesang:1,concert_first:1}; S.cgNew=[] })()""")
+    seen = 0
+    for tab in ("ys", "tr", "hy", "he", "hr", "duo", "extra"):
+        n = await pg.evaluate("""t=>{ let b=document.querySelector('#cgvT'); if(!b){ b=document.createElement('div'); b.id='cgvT'; b.style.display='none'; document.querySelector('#stage').appendChild(b) }
+            const go=()=>{ b.innerHTML=cgAlbumHTML(); cgAlbumBind(b,go) }; go(); b.querySelector(`[data-cgm="${t}"]`).click(); return b.querySelectorAll('.cgcard:not(.lock) .cgmov').length }""", tab)
+        r.bad_if(not n, f"相簿「{tab}」沒有會動的照片")
+        seen += n
+        await pg.evaluate("document.querySelector('#cgvT .cgcard:not(.lock):has(.cgmov)').click()")
+        try:
+            await pg.wait_for_selector("#cgView .cgvid.on", timeout=8000)
+        except Exception:
+            r.bad_if(True, f"相簿「{tab}」的影片沒有播起來({await pg.evaluate('document.querySelector(`#cgView .cgvid`)?.error?.message||``')})")
+        if tab in ("hy", "duo", "extra"):
+            await pg.wait_for_timeout(900)
+            await r.shot(f"會動的相簿・{tab}")
+        await pg.evaluate("document.querySelector('#cgView [data-close]')?.click()")
+        await pg.wait_for_timeout(650)
+        r.bad_if(await pg.evaluate("!!document.querySelector('#cgView')"), f"相簿「{tab}」的照片關不掉")
+    r.bad_if(seen != len(L), f"相簿裡會動的照片 {seen} 張,影片有 {len(L)} 支")
+    r.notes.append(f"會動的照片 {seen} 張,7 種各開一張都有播")
 
 GROUPS = [
     ("停頓", g_smooth),
@@ -1880,6 +1912,7 @@ GROUPS = [
     ("作息", g_sched),
     ("深夜", g_nightbed),
     ("紀錄與一鍵工具", g_records),
+    ("會動的相簿", g_cgv),
 ]
 
 
