@@ -148,8 +148,8 @@ window.teaseBack=()=>{ if(RV){ closeReveal(); window.teaseOpen(); return true } 
 /* ---------- 決定卡片 ---------- */
 let EL=null, SEL=null;
 const closeCard=()=>{ if(!EL) return; const e=EL; EL=null; e.classList.add("out"); setPause("tease",false); setTimeout(()=>e.remove(),300) };
-function shell(title,sub,body,foot){ if(!EL){ EL=document.createElement("div"); EL.className="tzk"; EL.setAttribute("role","dialog"); $("#stage").appendChild(EL); setPause("tease",true) }
-  EL.innerHTML=`<div class="tzc"><header><b>${title}</b><span>${sub}</span><em>D-${Z-S.day}</em></header><div class="tzb">${body}</div><footer>${foot}</footer></div>` }
+function shell(title,sub,body,foot,dd=Z-S.day){ if(!EL){ EL=document.createElement("div"); EL.className="tzk"; EL.setAttribute("role","dialog"); $("#stage").appendChild(EL); setPause("tease",true) }
+  EL.innerHTML=`<div class="tzc"><header><b>${title}</b><span>${sub}</span><em>D-${dd}</em></header><div class="tzb">${body}</div><footer>${foot}</footer></div>` }
 function choose(){ const rec=upcoming()[0]?.k, ks=Object.keys(KIND);
   shell("今天要公開什麼?",`${pubs().length} / 13 已公開`,`<div class="tzkinds">${ks.map(k=>{ const w=why(k), K=KIND[k]; return `<button data-k="${k}" ${w?"disabled":""} class="${k===rec&&!w?"rec":""}"><b>${K.n}</b><small>${w||(k===rec?"建議今天":K.t>1?`${cnt(k)} / ${K.t}`:"可以公開")}</small></button>` }).join("")}</div>`,
     `<p>一天公開一次。跳過沒有關係,人數不會往下掉。</p><button class="tzno">改天再說</button>`);
@@ -216,5 +216,5 @@ window.fanPosts=()=>{ const L=_fp?.()||[], out=[]; for(const [i,e] of (S.tease?.
 /* ---------- 每天:補人數;建議日提醒一次 ---------- */
 const _ds=window.timelineOnDayStart;
 window.timelineOnDayStart=()=>{ _ds?.(); try{ sync(); if(active()&&!REST[S.day]){ const u=upcoming()[0], K=u&&KIND[u.k]; if(u&&u.day===S.day) setTimeout(()=>toast2(`今天可以公開「${K.n}」${K.from?`(${hm(K.from)} 起)`:""}・手機最下面`),1500) } }catch(e){ window.logErr?.("出道預告",e) } };
-window.TEASE={A,Z,PLAN,KIND,why,upcoming,move,active,sync,choose};
+window.TEASE={A,Z,PLAN,KIND,why,upcoming,move,active,sync,choose,ui:{shell,closeCard,card:()=>EL,fill:F,scene:fillScene,md,wd}};   // ui:回歸預告(cbtease.js)共用決定卡片
 })();

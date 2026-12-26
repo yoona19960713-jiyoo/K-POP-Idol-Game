@@ -97,7 +97,7 @@ function home(){ const p=ph(), d=dateOf(S.day), WDN=["日","一","二","三","�
       ${icon("fan","粉絲站",'<svg viewBox="0 0 24 24"><path d="M12 20.2c-5.6-3.6-8.6-6.8-8.6-10.2a4.4 4.4 0 0 1 8.6-1.4 4.4 4.4 0 0 1 8.6 1.4c0 3.4-3 6.6-8.6 10.2z"/><path class="f" d="M12 9.6l.7 1.6 1.7.2-1.3 1.1.4 1.7-1.5-.9-1.5.9.4-1.7-1.3-1.1 1.7-.2z"/></svg>',0,"linear-gradient(160deg,#FFD0DE 0%,#F0789E 52%,#B83A68 100%)")}
       ${icon("set","設定",'<svg viewBox="0 0 24 24"><path d="M18.98 9.87 L21.30 10.61 L21.30 13.39 L18.98 14.13 L18.45 15.43 L19.56 17.59 L17.59 19.56 L15.43 18.45 L14.13 18.98 L13.39 21.30 L10.61 21.30 L9.87 18.98 L8.57 18.45 L6.41 19.56 L4.44 17.59 L5.55 15.43 L5.02 14.13 L2.70 13.39 L2.70 10.61 L5.02 9.87 L5.55 8.57 L4.44 6.41 L6.41 4.44 L8.57 5.55 L9.87 5.02 L10.61 2.70 L13.39 2.70 L14.13 5.02 L15.43 5.55 L17.59 4.44 L19.56 6.41 L18.45 8.57Z"/><circle cx="12" cy="12" r="3.1"/></svg>',0,"linear-gradient(160deg,#E6E9F0 0%,#A3AAB8 52%,#666D7E 100%)")}
     </div>
-    ${window.chartDockHTML?.()||window.teaseDockHTML?.()||`<div class="pdock"><span>看手機不花行動,時間會暫停</span></div>`}`}   // 出道後這一條變成今天的音源榜名次,點了進「榜單」(chart.js)
+    ${window.cbTeaseDockHTML?.()||window.chartDockHTML?.()||window.teaseDockHTML?.()||`<div class="pdock"><span>看手機不花行動,時間會暫停</span></div>`}`}   // 出道後這一條變成今天的音源榜名次,點了進「榜單」(chart.js)
 
 /* ---------- 訊息列表 ---------- */
 function head(title,back="home",right=""){return `<div class="phead"><button class="pback" data-go="${back}">‹</button><b>${title}</b><span>${right}</span></div>`}
@@ -224,7 +224,7 @@ function settings(){ const p=ph();
     <h4>關於</h4><div class="pnote"><b>完美女團 ・ 公司配發手機</b><p>訊息、群組與社群的內容來自製作者模式的片段;內容越多,手機越熱鬧。</p></div></div>`}
 
 function bind(B){
-  B.querySelectorAll("[data-app]").forEach(b=>b.onclick=()=>{ const a=b.dataset.app; if(a==="tease"){ close(); window.teaseOpen?.(); return } if(a==="group"){APP="chat";CHAT="group"} else APP=a; if(a==="album") window.cgAlbumOpen?.(); render() });
+  B.querySelectorAll("[data-app]").forEach(b=>b.onclick=()=>{ const a=b.dataset.app; if(a==="tease"){ close(); window.teaseOpen?.(); return } if(a==="cbtease"){ close(); window.cbTeaseOpen?.(); return } if(a==="group"){APP="chat";CHAT="group"} else APP=a; if(a==="album") window.cgAlbumOpen?.(); render() });
   B.querySelectorAll("[data-promo-go]").forEach(b=>b.onclick=()=>{ const k=b.dataset.promoGo; if(k==="tv"){ close(); (window.openTvRoom||window.openStageRoom)?.() } else if(k==="live") window.promoWatchLive?.(); else if(k.startsWith("van:")) window.promoVan?.(k.slice(4)); else window.promoGo?.(k) });   // 1.2 第 2 包:跟去
   B.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{APP=b.dataset.go;CHAT=null;render()});
   B.querySelectorAll("[data-chat]").forEach(b=>b.onclick=()=>{APP="chat";CHAT=b.dataset.chat;render()});
