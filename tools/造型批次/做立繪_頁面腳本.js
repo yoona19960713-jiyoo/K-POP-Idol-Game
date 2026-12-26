@@ -17,12 +17,16 @@ const st=document.querySelector("#stage"); if(st) st.style.display="none";
 const n=document.createElement("div"); n.style.cssText="position:fixed;left:8px;top:8px;z-index:99999;background:#fff;color:#333;padding:8px 12px;border-radius:8px;font-size:13px"; document.body.appendChild(n);
 const b=document.createElement("button"); b.textContent="保持全速"; b.style.cssText="position:fixed;left:8px;top:60px;z-index:100000;padding:10px 16px;font-size:14px"; document.body.appendChild(b);
 b.onclick=async e=>{ e.stopPropagation(); const c=window.__ac=new AudioContext(), o=c.createOscillator(), g=c.createGain(); g.gain.value=0.00001; o.frequency.value=30; o.connect(g).connect(c.destination); o.start(); await c.resume(); b.textContent="已開" };
+/* 省記憶體(不然做十幾位後會慢十倍,分頁還會卡死):做完一位就把用過的畫布馬上放掉;不在背景合成 11 種表情;讀過的原圖不留 */
+const mk=document.createElement.bind(document); let cvs=[]; document.createElement=(t,o)=>{ const e=mk(t,o); if(window.__busy&&/^canvas$/i.test(t)) cvs.push(e); return e };
+window.needDyn=()=>{};
+const free=()=>{ for(const c of cvs) if(!c.isConnected) c.width=c.height=0; cvs=[]; try{ BLOBMEM.clear() }catch(e){} };
 window.__run=async(max=300)=>{ if(__busy) return; __busy=true; window.__why=""; let i=0, why="";
   try{ while(i<max&&!__stop){ const ok=x=>!__skip.includes(x[0]+"@"+x[1]), a=__nw().filter(ok), Q=a.length?a:__old().filter(ok); if(!Q.length){ why="做完了"; break }
       const [c,s,id]=Q[0], k=c+"@"+s; __cur=k; i++; n.textContent=`Claude 正在做${a.length?"新衣服":"舊衣服"}的立繪,剩 ${Q.length} 位,請先不要關`; await sl(300); const t=Date.now(); let r="ok";
       try{ if(id) await approve(id,true); if(!a.length||!ITEMS[c].members[s].sprites) await processSprites(c,s); const m=ITEMS[c].members[s]; if(!m.sprites) r="沒有立繪"; else if((m.spriteV||0)<12) r="版本沒更新" }catch(e){ r="err "+String(e).slice(0,120) }
-      if(r!=="ok") __skip.push(k); const ob=((await IDB.get("outbox"))||[]).length; __log.push([k.replace("LOOK-",""),r,Math.round((Date.now()-t)/1000),ob]);
-      if(ob>2||__log.length>2&&__log.slice(-3).every(x=>x[1]!=="ok")){ why="出錯"; break } await sl(1500) } }
+      if(r!=="ok") __skip.push(k); free(); const ob=((await IDB.get("outbox"))||[]).length; __log.push([k.replace("LOOK-",""),r,Math.round((Date.now()-t)/1000),ob]);
+      if(ob>2||__log.length>2&&__log.slice(-3).every(x=>x[1]!=="ok")){ why="出錯"; break } await sl(1000) } }
   finally{ __busy=false; __cur=null; window.__why=why; n.textContent="Claude 這一輪先停在這裡"+(why?`(${why})`:"")+",請不要關" } };
 window.__st=()=>JSON.stringify({v:APP_VERSION,t:new Date().toTimeString().slice(0,8),busy:__busy,why:window.__why,cur:__cur,n:__log.length,bad:__log.filter(x=>x[1]!=="ok"),sec:__log.slice(-12).map(x=>x[2]),gpu:__rt.slice(-3),last:__log.at(-1),nw:__nw().length,old:__old().length});
 const blobOf=async v=>{ let u=v; if(/^blob:[0-9a-f]{20,}$/.test(v)) u=await getBlob(v.slice(5))||await getBlob(v); return typeof u==="string"?await (await fetch(u)).blob():u };
