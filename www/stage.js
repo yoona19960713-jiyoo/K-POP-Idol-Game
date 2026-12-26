@@ -59,7 +59,7 @@ function fresh(){return {year:2016,idx:0,wins:0,log:[],uses:{},camCount:{},prev:
   m:Object.fromEntries(M.map(m=>[m.id,{stamina:90,throat:90,mood:70,pop:20,cond:""}])),plan:null,last:null}}
 let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.m) S=fresh();
-const save=(bump=true)=>{if(bump){S.updatedAt=Date.now();schedulePush()} try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){window.logErr?.("stage",e)}};
+const save=(bump=true)=>{ if(TAB_OLD) return; if(bump&&bump!=="auto") S.updatedAt=Date.now(); try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){window.logErr?.("stage",e)} if(bump) DOC.touch(bump==="auto") };   // "auto"=程式自動改的
 let TOTAL=24;   /* 1.2 第 2 包:宣傳期 28 天裡實際有幾場(週二~週日)——發行日不是週二時,第 5 週的週二~週四也要打歌(以前固定 24,最後幾天手機寫打歌卻沒有場次) */
 const setTotal=()=>{ const P=window.promoInfo?.(); if(!P?.active){ TOTAL=24; return } const back=(dateOf(P.start).getDay()+5)%7;
   for(let o=back+27;o>=0;o--){ const k=o%7; if(k<=5){ TOTAL=Math.floor(o/7)*6+k+1; return } } };
@@ -280,16 +280,8 @@ function loadLinked(){
 }
 
 /* ---------- 雲端(users/{uid}/stage/state,與打歌準備室共用) ---------- */
-let pT=0;
-function schedulePush(){clearTimeout(pT); pT=setTimeout(push,4000)}
-async function push(){ if(!syAuth()||!syCfg()||lsGet("kpopGame.first.stage")) return; try{ const t=await syToken();
-  await syJSON(syBase()+"/stage/state",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify({fields:{json:{stringValue:JSON.stringify(S)},updatedAt:{integerValue:String(S.updatedAt||Date.now())}}})}) }catch(e){window.logErr?.("stage",e)} }
-async function sync(){ if(!syAuth()||!syCfg()) return;
-  const d=await syGet("stage/state"); const remoteAt=d?+d.fields.updatedAt.integerValue:0, localAt=+(S.updatedAt||0);
-  const first=lsGet("kpopGame.first.stage"); lsDel("kpopGame.first.stage");
-  if(remoteAt>localAt||first&&d){ clearTimeout(pT); try{S=JSON.parse(d.fields.json.stringValue);S.updatedAt=remoteAt;save(false);if(OPEN) render()}catch(e){window.logErr?.("stage",e)} }
-  else if(localAt>remoteAt||!d){ if(!S.updatedAt){S.updatedAt=Date.now();save(false)} await push() } }
-(window.SYNC_HOOKS=window.SYNC_HOOKS||[]).push(sync);
+const DOC=cloudDoc({k:"stage",n:"待機室",get:()=>S,set:c=>{ S=c; save(false); if(OPEN) render() },ready:()=>true,body:()=>JSON.stringify(S),read:js=>{ const o=JSON.parse(js); return o?.m?o:null }});
+(window.SYNC_HOOKS=window.SYNC_HOOKS||[]).push(DOC.sync);
 
 /* =====================================================================
    畫面:電視台待機室(後台霓虹、提詞卡、倒數燈)
@@ -479,7 +471,7 @@ function showResult(r){ const el=$("#tvRes"), rows=[["digital","音源"],["sales
 
 /* 造型被改版取代、舊的刪掉時(wardrobe.js deleteLook),打歌準備單裡選的舊造型改成新版 */
 window.stageRemapLook=(o,n)=>{ let ch=0; for(const p of [S.plan,S.prev]) if(p?.looks) for(const k in p.looks) if(p.looks[k]===o){ p.looks[k]=n; ch++ }
-  if(ch) save();
+  if(ch) save("auto");
   const K=RKS(); let c2=0; if(K) for(const e of Object.values(K)) for(const f of ["list","out"]) (e[f]||[]).forEach((c,i)=>{ if(c===o){ e[f][i]=n; c2++ } });   // 1.2:每首歌的打歌服順序也換成新版
   if(c2){ for(const e of Object.values(K)){ e.list=[...new Set(e.list)]; e.out=[...new Set(e.out)] } window.SONGS_API?.save?.() }
   return ch+c2 };
