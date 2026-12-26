@@ -35,7 +35,7 @@ const FESTS=[
   {k:"halloween",key:/萬聖節/,on:day=>md(day)===1031,dorm:NIGHT,party:"萬聖節派對",room:"客廳的燈換成了橘色,桌上的南瓜燈笑得有點歪。"},
   {k:"bday",key:/生日/,on:(day,id)=>id?BD[id]===md(day):Object.values(BD).includes(md(day)),dorm:NIGHT,out:NIGHT,party:"生日派對",room:"客廳的牆上貼著手剪的生日快樂,蛋糕上的蠟燭還沒點。"},
   {k:"valentine",key:/情人節/,on:day=>md(day)===214,dorm:DAYTIME,out:DAYTIME,dormOnly:/手作|圍裙/},
-  {k:"anniv",key:/週年/,on:day=>md(day)===113&&debuted(day)&&day>window.DEBUT_DAY,dorm:DAYTIME},
+  {k:"anniv",key:/週年/,first:/一週年/,on:day=>md(day)===113&&debuted(day)&&day>window.DEBUT_DAY,dorm:DAYTIME},
   {k:"chuseok",key:/中秋/,on:day=>CHUSEOK[yearOf(day)]===md(day),dorm:DAYTIME,out:DAYTIME},
   {k:"seollal",key:/春節|返鄉/,on:day=>SEOLLAL[yearOf(day)]===md(day),dorm:DAYTIME,out:DAYTIME,outOnly:/返鄉/}];
 const inWin=(w,min)=>!!w&&min>=w[0]&&min<w[1];
@@ -44,6 +44,7 @@ function festLook(mid,zone,day=S.day,min=S.min){ if(ill(mid)) return null;
     let L=wearables("節日",mid).filter(x=>has(x.l,f.key));
     if(zone==="dorm"){ const home=L.filter(x=>!(f.outOnly&&has(x.l,f.outOnly))); if(home.length) L=home }
     else { const out=f.outOnly?L.filter(x=>has(x.l,f.outOnly)):[]; if(out.length||f.outStrict) L=out; if(f.dormOnly) L=L.filter(x=>!has(x.l,f.dormOnly)) }
+    if(f.first){ const one=yearOf(day)-yearOf(window.DEBUT_DAY)===1, fit=L.filter(x=>has(x.l,f.first)===one); if(fit.length) L=fit }   // 2026-12-26:「一週年」那套只在第一年穿,之後穿別的週年服
     if(L.length) return L[(yearOf(day)+(md(day)%10))%L.length].c }
   return null }
 window.festOn=(day=S.day)=>FESTS.filter(f=>f.on(day)).map(f=>f.k);

@@ -74,7 +74,9 @@ const albN=k=>+(String(k||"").match(/^a(\d+)$/)?.[1]||0);
 function autoLook(mid,avoid,song=SONG,A=curAlb()){ const ok=LOOKS.filter(l=>l.g||l.own===mid), st=ok.filter(l=>l.occ==="打歌舞台");
   /* 2026-12-26:這張專輯還沒有打歌服時,挑風格最接近這首歌的團體打歌服(以前拿最新專輯的,甜蜜的歌也會穿到暗黑系);
      緋紅搖籃曲・改 照使用者的決定不自動穿 */
-  const far=l=>Math.round(AX.reduce((x,k)=>x+(l.a[k]-song.target[k])**2,0)), near=(a,b)=>far(a)-far(b)||albN(b.alb)-albN(a.alb)||b.t-a.t;
+  /* 曲風有專門的打歌服就先挑它(標籤「迪斯可」給 Disco、NJS;「嘻哈」給 trap、drill、boombap);安靜的歌(悲傷、療癒)照氣氛挑 */
+  const snd=/悲傷|療癒/.test(song.mood||"")?null:{disco:/迪斯可/,njs:/迪斯可/,trap:/嘻哈/,drill:/嘻哈/,boombap:/嘻哈/}[song.genre], hit=l=>snd&&snd.test(l.tg||"")?0:1;
+  const far=l=>Math.round(AX.reduce((x,k)=>x+(l.a[k]-song.target[k])**2,0)), near=(a,b)=>hit(a)-hit(b)||far(a)-far(b)||albN(b.alb)-albN(a.alb)||b.t-a.t;
   const tiers=[st.filter(l=>l.alb===A&&l.g),st.filter(l=>l.alb===A),st.filter(l=>l.g&&!SEED_OUT.test(l.n)).sort(near),st.slice().sort(near),ok];
   for(const c of tiers){ if(!c.length) continue; const f=c.filter(l=>l.id!==avoid); return (f[0]||c[0]).id } return "" }
 /* ---------- 1.2 第 1 包(2026-11-03):每首歌自己的打歌服,打歌時照順序輪流 ----------
@@ -271,7 +273,7 @@ function loadLinked(){
   const looks=[];
   for(const it of Object.values(ITEMS||{})){ if(!it||it.deleted||(it.kind&&it.kind!=="look")) continue;
     const owners=Object.keys(it.members||{}).map(k=>WMEM[k]).filter(Boolean);
-    looks.push({id:it.code,n:it.name,g:it.type==="group"?1:0,own:it.type==="group"?"":owners[0],owners,occ:it.occasion||"打歌舞台",alb:it.album||"",t:it.updatedAt||0,r:"R",a:{...{sweet:0,pure:0,lively:0,fancy:0,retro:0},...(it.attrs||{})}}) }
+    looks.push({id:it.code,n:it.name,g:it.type==="group"?1:0,own:it.type==="group"?"":owners[0],owners,occ:it.occasion||"打歌舞台",alb:it.album||"",tg:(it.tags||[]).join(" "),t:it.updatedAt||0,r:"R",a:{...{sweet:0,pure:0,lively:0,fancy:0,retro:0},...(it.attrs||{})}}) }
   if(looks.length){ LOOKS=looks.flatMap(l=>l.g?[l]:l.owners.map(o=>({...l,id:l.id+"@"+o,own:o}))); parts.push(`造型:造型室 ${looks.length} 套`) }
   else {LOOKS=DEMO_LOOKS; parts.push("造型:造型室還沒有造型,先用示範造型")}
   srcText=parts.join("。")+"。";
@@ -309,7 +311,7 @@ function open(){ shell(); loadLinked(); checkToday(); OPEN=true; setPause("tv",t
 function close(){ $("#stageFac").classList.add("hide"); $("#tvRes").classList.add("hide"); setPause("tv",false); OPEN=false; window.tvRoomRender?.() }
 window.openStageRoom=open;
 /* 2026-12-24 跟一整天(promoday.js):生放送時間到了才上台。之前只確認準備單(S.okIdx);看轉播 = 打開這裡直接到上台前確認 */
-window.stageAutoLook=(mid,mood,alb)=>{ loadLinked(); return autoLook(mid,"",{target:targetOf({mood})},alb) };   // 2026-12-26:自動檢查用,看某種曲風會自動穿哪套
+window.stageAutoLook=(mid,mood,alb,genre)=>{ loadLinked(); return autoLook(mid,"",{target:targetOf({mood,genre}),mood,genre},alb) };   // 2026-12-26:自動檢查用,看某種曲風會自動穿哪套
 window.stagePlanOk=()=>{ try{ loadLinked() }catch(e){} return S.okIdx!=null&&S.okIdx===S.idx };
 window.stageGoConfirm=()=>{ open(); if(TODAY.state!=="ready") return; const G=window.promoLiveGate?.(); if(G&&!G.open) return;
   if(!S.plan?.end&&+S.year>=2017){ toast2("先選 Ending 鏡頭,再按「確認上台」"); return } confirmSheet() };

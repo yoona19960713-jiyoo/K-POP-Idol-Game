@@ -95,9 +95,13 @@ const MC={ys:"今天來到這裡的每一位,謝謝你們。一年前的我們,�
    (以前首場和「不指定」的演唱會,安可換裝之後台上一個人都沒有) */
 function dressed(c,L0){
   const trackOf=t=>(window.SONGS_API?.albums?.()||[]).flatMap(a=>a.tracks||[]).find(x=>!x.inst&&x.name===t)||null;
-  const songLooks=t=>{ const T=trackOf(t), R=T?(window.stageSongLooks?.(T)||[]):[]; return Object.fromEntries(M.map(m=>[m.id,R.find(code=>hasLook(code,m.id))||lookFor(c,m.id)||anyStage(m.id)])) };
+  /* 2026-12-26(使用者選的「極光」):第一段 MC 之後換上標籤有「後半場」的造型,個人舞台和沒有自己打歌服的歌都穿它;沒有這種造型就照舊 */
+  const late=lateLook(c); let half=false;
+  const songLooks=t=>{ const T=trackOf(t), R=T?(window.stageSongLooks?.(T)||[]):[]; return Object.fromEntries(M.map(m=>[m.id,R.find(code=>hasLook(code,m.id))||half&&late||lookFor(c,m.id)||anyStage(m.id)])) };
   const L=[]; let prevL=null;
-  for(const s of L0){ if(s.k==="song"&&!s.fan){ const own=songLooks(s.t); s.looks=prevL?own:Object.fromEntries(M.map(m=>[m.id,lookFor(c,m.id)||own[m.id]])); if(prevL&&JSON.stringify(prevL)!==JSON.stringify(s.looks)) L.push({k:"vcr2"}); prevL=s.looks }
+  for(const s of L0){ if(s.k==="mc") half=true;
+    if(s.k==="solo"&&half&&late&&prevL&&M.some(m=>prevL[m.id]!==late)){ s.looks=Object.fromEntries(M.map(m=>[m.id,late])); L.push({k:"vcr2"}); prevL=s.looks }
+    if(s.k==="song"&&!s.fan){ const own=songLooks(s.t); s.looks=prevL?own:Object.fromEntries(M.map(m=>[m.id,lookFor(c,m.id)||own[m.id]])); if(prevL&&JSON.stringify(prevL)!==JSON.stringify(s.looks)) L.push({k:"vcr2"}); prevL=s.looks }
     else if(s.k==="song"&&s.fan){ s.looks=Object.fromEntries(M.map(m=>[m.id,lookFor(c,m.id,true)||prevL?.[m.id]||anyStage(m.id)])); if(prevL&&JSON.stringify(prevL)!==JSON.stringify(s.looks)) L.push({k:"vcr2"}); prevL=s.looks }
     L.push(s) }
   return L }
@@ -214,12 +218,13 @@ const hasLook=(code,mid)=>{ const l=ITEMS?.[code], s=slotOf(mid); return !!(l&&!
 const looksOf=occ=>Object.values(ITEMS||{}).filter(l=>l&&!l.deleted&&l.occasion===occ&&M.some(m=>hasLook(l.code,m.id))).sort((a,b)=>M.filter(m=>hasLook(b.code,m.id)).length-M.filter(m=>hasLook(a.code,m.id)).length);
 const concertLooks=()=>looksOf("演唱會");
 /* 2026-12-26:沒有指定造型時自動挑當季的:只給這一季的 → 四季都能穿的 → 水炸彈音樂節的(夏天才會輪到)。
-   名字或標籤有「安可」的造型留給安可 */
-const isEnc=l=>/安可/.test([l.name,...(l.tags||[])].join(" ")), isFest=l=>/水炸彈/.test((l.name||"")+(l.concept||""));
+   名字或標籤有「安可」的造型留給安可,有「後半場」的留給後半場(只有它的時候才拿來開場) */
+const isEnc=l=>/安可/.test([l.name,...(l.tags||[])].join(" ")), isLate=l=>/後半場/.test([l.name,...(l.tags||[])].join(" ")), isFest=l=>/水炸彈/.test((l.name||"")+(l.concept||""));
 const seasonLooks=c=>{ const s=seasonOf(dateOf(c.day??S.day)), rank=l=>isFest(l)?2:l.seasons?.length?0:1;
   return concertLooks().filter(l=>!l.seasons?.length||l.seasons.includes(s)).sort((a,b)=>rank(a)-rank(b)) };
-const mainLook=c=>(c.look&&concertLooks().find(l=>l.code===c.look))||seasonLooks(c).find(l=>!isEnc(l))||null;
-const lookFor=(c,mid,enc)=>{ const fit=seasonLooks(c), main=mainLook(c), own=fit.filter(l=>!isEnc(l));
+const mainLook=c=>(c.look&&concertLooks().find(l=>l.code===c.look))||seasonLooks(c).find(l=>!isEnc(l)&&!isLate(l))||seasonLooks(c).find(l=>!isEnc(l))||null;
+const lateLook=c=>{ const main=mainLook(c); return seasonLooks(c).find(l=>isLate(l)&&l!==main&&M.every(m=>hasLook(l.code,m.id)))?.code||null };   // 五個人的立繪都做好才會換,不會有人換、有人沒換
+const lookFor=(c,mid,enc)=>{ const fit=seasonLooks(c), main=mainLook(c), own=fit.filter(l=>!isEnc(l)).sort((a,b)=>isLate(a)-isLate(b));
   return [...(enc?fit.filter(isEnc):[]),...(main?[main]:[]),...own].find(l=>hasLook(l.code,mid))?.code||null };
 const anyStage=mid=>looksOf("打歌舞台").find(l=>hasLook(l.code,mid))?.code||null;   // 一套演唱會造型都沒有時,至少穿打歌服上台
 const unlocked=()=>st().length>0;
@@ -322,6 +327,6 @@ async function rehCard(c,left){
 const prev=window.timelineOnDayStart;
 window.timelineOnDayStart=()=>{ prev?.(); try{ scheduleFirst(); rehearsal(); concertDay() }catch(e){ console.error(e) } };
 window.concertUnlocked=unlocked;
-window.concertDress=c=>dressed(c,setlist(c)).filter(s=>s.k==="song").map(s=>({t:s.t,fan:!!s.fan,looks:s.looks}));   // 2026-12-26:自動檢查用,看每首歌穿哪套
+window.concertDress=c=>{ let cur=null; return dressed(c,setlist(c)).map(s=>({...s,looks:cur=s.looks||cur})).filter(s=>s.k==="song"||c.solo&&s.k==="solo").map(s=>({t:s.t,fan:!!s.fan,looks:s.looks})) };   // 2026-12-26:自動檢查用,看每首歌(solo:1 連個人舞台)穿哪套
 window.concertBench=()=>{ try{ runConcert({bench:true,first:true,title:"效能自測",venue:"arena",look:concertLooks()[0]?.code||null}) }catch(e){ window.logErr?.("效能自測",e) } };   // 2026-11-30:一鍵效能自測
 })();
