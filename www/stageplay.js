@@ -96,7 +96,7 @@ window.openStagePlay=async(T,opts={})=>{ if(!T) return; closeSP(); const A=API()
     <div class="sp2-top"><div class="sp2-t"><small>STAGE PREVIEW</small><b>〈${esc(T.name||"未命名")}〉</b><span id="spSec"></span><span class="sp2-info" id="spInfo"></span></div>
       <div class="sp2-rib" id="spRib" aria-live="polite"></div><button class="sp2-x" id="spX">關閉</button></div>
     <div class="sp2-hl" id="spHl"></div>
-    <div class="sp2-sub" id="spSub"><span class="w" id="spWho"></span><p id="spZh"></p><small id="spKo"></small></div>
+    <div class="sp2-sub" id="spSub"><span class="w" id="spWho"></span><p id="spZh"></p><small id="spKo"></small></div><div class="sp2-fan" id="spFan" aria-live="polite"></div>
     <div class="sp2-bar" id="spBar">${L.secs.map(s=>`<span class="${s.chorus?"ch":""}" style="flex-grow:${Math.max(1,Math.round(s.t1-s.t0))}" title="${esc(s.n)}"></span>`).join("")}<i class="sp2-pr" id="spPr"></i>${kpMarks}<i class="sp2-ph" id="spPh"></i></div>
     <div class="sp2-ctl"><button id="spPlay">❚❚ 暫停</button><span class="tm" id="spTime">0:00 / ${fmt(total)}</span><small>${esc(opts.note||(hasAu?"跟著定案 mp3":"還沒有音檔:無聲的時間軸"))}</small><span class="sp"></span>
       <div class="sp2-vw" role="group" aria-label="視角"><button data-v="stage" class="on">舞台</button><button data-v="top">俯視</button><button data-v="fan" id="spFanB">直拍・${memOf(fan).n} ▾</button></div>
@@ -173,6 +173,7 @@ window.openStagePlay=async(T,opts={})=>{ if(!T) return; closeSP(); const A=API()
   q("#spInfo").innerHTML=[lookNames.length?`穿〈${esc(lookNames.join("、"))}〉`:"",CS.has?`熟練度 ${avgProf}`:"還沒編舞:先用預設站位"].filter(Boolean).join("<i>・</i>")+
     (LK.missing.length?`<button class="sp2-mk" id="spMk">打歌服還沒做立繪(${LK.missing.length} 位)▸</button>`:"");
 
+  const FCH=window.fancChants?.(T,L)||[], FEL=q("#spFan"); let lastFc=null; el.style.setProperty("--fan",window.fancColor?.()?.c||"#FF8DB0");   // 應援口號(fanclub.js):播到那個地方,出現觀眾喊的字
   const singer=ei=>{ const e=L.ev[ei]; IDS.forEach(id=>{ const on=!!e&&e.who.includes(id); if(ST[id].sing!==on){ ST[id].sing=on; FIG[id]?.el.classList.toggle("sing",on); PD[id].classList.toggle("sing",on) } });
     if(!e){ sub.who.textContent=""; sub.zh.textContent="♪"; sub.ko.textContent=""; return }
     sub.who.textContent=e.who.length>=5?"全員":e.who.map(id=>memOf(id).n).join("、")+(e.k?"・killing part":"");
@@ -204,6 +205,7 @@ window.openStagePlay=async(T,opts={})=>{ if(!T) return; closeSP(); const A=API()
     const fnow=st.foc, mvName=CS.MV?.[st.mv[fnow||"ys"]]?.n||"", stxt=sec.n+(mvName?`・${mvName}`:"");
     if(stxt!==lastSecTxt){ lastSecTxt=stxt; SEC.textContent=stxt }
     let ei=window.songLineAt?window.songLineAt(L,t,1.5):(lastEv>=0&&L.ev[lastEv]&&t>=L.ev[lastEv].t0&&t<L.ev[lastEv].t1?lastEv:L.ev.findIndex(e=>t>=e.t0&&t<e.t1)); if(ei!==lastEv){ lastEv=ei; singer(ei) }
+    if(FCH.length){ const f=FCH.find(x=>t>=x.t0&&t<x.t1)||null; if(f!==lastFc){ lastFc=f; if(f) FEL.textContent=f.text; FEL.classList.toggle("on",!!f) } }
     /* KEY POINT 與小亮點 */
     const kw=kpw.find(w=>t>=w.t0-.12&&t<w.t1+.45)||null, bi=kw?cl(Math.floor((t-kw.t0)/bs),-1,Math.round(kw.len)-1):-9;
     if(kw!==lastKP||bi!==lastBeat){ if(BC&&kw!==lastKP) bcKP(kw); ribbon(kw,bi); lastKP=kw; lastBeat=bi }

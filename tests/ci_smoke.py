@@ -20,6 +20,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   預熱      出道前 13 次公開:出道預告日程(整頁)、換日期與對調、五張正式預告照、公開過的再看一次(2026-12-26)
   回歸預告  定回歸日以後的 11 次公開:換日期、回歸日改了跟著移、試聽和 MV 預告、走到回歸日再看一次、第二次從頭(2026-12-26)
   個人活動  出道後的工作邀約:接、不接、同一天只能選一份、那幾天她外出、跟去、紀念畫面和說說話、每週的演滿 8 集、宣傳期自動停(2026-12-26)
+  粉絲文化  粉絲名公布以後:應援色和手燈、應援口號(轉播和演唱會的字)、15 封粉絲信、生日應援(2026-12-26)
   選單      選單、成員抽屜、日記、相簿
   時間      連續過 3 天(每個時段),途中跳出的視窗都關得掉
   宣傳期    試玩存檔跳到「宣傳期第 2 週」→ 待機室打一場歌 → 看結果 → 結束試玩回到正式存檔
@@ -1967,6 +1968,76 @@ async def g_solo(r):
     r.notes.append("五種工作")
 
 
+async def g_fanclub(r):
+    """粉絲文化(fanclub.js):公布粉絲名以前沒有 → 隔天選應援色和手燈 → 口號最多三個地方、轉播出現字 → 粉絲信(每一封都演得完、收進信盒)→ 生日應援(每位三個地方、一年一個)→ 演唱會的顏色"""
+    await r.boot(); await r.start(); pg = r.pg
+    miss = await pg.evaluate("""(()=>{ const T=FANCLUB_TEXT, out=[]; for(const m of M){ const L=T.letters[m.id]; if(L?.length!==3) out.push(m.id); L.forEach((x,i)=>{ if(x.t.length<4||x.t.length>6||!x.a.length||!x.b.length||x.C.length!==3||x.C.some(c=>!c.r.length||c.t.length>25)) out.push(m.id+i) }); for(const k of ['cafe','board','river']){ const b=T.bday[m.id]?.[k]; if(!b?.L.length||b.C.length!==2||b.C.some(c=>c.t.length>25)||!T.bday[m.id].sub[k]) out.push(m.id+k) } } if(T.colors.length!==6||T.sticks.length!==3||T.spots.some(s=>s.o.length!==4)) out.push('sel'); return out })()""")
+    r.bad_if(miss, f"粉絲文化少了文字 {miss[:5]}")
+    await pg.evaluate("""S.groupName='TESTGIRLS'; S.debuted=true; S.day=mileDays.fan_name; S.stats={fans:60,wins:3,winsByYear:{},firstWin:true,awards:[]}; S.mile=Object.fromEntries(Object.keys(DAILY.MILESTONES).map(k=>[k,0])); S.promo=null; S.promoHist=[{start:DEBUT_DAY,kind:'debut',title:'TEST',release:'',tracks:[],n:1}]; S.comeback=null; S.cbt=null; S.solo=null; S.fanc=null; S.concertNext=null; S.trips=[]; S.sick=null""")
+    go = """([d,m])=>{ S.day=d; S.min=m; S.slot=slotOfMin(m); S.sick=null; S.solo=null; if(S.life) S.life.inv=null; FANC.roll(); assign(); renderAll(); document.querySelectorAll('.bigev').forEach(e=>e.remove()); setPause('card',false); closePhone() }"""
+    d0 = await pg.evaluate("S.day"); await pg.evaluate(go, [d0, 1190])
+    a = await pg.evaluate("[fancBar(),fancCan(),fancChants(FANC.titles()[0].T,songTimeline(FANC.titles()[0].T)).length,fancChantOf('x').length,fancColor()]")
+    r.bad_if(a != ["", False, 0, 0, None], f"粉絲名公布以前就出現了 {a}")
+    # 應援色:晚上先演五個人吵,再選
+    await pg.evaluate(go, [d0 + 1, 1190]); await pg.evaluate("openPhone()"); await pg.wait_for_timeout(200); await pg.evaluate("document.querySelector('[data-app=fan]').click()"); await pg.wait_for_timeout(200); await r.audit("粉絲站", "#phone")
+    await pg.evaluate("document.querySelector('[data-fanc=color]').click()"); await pg.wait_for_timeout(500)
+    L = await pg.evaluate(_STEP, 0); r.bad_if(len(L) < 5, f"應援色會議沒有演完 {L}"); await pg.wait_for_selector(".fccol", timeout=5000); await pg.wait_for_timeout(400); await r.audit("選應援色", ".tzw")
+    await pg.evaluate("document.querySelector('[data-c=sky]').click(); document.querySelector('[data-s=rose]').click(); document.querySelector('.tzpub').click()"); await pg.wait_for_timeout(400)
+    a = await pg.evaluate("({c:S.fanc.color,s:S.fanc.stick,n:fancColor().n,svg:fancStick().includes('6C9BFF'),post:S.phone.feed.some(f=>f.code==='fanc-color'),fan:fanPosts().some(p=>p.text.includes('夜空')),raw:JSON.stringify([S.phone.feed,S.phone.threads.group,fanPosts()]).match(/\\{(色|燈|名|粉絲名|歌名)\\}/)})")
+    r.bad_if(a != {"c": "sky", "s": "rose", "n": "夜空", "svg": True, "post": True, "fan": True, "raw": None}, f"選完應援色不對 {a}")
+    # 口號:沒訂喊名字;最多三個地方;轉播出現字
+    tl = "(()=>{ const T=FANC.titles()[0].T; return fancChants(T,songTimeline(T)).map(x=>x.k) })()"
+    r.bad_if(await pg.evaluate(tl) != ["intro"], "沒訂口號時沒有喊名字")
+    await pg.evaluate("fancOpen('chant')"); await pg.wait_for_timeout(300); await r.audit("應援口號", ".tzw")
+    for k in ("intro", "verse", "last"):
+        await pg.evaluate("k=>{ document.querySelector(`[data-k=${k}]`).click(); document.querySelector('[data-i=\"1\"]').click() }", k)
+        if k == "verse":
+            await r.audit("挑一句口號", ".tzd")
+        await pg.evaluate("document.querySelector('.tzok').click()")
+    a = await pg.evaluate("document.querySelector('[data-k=pre]').click(), !!document.querySelector('.tzd')"); r.bad_if(a or await pg.evaluate(tl) != ["intro", "verse", "last"], "口號可以選超過三個地方")
+    await pg.evaluate("document.querySelector('[data-k=verse]').click(); document.querySelector('.tzrm').click()"); r.bad_if(await pg.evaluate(tl) != ["intro", "last"], "口號拿不掉"); await pg.evaluate("teaseBack()"); await pg.wait_for_timeout(350)
+    await pg.evaluate("(()=>{ const T=FANC.titles()[0].T, x=fancChants(T,songTimeline(T))[1]; openStagePlay(T,{bc:{show:{n:'MUSIC VAULT'},group:'TESTGIRLS',title:'TEST',end:'ys',segs:[[x.t0-.2,x.t1+20]]}}) })()")
+    try:
+        await pg.wait_for_selector(".sp2-fan.on", timeout=15000); r.bad_if(await pg.evaluate("document.querySelector('.sp2-fan').textContent") != "一直都在!", "轉播的口號不對")
+    except Exception:
+        r.problems.append("轉播沒有出現應援口號")
+    await pg.evaluate("closeStagePlay()")
+    # 粉絲信:15 封都演得完,同一個人不連續
+    order = []; day = await pg.evaluate("S.day")
+    for i in range(15):
+        c = None
+        for _ in range(60):
+            day += 1; await pg.evaluate(go, [day, 1230]); c = await pg.evaluate("(()=>{ const c=FANC.letNow(); return c&&{...c,w:S.where[c.id]} })()")
+            if c: break
+        if not c or c["w"] != "living":
+            r.problems.append(f"第 {i+1} 封信沒有出現 {c}"); break
+        order.append(c["id"]); m0 = await pg.evaluate("S.min"); await pg.evaluate("visit('living')"); await pg.wait_for_timeout(120)
+        for _ in range(40):
+            if await pg.evaluate("!!document.querySelector('.fclet')||(document.querySelector('#vbox').click(),false)"): break
+            await pg.wait_for_timeout(60)
+        if i % 5 == 0: await pg.wait_for_timeout(3600)
+        await r.audit(f"粉絲信 {i+1}", ".fclet"); await pg.evaluate("document.querySelector('.fclb').click()"); L = await pg.evaluate(_STEP, i % 3); await pg.wait_for_timeout(350)
+        o = await pg.evaluate("c=>({n:S.fanc.let.read.length,mem:!!S.memx[c.id+'FanLetter'+(c.n+1)],cur:S.fanc.let.cur,m:S.min,v:!!V})", c)
+        r.bad_if(o["n"] != i + 1 or not o["mem"] or o["cur"] or o["m"] <= m0 or o["v"] or len(L) < 3, f"第 {i+1} 封信之後不對 {o} {L}")
+    r.bad_if(any(x == y for x, y in zip(order, order[1:])) or any(order.count(x) != 3 for x in set(order)), f"粉絲信的順序不對 {order}")
+    await pg.evaluate("fancOpen('box')"); await pg.wait_for_timeout(300); await r.audit("信盒", ".fcbox>header,.fcbox>footer"); r.bad_if(await pg.evaluate("document.querySelectorAll('[data-l]').length") != 15, "信盒少了信"); await pg.evaluate("document.querySelector('[data-l]').click(); teaseBack(); teaseBack()"); await pg.wait_for_timeout(350)
+    # 生日應援:每位三年去三個地方,第四年沒有
+    for j, (i, mm, dd) in enumerate((("hr", 5, 27), ("ys", 8, 14), ("he", 10, 3), ("tr", 12, 21), ("hy", 2, 9))):
+        for y in range(4):
+            yy = 2018 + y; await pg.evaluate("S.concertNext=null; S.trips=[]"); d = await pg.evaluate("([y,m,d])=>Math.round((new Date(y,m-1,d)-dateOf(0))/864e5)", [yy, mm, dd]); await pg.evaluate(go, [d + 1, 960]); await pg.evaluate("S.trips=[]")
+            b = await pg.evaluate("(()=>{ const b=FANC.bdayNow(); return b&&{id:b.id,n:b.left.length,no:FANC.bdayWhy(b)} })()")
+            if y == 3:
+                r.bad_if(b, f"{i} 第四年還有生日應援 {b}"); continue
+            if b != {"id": i, "n": 3 - y, "no": ""}:
+                r.problems.append(f"{i} {yy} 的生日應援不對 {b}"); break
+            await pg.evaluate("fancOpen('bday')"); await pg.wait_for_timeout(150)
+            if y == 0 or j == 0: await r.audit(f"{i} 生日應援 {y+1}", ".tzw")
+            await pg.evaluate("document.querySelector('.tzpub').click()"); await pg.wait_for_timeout(300); L = await pg.evaluate(_STEP, y % 2); await pg.wait_for_timeout(150)
+            o = await pg.evaluate("({n:S.fanc.bday.length,no:FANC.bdayNow()&&FANC.bdayWhy(FANC.bdayNow()),v:!!V})"); r.bad_if(o != {"n": j * 3 + y + 1, "no": "今年去過了", "v": False} or len(L) < 4, f"{i} {yy} 看完以後不對 {o} {L}")
+    p = await pg.evaluate("[...pausers].filter(x=>/^fan/.test(x))"); r.bad_if(p, f"時間還停著 {p}")
+    r.notes.append("15 封信、15 個生日應援")
+
+
 async def g_smooth(r):
     """2026-12-25:A55 停頓的修正(圖一張一張備好再出現)還在:對話、演唱會、過場;底下的地圖不會在過場中重畫。"""
     await r.boot()
@@ -2069,6 +2140,7 @@ GROUPS = [
     ("預熱", g_tease),
     ("回歸預告", g_cbtease),
     ("個人活動", g_solo),
+    ("粉絲文化", g_fanclub),
     ("平衡", g_balance),
     ("出道日", g_debut),
     ("年末頒獎", g_awards),
