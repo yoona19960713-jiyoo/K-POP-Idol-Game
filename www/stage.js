@@ -67,12 +67,14 @@ const weekOf=i=>Math.floor(i/6)+1, showOf=i=>SHOWS[i%6];
 let seed=0; const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
 
 function defaultPlan(){return {looks:Object.fromEntries(M.map(m=>[m.id,(LOOKS.find(l=>l.g)||LOOKS[0])?.id||""])),ver:"orig",mic:"half",cam:SONG.killer,end:SONG.center,rest:{}}}
-/* 演出服裝(2026-10-29 使用者:可以自己排;忘了排就自動挑):這張專輯的打歌服(團體服優先)→ 她在這張專輯的造型 → 最近一張專輯的打歌服 → 其他。
+/* 演出服裝(2026-10-29 使用者:可以自己排;忘了排就自動挑):這張專輯的打歌服(團體服優先)→ 她在這張專輯的造型 → 風格最接近這首歌的打歌服 → 其他。
    同一個宣傳期裡盡量每場換一套;你自己在這張專輯排過的(lookAlb)就照你排的 */
 const curAlb=()=>{ const P=window.promoInfo?.(); return P?.active?"a"+P.n:(window.albumList?.().find(a=>a.upcoming)?.key||"a1") };
 const albN=k=>+(String(k||"").match(/^a(\d+)$/)?.[1]||0);
-function autoLook(mid,avoid){ const A=curAlb(), ok=LOOKS.filter(l=>l.g||l.own===mid), st=ok.filter(l=>l.occ==="打歌舞台");
-  const tiers=[st.filter(l=>l.alb===A&&l.g),st.filter(l=>l.alb===A),st.slice().sort((a,b)=>albN(b.alb)-albN(a.alb)||b.t-a.t),ok];
+function autoLook(mid,avoid,song=SONG,A=curAlb()){ const ok=LOOKS.filter(l=>l.g||l.own===mid), st=ok.filter(l=>l.occ==="打歌舞台");
+  /* 2026-12-26:這張專輯還沒有打歌服時,挑風格最接近這首歌的團體打歌服(以前拿最新專輯的,甜蜜的歌也會穿到暗黑系) */
+  const far=l=>Math.round(AX.reduce((x,k)=>x+(l.a[k]-song.target[k])**2,0)), near=(a,b)=>far(a)-far(b)||albN(b.alb)-albN(a.alb)||b.t-a.t;
+  const tiers=[st.filter(l=>l.alb===A&&l.g),st.filter(l=>l.alb===A),st.filter(l=>l.g).sort(near),st.slice().sort(near),ok];
   for(const c of tiers){ if(!c.length) continue; const f=c.filter(l=>l.id!==avoid); return (f[0]||c[0]).id } return "" }
 /* ---------- 1.2 第 1 包(2026-11-03):每首歌自己的打歌服,打歌時照順序輪流 ----------
    存在企劃室的 R.stageLooks[歌曲代號]={list:[造型代號…],mode:"show"(每場換)|"week"(每週換),out:[移出過的]},跟著企劃室一起上雲端;演唱會唱這首時也照這份(第 3 包)。
@@ -305,6 +307,7 @@ function open(){ shell(); loadLinked(); checkToday(); OPEN=true; setPause("tv",t
 function close(){ $("#stageFac").classList.add("hide"); $("#tvRes").classList.add("hide"); setPause("tv",false); OPEN=false; window.tvRoomRender?.() }
 window.openStageRoom=open;
 /* 2026-12-24 跟一整天(promoday.js):生放送時間到了才上台。之前只確認準備單(S.okIdx);看轉播 = 打開這裡直接到上台前確認 */
+window.stageAutoLook=(mid,mood,alb)=>{ loadLinked(); return autoLook(mid,"",{target:targetOf({mood})},alb) };   // 2026-12-26:自動檢查用,看某種曲風會自動穿哪套
 window.stagePlanOk=()=>{ try{ loadLinked() }catch(e){} return S.okIdx!=null&&S.okIdx===S.idx };
 window.stageGoConfirm=()=>{ open(); if(TODAY.state!=="ready") return; const G=window.promoLiveGate?.(); if(G&&!G.open) return;
   if(!S.plan?.end&&+S.year>=2017){ toast2("先選 Ending 鏡頭,再按「確認上台」"); return } confirmSheet() };

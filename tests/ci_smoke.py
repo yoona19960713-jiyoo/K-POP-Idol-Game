@@ -31,7 +31,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   存檔備份  手動備份 → 回到那一份(回去前先另外備份目前的進度)(2026-11-30)
   停頓      對話、演唱會、過場的圖都先備好再出現(A55 自測的停頓,2026-12-25)
   雙人長對話  兩位成員都到片段標示的關係階段才演(2026-12-25)
-  演唱會造型  首場和「自動」造型的演唱會,從開場到安可五個人都有衣服(2026-12-26)
+  演唱會造型  首場和「自動」造型的演唱會,從開場到安可五個人都有衣服;新專輯沒有打歌服時照曲風挑(2026-12-26)
   紀錄與一鍵工具  出道後不辦月評、三冠王/大滿貫/一週全殺、獎盃牆「紀錄」、一鍵效能自測不動存檔、一鍵匯出給大腦的 ZIP(2026-11-30)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -1260,6 +1260,12 @@ async def g_concertdress(r):
     r.bad_if(o["pick"] != ["CI-F"] * n, f"玩家指定的演唱會造型沒有穿上({o['pick']})")
     r.bad_if(o["enc"] != ["CI-M"] * (n - 1) + ["CI-E"], f"安可沒有換上安可的造型({o['enc']})")
     r.notes.append("首場與「自動」演唱會從開場到安可,五個人都有衣服")
+    p = await r.pg.evaluate("""(()=>{ const off=Object.values(ITEMS).filter(l=>l.occasion==='打歌舞台'&&!l.deleted), keep=WMEM; off.forEach(l=>l.deleted=true); if(!Object.keys(WMEM||{}).length) WMEM=Object.fromEntries(M.map((m,i)=>['m'+(i+1),m.id]));
+      const mk=(code,album,sweet,lively,fancy)=>{ ITEMS[code]={kind:'look',type:'group',code,name:code,occasion:'打歌舞台',album,attrs:{sweet,pure:0,lively,fancy,retro:0},members:Object.fromEntries(Object.keys(WMEM).map(k=>[k,{}]))} };
+      mk('CI-DARK','a1',2,0,-1); mk('CI-SWEET','',-2,-1,-1); mk('CI-COOL','',-1,-2,1);
+      const f=(mood,alb)=>[...new Set(M.map(m=>stageAutoLook(m.id,mood,alb)))].join('+'), out=[f('自信','a1'),f('甜蜜','a1'),f('甜蜜','a9'),f('清涼','a9'),f('自信','a9')];
+      ['CI-DARK','CI-SWEET','CI-COOL'].forEach(c=>delete ITEMS[c]); off.forEach(l=>delete l.deleted); WMEM=keep; return out })()""")
+    r.bad_if(p != ["CI-DARK", "CI-DARK", "CI-SWEET", "CI-COOL", "CI-DARK"], f"自動挑的打歌服跟曲風不合({p})")
 
 
 async def g_simfix(r):
