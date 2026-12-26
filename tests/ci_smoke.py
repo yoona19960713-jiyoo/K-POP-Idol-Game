@@ -18,6 +18,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   四季背景  每個地點、每個時段、四個季節的背景圖都讀得到;冬天的房間用積雪的那張(2026-12-25)
   手機      8 個 App
   預熱      出道前 13 次公開:出道預告日程(整頁)、換日期與對調、五張正式預告照、公開過的再看一次(2026-12-26)
+  回歸預告  定回歸日以後的 11 次公開:換日期、回歸日改了跟著移、試聽和 MV 預告、走到回歸日再看一次、第二次從頭(2026-12-26)
   選單      選單、成員抽屜、日記、相簿
   時間      連續過 3 天(每個時段),途中跳出的視窗都關得掉
   宣傳期    試玩存檔跳到「宣傳期第 2 週」→ 待機室打一場歌 → 看結果 → 結束試玩回到正式存檔
@@ -1853,6 +1854,57 @@ async def g_tease(r):
     r.notes.append(f"13 次公開,等她們的人 {o['f']:.1f} 萬")
 
 
+async def g_cbtease(r):
+    """回歸預告(cbtease.js):定回歸日 → 換日期 → 11 次公開走到回歸日 → 再看一次;回歸日改了日程跟著移;取消再定、最短 14 天、文字齊全"""
+    await r.boot(); await r.start(); pg = r.pg
+    miss = await pg.evaluate("""(()=>{ const X=CBTEASE_TEXT, out=[], ids=M.map(m=>m.id); for(const k of ['concept','track','snip','live']) for(const id of ids) if(!X.post[k][id]?.length) out.push(k+id);
+        for(const id of ids){ for(const w of ['first','mid','last']) if(!X.react[id]?.[w]) out.push('react'+id+w); for(const t of ['day','secret','qa']) if(!X.live[id]?.topic[t]) out.push('live'+id+t) } for(const k of Object.keys(CBTEASE.KIND)) if(!X.fan[k]?.length) out.push('fan'+k); return out })()""")
+    r.bad_if(miss, f"回歸預告少了文字 {miss[:5]}")
+    await pg.evaluate("""S.groupName='TESTGIRLS'; S.tease=null; S.debuted=true; S.day=DEBUT_DAY+90; S.stats={fans:60,wins:3,winsByYear:{},firstWin:true,awards:[]}; S.hype=0;
+        S.mile=Object.fromEntries(Object.keys(DAILY.MILESTONES).map(k=>[k,0])); S.promo={start:DEBUT_DAY,kind:'debut',title:'TEST',release:'',tracks:[],n:1}; S.promoHist=[{...S.promo}]; S.comeback=null; S.cbt=null""")
+    go = """([d,m])=>{ S.day=d; S.min=m; S.slot=SLOTS.findIndex(s=>m>=s.from&&m<s.to); S.whereKey=''; CBTEASE.ensure(); document.querySelectorAll('.bigev').forEach(e=>e.remove()); setPause('card',false); closePhone() }"""
+    d0 = await pg.evaluate("S.day")
+    await pg.evaluate(go, [d0, 1150]); r.bad_if(await pg.evaluate("cbTeaseDockHTML()||cbTeaseCan()"), "沒定回歸日就出現回歸預告")
+    o = await pg.evaluate("(()=>{ setComeback(S.day+14); const a=CBTEASE.upcoming().length; setComeback(S.day+30); const b=CBTEASE.upcoming(), n=!!cbTeaseDockHTML(), w=CBTEASE.why('plan'); return {a,n,w,b:b.map(x=>S.comeback-x.day)} })()")
+    r.bad_if(o["a"] != 11 or o["n"] or not o["w"] or o["b"] != [16, 14, 13, 12, 11, 10, 8, 6, 5, 3, 1], f"回歸預告排的日期不對 {o}")
+    mv = await pg.evaluate("""(()=>{ const at=k=>S.comeback-CBTEASE.upcoming().find(x=>x.key===k).day; S.cbt.when=CBTEASE.move('snip#1',S.comeback-7); const a=at('snip#1'); S.cbt.when=CBTEASE.move('track#1',S.comeback-7); const b=[at('track#1'),at('snip#1')];
+        setComeback(S.comeback+5); CBTEASE.ensure(); const c=[at('track#1'),at('snip#1'),at('live#1')]; const bad=CBTEASE.move('live#1',S.comeback-9)||CBTEASE.move('mv#1',S.comeback-1); S.comeback=null; const off=cbTeaseCan(); setComeback(S.day+16); CBTEASE.ensure(); S.cbt.when={}; return {a,b,c,bad:!!bad,off} })()""")
+    r.bad_if(mv["a"] != 7 or mv["b"] != [7, 8] or mv["c"] != [7, 8, 1] or mv["bad"] or mv["off"], f"回歸預告換日期不對 {mv}")
+    for i in range(11):
+        d = await pg.evaluate("CBTEASE.upcoming()[0].day"); await pg.evaluate(go, [d, 1150]); await pg.evaluate("openPhone()"); await pg.wait_for_timeout(250)
+        if i == 0: await r.audit("手機的回歸預告", "#phone")
+        await pg.evaluate("document.querySelector('[data-app=cbtease]').click()"); await pg.wait_for_timeout(350)
+        if i in (0, 5, 10): await r.audit(f"回歸預告日程({i} 次之後)", ".tzw")
+        if i == 0:
+            await pg.evaluate("document.querySelector('[data-u=\"mv#1\"]').click()"); await pg.wait_for_timeout(250); await r.audit("回歸預告換日期", ".tzd"); await pg.evaluate("teaseBack(); CBTEASE.choose()"); await pg.wait_for_timeout(350); await r.audit("回歸:選要公開什麼", ".tzk"); await pg.evaluate("teaseBack()"); await pg.wait_for_timeout(350)
+        lab = await pg.evaluate("(()=>{ const b=document.querySelector('.tzpub'), t=b.textContent; b.click(); return t })()")
+        if lab == "今天要公開什麼?": raise Fail(f"回歸預告第 {i+1} 次:建議的那一種不能公開")
+        await pg.wait_for_selector(".tzok", timeout=8000); await pg.wait_for_timeout(350); await r.audit(f"回歸決定卡片 {i+1}", ".tzk")
+        await pg.evaluate("document.querySelector('.tzk .tzok').click()"); await pg.wait_for_timeout(450)
+        for _ in range(200):
+            if not await pg.evaluate("!!V"): break
+            await pg.evaluate("(()=>{ const l=document.querySelector('#leave'); if(l&&l.offsetParent){ l.click(); return } const c=[...document.querySelectorAll('#vopts button')].find(b=>b.offsetParent&&!b.disabled); if(c) c.click(); else document.querySelector('#vbox')?.click() })()")
+            await pg.wait_for_timeout(40)
+        else:
+            raise Fail("回歸前夜直播演不完")
+        if lab not in ("公開日程表", "公開曲目表", "公開倒數直播"):
+            await pg.wait_for_selector(".tzv .see", timeout=9000); await pg.evaluate("document.querySelector('.tzv .see').click()"); await pg.wait_for_timeout(600); await r.audit(f"回歸公開 {i+1}", ".tzv")
+        while await pg.evaluate("teaseBack()"): await pg.wait_for_timeout(330)
+        r.bad_if(await pg.evaluate("pausers.has('cbwall')||pausers.has('cbreveal')||pausers.has('tease')"), "關掉回歸預告以後時間還停著")
+    o = await pg.evaluate("({n:S.cbt.list.length,h:S.hype,t:fanPosts().map(p=>p.text).join('')+JSON.stringify(S.phone.feed.map(f=>f.lines)),e:S.cbt.list.filter((e,i,a)=>i&&a[i-1].day>=e.day).length})")
+    r.bad_if(o["n"] != 11 or not 9.9 < o["h"] < 10.1 or o["e"] or "undefined" in o["t"] or "{團" in o["t"], f"11 次公開後不對(次數 {o['n']}、話題 {o['h']})")
+    await pg.evaluate("S.day=S.comeback; S.min=700; S.slot=1; window.timelineOnDayStart()"); await pg.wait_for_timeout(1500)
+    await pg.evaluate("document.querySelector('#bigOk')?.click()"); await pg.wait_for_timeout(700)
+    d = await pg.evaluate("({done:S.cbt.done,can:cbTeaseCan(),dock:cbTeaseDockHTML(),kind:S.promo.kind})")
+    r.bad_if(not d["done"] or not d["can"] or d["dock"] or d["kind"] != "comeback", f"回歸當天沒有收好 {d}")
+    await pg.evaluate("cbTeaseOpen()"); await pg.wait_for_timeout(350)
+    for j in range(11):
+        await pg.evaluate("j=>document.querySelector(`.tzw [data-e=\"${j}\"]`).click()", j); await pg.wait_for_selector(".tzv", timeout=9000); await pg.wait_for_timeout(300); await r.audit(f"回歸再看一次 {j+1}", ".tzv"); await pg.evaluate("teaseBack()"); await pg.wait_for_timeout(320)
+    await pg.evaluate("teaseBack(); S.day+=60; setComeback(S.day+20); CBTEASE.ensure()")
+    r.bad_if(await pg.evaluate("S.cbt.done||S.cbt.list.length||S.cbt.n!==2"), "第二次回歸沒有從頭開始")
+    r.notes.append("11 次公開")
+
+
 async def g_smooth(r):
     """2026-12-25:A55 停頓的修正(圖一張一張備好再出現)還在:對話、演唱會、過場;底下的地圖不會在過場中重畫。"""
     await r.boot()
@@ -1953,6 +2005,7 @@ GROUPS = [
     ("跟一整天", g_promoday),
     ("榜單", g_chart),
     ("預熱", g_tease),
+    ("回歸預告", g_cbtease),
     ("平衡", g_balance),
     ("出道日", g_debut),
     ("年末頒獎", g_awards),
