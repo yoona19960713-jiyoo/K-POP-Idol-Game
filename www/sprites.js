@@ -496,24 +496,45 @@ async function composeMain(baseU,patchU,at){ const ld=s=>new Promise((ok,no)=>{c
 /* 2026-11-11 全面審視:表情改成「要用到才合成」。以前每一套衣服一讀進來就把 11 種表情全部合成(每套約 11 張全身圖的編碼,佔工作執行緒和記憶體),
    但地圖、剖面圖上的小人只用平常的表情。現在 needDyn(code,mid) 只讀平常那張;needDyn(code,mid,true)(對話、過場、迎接、要某個表情時)才合成其他表情 */
 const DYNFULL=new Set(), WANTFULL=new Set();
-window.needDyn=(code,mid,full)=>{ const k=code+"@"+mid;
+window.needDyn=(code,mid,full)=>{ const k=code+"@"+mid; dynUse(k);
   if(LOADING.has(k)){ if(full) WANTFULL.add(k); return }
   if(DYN[k]&&(!full||DYNFULL.has(k))) return;
   LOADING.add(k);
   (async()=>{ const slot=Object.keys(WMEM).find(s=>WMEM[s]===mid), mm=ITEMS[code]?.members?.[slot], sp=mm?.sprites; if(!sp) return;
-    if(!mm.faces){ if(DYN[k]){ DYNFULL.add(k); return } const o={}; for(const e of EXS){ const u=await getBlob(sp[e]); if(u) o[e]=toBlobURL(u) } if(o.neutral){DYN[k]=o; DYNFULL.add(k); rerender(); window.dynArrived?.(code,mid)} return }   // 舊的格式:12 張全身
-    const nu=await getBlob(sp.neutral); if(!nu) return; let o=DYN[k];
+    if(!mm.faces){ if(DYN[k]){ DYNFULL.add(k); return } const o={}; for(const e of EXS){ const u=await getBlob(sp[e],true); if(u) o[e]=toBlobURL(u) } if(o.neutral){DYN[k]=o; DYNFULL.add(k); rerender(); window.dynArrived?.(code,mid)} return }   // 舊的格式:12 張全身
+    const nu=await getBlob(sp.neutral,true); if(!nu) return; let o=DYN[k];
     if(!o){ o={neutral:toBlobURL(nu)}; DYN[k]=o; rerender(); window.dynArrived?.(code,mid) }   // 2.0 第七個大腦:正在顯示的對話立繪換上這套(以前讀好前就畫的人整段都是白 T)
     if(!(full||WANTFULL.has(k))) return;   // 只要平常那張(地圖、剖面圖)
     DYNFULL.add(k); WANTFULL.delete(k);
     const W=composer(), bid=++cwId; let first=true;
-    for(const e of ORDER_EX){ const pu=mm.faces[e]&&await getBlob(mm.faces[e]); if(!pu) continue;
+    for(const e of ORDER_EX){ const pu=mm.faces[e]&&await getBlob(mm.faces[e],true); if(!pu) continue;
       try{ let blob;
         if(W){ const id=++cwId; blob=await new Promise(r=>{ cwWait.set(id,d=>r(d.blob||null)); W.postMessage({id,bid,at:mm.fat,patch:dataBlob(pu),...(first?{base:dataBlob(nu)}:{})}) }); first=false }
         else blob=await composeMain(nu,pu,mm.fat);
         if(blob) o[e]=URL.createObjectURL(blob) }catch(err){ window.logErr?.("立繪合成",err) } }
     window.dynArrived?.(code,mid);   // 表情都合成好了:正在顯示的表情如果先用代替的,換成正確的
     if(W) W.postMessage({free:bid}) })().finally(()=>{ LOADING.delete(k); if(WANTFULL.has(k)&&!DYNFULL.has(k)) window.needDyn(code,mid,true); else WANTFULL.delete(k) }) };   // 每一套各自一個 bid,同時載好幾套也不會拿錯底圖
+/* 2026-12-26(流暢度與用量):看過的衣服不能一直留在記憶體。以前一位成員一套(12 張表情)約 5 MB,整場遊戲都不放掉,
+   衣服越多、玩越久佔越多(16 套五人衣服約 400 MB)。現在表情圖超過 480 張(約 150 MB)時,從最久沒用的開始放掉,降到 400 張。
+   十分鐘內用過的、正在畫面上的、每日穿搭排好的都不動;過場、對話、演唱會、打歌轉播進行中也不動。之後再穿到就跟第一次一樣重新讀,畫質不變。
+   原始資料(getBlob 的第二個參數 true)也不另外留一份:立繪已經在 DYN 裡 */
+const USED=new Map(), DYN_MAX=480, DYN_LOW=400, DYN_KEEP=600000;
+function dynUse(k){ USED.delete(k); USED.set(k,Date.now()) }
+window.dynUse=dynUse;
+window.dynTrim=(o={})=>{ const max=o.max??DYN_MAX, low=o.low??Math.min(DYN_LOW,max), keep=o.keep??DYN_KEEP;
+  if(covered()||document.querySelector("#spv,.cine")) return 0;
+  let n=0; for(const d of Object.values(DYN)) n+=Object.keys(d).length; if(n<=max) return 0;
+  const shown=[...document.querySelectorAll("img,[style*='blob:']")].map(e=>(e.getAttribute("src")||"")+" "+(e.getAttribute("style")||"")).join("\n");
+  const wear=new Set(); for(const [mid,w] of Object.entries(S.wear?.m||{})) for(const c of Object.values(w||{})) if(typeof c==="string") wear.add(c+"@"+mid);
+  for(const k of Object.keys(DYN)) if(!USED.has(k)) USED.set(k,0);
+  const old=[]; let out=0;
+  for(const [k,t] of [...USED].sort((a,b)=>a[1]-b[1])){ if(n<=low||Date.now()-t<keep) break;
+    const d=DYN[k]; if(!d){ if(!LOADING.has(k)) USED.delete(k); continue } if(LOADING.has(k)||wear.has(k)) continue;
+    const us=Object.values(d).filter(u=>String(u).startsWith("blob:")); if(us.some(u=>shown.includes(u))) continue;
+    delete DYN[k]; DYNFULL.delete(k); USED.delete(k); n-=Object.keys(d).length; out++; old.push(...us) }
+  if(old.length) setTimeout(()=>old.forEach(u=>URL.revokeObjectURL(u)),o.wait??60000);   // 晚一點才真的放掉,剛好有人在讀也不會破圖
+  return out };
+window.every?.(60000,()=>{ try{ window.dynTrim() }catch(e){ window.logErr?.("立繪記憶體",e) } },{bg:true});
 window.dynBusy=k=>LOADING.has(k);   // 2.0 第七個大腦:這一套的表情還在合成(回來時的迎接要等合成完才出場)
 
 /* ---- 立繪瘦身(2026-10-30,省雲端空間):舊格式是 12 張全身,改成 1 張全身+11 張頭部那一段;直接從現有的立繪裁,不用原圖、不重新去背 ---- */
