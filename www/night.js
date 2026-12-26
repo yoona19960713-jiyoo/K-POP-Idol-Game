@@ -2,7 +2,7 @@
 /* =====================================================================
    深夜(改版 1.0 第 4 輪後半)
    每天晚上先決定今晚會發生什麼(用日期當種子,重新整理也一樣):
-     失眠 insomnia:00:30~02:30,某個人睡不著,在客廳或廚房(日和想家、藝瑟壓力最常見)
+     失眠 insomnia:00:30~02:30,某個人睡不著,在客廳或廚房,偶爾在她自己的房間(日和想家、藝瑟壓力最常見)
      宵夜 snack  :23:10~00:40,某個人偷偷在廚房煮泡麵、或在便利商店(泰梨、夏恩、河嵐最常見)
      頂樓 roof   :23:00~01:00,某個人在頂樓吹風
      訊息 msg    :23:30~01:30 之間,某個人傳一則深夜訊息
@@ -23,10 +23,21 @@ function plan(){ if(S.night?.day===S.day) return S.night; const r=rng(seedOf(S.d
   for(const k of ["roof","snack","insomnia"]){ const boost=M.some(m=>rcRoom[k+m.id]); if(!(r()<(boost?Math.max(CH[k],.6):CH[k]))) continue;
     const w=Object.fromEntries(Object.entries(P[k]).map(([id,v])=>[id,rcRoom[k+id]?v*6+3:v])), id=pick(w);
     const room=rcRoom[k+id]||(k==="roof"?"roof":k==="snack"?(r()<.7?"kitchen":"store"):(r()<.6?"living":"kitchen"));
-    ev.push({k,id,room,from:WIN[k][0],to:WIN[k][1],done:0}) }
+    const bed=k==="insomnia"&&!rcRoom[k+id]?bedPlan(id):null;   // 2026-12-26:偶爾是在她自己的房間(內容庫有寫在她房間、今晚演得到的失眠才排;客廳和廚房仍是主要的)
+    ev.push(bed?{k,id,room:"bed_"+id,from:bed[0],to:bed[1],done:0}:{k,id,room,from:WIN[k][0],to:WIN[k][1],done:0}) }
   const msg=r()<CH.msg?{id:pick(P.msg),at:1410+Math.floor(r()*12)*10,sent:0}:null;
   return S.night={day:S.day,ev,msg} }
+/* 失眠排在她自己的房間:內容庫要有她的、寫在她房間的失眠(關係段落、日期、季節、天氣、冷卻都合),而且寫的鐘點和失眠的時段至少重疊半小時。
+   回傳今晚的時段 [from,to](照挑到那一則的鐘點縮短,走進去才演得到它),不排就回傳 null。有沒看過的:三成;都看過:一成多 */
+function bedFits(id){ const band=DY.bandOf(stageOf(id)), [a,b]=WIN.insomnia, out=[];
+  for(const sn of snips()){ if(sn.type!=="night"||sn.nk!=="insomnia"||sn.room!=="bed_"+id||!(sn.member===id||sn.who?.[0]===id)||(sn.band&&sn.band!==band)||!sn.nodes?.start) continue;
+    if(!dateOk(sn)||(sn.season&&sn.season!==seasonOf(dateOf(S.day)))||(sn.wx&&sn.wx!==wxNow())||(window.SNFIT&&!SNFIT.air(sn))||(S.seen[sn.code]!=null&&S.day-S.seen[sn.code]<(sn.cd||5))) continue;
+    const f=Math.max(a,sn.hour?sn.hour[0]*60:a), t=Math.min(b,sn.hour?sn.hour[1]*60:b); if(t-f>=30) out.push({sn,f,t}) }
+  return out }
+function bedPlan(id){ const L=bedFits(id); if(!L.length) return null; const r=rng(seedOf(S.day,"nightbed",id)), fresh=L.filter(x=>S.seen[x.sn.code]==null);
+  if(!(r()<(fresh.length?.3:.12))) return null; const P=fresh.length?fresh:L, x=P[Math.floor(r()*P.length)]; return [x.f,x.t] }
 const live=e=>!e.done&&S.min>=e.from&&S.min<e.to;
+window.nightAwake=id=>plan().ev.some(e=>live(e)&&e.k==="insomnia"&&e.id===id&&e.room==="bed_"+id);   // 她在自己房間睡不著:地圖上她的房間寫「燈還亮著」
 window.nightWhere=()=>{ for(const e of plan().ev) if(live(e)){ S.where[e.id]=e.room; if(S.doing) S.doing[e.id]=DOING[e.k] } };
 window.nightKey=()=>plan().ev.filter(live).map(e=>e.k+e.id).join(",");
 /* 深夜訊息:時間到了就傳(有選項的內容庫版本可以回) */
@@ -36,7 +47,7 @@ window.nightTick=()=>{ const m=plan().msg; if(!m||m.sent||S.min<m.at||S.min>=m.a
 /* ---------- 內建版本 ---------- */
 const N=t=>["",t];
 const FB={
-  insomnia:{sc:{living:"深夜的宿舍只剩冰箱的嗡嗡聲。客廳只開了一盞小燈,沙發上縮著一個人影。",kitchen:"大家都睡了,廚房的燈卻還亮著,水壺剛燒開,冒著白白的蒸氣。"},
+  insomnia:{sc:{living:"深夜的宿舍只剩冰箱的嗡嗡聲。客廳只開了一盞小燈,沙發上縮著一個人影。",kitchen:"大家都睡了,廚房的燈卻還亮著,水壺剛燒開,冒著白白的蒸氣。",bed:"深夜的走廊一片漆黑,只有她的房門縫透出一線光。你輕輕敲了門。"},
     in:"(她抱著膝蓋,看到你時愣了一下。)",out:"(過了一陣子,她的眼皮慢慢變重,打了一個小小的呵欠。)",
     C:[["(坐到她旁邊,陪她一起發呆。)","陪著",3],["「要不要喝杯溫牛奶?我去熱。」","出手幫忙",3],["「睡不著也沒關係,我陪你聊到想睡。」","安慰",2]],
     s:{ys:["……代表也還沒睡?我在想明天的練習表,想著想著就睡不著了。","shy"],tr:["……睡不著。在想歌詞。","neutral"],hy:["……代表。我睡不著。……有點想家。","shy"],
@@ -60,7 +71,7 @@ const FB={
 const MSG_FB={ys:["代表還醒著嗎?今天謝謝你。早點睡喔。"],tr:["……還沒睡?","沒事。晚安。"],hy:["代表,おやすみなさい。今天也辛苦了。"],
   he:["代表~睡前記得喝水!晚安晚安~"],hr:["代表!我剛剛夢到我們出道了!……啊,我還沒睡著。晚安!"]};
 function fallback(k,id,room){ const F=FB[k]; if(!F||!F.s[id]) return null;
-  return {code:`fbnight-${k}-${id}`,type:"night",nk:k,member:id,who:[id],cd:0,sc:F.sc[room]||Object.values(F.sc)[0],
+  return {code:`fbnight-${k}-${id}`,type:"night",nk:k,member:id,who:[id],cd:0,sc:F.sc[room]||(String(room).startsWith("bed_")&&F.sc.bed)||Object.values(F.sc)[0],
     nodes:{start:{L:[N(F.in),[id,...F.s[id]]],C:F.C.map(([t,s,g])=>({t,s,to:id,g,next:"b"}))},b:{L:[N(F.out),[id,...F.e[id]]],C:[]}}} }
 function fromLib(k,id,room){ const band=DY.bandOf(stageOf(id)), h=S.min/60;
   const L=snips().filter(sn=>sn.type==="night"&&sn.nk===k&&(!window.SNFIT||SNFIT.ok(sn))&&(sn.member===id||sn.who?.[0]===id)&&(!sn.band||sn.band===band)&&(!sn.room||!room||sn.room===room)
