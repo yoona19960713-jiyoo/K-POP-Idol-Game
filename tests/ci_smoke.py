@@ -30,6 +30,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   雲端同步  假的雲端:第一次上傳、兩台裝置進度不同時選雲端/選這台、讀雲端前先備份、回到前景接上(2026-11-30)
   雲端用量  用到七成時提醒一次、選單的「!」看過就消失;檢查沒在用的舊圖只數不刪(2026-12-26)
   存檔安全  新裝置先玩再登入、本機存檔壞掉、上傳後沒收到回覆、兩個分頁、重新開始、同一天的備份、小功能出錯、空間滿、台灣時區(2026-12-26 健檢)
+  企劃備份  歌曲企劃和待機室:舊裝置不能蓋掉新的、兩邊都改過時另一份留備份、頭像不會被清掉、備份連這兩項一起回去(2026-12-26 加)
   存檔備份  手動備份 → 回到那一份(回去前先另外備份目前的進度)(2026-11-30)
   停頓      對話、演唱會、過場的圖都先備好再出現(A55 自測的停頓,2026-12-25)
   雙人長對話  兩位成員都到片段標示的關係階段才演(2026-12-25)
@@ -1041,6 +1042,8 @@ def _fs_mock():
             return await route.fulfill(json=d) if d else await route.fulfill(status=404, json={"error": {"code": 404, "status": "NOT_FOUND", "message": "nf"}})
         if rq.method == "PATCH":
             body = json.loads(rq.post_data); p = q.get("currentDocument.updateTime", [None])[0]; cur = ST.get(path)
+            if q.get("currentDocument.exists", [""])[0] == "false" and cur:
+                return await route.fulfill(status=409, json={"error": {"code": 409, "status": "ALREADY_EXISTS", "message": "exists"}})
             if p is not None and (not cur or cur["updateTime"] != p):
                 M["pre"].append(path.split("/")[-1])
                 return await route.fulfill(status=400, json={"error": {"code": 400, "status": "FAILED_PRECONDITION", "message": "precondition"}})
@@ -1221,6 +1224,81 @@ async def g_safe(r):
 
     await asyncio.gather(newdevice(), corrupt(), upload(), local(), clock())
     r.notes.append("新裝置登入、壞檔、斷線、兩個分頁、重新開始、備份時間、小功能出錯、空間滿、時區都對")
+
+
+async def g_docs(r):
+    """歌曲企劃和待機室(2026-12-26):資料比較舊的裝置不能蓋掉另一台剛改好的;兩邊都改過用較新的、另一份留備份;頭像不會被清掉;存檔備份連這兩項一起回去。"""
+    K = "projects/p/databases/(default)/documents/users/U/"
+    AUTH = "localStorage.setItem('kpopSync.cfg',JSON.stringify({apiKey:'k',projectId:'p'}));localStorage.setItem('kpopSync.auth',JSON.stringify({uid:'U',email:'a@b.c',refreshToken:'R'}));"
+    NAME = "n=>{ SONGS_API.R.name=n; SONGS_API.save() }"
+    KEPT = "(async()=>((await IDB.get('docBackups'))||[]).map(b=>{ const o=JSON.parse(b.json); return b.k==='songs'?o.name:'wins'+o.wins }))()"
+
+    async def new(auth=True):
+        x = Run(r.b, r.base, r.vw, r.vh, r.name); await x.open(); m = _fs_mock()
+        await x.ctx.route("https://securetoken.googleapis.com/**", m[1]); await x.ctx.route("https://firestore.googleapis.com/**", m[2])
+        if auth: await x.ctx.add_init_script(AUTH)
+        await x.boot(); await x.start(); return x, x.pg, m[0]["store"], m
+
+    async def done(x): r.problems += ["程式錯誤:" + e[:200] for e in dict.fromkeys(x.jserr)]; await x.ctx.close()
+
+    def cloud(st, k): d = st.get(K + k + "/state"); return json.loads(d["fields"]["json"]["stringValue"]) if d else {}
+
+    async def until(f, sec=12):   # 上傳是改完 4 秒後才送
+        for _ in range(int(sec * 5)):
+            if f(): return True
+            await asyncio.sleep(.2)
+        return False
+
+    def other(st, k, at, **kw):   # 另一台裝置改過
+        d = st[K + k + "/state"]; o = cloud(st, k); (o["release"] if k == "songs" else o).update(kw)
+        if k == "songs": o["avatars"] = {"ys": "頭像"}
+        st[K + k + "/state"] = {"name": d["name"], "fields": {"json": {"stringValue": json.dumps(o)}, "updatedAt": {"integerValue": str(int(at))}}, "updateTime": f"2026-10-27T12:00:00.{int(at) % 1000000:06d}Z"}
+
+    async def stale():
+        x, pg, st, _ = await new(); await pg.evaluate(NAME, "舊名字")
+        if not await until(lambda: cloud(st, "songs").get("release", {}).get("name") == "舊名字"): r.problems.append("改了專輯名字,沒有上傳"); return await done(x)
+        now = await pg.evaluate("Date.now()"); other(st, "songs", now + 100, name="另一台剛改的")
+        await pg.evaluate("SONGS_API.R.month=1; openFac('planning')"); await pg.wait_for_timeout(5500)   # 打開企劃室會自動把年月改成出道月
+        v = [cloud(st, "songs")["release"]["name"], await pg.evaluate("SONGS_API.R.name")]
+        r.bad_if(v != ["另一台剛改的"] * 2, f"只是打開企劃室,就把另一台剛改好的歌曲企劃蓋掉({v})")
+        # 兩邊都改過:這台較新 → 用這台的,雲端那份留備份
+        now = await pg.evaluate("Date.now()"); other(st, "songs", now - 60000, name="另一台早一點改的"); await pg.evaluate(NAME, "這台後來改的")
+        ok = await until(lambda: cloud(st, "songs")["release"]["name"] == "這台後來改的"); await pg.wait_for_timeout(300); kept = await pg.evaluate(KEPT)
+        r.bad_if(not ok or "另一台早一點改的" not in kept, f"兩台都改過歌曲企劃時,沒有用較新的、或另一份沒有留備份({kept})")
+        # 雲端較新 → 用雲端的,這台那份留備份
+        await pg.evaluate(NAME, "這台先改的"); now = await pg.evaluate("Date.now()"); other(st, "songs", now + 50000, name="另一台後來改的")
+        ok = await until(lambda: False, 5.5); v = [cloud(st, "songs")["release"]["name"], await pg.evaluate("SONGS_API.R.name")]; kept = await pg.evaluate(KEPT)
+        r.bad_if(v != ["另一台後來改的"] * 2 or "這台先改的" not in kept, f"雲端的歌曲企劃較新時,被這台蓋掉、或這台的沒有留備份({v} {kept})")
+        await done(x)
+
+    async def room():   # 待機室;順便看頭像
+        x, pg, st, m = await new(); await pg.evaluate("stageMoodAdd('ys',-1)"); await pg.evaluate(NAME, "A")
+        if not await until(lambda: cloud(st, "stage") and cloud(st, "songs")): r.problems.append("待機室或歌曲企劃沒有上傳"); return await done(x)
+        n = await pg.evaluate("Date.now()"); await pg.evaluate("stageMoodAdd('ys',-1)"); other(st, "stage", n + 50000, wins=7); await pg.wait_for_timeout(5500)
+        v = [cloud(st, "stage").get("wins"), await pg.evaluate("JSON.parse(localStorage.getItem('kpopGame.stage')).wins")]
+        r.bad_if(v != [7, 7], f"待機室的資料把另一台較新的蓋掉了({v})")
+        other(st, "songs", n, name="A"); block = [True]   # 開機時雲端連不上,之後才通:頭像還沒讀到就不能上傳
+        async def f2(route): return await (route.abort() if block else m[2](route))
+        await x.ctx.route("https://firestore.googleapis.com/**", f2); await x.boot(); await pg.wait_for_timeout(800); block.clear(); await pg.evaluate(NAME, "B")
+        ok = await until(lambda: cloud(st, "songs")["release"]["name"] == "B")
+        r.bad_if(not ok or cloud(st, "songs").get("avatars") != {"ys": "頭像"}, f"開機時連不上雲端,之後改歌曲企劃會把頭像清掉({cloud(st, 'songs').get('avatars')})"); await done(x)
+
+    async def restore():
+        x, pg, st, _ = await new(False); ST = "w=>{ const o=JSON.parse(DOCS.stage.json()); o.wins=w; return DOCS.stage.restore(JSON.stringify(o)) }"
+        await pg.evaluate(NAME, "備份時的"); await pg.evaluate(ST, 3); await pg.evaluate("(async()=>{ S.day=5; save(true); await backupTick(JSON.stringify(S),true,'測') })()")
+        await pg.evaluate(NAME, "後來的"); await pg.evaluate(ST, 9); await pg.evaluate("S.day=8; save(true)")
+        async def click(js):
+            async with pg.expect_navigation(timeout=20000): await pg.evaluate("(async()=>{ await renderBak(); " + js + " })()")
+            await pg.wait_for_function(READY, timeout=60000)
+        SEE = "[S.day,SONGS_API.R.name,JSON.parse(DOCS.stage.json()).wins]"
+        await click("const L=await IDB.get('saveBackups'); setTimeout(()=>document.querySelector('[data-bak=\"'+L.findIndex(b=>b.why==='測')+'\"]').click(),50)")
+        v = await pg.evaluate(SEE); r.bad_if(v != [5, "備份時的", 3], f"回到備份,歌曲企劃或待機室沒有跟著回去({v})")
+        await click("const L=await IDB.get('docBackups'); const i=L.findIndex(b=>b.k==='songs'&&JSON.parse(b.json).name==='後來的'); setTimeout(()=>document.querySelector('[data-doc=\"'+i+'\"]').click(),50)")
+        v = await pg.evaluate(SEE); r.bad_if(v != [5, "後來的", 3], f"只換回歌曲企劃不對,應該只換歌曲企劃、進度不變({v})")
+        await pg.evaluate("$('#menuBtn').click(); renderBak()"); await pg.wait_for_timeout(400); await x.audit("存檔備份的清單"); r.problems += x.problems; await done(x)
+
+    await asyncio.gather(stale(), room(), restore())
+    r.notes.append("舊裝置不蓋新的、兩邊都改用較新的、頭像、備份與還原都對")
 
 
 async def g_backup(r):
@@ -1727,7 +1805,7 @@ GROUPS = [
     ("雲端同步", g_cloud),
     ("雲端用量", g_usage),
     ("舊裝置", g_olddev),
-    ("存檔安全", g_safe),
+    ("存檔安全", g_safe), ("企劃備份", g_docs),
     ("存檔備份", g_backup),
     ("匯入片段", g_import),
     ("文字對現場", g_fit),

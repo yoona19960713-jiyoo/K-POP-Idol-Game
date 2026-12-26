@@ -253,22 +253,13 @@ function songSummary(){const T=R.tracks.find(x=>x.id===R.title&&!x.inst)||vocalT
 const SKEY="kpopGame.songs";
 try{R=JSON.parse(localStorage.getItem(SKEY))||null}catch(e){R=null}
 if(!R||!Array.isArray(R.tracks)||!R.tracks.length) R=fresh();
-let AVS=null, pushT=0, dirty=false;
-function save(bump=true){ if(bump){R.updatedAt=Date.now(); dirty=true; if(OPEN&&WORK[OPEN]) WORKED.add(OPEN); clearTimeout(pushT); pushT=setTimeout(()=>push(),4000)} try{localStorage.setItem(SKEY,JSON.stringify(R))}catch(e){window.logErr?.("songs",e)} }
-async function push(){
-  if(!syAuth()||!syCfg()||lsGet("kpopGame.first.songs")) return;   // 第一次登入還沒讀過雲端:先不要上傳
-  try{ const t=await syToken();
-    await syJSON(syBase()+"/songs/state",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},
-      body:JSON.stringify({fields:{json:{stringValue:JSON.stringify({release:R,avatars:AVS||{},summary:songSummary()})},updatedAt:{integerValue:String(R.updatedAt||Date.now())}}})});
-    dirty=false }catch(e){window.logErr?.("songs",e)}
-}
-async function sync(){
-  if(!syAuth()||!syCfg()) return;
-  const d=await syGet("songs/state"); const remoteAt=d?+d.fields.updatedAt.integerValue:0, localAt=+(R.updatedAt||0);
-  if(d){ try{const o=JSON.parse(d.fields.json.stringValue); AVS=o.avatars||{}; const first=lsGet("kpopGame.first.songs")&&localAt; if((first||remoteAt>localAt)&&o.release?.tracks?.length){ if(first) await IDB.set("songsBefore",{t:Date.now(),release:R}); clearTimeout(pushT); R=o.release;R.updatedAt=remoteAt;save(false);if(OPEN)render(); lsDel("kpopGame.first.songs"); return }}catch(e){window.logErr?.("songs",e)} }
-  lsDel("kpopGame.first.songs"); if(localAt>remoteAt||!d) await push();
-}
-(window.SYNC_HOOKS=window.SYNC_HOOKS||[]).push(sync);
+let AVS=null;   // 企劃室網頁版存的頭像,要原樣帶回去;還沒讀過雲端時是 null,不能上傳(會把頭像清掉)
+/* bump:true=玩家改的、"auto"=程式自動改的(不算玩家改過,雲端有較新的就讓給雲端)、false=只存本機 */
+function save(bump=true){ if(TAB_OLD) return; if(bump&&bump!=="auto"){R.updatedAt=Date.now(); if(OPEN&&WORK[OPEN]) WORKED.add(OPEN)} try{localStorage.setItem(SKEY,JSON.stringify(R))}catch(e){window.logErr?.("songs",e)} if(bump) DOC.touch(bump==="auto") }
+const DOC=cloudDoc({k:"songs",n:"歌曲企劃",get:()=>R,set:c=>{ R=c; save(false); if(OPEN) render() },ready:()=>!!AVS,
+  body:()=>JSON.stringify({release:R,avatars:AVS||{},summary:songSummary()}),
+  read:js=>{ AVS=AVS||{}; const o=JSON.parse(js); AVS=o.avatars||{}; return o.release?.tracks?.length?o.release:null }});
+(window.SYNC_HOOKS=window.SYNC_HOOKS||[]).push(DOC.sync);
 
 /* =====================================================================
    畫面:企劃室(2F,製作人的辦公桌)與錄音室(3F,混音台)
@@ -298,7 +289,7 @@ function open(kind){ shell(); OPEN=kind; setPause("song",true);
   el.querySelectorAll("[data-sf]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.sf===kind)));
   render(); window.facShow?facShow(el,bgU):el.classList.remove("hide") }   // 內容排好、背景解好才淡入
 function close(){ $("#songFac").classList.add("hide"); const ws=[...WORKED].map(k=>WORK[k]); WORKED.clear(); const mn=ws.reduce((a,w)=>a+w[0],0); if(mn&&window.spendTime?.(mn,"工作")) toast2(`${ws.map(w=>w[1]).join("、")}結束・花了 ${mn/60} 小時`);
-  setPause("song",false); OPEN=null; if(dirty) push();
+  setPause("song",false); OPEN=null; DOC.push();
   }
 const syncSkill=()=>{ const k=window.gameSkill?.(); if(!k) return; for(const m of M){ const s=k[m.id]; if(!s) continue; for(const f of ["vocal","dance","rap","expr","kor"]) if(m[f]!=null&&s[f]!=null) m[f]=Math.round(s[f]) } };
 function render(){ if(!OPEN) return; syncSkill(); window.songsAudioSync?.(); OPEN==="planning"?renderPlan():OPEN==="concert"?window.concertPlanRender?.($("#sfBody"),render):OPEN==="choreo"?window.choreoRender?.($("#sfBody"),render):renderRec() }
@@ -307,7 +298,7 @@ const note=([k,t])=>`<li class="sn ${k}">${t}</li>`;
 /* ---------- 企劃室 ---------- */
 function syncRelease(){ const G=window; if(!G.promoInfo) return null; const st=GS(); let day=null;
   if(G.DEBUT_DAY-st.day>0) day=G.DEBUT_DAY; else if(st.comeback!=null) day=st.comeback;
-  if(day!=null){ const d=dateOf(day); if(+R.year!==d.getFullYear()||+R.month!==d.getMonth()+1){ R.year=d.getFullYear(); R.month=d.getMonth()+1; save() } }
+  if(day!=null){ const d=dateOf(day); if(+R.year!==d.getFullYear()||+R.month!==d.getMonth()+1){ R.year=d.getFullYear(); R.month=d.getMonth()+1; save("auto") } }
   return day }
 function renderPlan(){
   const fixed=syncRelease();
@@ -569,8 +560,8 @@ function audioSync(){ const LS=SONG_LIST; if(!LS||!R?.tracks) return 0; let n=0;
 /* 2026-11-25:曲名統一(11/03 定〈LETTER〉全大寫;使用者沒有自己改過名字才換) */
 function nameFix(){ if(!R?.tracks) return 0; let n=0; const fix=T=>{ if(T&&T.id==="tmvdsymiw1"&&T.name==="Letter"){ T.name="LETTER"; n++ } };
   R.tracks.forEach(fix); (R.archive||[]).forEach(a=>(a.tracks||[]).forEach(fix)); return n }
-songListP.then(()=>{ try{ const a=audioSync(), b=nameFix(); if(a||b) save() }catch(e){ window.logErr?.("歌曲對拍",e) } });
-window.songsAudioSync=()=>{ try{ if(audioSync()) save() }catch(e){} };   // 舞台預覽、動態 MV 算時間軸前先套(choreo.js songTimeline)
+songListP.then(()=>{ try{ const a=audioSync(), b=nameFix(); if(a||b) save("auto") }catch(e){ window.logErr?.("歌曲對拍",e) } });
+window.songsAudioSync=()=>{ try{ if(audioSync()) save("auto") }catch(e){} };   // 舞台預覽、動態 MV 算時間軸前先套(choreo.js songTimeline)
 /* 2026-11-03:錄音室的全長原本是企劃的秒數(人聲+伴奏);有定案音檔時改顯示音檔的實際長度,企劃的放在括號裡(〈Chase〉企劃 3:39、音檔 3:48) */
 window.songHasAudio=T=>!!(T&&(T.audio||SONG_LIST?.[T.id]?.file));
 window.songAudioURL=async T=>{ if(!T) return null; if(T.audio&&window.getBlob){ try{ const u=await getBlob(T.audio); if(u) return u }catch(e){ window.logErr?.("歌曲音檔",e) } }
