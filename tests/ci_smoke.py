@@ -1551,9 +1551,9 @@ async def g_concertdress(r):
       const mk=(code,album,sweet,lively,fancy)=>{ ITEMS[code]={kind:'look',type:'group',code,name:code,occasion:'打歌舞台',album,attrs:{sweet,pure:0,lively,fancy,retro:0},members:Object.fromEntries(Object.keys(WMEM).map(k=>[k,{}]))} };
       mk('CI-DARK','a1',2,0,-1); mk('CI-SWEET','',-2,-1,-1); mk('CI-COOL','',-1,-2,1);
       const f=(mood,alb)=>[...new Set(M.map(m=>stageAutoLook(m.id,mood,alb)))].join('+'), out=[f('自信','a1'),f('甜蜜','a1'),f('甜蜜','a9'),f('清涼','a9'),f('自信','a9')];
-      ITEMS['CI-SWEET'].tags=['迪斯可']; ITEMS['CI-COOL'].tags=['嘻哈']; const g=(mood,genre)=>[...new Set(M.map(m=>stageAutoLook(m.id,mood,'a9',genre)))].join('+'); out.push(g('自信','disco'),g('自信','trap'),g('悲傷','disco'),g('自信','synthpop'));
+      ITEMS['CI-SWEET'].tags=['迪斯可']; ITEMS['CI-COOL'].tags=['嘻哈']; const g=(mood,genre)=>[...new Set(M.map(m=>stageAutoLook(m.id,mood,'a9',genre)))].join('+'); out.push(g('自信','disco'),g('自信','trap'),g('悲傷','disco'),g('自信','synthpop')); ITEMS['CI-COOL'].tags=['City Pop']; out.push(g('自信','citypop'),g('自信','disco'));
       ['CI-DARK','CI-SWEET','CI-COOL'].forEach(c=>delete ITEMS[c]); off.forEach(l=>delete l.deleted); WMEM=keep; return out })()""")
-    r.bad_if(p != ["CI-DARK", "CI-DARK", "CI-SWEET", "CI-COOL", "CI-DARK", "CI-SWEET", "CI-COOL", "CI-DARK", "CI-DARK"], f"自動挑的打歌服跟曲風不合({p})")
+    r.bad_if(p != ["CI-DARK", "CI-DARK", "CI-SWEET", "CI-COOL", "CI-DARK", "CI-SWEET", "CI-COOL", "CI-DARK", "CI-DARK", "CI-COOL", "CI-SWEET"], f"自動挑的打歌服跟曲風不合({p})")
 
 
 async def g_occasion(r):
@@ -1582,6 +1582,17 @@ async def g_occasion(r):
     r.bad_if(o["gala"] != ["CI-G1", "CI-G2"], f"出道那年的頒獎典禮、年末舞台穿錯({o['gala']})")
     r.bad_if(o["tour"] != [["tour", 1, True]], f"宣傳期結束後沒有排海外行程({o['tour']})")
     r.bad_if(o["stay"] != 0, "2020 年底不該出國")
+    # 2026-12-26:標籤「雨天」的外出服只在下雨天穿(多半會穿);幫她挑明天的衣服時,明天會下雨才有得選
+    w = await pg.evaluate("""(()=>{ const off=Object.values(ITEMS).filter(l=>/^日常(・外出)?$/.test(l.occasion)&&!l.deleted); off.forEach(l=>l.deleted=true);
+      const mk=(code,tags)=>{ ITEMS[code]={kind:'look',type:'group',code,name:code,occasion:'日常・外出',seasons:[],tags,concept:'',members:Object.fromEntries(Object.keys(WMEM).map(k=>[k,{sprites:{neutral:'x'}}]))} };
+      const day=S.day, wear=S.wear, last=S.lastWear, pick=S.wearPick; S.wearPick={}; mk('CI-DRY',[]); mk('CI-DRY2',[]); mk('CI-WET',['雨天']);
+      const n={dry:0,dryBad:0,rain:0,wet:0,none:0}; for(let d=ciDay(2017,3,1);d<ciDay(2017,9,1);d++){ S.day=d; ensureWear(); const rain=weatherOf(d)==='rain';
+        for(const m of M){ const c=S.wear.m[m.id].外出; if(!c) n.none++; else if(rain){ n.rain++; n.wet+=c==='CI-WET' } else { n.dry++; n.dryBad+=c==='CI-WET' } } }
+      delete ITEMS['CI-WET']; delete ITEMS['CI-DRY2']; delete ITEMS['CI-DRY']; mk('CI-WET',['雨天']); let sunny=0; for(let d=ciDay(2017,3,1);d<ciDay(2017,4,1);d++){ S.day=d; ensureWear(true); if(weatherOf(d)!=='rain') sunny+=M.filter(m=>S.wear.m[m.id].外出).length }
+      delete ITEMS['CI-WET']; off.forEach(l=>delete l.deleted); S.day=day; S.wear=wear; S.lastWear=last; S.wearPick=pick; n.sunny=sunny; return n })()""")
+    r.bad_if(w["dryBad"] or w["sunny"], f"沒下雨卻穿了雨天的外出服({w})")
+    r.bad_if(w["none"] or not .3 < w["wet"] / max(1, w["rain"]) < .8, f"下雨天換上雨天外出服的比例不對({w})")
+    r.notes.append(f"下雨天 {w['wet']}/{w['rain']} 次穿雨天的外出服,晴天 0 次")
     # 場景:出發 → 典禮(看完,出結果卡片)→ 年末舞台(中途離開,卡片照出、不重演)
     go = """([y,m,d,min,trip])=>{ document.querySelectorAll('.bigev,#cgView').forEach(e=>e.remove()); S.mile=Object.fromEntries(Object.keys(DAILY.MILESTONES).map(k=>[k,0])); S.day=ciDay(y,m,d); S.min=min; S.slot=slotOfMin(min);
       S.stats=S.stats||{fans:300,wins:12,firstWin:true,awards:[]}; S.stats.winsByYear={2017:12}; S.stats.fans=300; S.trips=trip?[{k:'awards',y:2017,from:ciDay(2017,12,1),to:ciDay(2017,12,3),city:'香港',...(m===12&&d>1?{out:1}:{})}]:[]; S.whereKey=''; assign(); for(const k of [...pausers]) setPause(k,false) }"""

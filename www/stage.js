@@ -74,8 +74,8 @@ const albN=k=>+(String(k||"").match(/^a(\d+)$/)?.[1]||0);
 function autoLook(mid,avoid,song=SONG,A=curAlb()){ const ok=LOOKS.filter(l=>l.g||l.own===mid), st=ok.filter(l=>l.occ==="打歌舞台");
   /* 2026-12-26:這張專輯還沒有打歌服時,挑風格最接近這首歌的團體打歌服(以前拿最新專輯的,甜蜜的歌也會穿到暗黑系);
      緋紅搖籃曲・改 照使用者的決定不自動穿 */
-  /* 曲風有專門的打歌服就先挑它(標籤「迪斯可」給 Disco、NJS;「嘻哈」給 trap、drill、boombap);安靜的歌(悲傷、療癒)照氣氛挑 */
-  const snd=/悲傷|療癒/.test(song.mood||"")?null:{disco:/迪斯可/,njs:/迪斯可/,trap:/嘻哈/,drill:/嘻哈/,boombap:/嘻哈/}[song.genre], hit=l=>snd&&snd.test(l.tg||"")?0:1;
+  /* 曲風有專門的打歌服就先挑它(標籤「迪斯可」給 Disco、NJS;「City Pop」給 City Pop;「嘻哈」給 trap、drill、boombap);安靜的歌(悲傷、療癒)照氣氛挑 */
+  const snd=/悲傷|療癒/.test(song.mood||"")?null:{disco:/迪斯可/,njs:/迪斯可/,citypop:/City Pop/,trap:/嘻哈/,drill:/嘻哈/,boombap:/嘻哈/}[song.genre], hit=l=>snd&&snd.test(l.tg||"")?0:1;
   const far=l=>Math.round(AX.reduce((x,k)=>x+(l.a[k]-song.target[k])**2,0)), near=(a,b)=>hit(a)-hit(b)||far(a)-far(b)||albN(b.alb)-albN(a.alb)||b.t-a.t;
   const tiers=[st.filter(l=>l.alb===A&&l.g),st.filter(l=>l.alb===A),st.filter(l=>l.g&&!SEED_OUT.test(l.n)).sort(near),st.slice().sort(near),ok];
   for(const c of tiers){ if(!c.length) continue; const f=c.filter(l=>l.id!==avoid); return (f[0]||c[0]).id } return "" }

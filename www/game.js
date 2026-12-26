@@ -504,7 +504,10 @@ const CAT={練習:"練習",居家:"日常・居家",外出:"日常・外出",睡
 function wardrobe(mid){
   const slot=Object.keys(WMEM).find(k=>WMEM[k]===mid);
   return Object.values(ITEMS).filter(l=>l&&!l.deleted&&slot&&l.members?.[slot]?.sprites)
-    .map(l=>({m:mid,id:l.code,look:l.code,name:l.name,occ:l.occasion==="日常"?"日常・外出":l.occasion,seasons:l.seasons||[]}))}
+    .map(l=>({m:mid,id:l.code,look:l.code,name:l.name,occ:l.occasion==="日常"?"日常・外出":l.occasion,seasons:l.seasons||[],rain:(l.tags||[]).includes("雨天")}))}
+/* 雨天的外出服(標籤「雨天」,2026-12-26):只在下雨天穿;下雨天多半穿它(六成),其他時候照平常的外出服 */
+function rainFit(c,occ,r,day=S.day){ if(occ!==CAT.外出||!c.some(o=>o.rain)) return c;
+  const wet=c.filter(o=>o.rain), dry=c.filter(o=>!o.rain); if((window.WX_FORCE||weatherOf(day))!=="rain") return dry; return !dry.length||r()<.6?wet:dry }
 let WEAR_SIG="";
 function ensureWear(force){
   if(S.wear&&S.wear.day===S.day&&!force){   // 2.0 第七個大腦:衣櫃資料晚到(雲端同步)時,補上當天還空著的人;已經穿著的不換
@@ -512,12 +515,12 @@ function ensureWear(force){
     const season=seasonOf(dateOf(S.day)), r=rng(seedOf(S.day,"wear2"));
     for(const m of M){ const wm=S.wear.m[m.id]=S.wear.m[m.id]||{}; let ward=null;
       for(const [k,occ] of Object.entries(CAT)){ if(wm[k]&&ITEMS[wm[k]]&&!ITEMS[wm[k]].deleted) continue; ward=ward||wardrobe(m.id);
-        const c=ward.filter(o=>o.occ===occ&&(!o.seasons.length||o.seasons.includes(season))); if(c.length) wm[k]=c[Math.floor(r()*c.length)].id } }
+        const c=rainFit(ward.filter(o=>o.occ===occ&&(!o.seasons.length||o.seasons.includes(season))),occ,r); if(c.length) wm[k]=c[Math.floor(r()*c.length)].id } }
     return }
   WEAR_SIG=Object.keys(ITEMS).length+"|"+Object.keys(WMEM).length;
   const season=seasonOf(dateOf(S.day)), r=rng(seedOf(S.day,"wear")), w={day:S.day,m:{}};
   for(const m of M){w.m[m.id]={}; const ward=wardrobe(m.id);
-    for(const [k,occ] of Object.entries(CAT)){let c=ward.filter(o=>o.occ===occ&&(!o.seasons.length||o.seasons.includes(season)));
+    for(const [k,occ] of Object.entries(CAT)){let c=rainFit(ward.filter(o=>o.occ===occ&&(!o.seasons.length||o.seasons.includes(season))),occ,r);
       const last=S.lastWear?.[m.id]?.[k]; if(c.length>1) c=c.filter(o=>o.id!==last);
       w.m[m.id][k]=c.length?c[Math.floor(r()*c.length)].id:null}}
   for(const [id,p] of Object.entries(S.wearPick||{})){ if(p.day===S.day&&w.m[id]&&ITEMS[p.of]&&!ITEMS[p.of].deleted) w.m[id].外出=p.of; if(p.day<S.day) delete S.wearPick[id] }   // 1.1 第 3 輪:代表幫她挑的那套

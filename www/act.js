@@ -436,7 +436,7 @@ function postSnap(id,room){ const r=rng(seedOf(S.day,"snap"+id)), cap=SL_CAP[id]
     snap:{bg:seasonArt("bg",room,SLOTS[S.slot].light),id,of:outfitAt(id,room,S.slot)||null,e:SL_E[id]||"smile",x:[35,50,62][Math.floor(r()*3)],sx:50,d:`'${String(d.getFullYear()).slice(2)} ${pad2(d.getMonth()+1)} ${pad2(d.getDate())}`}});
   setTimeout(()=>toast2(`${byId(id).n}在 STARLOG 發了代表拍的照片`),900) }
 function outfitPick(id,sn,done){ const m=byId(id), season=seasonOf(dateOf(S.day)), wear=S.wear?.m?.[id]?.外出, fb=String(sn?.code||"").startsWith("fbact-");
-  let L=wardrobe(id).filter(o=>o.occ==="日常・外出"&&(!o.seasons.length||o.seasons.includes(season))&&o.id!==wear);
+  let L=wardrobe(id).filter(o=>o.occ==="日常・外出"&&(!o.seasons.length||o.seasons.includes(season))&&o.id!==wear&&(!o.rain||(window.WX_FORCE||weatherOf(S.day+1))==="rain"));   // 雨天外出服:明天會下雨才給選
   if(L.length<2){ if(fb) react(id,null,done); else done(); return }
   const r=rng(seedOf(S.day,"pick"+id)); L=L.map(o=>[r(),o]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1]); L.forEach(o=>window.needDyn?.(o.id,id));
   const el=document.createElement("div"); el.className="ofpick"; el.style.setProperty("--pm",m.c);
