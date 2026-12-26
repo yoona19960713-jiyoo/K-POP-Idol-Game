@@ -38,6 +38,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   演唱會造型  首場和「自動」造型的演唱會,從開場到安可五個人都有衣服;新專輯沒有打歌服時照曲風挑(2026-12-26)
   場合服裝  節日、機場、頒獎典禮的衣服在對應的日子自動換上;頒獎出國、宣傳期後的海外行程、典禮晚上的場景與結果卡片(2026-12-26)
   紀錄與一鍵工具  出道後不辦月評、三冠王/大滿貫/一週全殺、獎盃牆「紀錄」、一鍵效能自測不動存檔、一鍵匯出給大腦的 ZIP(2026-11-30)
+  衣服記憶體  看過很多套衣服後,最久沒用的會從記憶體放掉;畫面上的、每日穿搭的、剛用過的不動,之後再穿會重新讀回來(2026-12-26)
   會動的相簿  清單、影片、CG 圖三邊對得上;戀愛紀念、雙人、回憶打開後影片真的在播,關得掉(2026-12-26)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -1876,6 +1877,33 @@ async def g_cgv(r):
     r.bad_if(seen != len(L), f"相簿裡會動的照片 {seen} 張,影片有 {len(L)} 支")
     r.notes.append(f"會動的照片 {seen} 張,7 種各開一張都有播")
 
+async def g_dynmem(r):
+    """2026-12-26:以前看過的衣服整場都留在記憶體(一位一套約 5 MB),衣服越多越佔。"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    await pg.evaluate("""async()=>{ const c=document.createElement('canvas'); c.width=60; c.height=120; const x=c.getContext('2d'); x.fillStyle='#c8a'; x.fillRect(0,0,60,120); const u=c.toDataURL('image/webp');
+        WMEM={m1:'ys',m2:'he',m3:'hy',m4:'tr',m5:'hr'}; let n=0;
+        for(let i=0;i<6;i++){ const h=t=>[...(i+t)].map(q=>q.charCodeAt(0).toString(16)).join('').padEnd(32,'0'), faces={}; await IDB.set('blob:'+h('n'),u);
+          for(const e of EXPR) if(e!=='neutral'){ await IDB.set('blob:'+h(e),u); faces[e]='blob:'+h(e) }
+          ITEMS['MEM-'+i]={code:'MEM-'+i,kind:'look',name:'記憶體'+i,seasons:[],members:{m1:{sprites:{neutral:'blob:'+h('n')},faces,fat:[0,0],spriteV:12}}} } }""")
+    async def load(i):
+        await pg.evaluate("i=>needDyn('MEM-'+i,'ys',true)", i)
+        await pg.wait_for_function("i=>Object.keys(DYN['MEM-'+i+'@ys']||{}).length>=12&&!dynBusy('MEM-'+i+'@ys')", arg=i, timeout=20000)
+    for i in range(6):
+        await load(i)
+    r.bad_if(await pg.evaluate("Object.keys(ITEMS).filter(c=>c.startsWith('MEM-')).some(c=>BLOBMEM.has(ITEMS[c].members.m1.sprites.neutral.slice(5)))"), "立繪的原始資料又另外留了一份")
+    r.bad_if(await pg.evaluate("dynTrim({max:24,low:24})"), "十分鐘內用過的衣服被放掉了")
+    r.bad_if(await pg.evaluate("dynTrim()"), "還沒超過上限就放掉了")
+    # 0:排在每日穿搭;1:正在畫面上;2 最久沒用
+    o = await pg.evaluate("""async()=>{ S.wear.m.ys.外出='MEM-0'; const im=document.createElement('img'); im.id='memT'; im.src=DYN['MEM-1@ys'].smile; document.querySelector('#stage').appendChild(im);
+        const gone=DYN['MEM-2@ys'].neutral, n=dynTrim({max:36,low:36,keep:0,wait:0}); await new Promise(k=>setTimeout(k,300)); let dead=false; try{ await fetch(gone) }catch(e){ dead=true }
+        return {n,dead,left:Object.keys(DYN).filter(k=>k.startsWith('MEM-')).sort().map(k=>k[4]).join('')} }""")
+    r.bad_if(o != {"n": 3, "dead": True, "left": "015"}, f"放掉的衣服不對({o})")
+    await load(2)
+    r.bad_if(not await pg.evaluate("(async()=>{ const im=new Image(); im.src=spr('ys','MEM-2','smile'); await im.decode(); return im.src.startsWith('blob:')&&im.naturalWidth===60 })()"), "放掉的衣服再穿時沒有讀回來")
+    await pg.evaluate("document.querySelector('#memT').remove()")
+
 GROUPS = [
     ("停頓", g_smooth),
     ("開機", g_boot),
@@ -1913,6 +1941,7 @@ GROUPS = [
     ("深夜", g_nightbed),
     ("紀錄與一鍵工具", g_records),
     ("會動的相簿", g_cgv),
+    ("衣服記憶體", g_dynmem),
 ]
 
 
