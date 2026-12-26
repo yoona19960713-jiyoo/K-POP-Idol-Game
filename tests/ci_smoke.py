@@ -1165,8 +1165,8 @@ async def g_oldpics(r):
                 limit[0] -= 1; blobs.pop(k, None); return await route.fulfill(json={})
             if rq.method == "GET" and k in blobs: return await route.fulfill(json={"name": k, "fields": blobs[k][0]})
         await fs0(route)
-    def look(*n):   # 雲端的造型用到哪幾張
-        it = {"code": "LOOK-T", "kind": "look", "type": "solo", "seasons": [], "members": {f"m{j+1}": {"img": "blob:" + H[i], "iq": "blob:" + H[i]} for j, i in enumerate(n)}}
+    def look(*n):   # 雲端的造型用到哪幾張(只放立繪:假的圖解不開,放原圖的話背景做縮圖會記錯誤)
+        it = {"code": "LOOK-T", "kind": "look", "type": "solo", "seasons": [], "members": {f"m{j+1}": {"sprites": {"neutral": "blob:" + H[i]}} for j, i in enumerate(n)}}
         M["store"][ROOT + "items/LOOK-T"] = {"name": ROOT + "items/LOOK-T", "fields": {"json": {"stringValue": json.dumps(it)}, "updatedAt": {"integerValue": "1000000"}}, "updateTime": old}
     look(1)
     await r.ctx.route("https://securetoken.googleapis.com/**", sec)
