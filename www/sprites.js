@@ -289,19 +289,23 @@ function hqEdge(B,rawD,Bf,W,H,pos,cw,ch,face,P,hqM){
     for(let h=0;h<c.length;h++){ const p=c[h]; for(const n of nb(p)){ if(n<0||n>=N) continue; if(cand(n)){ if(!seen[n]){ seen[n]=1; c.push(n) } continue }
       const f=p+(n-p)*4; if(f<0||f>=N) continue; edge++; if(db[f]>NEAR*2.2) sharp++ } }
     const mid=A=>c.map(p=>A[p]).sort((a,b)=>a-b)[c.length>>1], v=mid(hm);
-    if(c.length<12||!(v<.86||v<.96&&sharp>edge*.55||v<.993&&(c.length>=40&&mid(raw)<n0*.78||c.length>=60&&p0>=FLOOR*cw&&mid(raw)<n0*1.3))){ if(v>=.8) for(const p of c) cloth[p]=1; continue } for(const p of c) gap[p]=1;
+    if(c.length<12||!(v<.86||v<.96&&sharp>edge*.55||v<.98&&sharp>edge*.7||v<.993&&(c.length>=40&&mid(raw)<n0*.78||c.length>=60&&p0>=FLOOR*cw&&mid(raw)<n0*1.3))){ if(v>=.8) for(const p of c) cloth[p]=1; continue } for(const p of c) gap[p]=1;
     /* 高跟鞋的鞋弓下面:模型常常整塊當成鞋子(分數 0.98),可是顏色跟地板一模一樣。旁邊接著的地面影子(等比例變暗、慢慢變色)一起算 */
     if(p0>=FLOOR*cw) for(let h=0;h<c.length;h++){ const p=c[h]; for(const n of nb(p)){ if(n<FLOOR*cw||n>=N||gap[n]||sure[n]||hm[n]<.3||Math.abs(raw[n]-raw[p])>9) continue; const a=n*3, t=(R[a]+R[a+1]+R[a+2])/(G[a]+G[a+1]+G[a+2]||1);
       if(t>1.08||t<.6||Math.hypot(R[a]-t*G[a],R[a+1]-t*G[a+1],R[a+2]-t*G[a+2])>n0*1.6) continue; gap[n]=seen[n]=1; db1[n]=0; c.push(n) } } }
   gap=morph(gap,3,false); cloth=morph(cloth,3,false);
+  /* 四周都是人、中間一小塊模型沒把握(衣服上的銀色小星星、亮片),顏色又明顯不是底色:是花樣,不是洞 */
+  const spot=new Uint8Array(N), s3=new Uint8Array(N); for(let p0=0;p0<N;p0++){ if(s3[p0]||hm[p0]>=.9||!ok[p0]) continue; const c=[p0]; s3[p0]=1; let out=0;
+    for(let h=0;h<c.length;h++) for(const n of nb(c[h])){ if(n<0||n>=N||!ok[n]){ out=1; continue } if(!s3[n]&&hm[n]<.9){ s3[n]=1; c.push(n) } }
+    if(out||c.length>90) continue; const L=c.map(p=>raw[p]).sort((a,b)=>a-b); if(L[c.length>>1]>n0*3) for(const p of c) spot[p]=1 }
   for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ const p=y*cw+x, i=p*4; if(!ok[p]) continue;
     // 底模是頭髮、這裡卻是大衣:淺灰紫的布跟半透明的髮絲顏色很像,小範圍看會像「同一張畫」。放大範圍看大多不同、模型又非常確定,就是衣服
     const over=wide[p]<.62&&(sure[p]&&raw[p]>n0*1.6||cloth[p]&&y>fy+60);
     if(inFace(x,y)||hair[p]&&!over&&(same[p]>.5||y<fy-140)) continue;
     const hc=cl((hm[p]-.12)/.76); let a=1;
-    if(!sure[p]){
+    if(!sure[p]&&!spot[p]){
       if(gap[p]||!deep[p]||hc<.999&&!(cloth[p]&&(!hair[p]||y>fy+60)||!hair[p]&&hm[p]>=.7&&raw[p]>n0*1.6)){ let dF=45; if(wn[p]>.004){ let s=0; for(let c=0;c<3;c++){ const v=F[c][p]/wn[p]-G[p*3+c]; s+=v*v } s=Math.sqrt(s); dF=s>28?s*.8:0 }
-        a=Math.min(hc,dF?cl((db1[p]-n0)/Math.max(dF-n0,8)):1) }                              // 輪廓和縫隙:照顏色算透明度。dF=0:衣服跟底色太像,顏色分不出來,只聽模型的
+        a=Math.min(hc,dF?cl((db1[p]-n0)/Math.max(dF-n0,8)):gap[p]?cl((db1[p]-n0)/24):1) }    // 輪廓和縫隙:照顏色算透明度。dF=0:衣服跟底色太像,顏色分不出來,只聽模型的(已經判定是縫隙的還是照顏色:白靴的鞋弓下面)
       if(P[i+3]>=250&&same[p]>.7&&db[p]>TB*3&&hm[p]<.9&&(hm[p]>=.5||y+pos.y<=H*.7)) a=1 }
     const k=Math.max(a,.08); for(let c=0;c<3;c++) B[i+c]=Math.max(0,Math.min(255,G[p*3+c]+(R[p*3+c]-G[p*3+c])/k)); B[i+3]=Math.round(a*255) }
 }
