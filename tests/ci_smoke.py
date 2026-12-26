@@ -1295,6 +1295,36 @@ async def g_simfix(r):
     r.notes.append("出道過場、事件挑選、房間描寫、不在場卡片都對")
 
 
+async def g_sched(r):
+    """2026-12-26:作息表裡偶爾的試裝、拍攝(上午兩人、午休全員;避開外出課、評估、月評、週日),辦公室「請她過來」的地點與種類。"""
+    await r.boot(); await r.start()
+    pg = r.pg
+    o = await pg.evaluate("""(()=>{ const out={am:0,noon:0,days:0,bad:[]}, W=DAILY.SCHED.wk, A=W.find(b=>b.n==='個人課'), N=W.find(b=>b.n==='午餐'), d0=S.day, m0=S.min, s0=S.slot; let amDay=null, noonDay=null;
+      for(let d=0;d<366;d++){ const wd=dateOf(d).getDay(); if(wd===0||window.mileHoliday?.(d)) continue; out.days++; const a=schedRare(A,d), n=schedRare(N,d);
+        if(a){ out.am++; if(amDay==null&&d>20) amDay=d; if(a.ids.length!==2||a.ids.includes('he')||(a.ids.includes('hy')&&[1,3,5].includes(wd))||(a.ids.includes('hr')&&[2,4,6].includes(wd))||!['styling','photo'].includes(a.room)) out.bad.push('上午'+d+a.ids) }
+        if(n){ out.noon++; if(noonDay==null&&d>20) noonDay=d; if(n.ids.length!==5||wd===5||window.evalOn?.(d)) out.bad.push('午休'+d) } }
+      const at=(d,m)=>{ S.day=d; S.min=m; S.slot=slotOfMin(m); S.night=null; S.ovh=null; assign(); return {w:{...S.where},g:{...S.doing}} };
+      if(amDay!=null){ const a=schedRare(A,amDay), x=at(amDay,600), y=at(amDay,800); out.amOn=a.ids.every(id=>x.w[id]===a.room&&/試裝|拍攝/.test(x.g[id])); out.amPm=a.ids.every(id=>['practice','vocal','studio'].includes(y.w[id])) }
+      if(noonDay!=null){ const n=schedRare(N,noonDay), x=at(noonDay,730), y=at(noonDay,800); out.noonOn=M.every(m=>x.w[m.id]===n.room&&/午休/.test(x.g[m.id])); out.noonPm=M.every(m=>['practice','vocal','studio'].includes(y.w[m.id])) }
+      S.day=d0; S.min=m0; S.slot=s0; assign(); return out })()""")
+    r.bad_if(o["bad"], f"試裝、拍攝排到不該排的人或日子({o['bad'][:5]})")
+    r.bad_if(not (0.04 < o["am"] / o["days"] < 0.25) or not (0.03 < o["noon"] / o["days"] < 0.2), f"試裝、拍攝的次數不對(一年 {o['days']} 個平日,上午 {o['am']} 次、午休 {o['noon']} 次)")
+    r.bad_if(not (o.get("amOn") and o.get("amPm") and o.get("noonOn") and o.get("noonPm")), f"試裝那天人不在造型室或攝影棚,或下午的團體練習被影響({o})")
+    # 辦公室「請她過來」:公司裡的六個地方請得到,在外面、在宿舍請不到;話題也會演
+    await pg.evaluate("""(()=>{ S.day=40; S.min=600; S.slot=slotOfMin(600); assign(); S.where={ys:'living',tr:'外出:唱片行',hy:'lobby',he:'photo',hr:'vocal'};
+      for(const k of Object.keys(SCRIPTS)) if(SCRIPTS[k].at==='office') delete SCRIPTS[k];
+      SCRIPTS['ci-o1']=slimSnip({code:'ci-o1',type:'topic',k:'話題',member:'he',who:['he'],at:'office',stage:'',sl:[],status:'ok',sc:'',nodes:{start:{L:[['he','代表,CI 話題來了。','smile']],C:[]}}}); window.scriptsRev=(window.scriptsRev||0)+1; visit('office') })()""")
+    await pg.wait_for_timeout(1500)
+    sm = await pg.evaluate("[...document.querySelectorAll('#vopts [data-sum]')].map(b=>b.dataset.sum).sort().join(',')")
+    r.bad_if(sm != "he,hr,hy", f"辦公室可以請過來的人不對,應該是在大廳、攝影棚、聲樂室的三位({sm})")
+    await r.audit("辦公室請她過來的選項", "#visit")
+    await pg.evaluate("document.querySelector('#vopts [data-sum=he]')?.click()")
+    await pg.wait_for_timeout(1200)
+    tx = await pg.evaluate("document.querySelector('#vtext')?.textContent||''")
+    r.bad_if("CI 話題來了" not in tx, f"請她到辦公室以後,寫在辦公室的話題沒有演({tx})")
+    r.notes.append(f"一年 {o['days']} 個平日:上午試裝或拍攝 {o['am']} 次、午休全員 {o['noon']} 次")
+
+
 async def g_nightbed(r):
     """2026-12-26:失眠那晚偶爾在她自己的房間(內容庫有寫在她房間的失眠才排;客廳、廚房仍是主要的),地圖上房間有一點暖光,走進去演那一則。"""
     await r.boot(); await r.start()
@@ -1466,6 +1496,7 @@ GROUPS = [
     ("文字對現場", g_fit),
     ("雙人長對話", g_pairstage),
     ("模擬後修正", g_simfix),
+    ("作息", g_sched),
     ("深夜", g_nightbed),
     ("紀錄與一鍵工具", g_records),
 ]
