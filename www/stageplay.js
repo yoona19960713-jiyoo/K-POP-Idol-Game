@@ -74,7 +74,7 @@ function hlSegs(L){ const tot=L.total, ch=L.secs.filter(x=>x.chorus);
 window.stageHighlight=T=>{ try{ const L=(window.choreoStage?.(T)||{}).L||window.songTimeline(T), segs=hlSegs(L); return {segs,dur:segs.reduce((a,s)=>a+s[1]-s[0],0),total:L.total} }catch(e){ return null } };
 /* Ending 鏡頭的表情(每個人自己的招牌表情) */
 const END_EX={ys:"smile",tr:"shy",hy:"laugh",he:"wink",hr:"laugh"};
-function closeSP(){ if(!CUR) return; const c=CUR; CUR=null; cancelAnimationFrame(c.raf); c.au?.pause(); c.off?.(); clearTimeout(c.bcT); c.el.querySelectorAll("canvas").forEach(x=>{ x.width=x.height=0 }); c.el.remove(); setPause("spv",false);
+function closeSP(){ if(!CUR) return; const c=CUR; CUR=null; cancelAnimationFrame(c.raf); c.au?.pause(); c.film?.end(); c.off?.(); clearTimeout(c.bcT); c.el.querySelectorAll("canvas").forEach(x=>{ x.width=x.height=0 }); c.el.remove(); setPause("spv",false);
   if(c.bcCb){ const f=c.bcCb; c.bcCb=null; try{ f(c.skipAll?"all":"") }catch(e){ window.logErr?.("打歌轉播",e) } } }   // 1.2 第 1 包:打歌轉播看完(或按看結果、返回鍵)→ 一位發表
 window.closeStagePlay=closeSP;
 window.stagePlayCtl=()=>CUR?.ctl||null;
@@ -91,7 +91,7 @@ window.openStagePlay=async(T,opts={})=>{ if(!T) return; closeSP(); const A=API()
   const el=document.createElement("div"); el.className="sp2 loading"; el.id="spv"; el.dataset.view="stage";
   const kpMarks=(CS.kpw||[]).map(w=>`<i class="sp2-kd" style="left:${(w.t0/total*100).toFixed(2)}%"></i>`).join("");
   el.innerHTML=`<div class="sp2-world" id="spW"><div class="sp2-bg"></div><div class="sp2-beams"></div><div class="sp2-spot" id="spSpot"></div><div class="sp2-floor" id="spFloor"></div></div>
-    <div class="sp2-veil" id="spVeil"></div><div class="sp2-grad"></div>
+    <div class="sp2-veil" id="spVeil"></div><div class="sp2-films" id="spFilm"></div><div class="sp2-grad"></div>
     <div class="sp2-plan" id="spPlan" aria-hidden="true"><div class="sp2-ps" id="spPS"><span class="lab b">舞台後方</span><span class="lab f">觀眾 ▼</span><svg id="spPL" viewBox="0 0 100 100" preserveAspectRatio="none"></svg><div id="spPG"></div>${IDS.map(id=>`<div class="sp2-pd" data-p="${id}" style="--c:${memOf(id).c}">${faceHTML(id,"sp2-pf")}<i class="sp2-pw"></i><small></small></div>`).join("")}</div></div>
     <div class="sp2-top"><div class="sp2-t"><small>STAGE PREVIEW</small><b>〈${esc(T.name||"未命名")}〉</b><span id="spSec"></span><span class="sp2-info" id="spInfo"></span></div>
       <div class="sp2-rib" id="spRib" aria-live="polite"></div><button class="sp2-x" id="spX">關閉</button></div>
@@ -157,7 +157,7 @@ window.openStagePlay=async(T,opts={})=>{ if(!T) return; closeSP(); const A=API()
   const sub={who:q("#spWho"),zh:q("#spZh"),ko:q("#spKo")}, PR=q("#spPr"), PH=q("#spPh"), TM=q("#spTime"), SEC=q("#spSec"), RIB=q("#spRib"), HL=q("#spHl"), VEIL=q("#spVeil"), SPOT=q("#spSpot"), WORLD=q("#spW");
   const PD=Object.fromEntries(IDS.map(id=>[id,el.querySelector(`[data-p="${id}"]`)]));
   const avgProf=Math.round(IDS.reduce((a,i)=>a+(+prof[i]||0),0)/5);
-  const segs=BC?(BC.segs?.length?BC.segs:[[0,total]]):null, segDur=segs?segs.reduce((a,s)=>a+s[1]-s[0],0):0; me.si=0;
+  const segs=BC?(BC.segs?.length?BC.segs.map(s=>s.slice()):[[0,total]]):null; let segDur=segs?segs.reduce((a,s)=>a+s[1]-s[0],0):0; me.si=0;
   const bcTime=t=>{ let a=0; for(let k=0;k<me.si;k++) a+=segs[k][1]-segs[k][0]; return cl(a+t-segs[me.si][0],0,segDur) };
   const KPT=BC?q("#bcKP"):null, BTM=BC?q("#bcTm"):null, DIP=BC?q("#bcDip"):null;
   const bcKP=w=>{ if(!KPT) return; const k=CS.kp; if(!w||!k){ KPT.classList.remove("on"); return } const ld=w.lead&&w.lead!=="all"&&IDS.includes(w.lead)?w.lead:null;
@@ -257,9 +257,14 @@ window.openStagePlay=async(T,opts={})=>{ if(!T) return; closeSP(); const A=API()
     /* 進度 */
     PR.style.transform=`scaleX(${(t/total).toFixed(4)})`; PH.style.transform=`translate3d(${(t/total*barW).toFixed(1)}px,0,0)`;
     const sNow=Math.floor(t); if(sNow!==me.lastS){ me.lastS=sNow; TM.textContent=`${fmt(t)} / ${fmt(total)}`; if(BTM) BTM.textContent=`${BC.mode==="hl"?"精華版":"整首"}・${fmt(bcTime(t))} / ${fmt(segDur)}` }
+    me.film?.tick(t,playing&&!me.bcEnd,view==="stage");
     if(playing) me.raf=requestAnimationFrame(frame) }
   const redraw=()=>{ if(!playing){ lastNow=performance.now(); frame(lastNow) } };
-  me.ctl={ seek:t=>{ seek(t); redraw() }, play:on=>setPlay(on!==false), time:()=>now(), view:()=>view };   // 測試與之後的功能用(window.stagePlayCtl)
+  /* 有真的舞台影片的段落(stagefilm.js):五個人都穿影片裡那套才播 */
+  try{ const fc=await window.StageFilm?.clipsOf(T,LK.out,IDS); if(CUR!==me) return; if(fc?.length&&segs){ segs.forEach((s,k)=>{ const c=fc.find(x=>x.t0<s[1]&&x.t1-.64>s[1]&&x.t1-s[1]<2); if(c&&!(segs[k+1]?.[0]<c.t1)) s[1]=c.t1-.64 }); segDur=segs.reduce((a,s)=>a+s[1]-s[0],0) }   // 精華版:最後一個動作做完、影片淡出前才切走
+    if(fc?.length) me.film=window.StageFilm.make(q("#spFilm"),fc,{onCover:on=>el.classList.toggle("filmon",on),again:()=>{ if(CUR===me) redraw() }}) }catch(e){ window.logErr?.("舞台影片",e) }
+  if(CUR!==me) return;
+  me.ctl={ seek:t=>{ seek(t); redraw() }, play:on=>setPlay(on!==false), time:()=>now(), view:()=>view, film:()=>me.film?.state()||null };   // 測試與之後的功能用(window.stagePlayCtl)
 
   /* ---------- 操作 ---------- */
   const setView=v=>{ view=v; el.dataset.view=v; el.querySelectorAll(".sp2-vw [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===v)); q("#spFanB").textContent=`直拍・${memOf(fan).n} ▾`;
