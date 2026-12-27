@@ -139,10 +139,26 @@ async function blobCloudDel(h,which){ const t=await syToken(), del=p=>syJSON(syB
   if(which!=="old"){ const d=await syGet(`blobs/${h}`); if(d?.fields){ const n=+d.fields.n?.integerValue||1; for(let i=1;i<n;i++) await del(`${h}-b${i}`); await del(h) }
     const v=await blobV2Get(); if(v.delete(h)) await IDB.set("blobsV2",[...v]) }
   const d0=await syGet(`blobs/${h}-0`); if(d0?.fields){ const n=+d0.fields.n?.integerValue||1; for(let i=0;i<n;i++) await del(`${h}-${i}`) } }
+/* ---------- 公開圖庫(2026-12-27,使用者決定) ----------
+   做好的衣服圖片放在另一個 GitHub 儲存庫 k-pop-idol-wardrobe 的網頁上,遊戲直接讀,不佔 Firestore 的 1 GiB(進度也放在那裡)。
+   index.txt 一行一張:雜湊 副檔名;圖在 b/<雜湊前兩碼>/<雜湊>.<副檔名>。內容要跟雜湊對得上才用,所以跟原本的圖一定一模一樣。
+   圖庫沒有、連不上、內容不對,都照舊讀 Firestore。目錄每次開遊戲更新一次,沒網路時用上次的 */
+const GAL_URL=window.GALLERY_URL||"https://yoona19960713-jiyoo.github.io/k-pop-idol-wardrobe/", GAL_MIME={webp:"image/webp",png:"image/png",jpg:"image/jpeg"};
+let GAL=null;
+const galIndex=()=>GAL||(GAL=(async()=>{ let t="";
+  try{ const c=new AbortController(), k=setTimeout(()=>c.abort(),8000), q=await fetch(GAL_URL+"index.txt",{cache:"no-cache",signal:c.signal}); if(q.ok) t=await q.text(); clearTimeout(k) }catch(e){}   // 沒網路是正常的,不記錯誤
+  const old=await IDB.get("galIndex")||""; if(/^[0-9a-f]{32} /.test(t)){ if(t!==old) await IDB.set("galIndex",t) } else { t=old; setTimeout(()=>{ GAL=null },60000) }   // 沒讀到:先用上次的,一分鐘後再試
+  const m=new Map(); for(const l of t.split("\n")){ const [h,x]=l.trim().split(" "); if(h&&GAL_MIME[x]) m.set(h,x) } return m })());
+async function galGet(h){ const x=(await galIndex()).get(h); if(!x) return "";
+  try{ const q=await fetch(`${GAL_URL}b/${h.slice(0,2)}/${h}.${x}`); if(!q.ok) throw new Error("HTTP "+q.status);
+    const b=new Blob([await q.arrayBuffer()],{type:GAL_MIME[x]}), s=await new Promise((ok,no)=>{ const f=new FileReader(); f.onload=()=>ok(f.result); f.onerror=()=>no(f.error); f.readAsDataURL(b) });
+    if(await wHash(s)!==h) throw new Error("內容跟編號不符"); return s }
+  catch(e){ if(navigator.onLine!==false) window.logErr?.("圖庫",e); return "" } }
 async function getBlob(ref,noKeep){
   if(!ref) return ""; if(String(ref).startsWith("data:")) return ref;
   const h=String(ref).replace(/^blob:/,""); if(BLOBMEM.has(h)) return BLOBMEM.get(h);
   let s=await IDB.get("blob:"+h);
+  if(!s){ s=await galGet(h); if(s) await IDB.set("blob:"+h,s) }
   if(!s&&syAuth()&&syCfg()){ s=await blobCloudGet(h); if(!s) return ""; await IDB.set("blob:"+h,s) }
   if(s&&!noKeep) BLOBMEM.set(h,s); return s||"";
 }
