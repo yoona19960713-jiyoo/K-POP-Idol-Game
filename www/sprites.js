@@ -444,10 +444,10 @@ function tipFit(rawD,Bf,W,H,m,pos,cw,ch,nD,face){
   // 蝴蝶結的圈裡看得到的底色(平平的一塊,跟底色一模一樣)不跟著壓,壓完露出下面的頭髮
   const db=new Float32Array(N), FB=new Uint8Array(N), F0=new Uint8Array(N), all=[...Array(N).keys()].filter(p=>p%w>=a0-12&&p%w<=a1+12); for(let p=0;p<N;p++){ const i=Qo(p); let d=0; for(let k=0;k<3;k++) d+=(rawD[i*4+k]-Bf[i*3+k])**2; db[p]=Math.sqrt(d) }
   const DN=box(db,1); for(const [q1,FX] of [[q,FB],[all,F0]]){ const f=new Uint8Array(N), sb=new Uint8Array(N); for(const p of q1) if(DN[p]<n0*2.6) f[p]=1; for(const p0 of q1){ if(!f[p0]||sb[p0]) continue; const g=[p0]; sb[p0]=1; for(let i=0;i<g.length;i++){ const p=g[i], x=p%w; for(const n of [x>0?p-1:-1,x<w-1?p+1:-1,p-w,p+w]) if(n>=0&&n<N&&f[n]&&!sb[n]){ sb[n]=1; g.push(n) } } if(g.length>=25&&g.filter(p=>DN[p]<n0*2).length>=g.length*.2) for(const p of g) FX[p]=1 } }
-  const FE=morph(FB,2,false);
+  const FE=morph(FB,2,false), CO=morph(morph(O,4,true),4,false);   // CO:夠厚的髮飾(皇冠)裡面跟底色同色也算實心;髮絲旁邊的不算
   const U2=new Uint8Array(N); for(let p=0;p<N;p++) U2[p]=L[p]||E[p*4+3]>=.98?1:0; const IN=morph(U2,1,true), R=new Uint8Array(W*H);
   let low=0; for(const p of q) low=Math.max(low,((p/w)|0)-pos.y+1); const b=Math.max(ov*2,Math.min(BM,low+4)), P=new Float32Array(N*4);
-  for(const p of q){ const i=Qo(p), a0=IN[p]&&(m[i]>=.6||ds[p]>40)?1:cl((mm[p]-.12)/.76), a=FB[p]?0:FE[p]||!IN[p]&&m[i]<.9?Math.min(a0,cl((db[p]-n0)/40)):a0; for(let k=0;k<3;k++) P[p*4+k]=rawD[i*4+k]-(1-a)*Bf[i*3+k]; P[p*4+3]=a }   // 髮飾那一層(扣掉底色)
+  for(const p of q){ const i=Qo(p), a0=IN[p]&&(m[i]>=.6||ds[p]>40)?1:cl((mm[p]-.12)/.76), a=FB[p]?0:FE[p]||!IN[p]&&m[i]<.9||!CO[p]&&E[p*4+3]<.98?Math.min(a0,cl((db[p]-n0)/40)):a0; for(let k=0;k<3;k++) P[p*4+k]=rawD[i*4+k]-(1-a)*Bf[i*3+k]; P[p*4+3]=a }   // 髮飾那一層(扣掉底色)
   for(let p=0;p<N;p++){ const y=((p/w)|0)-pos.y; const i=Qo(p); if(y>=b||!L[p]&&!(F0[p]&&m[i]>.3&&E[p*4+3]<.98)) continue; for(let k=0;k<3;k++) rawD[i*4+k]=E[p*4+k]; m[i]=E[p*4+3]>=.98?1:.12+.76*E[p*4+3]; if(E[p*4+3]<=0) m[i]=0 }
   for(let y=0;y<b;y++){ const s=y*(ov+b)/b-ov+pos.y, y0=Math.floor(s), f=s-y0; for(let x=0;x<w;x++){ const p0=y0*w+x, p1=Math.min(h-1,y0+1)*w+x, v=k=>P[p0*4+k]*(1-f)+P[p1*4+k]*f, a=v(3); if(a<=0) continue;
     const i=(y+pos.y)*W+X0+x, a0=cl((m[i]-.12)/.76), a2=a+a0*(1-a); for(let k=0;k<3;k++) rawD[i*4+k]=Math.max(0,Math.min(255,v(k)+rawD[i*4+k]*(1-a))); m[i]=a2>=.995?1:.12+.76*a2; if(a>.05) R[i]=a>=.99?2:1 } }
