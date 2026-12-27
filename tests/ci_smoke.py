@@ -45,6 +45,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   場合服裝  節日、機場、頒獎典禮的衣服在對應的日子自動換上;頒獎出國、宣傳期後的海外行程、典禮晚上的場景與結果卡片(2026-12-26)
   紀錄與一鍵工具  出道後不辦月評、三冠王/大滿貫/一週全殺、獎盃牆「紀錄」、一鍵效能自測不動存檔、一鍵匯出給大腦的 ZIP(2026-11-30)
   衣服記憶體  看過很多套衣服後,最久沒用的會從記憶體放掉;畫面上的、每日穿搭的、剛用過的不動,之後再穿會重新讀回來(2026-12-26)
+  三間製作室  企劃室、錄音室、練習室:歌詞不被按鈕蓋住、分配/歌詞/隊形/動作真的存到、互換和拖曳、鍵盤打開、返回鍵(2026-12-27)
   衣櫃搜尋  名稱、場合、成員、顏色、標籤、沒有空格的寫法;和分類一起用;注音組字、重畫時不斷;不多讀圖;手機鍵盤打開(2026-12-27)
   會動的相簿  清單、影片、CG 圖三邊對得上;戀愛紀念、雙人、回憶打開後影片真的在播,關得掉(2026-12-26)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
@@ -2253,6 +2254,127 @@ async def g_dynmem(r):
     r.bad_if(not await pg.evaluate("(async()=>{ const im=new Image(); im.src=spr('ys','MEM-2','smile'); await im.decode(); return im.src.startsWith('blob:')&&im.naturalWidth===60 })()"), "放掉的衣服再穿時沒有讀回來")
     await pg.evaluate("document.querySelector('#memT').remove()")
 
+async def g_rooms(r):
+    """企劃室、錄音室、練習室(2026-12-27 重排):歌詞不被按鈕蓋住、一個畫面看得到好幾句、每個功能真的改到資料、返回鍵一層一層關。"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+
+    async def js(x):
+        v = await pg.evaluate("()=>{ " + x + " }")
+        await pg.wait_for_timeout(350)
+        return v
+    await js("""const R=SONGS_API.R, T=SONGS_API.cur(); T.name='測試曲'; SONGS_API.suggest(T);
+      T.secs.forEach(s=>s.lines.forEach((l,i)=>{ l.zh=i%2?'玻璃上只剩你的背影':'不要回頭看我,影子已經跟到街角了'; l.ko=i%2?'유리창엔 네 뒷모습만':'' }));
+      R.type='mini'; for(let i=2;i<6;i++){ const x=JSON.parse(JSON.stringify(T)); x.id='tt'+i; x.name='很長很長的收錄曲名稱 '+i; R.tracks.push(x) }""")
+    # 企劃室:白色方塊(別的畫面的樣式跑進來)、標籤壓到名字
+    await js("openSongFacility('planning')")
+    await pg.wait_for_timeout(900)
+    await r.audit("企劃室", "#songFac")
+    x = await js("""const o=[]; document.querySelectorAll('#songFac .prow,#songFac .pl-song,#songFac .pl-next').forEach(e=>{ if(getComputedStyle(e).backgroundColor!=='rgba(0, 0, 0, 0)') o.push('白底 '+e.className) });
+      document.querySelectorAll('#songFac .prod').forEach(p=>{ const f=p.querySelector('.fit'); if(f&&f.getBoundingClientRect().top<p.querySelector('small').getBoundingClientRect().bottom-1) o.push('標籤壓到字') }); return o""")
+    r.bad_if(x, f"企劃室:{x[:3]}")
+    # 企劃室 → 錄音室 → 回企劃室
+    await js("document.querySelector('#pGoRec').click()")
+    r.bad_if(await js("return document.querySelector('#sfClose').textContent") != "回企劃室", "從企劃室到錄音室,右上角應該是「回企劃室」")
+    await js("document.querySelector('#sfClose').click()")
+    r.bad_if(not await js("return !!document.querySelector('#songFac:not(.hide) #pGoRec')"), "錄音室按「回企劃室」沒有回去")
+    await js("document.querySelector('#sfClose').click()")
+    r.bad_if(await r.pausers(), "企劃室關掉以後時間還是暫停的")
+    # 錄音室
+    await js("openSongFacility('recording')")
+    await pg.wait_for_timeout(900)
+    await r.audit("錄音室", "#songFac")
+    r.bad_if(await js("return !!document.querySelector('#songFac [data-room],#songFac [data-goroom]')"), "錄音室和練習室應該分開,不互相跳")
+    see = "const L=document.querySelector('#rEd').getBoundingClientRect(); return [...document.querySelectorAll('.sr-ln')].filter(e=>{ const q=e.getBoundingClientRect(); if(q.top<L.top-1||q.bottom>L.bottom+1) return false; const m=e.querySelector('.mb').getBoundingClientRect(), t=document.elementFromPoint(m.left+m.width/2,m.top+m.height/2); return !!t&&e.contains(t) }).length"
+    n = await js(see)
+    r.bad_if(n < 3, f"錄音室:一個畫面只看得到、按得到 {n} 句")
+    await js("document.querySelector('[data-sec=\"3\"]').click()")
+    await pg.wait_for_timeout(700)
+    n = await js(see)
+    r.bad_if(n < 3, f"錄音室:跳到副歌以後只看得到 {n} 句")
+    r.bad_if(await js("return document.querySelector('#stage').scrollTop+document.querySelector('#songFac').scrollTop"), "跳到段落時整個舞台被捲動了")
+    y = await js("return document.querySelector('#rEd').scrollTop")
+    await js("document.querySelector('[data-w=\"3-1-ys\"]').click()")
+    a = await js("return [SONGS_API.cur().secs[3].lines[1].who.includes('ys')===document.querySelector('[data-w=\"3-1-ys\"]').classList.contains('on'),Math.abs(document.querySelector('#rEd').scrollTop-%s)]" % y)
+    r.bad_if(not a[0] or a[1] > 2, f"按成員以後畫面和資料不一樣,或清單跳掉了({a})")
+    await js("document.querySelector('[data-e=\"3-2\"]').click()")
+    await pg.fill("[data-ly='3-2']", "改過的歌詞")
+    await js("document.activeElement.blur()")
+    await pg.select_option("[data-s='3-2']", "7")
+    await pg.select_option("[data-d='3-2']", "5")
+    await pg.wait_for_timeout(300)
+    a = await js("const l=SONGS_API.cur().secs[3].lines[2]; return [l.zh,l.s,l.d]")
+    r.bad_if(a != ["改過的歌詞", 7, 5], f"改歌詞、秒數、難度沒有存到({a})")
+    await r.audit("錄音室打開一句", "#songFac")
+    await js("document.querySelector('.sr-ed [data-e]').click(); document.querySelector('[data-k=\"3-0\"]').click(); document.querySelector('[data-a=\"3\"]').click()")
+    a = await js("const s=SONGS_API.cur().secs; return [s.flatMap(x=>x.lines).filter(l=>l.k).length,s[3].lines[0].k,!!document.querySelector('.sr-ln.open.none'),!!document.querySelector('.sr-todo')]")
+    r.bad_if(a != [1, True, True, True], f"killing part、加一句不對({a})")
+    await js("document.querySelector('.sr-ln.open .del').click()")
+    r.bad_if(await js("return !!document.querySelector('.sr-ln.none')"), "刪除這句沒有刪掉")
+    for t in ["mem", "note", "score"]:
+        await js(f"document.querySelector('[data-rt={t}]').click()")
+        await r.audit("錄音室的分頁 " + t, "#songFac")
+    await js("document.querySelector('#rMore').click()")
+    await r.audit("錄音室更多", "#songFac")
+    r.bad_if(await js("choreoBack(); return !!document.querySelector('#sfMenu')||!document.querySelector('#songFac:not(.hide)')"), "返回鍵應該只關掉「更多」")
+    await js("document.querySelector('#rMore').click(); [...document.querySelectorAll('#sfMenu button')].find(b=>/清空/.test(b.textContent)).click()")
+    r.bad_if(await js("return SONGS_API.cur().secs.some(s=>s.lines.some(l=>l.who.length))||!SONGS_API.cur().secs[3].lines[2].zh"), "清空分配不對(歌詞要留著)")
+    await js("document.querySelector('#rSug').click()")
+    r.bad_if(await js("return SONGS_API.cur().secs.some(s=>s.lines.some(l=>!l.who.length))"), "建議分配沒有分完")
+    # 鍵盤打開:正在打的那一格不能被蓋住
+    await js("const e=document.querySelectorAll('.sr-tx'); e[e.length-1].click()")
+    await pg.focus(".sr-ln.open .lyr")
+    await pg.wait_for_timeout(400)
+    a = await js("const i=document.querySelector('.sr-ln.open .lyr').getBoundingClientRect(), s=document.querySelector('#stage').getBoundingClientRect(); return i.bottom<innerHeight*.55&&i.top>s.top?0:Math.round(i.bottom)")
+    r.bad_if(a, f"打最後一句歌詞時,輸入框會被鍵盤蓋住(在 {a}px)")
+    await js("document.activeElement.blur()")
+    await js("document.querySelector('#sfClose').click()")
+    # 練習室
+    await js("openSongFacility('choreo')")
+    await pg.wait_for_timeout(900)
+    await r.audit("練習室還沒編舞", "#songFac")
+    await js("document.querySelector('#dNewSug').click(); document.querySelector('[data-si=\"3\"]').click()")
+    for t in ["move", "foc", "score", "prac", "form"]:
+        await js(f"document.querySelector('[data-dt={t}]')?.click()")
+        await r.audit("練習室的分頁 " + t, "#songFac")
+    a = await js("const b=document.querySelector('#sfBody').getBoundingClientRect(); return ['#dEdit','#dPrev','#dStage'].filter(q=>{ const e=document.querySelector(q).getBoundingClientRect(); return e.bottom>b.bottom||e.top<b.top })")
+    r.bad_if(a, f"練習室:舞台和按鈕要一個畫面看得完({a})")
+    await js("document.querySelector('[data-form=circle]').click()")
+    r.bad_if(await js("return SONGS_API.cur().dance.secs[3].f") != "circle", "換隊形沒有存到")
+    b0 = await js("const s=SONGS_API.cur().dance.secs[3].pos; document.querySelector('#dStage').scrollIntoView(); return [s.ys,s.hr]")
+    pt = "const q=document.querySelector('#dStage [data-dot=%s]').getBoundingClientRect(); return [q.left+q.width/2,q.top+q.height/2]"
+    for i in ["ys", "hr"]:
+        await pg.wait_for_timeout(700)
+        await pg.mouse.click(*await js(pt % i))
+    a = await js("const s=SONGS_API.cur().dance.secs[3].pos; return [s.hr,s.ys]")
+    r.bad_if(a != b0, f"點兩個人互換位置不對({b0} → {a})")
+    await pg.wait_for_timeout(700)
+    x, y = await js(pt % "tr")
+    st = await js("const q=document.querySelector('#dStage').getBoundingClientRect(); return [q.left+q.width*.8,q.top+q.height*.5]")
+    await pg.mouse.move(x, y)
+    await pg.mouse.down()
+    await pg.mouse.move(*st, steps=5)
+    await pg.mouse.up()
+    await pg.wait_for_timeout(300)
+    a = await js("const s=SONGS_API.cur().dance.secs[3]; return [s.f,s.pos.tr]")
+    r.bad_if(a[0] != "free" or abs(a[1][0] - .841) > .03 or abs(a[1][1] - .5) > .03, f"拖曳成員的位置不對({a})")
+    await js("document.querySelector('[data-dt=foc]').click(); document.querySelector('[data-foc=hy]').click(); document.querySelector('[data-dt=move]').click(); document.querySelector('[data-mv=heart]').click()")
+    a = await js("const s=SONGS_API.cur().dance.secs[3]; return [s.focus,s.mv]")
+    r.bad_if(a != ["hy", "heart"], f"換焦點、動作沒有存到({a})")
+    await js("document.querySelector('#dMore').click(); [...document.querySelectorAll('#sfMenu button')].find(b=>/歌曲速度/.test(b.textContent)).click()")
+    await pg.fill("#dBpm", "128")
+    await js("document.querySelector('#bpGo').click()")
+    r.bad_if(await js("return SONGS_API.cur().bpm") != 128, "BPM 沒有存到")
+    await js("document.querySelector('#dPrev').click()")
+    await pg.wait_for_timeout(1200)
+    await js("document.querySelector('#dPrev').click(); document.querySelector('#dEdit').click()")
+    r.bad_if(not await js("return !!document.querySelector('#c2ed,.c2ed')"), "排舞模式打不開")
+    r.bad_if(await js("choreoBack(); return !!document.querySelector('.c2ed')||!document.querySelector('#songFac:not(.hide)')"), "返回鍵應該從排舞模式回到練習室")
+    await js("document.querySelector('#sfClose').click()")
+    r.bad_if(await r.pausers(), "練習室關掉以後時間還是暫停的")
+
+
 async def g_closetfind(r):
     """2026-12-27:衣櫃的搜尋框。放 300 套假造型,只算文字,看得到的卡片才讀圖。"""
     await r.boot()
@@ -2328,6 +2450,7 @@ GROUPS = [
     ("新遊戲", g_newgame),
     ("地圖", g_map),
     ("設施", g_fac),
+    ("三間製作室", g_rooms),
     ("衣櫃搜尋", g_closetfind),
     ("拜訪", g_visit),
     ("四季背景", g_season),

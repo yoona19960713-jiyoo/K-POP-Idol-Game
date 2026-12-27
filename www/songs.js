@@ -271,25 +271,38 @@ function shell(){
   const el=document.createElement("section"); el.id="songFac"; el.className="fac-wrap hide";
   el.innerHTML=`<div class="fac-bg"></div><div class="fac-veil"></div>
     <header class="fac-head"><div class="fac-title"><small id="sfSub"></small><b id="sfTitle"></b></div>
-      <nav class="fac-tabs"><button data-sf="planning">企劃室</button><button data-sf="concert" hidden>演唱會</button><button data-sf="recording">錄音室</button><button data-sf="choreo">練習室</button></nav>
+      <nav class="sf-songs" id="sfSongs" aria-label="選歌"></nav><div class="sf-acts" id="sfActs"></div>
       <button class="fac-close" id="sfClose">離開</button></header>
     <div class="fac-body" id="sfBody"></div>`;
   $("#stage").appendChild(el);
-  el.querySelectorAll("[data-sf]").forEach(b=>b.onclick=()=>open(b.dataset.sf));
-  $("#sfClose").onclick=close;
+  $("#sfClose").onclick=()=>FROM==="planning"&&OPEN!=="planning"?open("planning"):close();   // 從企劃室過去的,先回企劃室
+  /* 手機打字:鍵盤打開時舞台大小固定(wardrobe.js 的 pinStage),正在打的那一格捲到上面,不會被鍵盤蓋住 */
+  const typing=e=>e?.matches?.("#songFac input:not([type=range]):not([type=file]),#songFac textarea");
+  el.addEventListener("focusin",e=>{ if(!typing(e.target)||!matchMedia("(pointer:coarse)").matches) return; window.pinStage?.(true);
+    const sc=e.target.closest(".sf-scroll"); if(!sc) return; sc.classList.add("kb"); setTimeout(()=>{ if(document.activeElement===e.target) sc.scrollTop+=e.target.getBoundingClientRect().top-sc.getBoundingClientRect().top-44 },60) });
+  el.addEventListener("focusout",()=>setTimeout(()=>{ if(typing(document.activeElement)) return; window.pinStage?.(false); el.querySelectorAll(".kb").forEach(x=>x.classList.remove("kb")) },350));
 }
+/* 標題列(2026-12-27 重排):中間選歌、右邊這個房間的動作;不常用的收進「更多」,不佔內容的位置 */
+function songTabs(pick){ const n=$("#sfSongs"); n.innerHTML=R.tracks.map((x,i)=>`<button class="sf-song${x.id===R.cur?" on":""}" data-tk="${x.id}" ${x.inst?"disabled":""} aria-pressed="${x.id===R.cur}"><i>${String(i+1).padStart(2,"0")}</i>${esc(x.name||"未命名")}${x.id===R.title?`<em>主打</em>`:x.inst?`<em>純音樂</em>`:""}</button>`).join("");
+  n.querySelectorAll("[data-tk]").forEach(b=>b.onclick=()=>{ R.cur=b.dataset.tk; save(false); pick?.(); render() });
+  const on=n.querySelector(".on"); if(on) n.scrollLeft=on.offsetLeft-(n.clientWidth-on.offsetWidth)/2 }
+function headActs(html){ $("#sfActs").innerHTML=html||"" }
+function sfMenu(items){ if($("#sfMenu")){ $("#sfMenu").remove(); return }
+  const m=document.createElement("div"); m.id="sfMenu"; m.className="sf-menu"; m.innerHTML=`<div class="sf-pop" role="menu">${items.map((x,i)=>`<button role="menuitem" data-i="${i}" class="${x.warn?"warn":""}"><b>${x.n}</b><small>${x.s}</small></button>`).join("")}</div>`;
+  $("#songFac").appendChild(m); m.onclick=e=>{ const b=e.target.closest("[data-i]"); if(!b&&e.target!==m) return; m.remove(); if(b) items[+b.dataset.i].f() } }
+window.sfMenuBack=()=>{ const m=$("#sfMenu")||$("#songFac .sfmodal"); if(m){ m.remove(); return true } return false };
 /* 做工作扣時間(改版 1.0 第 3 輪):在企劃室或錄音室真的改了東西,關掉時才扣(企劃 1 小時、錄音 2 小時;只看不改不扣) */
-const WORKED=new Set(), WORK={planning:[60,"企劃會議"],recording:[120,"錄音"]};   // 企劃室、錄音室之間切換時兩邊都算
-function open(kind){ shell(); OPEN=kind; setPause("song",true);
-  const el=$("#songFac"); const was=el.classList.contains("hide"); el.className="fac-wrap one-room "+(kind==="recording"?"th-studio":kind==="choreo"?"th-office th-dance":kind==="concert"?"th-office th-meet":"th-office")+(was?" hide":"");
+const WORKED=new Set(), WORK={planning:[60,"企劃會議"],recording:[120,"錄音"]};   // 從企劃室過去錄音室再回來,兩邊都算
+let FROM=null;   // 從哪一間過來的(只有企劃室會帶人過去;錄音室和練習室是分開的兩間,不互相跳)
+function open(kind){ shell(); FROM=OPEN==="planning"&&kind!=="planning"?"planning":null; OPEN=kind; setPause("song",true); $("#sfMenu")?.remove(); headActs(); $("#sfSongs").innerHTML=$("#sfBody").innerHTML="";
+  const el=$("#songFac"); const was=el.classList.contains("hide"); el.className="fac-wrap one-room "+(kind==="recording"?"th-studio":kind==="choreo"?"th-dance":kind==="concert"?"th-office th-meet":"th-office")+(was?" hide":"");
   const bgU=seasonArt("bg",{recording:"studio",choreo:"practice",planning:"planning",concert:"meeting"}[kind]||"planning",SLOTS[S.slot].light);
-  el.querySelector(".fac-bg").style.backgroundImage=`url(${bgU})`;
+  el.querySelector(".fac-bg").style.backgroundImage=`url(${bgU})`; el.style.setProperty("--room",`url(${new URL(bgU,location.href).href})`);
+  $("#sfClose").textContent=FROM?"回企劃室":"離開";
   $("#sfTitle").textContent={planning:"企劃室",concert:"會議室",choreo:"練習室",recording:"錄音室"}[kind]; $("#sfSub").textContent={recording:"COMPANY ・ 3F ・ RECORDING",concert:"PRODUCTION CENTER ・ 3F ・ MEETING",choreo:"COMPANY ・ 4F ・ PRACTICE",planning:"PRODUCTION CENTER ・ 3F ・ PLANNING"}[kind];
-  const ct=el.querySelector('[data-sf="concert"]'); if(ct) ct.hidden=!(window.concertUnlocked?.()||S.concertNext);
-  el.querySelectorAll("[data-sf]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.sf===kind)));
   render(); window.facShow?facShow(el,bgU):el.classList.remove("hide") }   // 內容排好、背景解好才淡入
 function close(){ $("#songFac").classList.add("hide"); const ws=[...WORKED].map(k=>WORK[k]); WORKED.clear(); const mn=ws.reduce((a,w)=>a+w[0],0); if(mn&&window.spendTime?.(mn,"工作")) toast2(`${ws.map(w=>w[1]).join("、")}結束・花了 ${mn/60} 小時`);
-  setPause("song",false); OPEN=null; DOC.push();
+  setPause("song",false); OPEN=FROM=null; $("#sfMenu")?.remove(); DOC.push();
   }
 const syncSkill=()=>{ const k=window.gameSkill?.(); if(!k) return; for(const m of M){ const s=k[m.id]; if(!s) continue; for(const f of ["vocal","dance","rap","expr","kor"]) if(m[f]!=null&&s[f]!=null) m[f]=Math.round(s[f]) } };
 function render(){ if(!OPEN) return; syncSkill(); window.songsAudioSync?.(); OPEN==="planning"?renderPlan():OPEN==="concert"?window.concertPlanRender?.($("#sfBody"),render):OPEN==="choreo"?window.choreoRender?.($("#sfBody"),render):renderRec() }
@@ -304,64 +317,65 @@ function renderPlan(){
   const fixed=syncRelease();
   const RL=computeRelease(), T=cur(), C=RL.res.find(x=>x.T.id===T.id).c, P=PRODS[T.prod], RT=RTYPES[R.type];
   const tot=R.tracks.reduce((a,x)=>a+lengthOf(x).t,0);
-  $("#sfBody").innerHTML=`<div class="pdesk">
-  <div class="pcol paper">
+  const y0=[...$("#sfBody").querySelectorAll(".sf-scroll")].map((x,i)=>i===1&&x.dataset.t!==T.id?0:x.scrollTop);   // 換了一首就從頭看
+  const nl=T.secs.reduce((n,x)=>n+x.lines.length,0), nw=T.secs.reduce((n,x)=>n+x.lines.filter(l=>l.who.length).length,0), DN=T.inst?null:window.choreoEval?.(T);
+  $("#sfBody").innerHTML=`<div class="pdesk pl-desk">
+  <div class="pcol paper sf-scroll">
     <h3>這次發行</h3>
     <input class="pin-in big" id="pName" value="${esc(R.name)}" aria-label="專輯或單曲名稱" placeholder="發行名稱">
-    <p class="psub">${RT.n}・${R.tracks.length} 首・總長 ${fmt(tot)}・準備期約 ${RT.wk} 週</p>
-    <div class="pchips">${Object.entries(RTYPES).map(([k,t])=>`<button class="pchip${R.type===k?" on":""}" data-rt="${k}">${t.n}<small>${t.min===t.max?t.min:t.min+"~"+t.max} 首</small></button>`).join("")}</div>
-    <div class="prow"><label>發行<select id="pYear" aria-label="發行年" ${fixed!=null?"disabled":""}>${YEARS.map(y=>`<option ${+R.year===y?"selected":""}>${y}</option>`).join("")}</select>年</label>
-      <label><select id="pMonth" aria-label="發行月" ${fixed!=null?"disabled":""}>${[...Array(12)].map((_,i)=>`<option value="${i+1}" ${+R.month===i+1?"selected":""}>${i+1}</option>`).join("")}</select>月</label>${fixed!=null?`<small class="psub">跟著${fixed===window.DEBUT_DAY?"出道日":"回歸日"}</small>`:""}</div>
+    <p class="psub">${R.tracks.length} 首・${fmt(tot)}・準備約 ${RT.wk} 週</p>
+    <div class="pl-types">${Object.entries(RTYPES).map(([k,t])=>`<button class="pchip${R.type===k?" on":""}" data-rt="${k}">${t.n}<small>${t.min===t.max?t.min:t.min+"~"+t.max} 首</small></button>`).join("")}</div>
     <h4>曲目</h4>
     <div class="tapes">${R.tracks.map((x,i)=>{const c=RL.res.find(r=>r.T.id===x.id).c;return `<button class="tape${x.id===R.cur?" on":""}" data-tk="${x.id}">
       <span class="tno">${String(i+1).padStart(2,"0")}</span><span class="tnm">${esc(x.name||"未命名")}${x.id===R.title?`<i class="stamp">主打</i>`:""}${x.inst?`<i class="stamp inst">純音樂</i>`:""}</span>
-      <span class="tg">${x.inst?INSTK[x.inst]:GENRES[x.g[0]].n}</span><span class="tsc">${Math.round(c.score)}</span></button>`}).join("")}
+      <span class="tgn">${GENRES[x.g[0]].n}</span><span class="tsc">${Math.round(c.score)}</span></button>`}).join("")}
       ${R.tracks.length<RT.max?`<button class="tape add" id="pAdd">+ 新增曲目</button>`:""}
       ${ALBUM_T.includes(R.type)&&R.tracks.length<RT.max?Object.keys(INSTK).filter(k=>!R.tracks.some(x=>x.inst===k)).map(k=>`<button class="tape add" data-inst="${k}">+ ${INSTK[k]}(純音樂)</button>`).join(""):""}</div>
+    ${fixed!=null?"":`<h4>預計發行</h4><div class="pl-date"><select id="pYear" aria-label="發行年">${YEARS.map(y=>`<option value="${y}" ${+R.year===y?"selected":""}>${y} 年</option>`).join("")}</select>
+      <select id="pMonth" aria-label="發行月">${[...Array(12)].map((_,i)=>`<option value="${i+1}" ${+R.month===i+1?"selected":""}>${i+1} 月</option>`).join("")}</select></div>`}
     ${releaseBox()}
   </div>
-  <div class="pcol paper">
+  <div class="pcol paper sf-scroll" data-t="${T.id}">
     <h3>曲目企劃</h3>
-    <div class="prow"><input class="pin-in" id="pSong" value="${esc(T.name)}" placeholder="輸入歌名(不參與評分)" aria-label="歌名">
-      <button class="pbtn" id="pTitle" ${R.title===T.id||T.inst?"disabled":""}>${T.inst?"純音樂不能當主打":R.title===T.id?"這首是主打":"設為主打"}</button><button class="pbtn ghost" id="pDel" ${R.tracks.length<=1?"disabled":""}>刪除</button></div>
+    <div class="pl-song"><input class="pin-in big" id="pSong" value="${esc(T.name)}" placeholder="輸入歌名" aria-label="歌名">
+      ${T.inst?"":R.title===T.id?`<span class="stamp">主打</span>`:`<button class="pbtn" id="pTitle">設為主打</button>`}${R.tracks.length>1?`<button class="pbtn ghost" id="pDel">刪除</button>`:""}</div>
+    ${T.inst?`<p class="pnote">純音樂(${INSTK[T.inst]}):不用分配歌詞、不算成員分量、不編舞,也不能當主打。品質看製作團隊和它擅不擅長這個曲風。</p>`:""}
+    ${T.inst?"":`<div class="pl-next"><button class="pl-go" id="pGoRec"><small>3F 錄音室・歌詞分配</small><b>${nl?`${nw}/${nl} 句`:"還沒有歌詞"}</b><i>${nl&&nw===nl?"分配好了":"去分配"} →</i></button>
+      <button class="pl-go" id="pGoDance"><small>4F 練習室・編舞</small><b>${DN?.has?`${Math.round(DN.score)} 分`:"還沒編"}</b><i>${DN?.has?`熟練 ${Math.round(DN.avgProf)}%`:"去編舞"} →</i></button></div>`}
     <h4>曲風</h4>
-    <div class="prow3">${[0,1,2].map(i=>`<label>${["主曲風","混合一","混合二"][i]}<select data-g="${i}">${(i?`<option value="">(不混合)</option>`:"")+Object.entries(FAM).map(([f,fn])=>`<optgroup label="${fn}">${Object.entries(GENRES).filter(([,g])=>g.f===f).map(([k,g])=>`<option value="${k}" ${T.g[i]===k?"selected":""}>${g.n}</option>`).join("")}</optgroup>`).join("")}</select></label>`).join("")}</div>
+    <div class="pl-gen">${(T.inst?[0]:[0,1,2]).map(i=>`<label>${["主曲風","混合一","混合二"][i]}<select data-g="${i}">${(i?`<option value="">不混合</option>`:"")+Object.entries(FAM).map(([f,fn])=>`<optgroup label="${fn}">${Object.entries(GENRES).filter(([,g])=>g.f===f).map(([k,g])=>`<option value="${k}" ${T.g[i]===k?"selected":""}>${g.n}</option>`).join("")}</optgroup>`).join("")}</select></label>`).join("")}</div>
     <h4>情緒</h4>
-    <div class="pchips">${MOODS.map(m=>`<button class="pchip sm${T.mood===m?" on":""}" data-mood="${m}">${m}</button>`).join("")}</div>
+    <div class="pl-mood">${MOODS.map(m=>`<button class="pchip sm${T.mood===m?" on":""}" data-mood="${m}">${m}</button>`).join("")}</div>
     <h4>製作團隊</h4>
     <div class="prods">${Object.entries(PRODS).map(([k,p])=>{const fit=T.g.filter(Boolean).every(g=>p.g.includes(g));return `<button class="prod${T.prod===k?" on":""}" data-prod="${k}">
-      <b>${p.n}</b><span class="star">${"★".repeat(p.lv)}${"☆".repeat(5-p.lv)}</span><small>${p.s}</small>${fit?`<i class="fit">擅長這個曲風</i>`:""}</button>`}).join("")}</div>
-    ${(()=>{ const DN=window.choreoEval?.(T); return DN?.has?`<h4>編舞 <span class="num">${Math.round(DN.score)}</span></h4><p class="pnote">強度 ${DN.energy.toFixed(1)}・難度 ${DN.diff.toFixed(1)}・平均熟練度 ${Math.round(DN.avgProf)}%</p><div class="prow"><button class="pbtn" id="pGoDance">到 4F 練習室改編舞 →</button></div>`
-      :`<h4>編舞強度 <span class="num">${T.choreo}</span></h4><input type="range" min="1" max="5" step="1" value="${T.choreo}" id="pChoreo" aria-label="編舞強度"><div class="prow"><button class="pbtn" id="pGoDance">到 4F 練習室編舞 →</button></div>` })()}
-    <div class="prow"><button class="pbtn pri" id="pGoRec">到錄音室分配歌詞 →</button></div>
+      <b>${p.n}</b><span class="star" aria-label="${p.lv} 顆星">${"★".repeat(p.lv)}${"☆".repeat(5-p.lv)}</span><small>${p.s}</small>${fit?`<i class="fit">擅長這個曲風</i>`:""}</button>`}).join("")}</div>
+    ${T.inst?`<div class="pl-next"><button class="pl-go" id="pInstExp"><small>音樂生成用</small><b>${isNative?"複製製作單":"匯出製作單"}</b></button></div>`
+    :`${DN?.has?"":`<h4>編舞強度 <span class="num">${T.choreo}</span></h4><input type="range" min="1" max="5" step="1" value="${T.choreo}" id="pChoreo" aria-label="編舞強度">`}`}
   </div>
-  <div class="pcol">
+  <div class="pcol pl-res sf-scroll">
     <div class="board"><div><b>${rankText(RL.title.c.score)}</b><span>主打音源預估</span></div><div><b>${RL.salesTxt}</b><span>實體銷量</span></div>
       <div><b class="num">${Math.round(RL.quality)}</b><span>整張完成度</span></div><div><b class="num">${RL.bAvg==null?"–":Math.round(RL.bAvg)}</b><span>收錄曲平均</span></div></div>
     <h3 class="lite">製作會議筆記</h3>
     <ul class="notes">${(RL.w.length?RL.w:[["g","形式和曲目數都沒問題。"]]).map(note).join("")}${C.warns.filter(([,t])=>!/秒沒分配|一句都沒有|只有 \d+%|占了|連續獨唱|killing part|高難度/.test(t)).map(note).join("")}</ul>
   </div></div>`;
+  $("#sfBody").querySelectorAll(".sf-scroll").forEach((x,i)=>{ if(y0[i]) x.scrollTop=y0[i] });
   const B=$("#sfBody");
   $("#pName").oninput=e=>{R.name=e.target.value;save()};
   B.querySelectorAll("[data-rt]").forEach(b=>b.onclick=()=>{R.type=b.dataset.rt;save();render()});
-  $("#pYear").onchange=e=>{R.year=+e.target.value;save();render()}; $("#pMonth").onchange=e=>{R.month=+e.target.value;save();render()};
+  if($("#pYear")){ $("#pYear").onchange=e=>{R.year=+e.target.value;save();render()}; $("#pMonth").onchange=e=>{R.month=+e.target.value;save();render()} }
   B.querySelectorAll("[data-tk]").forEach(b=>b.onclick=()=>{R.cur=b.dataset.tk;save(false);render()});
   B.querySelectorAll("[data-inst]").forEach(b=>b.onclick=()=>{ const k=b.dataset.inst, N=newInst(k,vocalTracks()[0]?.g[0]||cur().g[0]); if(k==="intro") R.tracks.unshift(N); else R.tracks.push(N); R.cur=N.id; save(); render() });
-  if(T.inst){ B.querySelectorAll("[data-g]").forEach(e=>{ if(+e.dataset.g>0) e.closest("label").hidden=true });   // 純音樂:只留主曲風、情緒、製作團隊
-    for(const id of ["pGoDance","pGoRec","pChoreo"]) $("#"+id)?.closest(".prow,input")?.setAttribute("hidden","");
-    B.querySelectorAll("h4").forEach(h=>{ if(/^編舞/.test(h.textContent)) h.hidden=true }); B.querySelector(".pnote")?.setAttribute("hidden","");
-    const n=document.createElement("div"); n.innerHTML=`<p class="pnote">純音樂(${INSTK[T.inst]}):不用分配歌詞、不算成員分量、不編舞。品質看製作團隊和它擅不擅長這個曲風。</p><div class="prow"><button class="pbtn" id="pInstExp">${isNative?"複製製作單":"匯出製作單"}</button></div>`;
-    $("#pSong").closest(".prow").after(n); $("#pInstExp").onclick=()=>exportSheet(T) }
+  if(T.inst) $("#pInstExp").onclick=()=>exportSheet(T);
   const add=$("#pAdd"); if(add) add.onclick=()=>{const N=newTrack("",cur().g[0]);suggest(N);R.tracks.push(N);R.cur=N.id;save();render();$("#pSong").focus()};
   $("#pSong").oninput=e=>{cur().name=e.target.value;save()}; $("#pSong").onchange=()=>render();
-  $("#pTitle").onclick=()=>{R.title=R.cur;save();render()};
-  $("#pDel").onclick=()=>{ if(R.tracks.length<=1||!confirm("確定刪除這首?")) return; const i=R.tracks.findIndex(t=>t.id===R.cur); R.tracks.splice(i,1);
+  if($("#pTitle")) $("#pTitle").onclick=()=>{R.title=R.cur;save();render()};
+  if($("#pDel")) $("#pDel").onclick=()=>{ if(R.tracks.length<=1||!confirm("確定刪除這首?")) return; const i=R.tracks.findIndex(t=>t.id===R.cur); R.tracks.splice(i,1);
     if(R.title===R.cur) R.title=(vocalTracks()[0]||R.tracks[0]).id; R.cur=R.tracks[Math.max(0,i-1)].id; save(); render() };
   B.querySelectorAll("[data-g]").forEach(e=>e.onchange=()=>{const T=cur(),i=+e.dataset.g;T.g[i]=e.value; if(i===0){if(T.g[1]===T.g[0])T.g[1]="";if(T.g[2]===T.g[0])T.g[2]=""} if(T.g[2]&&!T.g[1]){T.g[1]=T.g[2];T.g[2]=""} save();render()});
   B.querySelectorAll("[data-mood]").forEach(b=>b.onclick=()=>{cur().mood=b.dataset.mood;save();render()});
   B.querySelectorAll("[data-prod]").forEach(b=>b.onclick=()=>{cur().prod=b.dataset.prod;save();render()});
   $("#pChoreo")&&($("#pChoreo").oninput=e=>{cur().choreo=+e.target.value;save();e.target.previousElementSibling.querySelector(".num").textContent=e.target.value}); $("#pGoDance")&&($("#pGoDance").onclick=()=>open("choreo")); $("#pChoreo")&&($("#pChoreo").onchange=()=>render());
-  $("#pGoRec").onclick=()=>open("recording");
+  if($("#pGoRec")) $("#pGoRec").onclick=()=>open("recording");
   const cd=$("#cbDate"); if(cd) cd.oninput=()=>{ const v=cd.value, bx=$("#cbRivBox"); if(v&&bx) bx.innerHTML=rivalsHTML(dayOfIso(v)) };
   const cs=$("#cbSet"); if(cs) cs.onclick=()=>{ const v=$("#cbDate").value; if(!v) return; const day=dayOfIso(v);
     if(day<GS().day+14){toast2("回歸日至少要在兩週以後");return} window.setComeback(day); render() };
@@ -388,63 +402,82 @@ const dayOfIso=v=>{const [y,m,d]=v.split("-").map(Number); return Math.round((ne
 /* ---------- 錄音室 ---------- */
 function fillOf(l){ if(!l.who.length) return null; if(l.who.length===1) return byId(l.who[0]).c; const n=l.who.length;
   return `linear-gradient(90deg,${l.who.map((id,i)=>`${byId(id).c} ${i/n*100}% ${(i+1)/n*100}%`).join(",")})` }
+/* 2026-12-27 重排:歌詞是主角。一句一列,點歌詞才打開那一句的設定(類型、秒數、難度、刪除),
+   以前每一句的下拉選單全部攤開,手機上一次只看得到半句。右邊分成評分、成員、筆記三頁;
+   不常用的按鈕收進標題列的「更多」,不會蓋住歌詞。 */
+let RTAB="score", LOPEN="";
 function renderRec(){
   if(cur().inst){ const v=vocalTracks()[0]; if(v) R.cur=v.id }   // 純音樂不用分配歌詞
   const RL=computeRelease(), T=cur(), C=RL.res.find(x=>x.T.id===T.id).c, isT=R.title===T.id;
   const blocks=[]; let lastSi=-1;
   for(const l of C.all){ if(l.si!==lastSi){lastSi=l.si; const ins=instOf(T.secs[l.si]); if(ins>0) blocks.push(`<span class="blk inst" style="flex-grow:${ins}"></span>`)} blocks.push(l) }
   const rel=R.shareMode==="rel", sh=rel?RL.sharesAll:C.shares, sc=rel?RL.secAll:C.secOf;
-  $("#sfBody").innerHTML=`<div class="rtop"><div class="rtapes">${R.tracks.map((x,i)=>`<button class="rtape${x.id===R.cur?" on":""}" data-tk="${x.id}" ${x.inst?"disabled":""}>${String(i+1).padStart(2,"0")} ${esc(x.name||"未命名")}${x.id===R.title?" ・主打":""}${x.inst?" ・純音樂":""}</button>`).join("")}</div>
-    <span class="rlinks"><button class="cbtn" data-room="planning">← 企劃室</button><button class="cbtn" data-room="choreo">練習室 →</button></span><span class="rlen">${(()=>{ const rd=+SONG_LIST?.[cur()?.id]?.dur||0; return rd>30&&Math.abs(rd-C.LN.t)>1?`全長 <b>${fmt(rd)}</b>・定案音檔(企劃 ${fmt(C.LN.t)})`:`全長 <b>${fmt(C.LN.t)}</b>・人聲 ${fmt(C.LN.v)}・伴奏 ${fmt(C.LN.i)}` })()}・${R.year} 年常見約 ${fmt(C.ideal)}</span></div>
-  <div class="ribbon"><div class="strip">${blocks.map(l=>{if(typeof l==="string") return l; const f=fillOf(l);
-      return `<button class="blk${f?"":" empty"}" style="flex-grow:${l.s};${f?`background:${f}`:""}" data-go="${l.si}-${l.li}" title="${esc(l.sec.n)}・${TYPES[l.t]}・${l.s} 秒">${l.k?"<i>★</i>":""}</button>`}).join("")}</div>
-    <div class="secs">${T.secs.map(sec=>`<span style="flex-grow:${sec.lines.reduce((x,l)=>x+(+l.s),0)+instOf(sec)}">${esc(sec.n)}</span>`).join("")}</div></div>
-  <div class="rgridx">
-    <div class="console" id="rEd">
-      <div class="rbtns"><button class="cbtn pri" id="rSug">建議分配</button><button class="cbtn" id="rClr">清空分配</button><button class="cbtn" id="rRst">依主曲風重設結構</button><button class="cbtn" id="rPlay">舞台預覽</button><button class="cbtn" id="rExp">${isNative?"複製製作單":"匯出製作單"}</button><button class="cbtn" id="rImp">匯入歌詞與分配</button>${T.secsBak?`<button class="cbtn" id="rUndo">還原匯入前</button>`:""}</div>
-      ${T.secs.map((sec,si)=>`<div class="csec"><div class="chead"><b>${esc(sec.n)}</b><label>伴奏<input type="number" min="0" max="40" value="${instOf(sec)}" data-in="${si}">秒</label>
-        ${sec.chorus?`<label>C 位<select data-c="${si}"><option value="">未指定</option>${M.map(m=>`<option value="${m.id}" ${sec.c===m.id?"selected":""}>${m.n}</option>`).join("")}</select></label>`:""}</div>
-        ${sec.lines.map((l,li)=>`<div class="cln" id="ln-${si}-${li}">
-          <select data-t="${si}-${li}" aria-label="類型">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${l.t===k?"selected":""}>${v}</option>`).join("")}</select>
-          <input type="number" min="1" max="12" value="${l.s}" data-s="${si}-${li}" aria-label="秒數"><span class="u">秒</span>
-          <select data-d="${si}-${li}" aria-label="難度">${[1,2,3,4,5].map(d=>`<option value="${d}" ${+l.d===d?"selected":""}>難度 ${d}</option>`).join("")}</select>
-          <span class="who">${M.map(m=>{const on=l.who.includes(m.id);return `<button class="mb${on?" on":""}" data-w="${si}-${li}-${m.id}" style="--c:${m.c}" aria-pressed="${on}" title="${m.n}">${m.n[0]}</button>`}).join("")}</span>
-          <button class="kill${l.k?" on":""}" data-k="${si}-${li}" title="killing part">★</button><button class="del" data-x="${si}-${li}" title="刪除這句">×</button>
-          <input class="lyr" data-ly="${si}-${li}" maxlength="80" placeholder="這句的中文歌詞" value="${esc(l.zh||"")}">${l.ko?`<small class="lko">${esc(l.ko)}</small>`:""}</div>`).join("")}
-        <button class="addl" data-a="${si}">+ 加一句</button></div>`).join("")}
-    </div>
-    <div class="cside">
-      <div class="cscore"><b class="num">${Math.round(C.score)}</b><div><span>${isT?rankText(C.score):"收錄曲"}</span><small>${isT?"主打歌的預估":"收錄曲影響整張完成度"}</small></div></div>
-      ${[["歌曲品質",C.quality],["時代流行",C.trend],["製作團隊",C.prodFit],["分配公平",C.fairness],["聲線變化",C.variety],["現場穩定",C.live]].map(([n,v])=>`<div class="vu"><span>${n}</span><span class="vbar"><i style="width:${Math.max(0,Math.min(100,v))}%"></i></span><span class="num">${Math.round(v)}</span></div>`).join("")}
-      <div class="chd"><b>分量統計</b><span class="seg"><button data-sm="song" class="${rel?"":"on"}">這首</button><button data-sm="rel" class="${rel?"on":""}">整張</button></span></div>
-      ${M.map(m=>`<div class="share">${face(m.id)}<span class="strk"><i style="width:${Math.min(100,sh[m.id]*250)}%;background:${m.c}"></i><em style="left:${m.exp*250}%"></em></span><span class="num">${Math.round(sc[m.id])}秒 ${Math.round(sh[m.id]*100)}%</span></div>`).join("")}
-      <div class="chd"><b>成員反應</b></div>
+  const none=C.all.filter(l=>!l.who.length), rd=+SONG_LIST?.[T.id]?.dur||0, warn=C.warns.length;
+  const side={
+    score:()=>`${[["歌曲品質",C.quality],["時代流行",C.trend],["製作團隊",C.prodFit],["分配公平",C.fairness],["聲線變化",C.variety],["現場穩定",C.live]].map(([n,v])=>`<div class="vu"><span>${n}</span><span class="vbar"><i style="width:${Math.max(0,Math.min(100,v))}%"></i></span><span class="num">${Math.round(v)}</span></div>`).join("")}
+      <dl class="sr-len"><div><dt>全長</dt><dd>${fmt(rd>30?rd:C.LN.t)}</dd></div>${rd>30&&Math.abs(rd-C.LN.t)>1?`<div><dt>企劃長度</dt><dd>${fmt(C.LN.t)}</dd></div>`:`<div><dt>人聲・伴奏</dt><dd>${fmt(C.LN.v)}・${fmt(C.LN.i)}</dd></div>`}<div><dt>${R.year} 年常見</dt><dd>${fmt(C.ideal)}</dd></div></dl>`,
+    mem:()=>`<div class="chd"><b>分量</b><span class="seg"><button data-sm="song" class="${rel?"":"on"}">這首</button><button data-sm="rel" class="${rel?"on":""}">整張</button></span></div>
       ${M.map(m=>{const d=C.shares[m.id]-m.exp,g=C.growth[m.id],fl=C.flags[m.id],kill=C.killer.includes(m.id),center=C.center===m.id;
         const mood=!C.secOf[m.id]?["dn","心情大跌"]:d<-.07?["dn","有點失落"]:d>.08?["up","很開心,但怕被說偏心"]:["","心情平穩"];
         const ls=[]; if(kill) ls.push(isT?"拿到主打的 killing part":"拿到這首的 killing part"); if(center) ls.push("副歌站 C 位"); if(fl.length) ls.push(`${fl.slice(0,2).join("、")}很吃力,但進步快`);
-        const gs=Object.entries(g).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,v])=>`${{vocal:"唱功",rap:"Rap",expr:"表情管理"}[k]} +${Math.max(1,Math.round(v/6))}`);
-        return `<div class="react">${face(m.id)}<div><b style="color:${m.c}">${m.n}</b> <span class="${mood[0]}">${mood[1]}</span>${gs.length?`<small>成長:${gs.join("、")}</small>`:""}${ls.map(t=>`<small>${t}</small>`).join("")}</div></div>`}).join("")}
-      <div class="chd"><b>製作會議筆記</b></div><ul class="notes dark">${(C.warns.length?C.warns:[["g","目前看起來沒有明顯問題。"]]).map(note).join("")}</ul>
-    </div></div>`;
+        const gs=Object.entries(g).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,v])=>`${{vocal:"唱功",rap:"Rap",expr:"表情管理"}[k]} +${Math.max(1,Math.round(v/6))}`); if(gs.length) ls.push("成長:"+gs.join("、"));
+        return `<div class="sr-mem">${face(m.id)}<div><p><b style="color:color-mix(in srgb,${m.c} 72%,#fff)">${m.n}</b><span class="${mood[0]}">${mood[1]}</span><span class="num">${Math.round(sc[m.id])} 秒・${Math.round(sh[m.id]*100)}%</span></p>
+          <span class="strk"><i style="width:${Math.min(100,sh[m.id]*250)}%;background:${m.c}"></i><em style="left:${m.exp*250}%"></em></span>${ls.length?`<small>${ls.join("・")}</small>`:""}</div></div>`}).join("")}
+      <p class="sr-tip">白線是她期待的分量。</p>`,
+    note:()=>`<ul class="notes dark">${(warn?C.warns:[["g","目前看起來沒有明顯問題。"]]).map(note).join("")}</ul>`};
+  if(!side[RTAB]) RTAB="score";
+  headActs(`<button class="cbtn pri" id="rSug">建議分配</button><button class="cbtn" id="rPlay">舞台預覽</button><button class="cbtn" id="rMore" aria-haspopup="menu">更多</button>`);
+  songTabs(()=>{ LOPEN="" });
+  $("#sfBody").innerHTML=`<div class="ribbon"><div class="strip">${blocks.map(l=>{if(typeof l==="string") return l; const f=fillOf(l);
+      return `<button class="blk${f?"":" empty"}" style="flex-grow:${l.s};${f?`background:${f}`:""}" data-go="${l.si}-${l.li}" title="${esc(l.sec.n)}・${TYPES[l.t]}・${l.s} 秒">${l.k?"<i>★</i>":""}</button>`}).join("")}</div>
+    <div class="secs">${T.secs.map((sec,si)=>`<button data-sec="${si}" style="flex-grow:${sec.lines.reduce((x,l)=>x+(+l.s),0)+instOf(sec)}">${esc(sec.n)}</button>`).join("")}</div></div>
+  <div class="sr-grid">
+    <div class="sr-list sf-scroll" id="rEd">
+      ${T.secs.map((sec,si)=>`<section class="sr-sec" id="sec-${si}"><header class="sr-sh"><b>${esc(sec.n)}</b><small>${sec.lines.length} 句・${Math.round(sec.lines.reduce((x,l)=>x+(+l.s||0),0)+instOf(sec))} 秒</small><button class="addl" data-a="${si}" title="在這段最後加一句" aria-label="加一句">+</button><span class="sp"></span>
+        ${sec.chorus?`<label>C 位<select data-c="${si}"><option value="">未指定</option>${M.map(m=>`<option value="${m.id}" ${sec.c===m.id?"selected":""}>${m.n}</option>`).join("")}</select></label>`:""}<label>伴奏<input type="number" inputmode="numeric" min="0" max="40" value="${instOf(sec)}" data-in="${si}">秒</label></header>
+        ${sec.lines.map((l,li)=>{ const k=`${si}-${li}`, op=LOPEN===k; return `<div class="sr-ln${op?" open":""}${l.who.length?"":" none"}" id="ln-${k}">
+          ${op?`<input class="lyr" data-ly="${k}" maxlength="80" placeholder="這句的中文歌詞" value="${esc(l.zh||"")}" aria-label="中文歌詞">`
+          :`<button class="sr-tx" data-e="${k}" aria-expanded="false"><b${l.zh||l.ko?"":` class="no"`}>${esc(l.zh||l.ko||"還沒寫歌詞")}</b><small>${TYPES[l.t]}・${l.s} 秒${l.zh&&l.ko?`<span lang="ko">${esc(l.ko)}</span>`:""}</small></button>`}
+          <span class="who">${M.map(m=>{const on=l.who.includes(m.id);return `<button class="mb${on?" on":""}" data-w="${k}-${m.id}" style="--c:${m.c}" aria-pressed="${on}" aria-label="${m.n}" title="${m.n}">${m.n[0]}</button>`}).join("")}</span>
+          <button class="kill${l.k?" on":""}" data-k="${k}" title="killing part" aria-label="killing part" aria-pressed="${!!l.k}">★</button>
+          ${op?`<div class="sr-ed">${l.ko?`<p lang="ko">${esc(l.ko)}</p>`:""}<select data-t="${k}" aria-label="類型">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${l.t===k?"selected":""}>${v}</option>`).join("")}</select>
+            <select data-s="${k}" aria-label="秒數">${[...Array(12)].map((_,i)=>`<option value="${i+1}" ${Math.round(+l.s)===i+1?"selected":""}>${+l.s!==i+1&&Math.round(+l.s)===i+1?+l.s:i+1} 秒</option>`).join("")}</select>
+            <select data-d="${k}" aria-label="難度">${[1,2,3,4,5].map(d=>`<option value="${d}" ${+l.d===d?"selected":""}>難度 ${d}</option>`).join("")}</select><span class="sp"></span><button class="del" data-x="${k}">刪除這句</button><button class="cbtn" data-e="${k}">收起</button></div>`:""}</div>` }).join("")}</section>`).join("")}
+    </div>
+    <aside class="sr-side">
+      <div class="cscore"><b class="num">${Math.round(C.score)}</b><div><span>${isT?rankText(C.score):"收錄曲"}</span><small>${isT?"主打歌的預估":"影響整張完成度"}</small></div></div>
+      ${none.length?`<button class="sr-todo" data-go="${none[0].si}-${none[0].li}">還有 ${none.length} 句沒分配 →</button>`:""}
+      <div class="sf-tabs" role="tablist">${[["score","評分"],["mem","成員"],["note",`筆記${warn?`<i>${warn}</i>`:""}`]].map(([k,n])=>`<button role="tab" data-rt="${k}" aria-selected="${RTAB===k}">${n}</button>`).join("")}</div>
+      <div class="sr-pane sf-scroll" id="rPane">${side[RTAB]()}</div>
+    </aside></div>`;
   const B=$("#sfBody"), at=s=>{const [a,b]=s.split("-").map(Number);return T.secs[a].lines[b]};
-  const commit=(soft)=>{save(); const y=$("#rEd")?.scrollTop||0; render(); const e=$("#rEd"); if(e) e.scrollTop=y};
-  B.querySelectorAll("[data-tk]").forEach(b=>b.onclick=()=>{R.cur=b.dataset.tk;save(false);render()});
-  B.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{const el=document.getElementById("ln-"+b.dataset.go); if(el){el.scrollIntoView({behavior:"smooth",block:"center"}); el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"),900)}});
-  $("#rSug").onclick=()=>{suggest(T);commit()}; $("#rClr").onclick=()=>{T.secs.forEach(s=>s.lines.forEach(l=>l.who=[]));commit()};
-  $("#rRst").onclick=()=>{if(!confirm("依主曲風重設結構,現在的分配會清掉,確定?"))return; T.secs=template(T.g[0]);commit()};
+  const redraw=()=>{ const y=$("#rEd")?.scrollTop||0, z=$("#rPane")?.scrollTop||0; render(); if($("#rEd")){ $("#rEd").scrollTop=y; $("#rPane").scrollTop=z } }, commit=()=>{ save(); redraw() };
+  /* 只捲歌詞那一欄(scrollIntoView 會連外面的舞台一起捲) */
+  const jump=(el,mid)=>{ const L=$("#rEd"); if(el&&L) L.scrollTo({top:L.scrollTop+el.getBoundingClientRect().top-L.getBoundingClientRect().top-(mid?(L.clientHeight-el.offsetHeight)/2:0),behavior:"smooth"}) };
+  B.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{const el=document.getElementById("ln-"+b.dataset.go); if(el){ jump(el,true); el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"),900)}});
+  B.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>jump(document.getElementById("sec-"+b.dataset.sec)));
+  B.querySelectorAll("[data-rt]").forEach(b=>b.onclick=()=>{ RTAB=b.dataset.rt; redraw(); $("#rPane").scrollTop=0 });
+  B.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{ LOPEN=LOPEN===b.dataset.e?"":b.dataset.e; redraw(); const el=$("#ln-"+b.dataset.e), L=$("#rEd"); if(el&&L){ const d=el.getBoundingClientRect().bottom-L.getBoundingClientRect().bottom; if(d>0) L.scrollTop+=d+4 } });
+  const some=()=>T.secs.some(s=>s.lines.some(l=>l.who.length));
+  $("#rSug").onclick=()=>{ if(some()&&!confirm("用建議分配蓋掉這首現在的分配?")) return; suggest(T); commit() };
+  $("#rPlay").onclick=()=>window.openStagePlay?.(T);
+  $("#rMore").onclick=()=>sfMenu([
+    {n:isNative?"複製製作單":"匯出製作單",s:"給錄音室對話、音樂生成對話用",f:()=>exportSheet(T)},
+    {n:"匯入歌詞與分配",s:"貼上對話回傳的內容",f:()=>importLyricsUI(T)},
+    ...(T.secsBak?[{n:"還原匯入前",s:"回到上一次匯入前的分配",f:()=>{ if(!confirm("把這首的分配還原成匯入前的樣子?")) return; T.secs=T.secsBak; delete T.secsBak; LOPEN=""; commit(); toast2("已還原匯入前的分配") }}]:[]),
+    {n:"清空分配",s:"歌詞留著,每一句都改成沒有人唱",warn:1,f:()=>{ if(some()&&!confirm("清空這首的分配?歌詞會留著。")) return; T.secs.forEach(s=>s.lines.forEach(l=>l.who=[])); commit() }},
+    {n:"依主曲風重設結構",s:"段落、歌詞和分配都換成新的",warn:1,f:()=>{ if(!confirm("依主曲風重設結構,現在的歌詞和分配都會清掉,確定?")) return; T.secs=template(T.g[0]); LOPEN=""; commit() }}]);
   B.querySelectorAll("[data-t]").forEach(e=>e.onchange=()=>{at(e.dataset.t).t=e.value;commit()});
-  B.querySelectorAll("[data-s]").forEach(e=>e.onchange=()=>{at(e.dataset.s).s=Math.max(1,Math.min(12,+e.value||1));commit()});
+  B.querySelectorAll("[data-s]").forEach(e=>e.onchange=()=>{at(e.dataset.s).s=+e.value;commit()});
   B.querySelectorAll("[data-d]").forEach(e=>e.onchange=()=>{at(e.dataset.d).d=+e.value;commit()});
   B.querySelectorAll("[data-w]").forEach(e=>e.onclick=()=>{const [a,b,id]=e.dataset.w.split("-");const l=T.secs[a].lines[b];l.who=l.who.includes(id)?l.who.filter(x=>x!==id):[...l.who,id];commit()});
   B.querySelectorAll("[data-k]").forEach(e=>e.onclick=()=>{const l=at(e.dataset.k),on=!l.k;T.secs.forEach(s=>s.lines.forEach(x=>x.k=false));l.k=on;commit()});
-  B.querySelectorAll("[data-x]").forEach(e=>e.onclick=()=>{const [a,b]=e.dataset.x.split("-").map(Number);T.secs[a].lines.splice(b,1);commit()});
-  B.querySelectorAll("[data-a]").forEach(e=>e.onclick=()=>{T.secs[+e.dataset.a].lines.push(L("main",4,2));commit()});
+  B.querySelectorAll("[data-x]").forEach(e=>e.onclick=()=>{ const l=at(e.dataset.x); if((l.zh||l.ko)&&!confirm("刪除這一句?歌詞也會一起刪掉。")) return; const [a,b]=e.dataset.x.split("-").map(Number);T.secs[a].lines.splice(b,1);LOPEN="";commit()});
+  B.querySelectorAll("[data-a]").forEach(e=>e.onclick=()=>{ const a=+e.dataset.a; LOPEN=`${a}-${T.secs[a].lines.push(L("main",4,2))-1}`; commit() });
   B.querySelectorAll("[data-c]").forEach(e=>e.onchange=()=>{T.secs.forEach(s=>{if(s.chorus) s.c=e.value});commit()});
   B.querySelectorAll("[data-in]").forEach(e=>e.onchange=()=>{T.secs[+e.dataset.in].inst=Math.max(0,Math.min(40,+e.value||0));commit()});
-  B.querySelectorAll("[data-sm]").forEach(b=>b.onclick=()=>{R.shareMode=b.dataset.sm;save(false);commit()});
+  B.querySelectorAll("[data-sm]").forEach(b=>b.onclick=()=>{R.shareMode=b.dataset.sm;save(false);redraw()});
   B.querySelectorAll("[data-ly]").forEach(e=>e.onchange=()=>{ at(e.dataset.ly).zh=e.value.trim(); save() });   // 打歌詞不重畫,免得跳掉
-  $("#rExp").onclick=()=>exportSheet(T); $("#rImp").onclick=()=>importLyricsUI(T); const ub=$("#rUndo"); if(ub) ub.onclick=()=>{ if(!confirm("把這首的分配還原成匯入前的樣子?")) return; T.secs=T.secsBak; delete T.secsBak; commit(); toast2("已還原匯入前的分配") }; $("#rPlay").onclick=()=>window.openStagePlay?.(T);
-  B.querySelectorAll("[data-room]").forEach(b=>b.onclick=()=>open(b.dataset.room));
 }
 /* ---------- 歌詞、製作單、匯入歌詞與分配(2026-10-27 為 Suno 做準備;2026-10-31 錄音室對話可以回傳整段分配) ----------
    每一句可以寫中文歌詞(l.zh);音樂生成對話寫好的韓文(l.ko)用「匯入歌詞」放回來。
@@ -539,7 +572,7 @@ function importLyricsUI(T){ const box=document.createElement("div"); box.classNa
 window.songsArchive=n=>{ R.archive=R.archive||[]; if(R.archive.some(a=>a.n===n)) return; R.archive.push({n,name:R.name||"",type:R.type,title:R.title,tracks:JSON.parse(JSON.stringify(R.tracks))}); save() };
 function albumsAll(){ const A=(R.archive||[]).map(a=>({...a,released:true})), last=A.at(-1), same=last&&last.tracks.map(x=>x.id).join()===R.tracks.map(x=>x.id).join();
   if(!same) A.push({n:(last?.n||0)+1,name:R.name||"",type:R.type,title:R.title,tracks:R.tracks,current:true}); return A }
-window.SONGS_API={get R(){return R},cur,save,audioSync:()=>audioSync(),applyLyrics,computeTrack,lengthOf,suggest,template,render:()=>render(),open:k=>open(k),M,byId,instOf,fmt,GENRES,MOODS,sheetOf:T=>sheetOf(T),
+window.SONGS_API={get R(){return R},cur,save,audioSync:()=>audioSync(),applyLyrics,computeTrack,lengthOf,suggest,template,render:()=>render(),open:k=>open(k),songTabs,headActs,sfMenu,vocalTracks,M,byId,instOf,fmt,GENRES,MOODS,sheetOf:T=>sheetOf(T),
   albums:albumsAll,track:id=>albumsAll().flatMap(a=>a.tracks).find(t=>t.id===id)||null};
 /* 2026-11-01(2.0 第 2 包):歌曲的音檔。定案 mp3 交給主體開發,處理後放 assets/song/<歌曲代號>.m4a、寫進 assets/song/list.json;
    遊戲用歌曲代號(製作單的 code)找;T.audio(雲端 blob)有的話優先 */

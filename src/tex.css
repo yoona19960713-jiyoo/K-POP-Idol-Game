@@ -27,9 +27,8 @@
 /* ---- 錄音室:深色拉絲鋁 ---- */
 .th-studio .fac-veil{background:linear-gradient(180deg,rgba(10,9,16,.72),rgba(8,7,12,.82)),url(assets/ui/alu.webp) 0 0/320px}
 .th-studio .fac-head{background:linear-gradient(180deg,rgba(26,23,36,.82),rgba(18,16,25,.9)),url(assets/ui/alu.webp) 0 0/320px}
-.csec,.cside{background:linear-gradient(180deg,rgba(28,25,38,.78),rgba(20,18,28,.86)),url(assets/ui/alu.webp) 0 0/256px}
 .cbtn{background:linear-gradient(180deg,rgba(60,56,78,.55),rgba(30,27,42,.75)),url(assets/ui/alu.webp) 0 0/200px}
-.th-studio .cbtn.pri,.th-studio .rtape.on,.th-studio .seg button.on{background:url(assets/ui/gold.webp) center/220% 220%;color:#1C160C}
+.th-studio .cbtn.pri,.th-studio .seg button.on{background:url(assets/ui/gold.webp) center/220% 220%;color:#1C160C}
 
 /* ---- 待機室:深紫絲絨布幕 ---- */
 .th-stage .fac-veil{background:radial-gradient(ellipse at 20% 0%,rgba(255,79,163,.2),transparent 50%),radial-gradient(ellipse at 90% 100%,rgba(92,225,255,.16),transparent 50%),linear-gradient(180deg,rgba(10,6,16,.6),rgba(8,5,14,.78)),url(assets/ui/velvet.webp) 0 0/360px}

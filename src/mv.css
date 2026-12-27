@@ -49,5 +49,3 @@
 .mv-row b{font:700 max(calc(1*var(--u)),13px)/1.3 var(--serif)}
 .mv-row b i{font-style:normal;font-size:.75em;margin-left:6px;padding:1px 6px;border-radius:4px;background:#C9A24B;color:#fff}
 .mv-row small{display:block;font-size:max(calc(.78*var(--u)),10px);color:#7A6450;margin-top:2px}
-.rlinks{display:flex;gap:6px}
-.th-studio .rlinks .cbtn{min-height:28px;padding:0 10px}
