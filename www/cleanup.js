@@ -31,15 +31,15 @@ async function backup(dir,prog){ const list=await IDB.get(LIST)||[], done=await 
       const f=fileOf(x.h,s); if(size&&size+f.data.length>ZIP_MAX) await flush(); files.push(f); meta.push([x.h,Math.round(s.length*(x.old?1:.75))]); size+=f.data.length }
     prog(Math.min(i+6,todo.length),todo.length) }
   await flush(); return R }
-/* 現在有人用的圖:重新讀雲端的造型、成員設定、存檔,加上這台的 */
-async function usedNow(){ const rows=await syQuery("items",0), ms=await syGet("meta/state"), gs=await syGet("game/state");
+/* 現在有人用的圖:重新讀雲端的造型、成員設定、存檔,加上這台的。since:只讀這之後改過的造型(整個衣櫃讀一次要四百多次) */
+async function usedNow(since=0){ const rows=await syQuery("items",since), ms=await syGet("meta/state"), gs=await syGet("game/state");
   return refsOf([rows,ms,gs,Object.values(ITEMS),WMETA,S,...await Promise.all(["wmetaRaw","pending","outbox","saveBackups"].map(k=>IDB.get(k)))]) }
 async function wipe(prog){ const bak=await IDB.get(BAK)||{}; let list=await IDB.get(LIST)||[]; const todo=list.filter(x=>bak[x.h]), R={n:0,bytes:0,kept:0,quota:false}, gone=new Set();
   const t=async()=>({method:"DELETE",headers:{Authorization:"Bearer "+await syToken()}}), up=new Set(await IDB.get("blobsUp")||[]), v2=new Set(await IDB.get("blobsV2")||[]);
   const keep=async()=>{ list=list.filter(x=>!gone.has(x.h)); await IDB.set(LIST,list); await IDB.set("blobsUp",[...up]); await IDB.set("blobsV2",[...v2]);
     const u=await IDB.get("blobUnused"); if(u) await IDB.set("blobUnused",{...u,n:list.length,all:u.all-gone.size,bytes:list.reduce((a,x)=>a+(bak[x.h]??x.b)+300,0)}); gone.clear() };
-  let used=null;
-  try{ for(let i=0;i<todo.length&&!STOP;i+=6){ if(i%300===0){ used=await usedNow(); if(!used.size) throw {code:"讀不到衣櫃,先不刪"} }
+  let used=null, seen=0;
+  try{ for(let i=0;i<todo.length&&!STOP;i+=6){ if(i%300===0){ const at=Date.now()-3600000, u=await usedNow(seen); seen=at; used=new Set([...(used||[]),...u]); if(!used.size) throw {code:"讀不到衣櫃,先不刪"} }
       await Promise.all(todo.slice(i,i+6).map(async x=>{ if(used.has(x.h)||refsOf(Object.values(ITEMS)).has(x.h)){ R.kept++; return }
         /* 第一塊最後刪:中途斷掉的話,下次檢查還看得到這張 */
         const ids=[...x.ids].sort((a,b)=>(a===x.h||a===x.h+"-0")-(b===x.h||b===x.h+"-0"));

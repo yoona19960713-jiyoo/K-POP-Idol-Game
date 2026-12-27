@@ -135,7 +135,9 @@ async function blobCloudPut(h,s){ const m=/^data:([^;,]+);base64,/.exec(s);
   await syPatchPath(`blobs/${h}`,{m:{stringValue:m[1]},b:{bytesValue:parts[0]},n:{integerValue:String(parts.length)}});
   await blobV2Add(h) }
 /* 刪雲端的圖:新舊兩種格式都找一次(which:"old" 只刪舊格式,轉存時用) */
-async function blobCloudDel(h,which){ const t=await syToken(), del=p=>syJSON(syBase()+"/blobs/"+p,{method:"DELETE",headers:{Authorization:"Bearer "+t}}).catch(e=>{ if(e?.status!==404) throw e });
+/* len:這台有這張圖、知道是新格式時,塊數算得出來,直接刪,不用先讀兩次雲端(換掉 442 位立繪時光是這裡就讀了一萬次) */
+async function blobCloudDel(h,which,len){ const t=await syToken(), del=p=>syJSON(syBase()+"/blobs/"+p,{method:"DELETE",headers:{Authorization:"Bearer "+t}}).catch(e=>{ if(e?.status!==404) throw e });
+  if(len&&!which){ const v=await blobV2Get(); if(v.has(h)){ for(let i=Math.ceil(len/B64C)-1;i>=1;i--) await del(`${h}-b${i}`); await del(h); v.delete(h); await IDB.set("blobsV2",[...v]); return } }
   if(which!=="old"){ const d=await syGet(`blobs/${h}`); if(d?.fields){ const n=+d.fields.n?.integerValue||1; for(let i=1;i<n;i++) await del(`${h}-b${i}`); await del(h) }
     const v=await blobV2Get(); if(v.delete(h)) await IDB.set("blobsV2",[...v]) }
   const d0=await syGet(`blobs/${h}-0`); if(d0?.fields){ const n=+d0.fields.n?.integerValue||1; for(let i=0;i<n;i++) await del(`${h}-${i}`) } }
@@ -159,7 +161,8 @@ async function getBlob(ref,noKeep){
   const h=String(ref).replace(/^blob:/,""); if(BLOBMEM.has(h)) return BLOBMEM.get(h);
   let s=await IDB.get("blob:"+h);
   if(!s){ s=await galGet(h); if(s) await IDB.set("blob:"+h,s) }
-  if(!s&&syAuth()&&syCfg()){ s=await blobCloudGet(h); if(!s) return ""; await IDB.set("blob:"+h,s) }
+  if(!s&&syAuth()&&syCfg()){ if(quotaOn()){ picQuota(); return "" }
+    try{ s=await blobCloudGet(h) }catch(e){ if(!fsQuota(e)) throw e; picQuota(); return "" } if(!s) return ""; await IDB.set("blob:"+h,s) }
   if(s&&!noKeep) BLOBMEM.set(h,s); return s||"";
 }
 /* ---------- 縮圖(衣櫃卡片、底模、待審舊圖) ----------
@@ -263,8 +266,8 @@ async function tombLook(code){ try{ if(!syAuth()||!syCfg()) throw {code:"未登�
   catch(e){ const t=await IDB.get("itemTombs")||[]; if(!t.includes(code)){ t.push(code); await IDB.set("itemTombs",t) } return false } }
 window.dropUnusedBlobs=hs=>dropBlobs(hs,true);   // 給 sprites.js:重新處理立繪後刪掉被換掉的舊圖(還有人用的不會刪)
 async function dropBlobs(hashes,force){ if(!hashes.size) return 0;   /* force:確定是被換掉的舊圖,不是這台上傳的也從雲端刪 */ const used=blobRefs([Object.values(ITEMS),WMETA]), up=new Set(await IDB.get("blobsUp")||[]); let n=0;
-  for(const h of hashes){ if(used.has(h)) continue; BLOBMEM.delete(h); await IDB.del("blob:"+h); n++;
-    if(syAuth()&&syCfg()&&(up.has(h)||force)){ try{ await blobCloudDel(h); up.delete(h) }catch(e){ window.logErr?.("刪除雲端圖片",e) } } }
+  for(const h of hashes){ if(used.has(h)) continue; const s=String(BLOBMEM.get(h)||await IDB.get("blob:"+h)||""), len=/^data:[^;,]+;base64,/.test(s)?s.length-s.indexOf(",")-1:0; BLOBMEM.delete(h); await IDB.del("blob:"+h); n++;
+    if(syAuth()&&syCfg()&&(up.has(h)||force)){ try{ await blobCloudDel(h,"",len); up.delete(h) }catch(e){ window.logErr?.("刪除雲端圖片",e) } } }
   await IDB.set("blobsUp",[...up]); return n }
 /* ---------- 省空間(2026-11-01):生圖原圖重新壓縮+雲端圖片改存二進位 ----------
    原圖:衣櫃每位成員的生圖(members[欄位].img)與上一版備份(prev.img)。iq 等於現在這張圖的參照 = 已經壓過(或壓了也不會變小),跳過。
@@ -290,7 +293,7 @@ async function blobToV2(h,s){ if((await blobV2Get()).has(h)) return {k:"had"};
   if(!s||!/^data:[^;,]+;base64,/.test(s)){ await blobV2Add(h); return {k:"miss"} }   // 雲端也沒有(或不是圖):不用轉
   await blobCloudPut(h,s); await blobCloudDel(h,"old"); return {k:"ok",n:s.length} }
 /* 一張原圖:壓成品質 90,變小 15% 以上才換;所有用到它的造型一起改,舊圖沒人用了就刪 */
-async function squeezeOne(job){ const {h,refs}=job, src=await getBlob("blob:"+h,true); if(!src) throw {code:"miss"}; const was=(await blobV2Get()).has(h)?src.length*.75:src.length;   /* 雲端原本佔多少 */
+async function squeezeOne(job){ const {h,refs}=job, src=await getBlob("blob:"+h,true); if(!src) throw quotaOn()?{code:"quota",status:429,fs:true}:{code:"miss"}; const was=(await blobV2Get()).has(h)?src.length*.75:src.length;   /* 雲端原本佔多少 */
   let out=src; try{ const z=await squeezeImg(src); if(z&&z.length<src.length*.85) out=z }catch(e){ window.logErr?.("原圖壓縮",e) }
   const nref="blob:"+(out===src?h:await wHash(out));
   for(const code of new Set(refs.map(r=>r[0]))){ const lk=JSON.parse(JSON.stringify(ITEMS[code]||{})); if(!lk.code) continue; let hit=0;
