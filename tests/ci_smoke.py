@@ -44,6 +44,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   場合服裝  節日、機場、頒獎典禮的衣服在對應的日子自動換上;頒獎出國、宣傳期後的海外行程、典禮晚上的場景與結果卡片(2026-12-26)
   紀錄與一鍵工具  出道後不辦月評、三冠王/大滿貫/一週全殺、獎盃牆「紀錄」、一鍵效能自測不動存檔、一鍵匯出給大腦的 ZIP(2026-11-30)
   衣服記憶體  看過很多套衣服後,最久沒用的會從記憶體放掉;畫面上的、每日穿搭的、剛用過的不動,之後再穿會重新讀回來(2026-12-26)
+  衣櫃搜尋  名稱、場合、成員、顏色、標籤、沒有空格的寫法;和分類一起用;注音組字、重畫時不斷;不多讀圖;手機鍵盤打開(2026-12-27)
   會動的相簿  清單、影片、CG 圖三邊對得上;戀愛紀念、雙人、回憶打開後影片真的在播,關得掉(2026-12-26)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -2204,6 +2205,74 @@ async def g_dynmem(r):
     r.bad_if(not await pg.evaluate("(async()=>{ const im=new Image(); im.src=spr('ys','MEM-2','smile'); await im.decode(); return im.src.startsWith('blob:')&&im.naturalWidth===60 })()"), "放掉的衣服再穿時沒有讀回來")
     await pg.evaluate("document.querySelector('#memT').remove()")
 
+async def g_closetfind(r):
+    """2026-12-27:衣櫃的搜尋框。放 300 套假造型,只算文字,看得到的卡片才讀圖。"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    await pg.evaluate("""()=>{ if(!Object.keys(WMEM||{}).length) WMEM=Object.fromEntries(M.map((m,i)=>['m'+(i+1),m.id]));
+      const sl=id=>Object.keys(WMEM).find(k=>WMEM[k]===id), mk=(code,name,occasion,who,x={})=>{ ITEMS[code]={kind:'look',type:who.length>1?'group':'solo',code,name,occasion,seasons:[],tags:[],concept:'',updatedAt:1,...x,
+        members:Object.fromEntries(who.map(w=>[sl(w),{outfit:x.outfit||'plain cotton',img:'blob:'+code}]))} };
+      for(let i=0;i<300;i++) mk('CIX-'+i,'測試'+i,'練習',['ys']);
+      mk('CIF-1','外婆的棉被','日常・睡衣',['he'],{seasons:['冬'],outfit:'Dusty pink quilted set'}); mk('CIF-2','丁香花苞','日常・睡衣',['ys'],{seasons:['春']});
+      mk('CIF-3','紫陽花','日常・外出',['hy'],{tags:['雨天','淡藍'],concept:'梅雨季的鐮倉<b>'}); mk('CIF-4','荒野公路','打歌舞台',['ys','tr','hy','he','hr']);
+      warmThumbs=async()=>{};   // 閒置時在背景先做縮圖的那支,不是搜尋讀的
+      window.__th=0; getThumb=async()=>{ window.__th++; return '' } }""")
+    await pg.evaluate("openFac('wardrobe')")
+    await pg.wait_for_function(SHOWN, arg="#facility", timeout=8000)
+    await pg.wait_for_timeout(500)
+    names = "()=>[...document.querySelectorAll('#facBody .wcard')].map(c=>c.dataset.look).filter(c=>c.startsWith('CI')).join(',')"
+    find = "q=>{ document.querySelector('#wQ').value=q; runFind(); return (" + names + ")() }"
+    for q, want in [("外婆", "CIF-1"), ("夏恩的粉色睡衣", "CIF-1"), ("冬天 睡衣", "CIF-1"), ("雨天", "CIF-3"), ("藍色", "CIF-3"), ("鐮倉", "CIF-3"), ("打歌服", "CIF-4"), ("泰梨", "CIF-4"), ("ＣＩＦ-2", "CIF-2"), ("沒有這件", "")]:
+        got = await pg.evaluate(find, q)
+        r.bad_if(got != want, f"衣櫃搜尋「{q}」應該是 {want or '沒有'},結果是 {got[:80] or '沒有'}")
+    # 和分類一起用:分類裡沒有 → 可以一鍵看全部
+    await pg.evaluate("document.querySelector('[data-fc=fest]').click()")
+    await pg.evaluate(find, "外婆")
+    r.bad_if(await pg.evaluate(names) != "" or not await pg.evaluate("!!document.querySelector('#fQall')"), "分類裡找不到時,沒有提示其他分類有")
+    await pg.evaluate("document.querySelector('#fQall')?.click()")
+    r.bad_if(await pg.evaluate(names) != "CIF-1", "按「全部顯示」以後沒有出現")
+    # 真的點、真的打字;注音組字時不找,打字中衣櫃重畫不會斷
+    await pg.evaluate("window.__th=0; document.querySelector('#wQx').click(); document.querySelector('#wQ').blur()")
+    await pg.wait_for_timeout(600)
+    n = await pg.evaluate("window.__th")
+    r.bad_if(n > 80, f"打開 300 套的衣櫃一次讀了 {n} 張縮圖")
+    await pg.tap("#wQ")
+    cdp = await r.ctx.new_cdp_session(pg)
+    for t in ["ㄗ", "ㄗˇ", "ㄗˇㄧ"]:
+        await cdp.send("Input.imeSetComposition", {"text": t, "selectionStart": len(t), "selectionEnd": len(t)})
+        await pg.wait_for_timeout(120)
+    await pg.wait_for_timeout(400)
+    r.bad_if("找到" in await pg.inner_text("#facBody .fsum"), "注音還在組字就開始搜尋")
+    await pg.evaluate("renderFacility()")
+    r.bad_if(await pg.evaluate("document.activeElement.id+document.querySelector('#wQ').value") != "wQㄗˇㄧ", "衣櫃重畫時打到一半的字斷掉")
+    await cdp.send("Input.insertText", {"text": "紫陽"})
+    await pg.wait_for_timeout(500)
+    r.bad_if(await pg.evaluate(names) != "CIF-3", "選好字以後沒有搜尋")
+    await r.audit("衣櫃搜尋", "#facility")
+    # 手機鍵盤打開(畫面變矮):舞台不能縮小
+    w = await pg.evaluate("document.querySelector('#stage').offsetWidth")
+    await pg.set_viewport_size({"width": r.vw, "height": r.vh // 2})
+    await pg.wait_for_timeout(300)
+    q = await pg.evaluate("(()=>{ const b=document.querySelector('#wQ').getBoundingClientRect(); return [document.querySelector('#stage').offsetWidth,b.top,b.bottom] })()")
+    r.bad_if(q[0] != w or q[1] < 0 or q[2] > r.vh // 2, f"鍵盤打開時舞台縮小或搜尋框看不到({q})")
+    await r.shot("衣櫃搜尋_鍵盤") if os.environ.get("KEEP") else None
+    await pg.keyboard.press("Enter")
+    await pg.set_viewport_size({"width": r.vw, "height": r.vh})
+    await pg.wait_for_timeout(700)
+    r.bad_if(await pg.evaluate("document.querySelector('#stage').style.width||document.activeElement.id==='wQ'"), "收起鍵盤以後沒有還原")
+    await r.shot("衣櫃搜尋_結果") if os.environ.get("KEEP") else None
+    await pg.tap("#facBody .wcard")
+    await pg.wait_for_timeout(500)
+    r.bad_if(not await pg.evaluate("!document.querySelector('#facDetail').classList.contains('hide')"), "搜尋結果的卡片點不開")
+    await pg.evaluate("document.querySelector('#dClose').click(); document.querySelector('#facClose').click()")
+    await pg.wait_for_timeout(600)
+    await pg.evaluate("openFac('wardrobe')")
+    await pg.wait_for_timeout(900)
+    r.bad_if(await pg.evaluate("document.querySelector('#wQ').value!==''||document.querySelector('#facBody .fsum').textContent.includes('找到')"), "再打開衣櫃還留著上次的搜尋")
+    await pg.evaluate("document.querySelector('#facClose').click(); for(const k in ITEMS) if(/^CI[XF]-/.test(k)) delete ITEMS[k]")
+
+
 GROUPS = [
     ("停頓", g_smooth),
     ("開機", g_boot),
@@ -2211,6 +2280,7 @@ GROUPS = [
     ("新遊戲", g_newgame),
     ("地圖", g_map),
     ("設施", g_fac),
+    ("衣櫃搜尋", g_closetfind),
     ("拜訪", g_visit),
     ("四季背景", g_season),
     ("手機", g_phone),

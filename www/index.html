@@ -1563,6 +1563,14 @@ button:not(:disabled):not(.room):not(.blk):active,[role=button]:active{scale:.96
 }
 /* 衣櫃:總數那一行的按鈕群;改版整理清單 */
 .fsumrow{flex-wrap:wrap;row-gap:calc(.5*var(--u))}
+/* 衣櫃搜尋框(標題列,2026-12-27) */
+.wfind{position:relative;flex:0 1 calc(36*var(--u));margin-left:auto;min-width:0}.wfind[hidden],.wfind button[hidden]{display:none}
+.fac-head .wfind:not([hidden])+.fac-close{margin-left:0}
+.wfind input{width:100%;height:max(calc(3.4*var(--u)),36px);padding:0 38px 0 calc(1.5*var(--u));border:calc(.1*var(--u)) solid var(--gold);border-radius:calc(3*var(--u));background:rgba(255,255,255,.82);color:var(--ink);font:500 max(calc(1.15*var(--u)),13px)/1.4 var(--sans);letter-spacing:.04em;outline:0;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text;color-scheme:light}
+.wfind input:focus{background:#fff;box-shadow:0 0 0 calc(.25*var(--u)) rgba(184,149,90,.28)}
+.wfind input::placeholder{color:#8A7670;opacity:1}.wfind input::-webkit-search-cancel-button{display:none}
+.wfind button{position:absolute;right:0;top:0;width:38px;height:100%;color:var(--soft);font-size:13px}
+.wcard mark{background:#F6E3B4;color:inherit;border-radius:2px}
 .fsumrow .fbtns{display:flex;gap:calc(.6*var(--u));flex-wrap:wrap;margin-left:auto}
 .wrev.wold{background:linear-gradient(180deg,#E6E1EA,#BDB4C6);color:#3A2F46}
 .rplist{list-style:none;margin:calc(.6*var(--u)) 0;padding:0;display:flex;flex-direction:column;gap:calc(.5*var(--u));max-height:calc(26*var(--u));overflow:auto}
