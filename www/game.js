@@ -619,8 +619,8 @@ function assign(){S.where={}; S.doing={}; const wk=typeof wxNow==="function"?wxN
     const ok=Object.fromEntries(Object.entries(w).filter(([k])=>k.startsWith("外出")||PL[k==="bedroom"?"bed_"+m.id:k]?.open.includes(S.slot)));
     let w2=pickKey(Object.keys(ok).length?ok:{practice:1},r); if(w2==="bedroom") w2="bed_"+m.id; S.where[m.id]=w2; S.doing[m.id]=doingOf(b,m.id,w2,wd) }
   window.BASE_WHERE={...S.where};   // 作息表排的位置;之後被約會、深夜事件、生病等改過的人,成員之間不去動她(ovh.js)
-  window.lifeWhere?.(); window.nightWhere?.(); window.recallWhere?.(); window.mileWhere?.(); window.sickWhere?.(); window.occWhere?.(); window.soloWhere?.(); window.ovhWhere?.(); S.whereKey=whereKey() }   // 1.1 第 3 輪:紀念日的記得你(她在約好的地方等你)   // 第 2 包:生病那天整天在自己房間(sick.js)   // 成員之間(ovh.js)
-const whereKey=()=>blockAt().b.at+"|"+(window.lifeInvOn?.()?1:0)+"|"+(window.nightKey?.()||"")+"|"+(window.recallKey?.()||"")+"|"+(window.ovhKey?.()||"")+"|"+(window.soloKey?.()||"");   // 深夜事件(night.js)開始、結束也換位置
+  window.lifeWhere?.(); window.nightWhere?.(); window.recallWhere?.(); window.mileWhere?.(); window.sickWhere?.(); window.occWhere?.(); window.soloWhere?.(); window.fancWhere?.(); window.ovhWhere?.(); S.whereKey=whereKey() }   // 1.1 第 3 輪:紀念日的記得你(她在約好的地方等你)   // 第 2 包:生病那天整天在自己房間(sick.js)   // 成員之間(ovh.js)
+const whereKey=()=>blockAt().b.at+"|"+(window.lifeInvOn?.()?1:0)+"|"+(window.nightKey?.()||"")+"|"+(window.recallKey?.()||"")+"|"+(window.ovhKey?.()||"")+"|"+(window.soloKey?.()||"")+"|"+(window.fancKey?.()||"");   // 深夜事件(night.js)開始、結束也換位置
 let FIG_FADE=false;
 
 const stageOf=id=>window.stageOfXp?stageOfXp(id):"戒備";
@@ -932,6 +932,7 @@ function visit(pid,o={}){
     if(rc){ S.lastTalk={id:ns.id,day:S.day}; window.missSeen?.(ns.id); play(rc,()=>{ ns.done(); menu() },"talk"); return }
     play(ns.sn,()=>{ ns.done(); menu() }); return }
   if(!o.talk){ const se=window.sickEntry?.(pid); if(se){ play(se,menu,"entry"); return } }   // 1.1 第 3 輪第 2 包:她生病那天,房間裡大家照顧她的痕跡(sick.js)
+  { const fl=window.fancScene?.(pid); if(fl){ fl.play(menu); return } }   // 她拿著粉絲的信,想念給你聽(fanclub.js)
   if(!o.talk){ const oh=window.ovhScene?.(pid); if(oh){ oh.play(); return } }   // 成員之間:她們在聊天,先旁聽(ovh.js)
   if(!o.talk){ const wk=window.walkinScene?.(pid); if(wk){ wk.play(); return } }   // 擬真 ④:等你處理的狀況(life.js)
   if(o.talk&&ppl.includes(o.talk)){ narr(`你走到${byId(o.talk).n}身邊。`); talk(o.talk); return }
