@@ -1,7 +1,8 @@
+/* 找出同一位成員太像的衣服(唯讀)。開 /K-POP-Idol-Game/version.js 執行;待審的新圖優先。__pairs() 由像到不像排好,__pg 要自己補(見專案記憶 wardrobe-batch60) */
 (async()=>{ const MID={m1:"ys",m2:"tr",m3:"hy",m4:"he",m5:"hr"};
 const db=await new Promise((ok,no)=>{const r=indexedDB.open("kpopGame",1);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}), g=k=>new Promise((ok,no)=>{const q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 const I=await g("items"),P=await g("pending")||{}, J=[]; window.__I=I;
-for(const l of Object.values(I)){ if(!l||l.deleted||l.kind==="base") continue; for(const [s,o] of Object.entries(l.members||{})){ if(!MID[s]) continue; const pd=P[l.code+"@"+s]; const ref=o?.img||pd?.img; if(ref) J.push({c:l.code,s:MID[s],n:l.name,o:l.occasion,q:(l.seasons||[]).join(""),p:l.pose||"",t:l.type,r:ref}) } }
+for(const l of Object.values(I)){ if(!l||l.deleted||l.kind==="base") continue; for(const [s,o] of Object.entries(l.members||{})){ if(!MID[s]) continue; const pd=P[l.code+"@"+s]; const ref=pd?.img||o?.img; if(ref) J.push({c:l.code,s:MID[s],n:l.name,o:l.occasion,q:(l.seasons||[]).join(""),p:l.pose||"",t:l.type,r:ref}) } }
 window.__J=J; window.__E=[]; let k=0; const W=128,H=192;
 const lab=(r,g,b)=>{ const f=v=>{v/=255;return v>.04045?((v+.055)/1.055)**2.4:v/12.92}, R=f(r),G=f(g),B=f(b), h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116, x=h((.4124*R+.3576*G+.1805*B)/.9505),y=h(.2126*R+.7152*G+.0722*B),z=h((.0193*R+.1192*G+.9505*B)/1.089); return [116*y-16,500*(x-y),200*(y-z)] };
 const one=async j=>{ let s=j.r; if(!s.startsWith("data:")){ s=await g(s.startsWith("blob:")?s:"blob:"+s); if(!s) throw "noblob" } const b=await createImageBitmap(await (await fetch(s)).blob(),{resizeWidth:W,resizeHeight:H,resizeQuality:"medium"}); const c=new OffscreenCanvas(W,H),x=c.getContext("2d",{willReadFrequently:true}); x.drawImage(b,0,0); b.close(); j.bmp=await createImageBitmap(c); const d=x.getImageData(0,0,W,H).data;
