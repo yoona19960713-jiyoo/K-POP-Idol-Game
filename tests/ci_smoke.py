@@ -48,6 +48,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   三間製作室  企劃室、錄音室、練習室:歌詞不被按鈕蓋住、分配/歌詞/隊形/動作真的存到、互換和拖曳、鍵盤打開、返回鍵(2026-12-27)
   衣櫃搜尋  名稱、場合、成員、顏色、標籤、沒有空格的寫法;和分類一起用;注音組字、重畫時不斷;不多讀圖;手機鍵盤打開(2026-12-27)
   換衣服    衣櫃直接幫成員換上:現在就穿、隔天還在、挑衣服只蓋一天、換季放掉、節日、刪除改版、改回自動、今天的衣服、成員欄;沒選的看天氣和地方自動換、三天內不重複(2026-12-27)
+  過場衣服  第一天的過場:衣服下載慢時夏恩、河嵐出場也穿著自己的衣服,晚到會換上,讀不到不會卡住(2026-12-27)
   會動的相簿  清單、影片、CG 圖三邊對得上;戀愛紀念、雙人、回憶打開後影片真的在播,關得掉(2026-12-26)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -2444,6 +2445,32 @@ async def g_closetfind(r):
     await pg.evaluate("document.querySelector('#facClose').click(); for(const k in ITEMS) if(/^CI[XF]-/.test(k)) delete ITEMS[k]")
 
 
+async def g_cinewear(r):
+    """2026-12-27 使用者回報:第一天的過場,夏恩和河嵐穿著白 T。衣服的圖下載比較慢時(每張 4 秒、第一次看的衣服),
+    出場時也要穿著自己的衣服;比過場還慢時,讀好了要在畫面上換過來;讀不到時過場照樣播完、不多等。"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    await pg.evaluate("""async()=>{ if(!Object.keys(WMEM||{}).length) WMEM=Object.fromEntries(M.map((m,i)=>['m'+(i+1),m.id]));
+      const b=await (await fetch('assets/chara/'+M[0].f+'_neutral.webp')).blob(), pic=await new Promise(ok=>{ const f=new FileReader(); f.onload=()=>ok(f.result); f.readAsDataURL(b) });
+      window.__late=4000; const old=getBlob; getBlob=async(ref,k)=>{ const m=/^blob:ci-/.exec(String(ref)); if(!m) return old(ref,k); await new Promise(z=>setTimeout(z,window.__late)); return window.__none?'':pic };
+      window.ciClothes=v=>{ for(const k in ITEMS) if(k.startsWith('CIC')) delete ITEMS[k];
+        for(const [i,o] of ['練習','日常・居家','日常・外出','日常・睡衣'].entries()){ const ms={}; for(const k in WMEM){ const h='blob:ci-'+v+i+k; ms[k]={outfit:'cotton',img:h,sprites:{neutral:h},faces:Object.fromEntries(EXPR.filter(e=>e!=='neutral').map(e=>[e,h])),fat:[0,0],spriteV:12} }
+          ITEMS['CIC'+v+i]={kind:'look',type:'group',code:'CIC'+v+i,name:o+v,occasion:o,seasons:[],tags:[],concept:'',updatedAt:1,members:ms} }
+        S.day=0; S.min=360; S.slot=0; S.wearSet={}; S.wearPick={}; S.worn={}; S.wear=null; S.trips=[]; S.promo=null; S.sick=null; ensureWear() };
+      /* 每個鏡頭開始淡入的那一刻,看成員穿什麼;最後再看一次 */
+      window.ciCine=async(only,skip)=>{ const sc=CINE.first_day({}), out=[], seen=new Set(), t0=performance.now(); if(only) sc.shots=sc.shots.filter((x,i)=>only.includes(i)); let end=false;
+        const id=setInterval(()=>{ for(const w of document.querySelectorAll('.cine .cn-shot')) if(!seen.has(w)&&+getComputedStyle(w).opacity>.05&&w.querySelector('.cn-fig')){ seen.add(w); out.push([...w.querySelectorAll('.cn-fig img')].map(i=>i.getAttribute('src').startsWith('blob:')?'衣服':'白T').join()) } const L=[...document.querySelectorAll('.cine .cn-shot')].filter(w=>w.querySelector('.cn-fig')).pop(); if(L) window.ciLast=[...L.querySelectorAll('.cn-fig img')].map(i=>i.getAttribute('src').startsWith('blob:')?'衣服':'白T').join() },30);
+        await new Promise(ok=>cinePlay(sc,ok)); clearInterval(id); return {out,last:window.ciLast,ms:Math.round(performance.now()-t0),len:sc.shots.reduce((a,x)=>a+x.dur,0)} } }""")
+    o = await pg.evaluate("(ciClothes('a'),ciCine())")
+    r.bad_if(any("白T" in x for x in o["out"]) or len(o["out"]) != 6, f"衣服下載慢時,過場裡有人穿白 T({o})")
+    o = await pg.evaluate("(window.__late=9500,ciClothes('b'),ciCine([1,5]))")
+    r.bad_if(o["last"] != "衣服", f"過場裡衣服晚到沒有換上({o})")
+    o = await pg.evaluate("(window.__late=50,window.__none=1,ciClothes('c'),ciCine([1,3]))")
+    r.bad_if(o["ms"] > o["len"] + 4000, f"衣服讀不到時過場停太久({o})")
+    r.notes.append("第一天過場:衣服下載慢、很慢、讀不到都對")
+
+
 async def g_dress(r):
     """2026-12-27:在衣櫃直接幫成員換平常的衣服(game.js 的 wearPin / wearAuto,wardrobe.js 的「今天的衣服」)。"""
     await r.boot()
@@ -2552,6 +2579,7 @@ GROUPS = [
     ("三間製作室", g_rooms),
     ("衣櫃搜尋", g_closetfind),
     ("換衣服", g_dress),
+    ("過場衣服", g_cinewear),
     ("拜訪", g_visit),
     ("四季背景", g_season),
     ("手機", g_phone),

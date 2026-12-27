@@ -14,7 +14,8 @@ const decode=src=>{ const i=new Image(); i.decoding="async"; i.src=src; return (
 const ROLE={ys:["YESEUL","LEADER · LEAD VOCAL"],tr:["TAERI","MAIN RAPPER · LEAD DANCER"],hy:["HIYORI","MAIN DANCER · SUB VOCAL"],he:["HAEUN","VISUAL · SUB RAPPER"],hr:["HARAM","MAIN VOCAL · MAKNAE"]};
 let RUN=null;
 /* 成員立繪:她現在穿的衣服(或指定的造型) */
-const figSrc=(f)=>spr(f.id,f.outfit!==undefined?f.outfit:outfitAt(f.id,f.room||S.where[f.id],f.slot??S.slot),f.e||"neutral");
+const figOf=f=>f.outfit!==undefined?f.outfit:outfitAt(f.id,f.room||S.where[f.id],f.slot??S.slot);
+const figSrc=f=>spr(f.id,figOf(f),f.e||"neutral");
 /* 2.0 第七個大腦(使用者回報第一天的過場有點卡):
    ① 背景改成 <img>(以前是 CSS 背景圖,沒辦法先解碼),每個鏡頭的圖解碼「會放上畫面的那幾張元素本身」,解好的結果跟著元素留住
       (以前先解碼的是另外的圖片物件,解完就丟,真的要顯示時又重讀、重解,成員第一次出場的鏡頭會停 0.3~0.7 秒)。
@@ -26,7 +27,7 @@ function shotEl(sh){ const L=mk("div","cn-shot");
     if(sh.video){ const v=mk("video","cn-vid"); Object.assign(v,{src:sh.video,muted:true,loop:true,playsInline:true,preload:"auto"}); v.setAttribute("playsinline",""); v.addEventListener("playing",()=>v.classList.add("on"),{once:true}); b.appendChild(v); L._vid=v } }   // 會動的 CG(載不到就看背景圖);鏡頭開始時才播
   if(sh.moon&&L._bg){ const o=mk("i","cn-moon"); o.style.cssText=`left:${sh.moon[0]}%;top:${sh.moon[1]}%`; L._bg.appendChild(o) }   // 滿月(中秋)
   if(sh.fx) L.appendChild(mk("div","cn-fx "+sh.fx,Array.from({length:sh.fx==="snow"?26:14},(_,i)=>`<i style="--i:${i};--x:${(i*37)%100}%;--d:${(i*7)%10}"></i>`).join("")));
-  L._figs=(sh.figs||[]).map(f=>{ const w=mk("div","cn-fig"); w.style.cssText=`left:${f.x}%;top:${f.top??10}%;height:${f.h??124}%;--c:${byId(f.id)?.c||"#fff"}`; const im=mk("img"); im.alt=""; im.decoding="async"; im.src=figSrc(f); w.appendChild(im); L.appendChild(w); return [w,f] });
+  L._figs=(sh.figs||[]).map(f=>{ const w=mk("div","cn-fig"); w.style.cssText=`left:${f.x}%;top:${f.top??10}%;height:${f.h??124}%;--c:${byId(f.id)?.c||"#fff"}`; const im=mk("img"); im.alt=""; im.decoding="async"; im.src=figSrc(f); w.appendChild(im); L.appendChild(w); return [w,f,im] });
   if(sh.cap){ const c=mk("div","cn-cap "+(sh.cap.at||"b"),esc(sh.cap.t)); L.appendChild(c); L._cap=c }
   if(sh.plate){ const m=byId(sh.plate.id), r=ROLE[sh.plate.id]; const p=mk("div","cn-plate "+(sh.plate.side||"l"),`<b>${esc(m.n)}</b><em>${r[0]}</em><small>${r[1]}</small>`); p.style.setProperty("--c",m.c); L.appendChild(p); L._plate=p }
   if(sh.title){ const t=mk("div","cn-title",`<small>${esc(sh.title.small||"")}</small><b>${esc(sh.title.big)}</b>`); L.appendChild(t); L._title=t }
@@ -48,15 +49,29 @@ function animShot(L,sh){ const D=sh.dur, A=[], rm=RM.matches;
   return A }
 /* 準備鏡頭:做出元素、照順序一個一個解碼(h.P[i] = {L, ready}) */
 /* 2.0 第七個大腦:鏡頭裡的成員,等她那套衣服的立繪讀好再做這個鏡頭(以前讀好前就做,會穿白 T 出場),最多等 2.5 秒 */
-async function dynReady(sh){ const ks=[]; for(const f of sh.figs||[]){ let of=null; try{ of=f.outfit!==undefined?f.outfit:outfitAt(f.id,f.room||S.where[f.id],f.slot??S.slot) }catch(e){} if(of){ const ex=f.e&&f.e!=="neutral"?f.e:null; window.needDyn?.(of,f.id,!!ex); ks.push([of+"@"+f.id,ex]) } }
+async function dynReady(sh){ const ks=[]; for(const f of sh.figs||[]){ let of=null; try{ of=figOf(f) }catch(e){} if(of){ const ex=f.e&&f.e!=="neutral"?f.e:null; window.needDyn?.(of,f.id,!!ex); ks.push([of+"@"+f.id,ex]) } }
   for(let t=0;t<25&&ks.some(([k,ex])=>(!window.DYN?.[k]||(ex&&!window.DYN[k][ex]))&&window.dynBusy?.(k));t++) await wait(100) }   // 鏡頭要的表情也等合成好
+/* 2026-12-27(使用者回報:第一天的過場,夏恩和河嵐只穿白 T):她們在廚房、漢江穿的衣服,以前輪到那個鏡頭才開始下載,第一次看的衣服還沒下載完就用白 T 做好鏡頭,之後也不換。
+   現在:① 過場一準備,整段每個人的衣服就全部開始讀 ② 出場前衣服還沒到,上一個鏡頭多停一下(最多 4 秒;讀不到的不等) ③ 還是晚到的,讀好了在畫面上淡入換過來 */
+const dressAll=script=>{ for(const sh of script.shots) for(const f of sh.figs||[]) try{ const of=figOf(f); if(of) window.needDyn?.(of,f.id) }catch(e){ window.logErr?.("過場",e) } };
+const lateFig=sh=>(sh.figs||[]).some(f=>{ const of=figOf(f), k=of+"@"+f.id; return of&&!window.DYN?.[k]&&window.dynBusy?.(k) });
+const dressWait=async sh=>{ for(let t=0;t<40&&lateFig(sh);t++) await wait(100) };
+/* 已經做好的鏡頭:還沒上場的直接用現在該穿的;上場了的只把白 T 換掉(表情不中途換) */
+const LIVE=new Set();
+function dressShot(L){ for(const [w,f,im] of L._figs||[]){ const now=im.getAttribute("src"), want=figSrc(f); if(want===now) continue;
+    if(!L._on){ im.src=want; continue }
+    if(!now.startsWith("assets/chara/")||!want.startsWith("blob:")||im._to===want) continue;
+    im._to=want; decode(want).then(i=>{ if(!i||!w.isConnected||im._to!==want) return; const g=im.cloneNode(); g.className="cn-was"; w.appendChild(g); im.src=want;
+      g.animate([{opacity:1},{opacity:0}],{duration:RM.matches?1:450,fill:"forwards"}).finished.then(()=>g.remove(),()=>g.remove()) }) } }
+window.cineArrived=mid=>{ for(const L of LIVE) if(L._figs?.some(([,f])=>f.id===mid)) dressShot(L) };   // 立繪讀好時(game.js 的 dynArrived)
 const loadEls=L=>Promise.all([...L.querySelectorAll("img")].map(im=>im.complete?0:new Promise(r=>{ im.onload=im.onerror=r })));
 /* 2026-12-25(A55 自測過場停 233ms):以前提早 4~8 秒就把下一個鏡頭解碼好,但安卓只保證留 3 格左右,放上去時可能已經被丟掉、又在畫圖的執行緒重解。
    現在提早的部分只把檔案讀好;換鏡頭前才用看不見的透明度放上去,一張一張「解好馬上畫」(game.js 的 holdIn) */
 const putShot=(P,stage)=>P.staged||(P.L.style.opacity=".001", stage.appendChild(P.L), P.staged=window.holdIn([...P.L.querySelectorAll("img")]));
-function prepper(script,h){ h=h&&h.script===script?h:{P:[],chain:Promise.resolve(),script};
+const liveShot=sh=>{ const L=shotEl(sh); LIVE.add(L); return L };
+function prepper(script,h){ h=h&&h.script===script?h:{P:[],chain:Promise.resolve(),script}; dressAll(script);
   h.get=i=>{ const sh=script.shots[i]; if(!sh) return null;
-    if(!h.P[i]){ const P={L:null}; h.P[i]=P; P.ready=h.chain=h.chain.then(async()=>{ await dynReady(sh); if(!P.L) P.L=shotEl(sh); await loadEls(P.L) }) } return h.P[i] };
+    if(!h.P[i]){ const P={L:null}; h.P[i]=P; P.ready=h.chain=h.chain.then(async()=>{ await dynReady(sh); if(!P.L) P.L=liveShot(sh); await loadEls(P.L) }) } return h.P[i] };
   return h }
 window.cinePrep=(script,n=2)=>{ const h=prepper(script); for(let i=0;i<n;i++) h.get(i); return h };   // 標題畫面閒著時先解前兩個鏡頭(mile.js)
 const WARM=1300, WARM_EACH=130;   // 每多一張圖,多提早 0.13 秒
@@ -66,29 +81,29 @@ window.cinePlay=async(script,onEnd,h)=>{ if(RUN) return; const root=mk("div","ci
   root.style.opacity=behind?"1":".001";
   $("#stage").appendChild(root); $("#toast2")?.classList.remove("on"); setPause("cine",true); const stage=root.querySelector(".cn-stage"); let alive=true, sk=null, under=false;
   const doUnder=()=>{ if(under||!script.under) return; under=true; try{ script.under() }catch(e){ window.logErr?.("過場",e) } };
-  RUN={root,end:()=>{ if(!alive) return; alive=false; RUN=null; root.animate([{opacity:getComputedStyle(root).opacity},{opacity:0}],{duration:450,fill:"forwards"}).finished.then(()=>{ root.remove(); setPause("cine",false); onEnd?.() }) }};
+  RUN={root,end:()=>{ if(!alive) return; alive=false; RUN=null; LIVE.clear(); root.animate([{opacity:getComputedStyle(root).opacity},{opacity:0}],{duration:450,fill:"forwards"}).finished.then(()=>{ root.remove(); setPause("cine",false); onEnd?.() }) }};
   root.onclick=e=>{ const b=root.querySelector(".cn-skip"); if(e.target===b){ RUN?.end(); return } b.hidden=false; clearTimeout(sk); sk=setTimeout(()=>b.hidden=true,2600) };
   h=prepper(script,h); h.get(0); h.get(1);
   await Promise.race([h.P[0].ready,wait(2500)]); if(!alive) return;
-  if(!h.P[0].L) h.P[0].L=shotEl(script.shots[0]);
+  if(!h.P[0].L) h.P[0].L=liveShot(script.shots[0]);
   await Promise.race([putShot(h.P[0],stage),wait(1500)]); if(!alive) return;
   if(!behind) root.animate([{opacity:0},{opacity:1}],{duration:500,fill:"forwards"});
   if(!RM.matches){ root.querySelector(".cn-bar.t").animate([{transform:"translateY(-100%)"},{transform:"none"}],{duration:900,easing:"ease-out",fill:"both"}); root.querySelector(".cn-bar.b").animate([{transform:"translateY(100%)"},{transform:"none"}],{duration:900,easing:"ease-out",fill:"both"}) }
   let prev=null; const N=script.shots.length;
   for(let i=0;i<N;i++){ if(!alive) return; const sh=script.shots[i], p=h.get(i);
-    if(i>0) await Promise.race([p.ready,wait(1500)]); if(!alive) return;
-    if(!p.L) p.L=shotEl(sh); const L=p.L; await Promise.race([putShot(p,stage),wait(1500)]); if(!alive) return;
+    if(i>0){ await dressWait(sh); await Promise.race([p.ready,wait(1500)]) } if(!alive) return;
+    if(!p.L) p.L=liveShot(sh); const L=p.L; dressShot(L); await Promise.race([putShot(p,stage),wait(1500)]); if(!alive) return;
     { const d=root.querySelector(".cn-date");   // 日期只在有寫的鏡頭出現,下一個鏡頭淡掉(不跟名牌疊在一起)
       if(sh.date){ d.innerHTML=`<b>${esc(sh.date[0])}</b><span>${esc(sh.date[1]||"")}</span>`; d.animate([{opacity:0,transform:"translateY(-.3em)"},{opacity:1,transform:"none"}],{duration:900,delay:300,fill:"both"}); d._on=1 }
       else if(d._on){ d._on=0; d.animate([{opacity:1},{opacity:0}],{duration:500,fill:"forwards"}) } }
     const tr=sh.trans||"fade", T=tr==="cut"?0:tr==="slow"?1400:700;
     if(i===N-1) doUnder();   // 最後的字卡:黑幕蓋上的那一刻,下一個畫面先在底下搭好(主執行緒的工作藏在全黑的那半秒)
     if(tr==="white"||tr==="black"){ const f=mk("div","cn-flash "+tr); root.appendChild(f); f.animate([{opacity:0},{opacity:1,offset:.45},{opacity:1,offset:.55},{opacity:0}],{duration:900,fill:"forwards"}).finished.then(()=>f.remove()); await wait(400); if(!alive) return }
-    L.animate([{opacity:i===0&&behind?1:.001},{opacity:1}],{duration:Math.max(1,T),fill:"forwards"}); L.style.opacity=""; animShot(L,sh);
+    L.animate([{opacity:i===0&&behind?1:.001},{opacity:1}],{duration:Math.max(1,T),fill:"forwards"}); L.style.opacity=""; L._on=1; animShot(L,sh);
     if(i===N-1&&under) setTimeout(()=>{ if(alive) root.classList.add("under") },Math.max(0,sh.dur-1300));   // 最後約 1.3 秒才讓底下的畫面開始畫(之前完全蓋住,不多畫)
-    if(prev){ const pv=prev; setTimeout(()=>pv.remove(),T+60) } prev=L; h.P[i]={L:null,ready:p.ready};
+    if(prev){ const pv=prev; LIVE.delete(pv); setTimeout(()=>pv.remove(),T+60) } prev=L; h.P[i]={L:null,ready:p.ready};
     const nx=h.get(i+1), t0=performance.now();
-    if(nx) nx.ready.then(()=>setTimeout(()=>{ if(alive&&nx.L) putShot(nx,stage) },Math.max(0,t0+sh.dur-WARM-WARM_EACH*nx.L.querySelectorAll("img").length-performance.now())));   // 下一個鏡頭先隱形放上去
+    if(nx) nx.ready.then(()=>setTimeout(()=>{ if(alive&&nx.L){ dressShot(nx.L); putShot(nx,stage) } },Math.max(0,t0+sh.dur-WARM-WARM_EACH*nx.L.querySelectorAll("img").length-performance.now())));   // 下一個鏡頭先隱形放上去
     if(nx) nx.ready.then(()=>h.get(i+2));
     await wait(sh.dur) }
   if(alive){ const d=root.querySelector(".cn-date"); d.animate([{opacity:1},{opacity:0}],{duration:500,fill:"forwards"}); await wait(400); RUN?.end() } };
