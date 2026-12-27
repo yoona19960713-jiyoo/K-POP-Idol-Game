@@ -409,7 +409,7 @@ function rescueHead(rawD,Bf,W,H,m,pos,cw,ch,nD,face){
   for(let p0=0;p0<N;p0++){ if(C[p0]||seen[p0]) continue; const c=[p0]; seen[p0]=1; let out=0,e=0,o=0; for(let i=0;i<c.length;i++){ const p=c[i], x=p%w; if(x===0||x===w-1||p<w||p>=N-w) out=1; nb(p,n=>{ if(C[n]){ e++; if(!body[n]) o++; return } if(!seen[n]){ seen[n]=1; c.push(n) } }) }
     if(!out&&c.length<=1600&&o>=e*.4) for(const p of c) fill[p]=1 }
   // 只留厚的(7 px 以上;髮絲和頭髮外圍的光暈是細的),而且離「差很多的地方」不遠
-  const T=B8(), U=B8(), nq=morph(Q,10,false); for(let p=0;p<N;p++){ if(!body[p]&&nq[p]&&(fill[p]&&hm[p]>=.8||C[p]&&(dv[p]>26||hm[p]>=.9))) T[p]=1; U[p]=T[p]||ea[p]>=.9?1:0 }
+  const T=B8(), U=B8(), nq=morph(Q,10,false); for(let p=0;p<N;p++){ if(!body[p]&&nq[p]&&(fill[p]&&hm[p]>=.8||C[p]&&(dv[p]>26||hm[p]>=.85))) T[p]=1; U[p]=T[p]||ea[p]>=.9?1:0 }
   const O=morph(morph(U,3,true),3,false); for(let p=0;p<N;p++) if(!T[p]) O[p]=0;
   const near=morph(body,4,false), K=B8(), s2=B8(), dbg=[]; let any=0;
   for(let p0=0;p0<N;p0++){ if(!O[p0]||s2[p0]) continue; const c=[p0]; s2[p0]=1; let touch=0,st=0,bx=[1e9,1e9,0,0]; for(let i=0;i<c.length;i++){ const p=c[i], x=p%w, y=(p/w)|0; if(near[p]) touch++; if(Q[p]) st++; bx=[Math.min(bx[0],x),Math.min(bx[1],y),Math.max(bx[2],x),Math.max(bx[3],y)]; nb(p,n=>{ if(O[n]&&!s2[n]){ s2[n]=1; c.push(n) } }) }
@@ -422,22 +422,24 @@ function rescueHead(rawD,Bf,W,H,m,pos,cw,ch,nD,face){
 
 /* ---- 2026-12-27:貓耳、鹿角、小皇冠比頭髮高,尖端超出表情組的框,立繪的上緣會切成平的(610 位裡有 9 位)。
    框不能改(眨眼、殘影都照這個框對位),改成把「超出框的那個髮飾」上下壓短一點點放進來:框上緣到髮飾底部(最多 90 px)之間平滑壓縮,底部不動;頭髮和臉完全不動,原本被髮飾蓋住的頭髮用表情組補上。
-   在去背之前直接改造型圖的像素(rawD)和模型分數(m),後面的步驟不用知道這件事。回傳壓了幾 px */
+   在去背之前直接改造型圖的像素(rawD)和模型分數(m),後面的步驟不用知道這件事。回傳壓了幾 px(ov)和髮飾現在的位置(R,標記跟 rescueHead 一樣);沒有超出框就回傳 null */
 function tipFit(rawD,Bf,W,H,m,pos,cw,ch,nD,face){
-  const cx=pos.x+face[0], X0=Math.max(0,cx-150), X1=Math.min(W,cx+150), BM=90, w=X1-X0, h=pos.y+BM, N=w*h, Qo=p=>((p/w)|0)*W+X0+p%w; if(pos.y<2||w<50) return 0;
-  let tY=pos.y, sum=0; for(let Y=pos.y-1;Y>=0;Y--){ let n=0; for(let X=X0;X<X1;X++) if(m[Y*W+X]>=.5) n++; if(n<2) break; tY=Y; sum+=n } const ov=pos.y-tY; if(ov<2||sum<20) return 0;
+  const cx=pos.x+face[0], X0=Math.max(0,cx-150), X1=Math.min(W,cx+150), BM=90, w=X1-X0, h=pos.y+BM, N=w*h, Qo=p=>((p/w)|0)*W+X0+p%w; if(pos.y<2||w<50) return null;
+  let tY=pos.y, sum=0; for(let Y=pos.y-1;Y>=0;Y--){ let n=0; for(let X=X0;X<X1;X++) if(m[Y*W+X]>=.5) n++; if(n<2) break; tY=Y; sum+=n } const ov=pos.y-tY; if(ov<2||sum<20) return null;
   const morph=morpher(w,h), c=new Uint8Array(N), E=new Float32Array(N*4);
   for(let p=0;p<N;p++){ const q=Qo(p), X=q%W, y=((p/w)|0)-pos.y, x=X-pos.x, e=y>=0&&x>=0&&x<cw&&y<ch?(y*cw+x)*4:-1, a=e<0?0:nD[e+3]/255; let d=0; for(let k=0;k<3;k++){ E[p*4+k]=e<0?Bf[q*3+k]:nD[e+k]*a+Bf[q*3+k]*(1-a); d+=(rawD[q*4+k]-E[p*4+k])**2 } E[p*4+3]=a; if(m[q]>=.3&&(a<.5||d>30*30)) c[p]=1 }
   // 只要夠厚的(頭髮外圍的一兩 px 誤差不算),而且一路連到框外的那幾塊
   let O=morph(morph(c,2,true),2,false); for(let p=0;p<N;p++) O[p]&=c[p]; for(let k=0;k<6;k++){ const g=morph(O,1,false); for(let p=0;p<N;p++) O[p]=g[p]&&c[p]&&(k<2||E[p*4+3]<.5)?1:O[p] }
   const L=new Uint8Array(N), q=[]; for(let p=0;p<pos.y*w;p++) if(O[p]){ L[p]=1; q.push(p) } for(let i=0;i<q.length;i++){ const p=q[i], x=p%w; for(const n of [x>0?p-1:-1,x<w-1?p+1:-1,p-w,p+w]) if(n>=0&&n<N&&O[n]&&!L[n]){ L[n]=1; q.push(n) } }
-  if(q.length<60) return 0; let a0=w,a1=0; for(const p of q){ a0=Math.min(a0,p%w); a1=Math.max(a1,p%w) } for(let p=0;p<N;p++) if(O[p]&&!L[p]&&p%w>=a0-12&&p%w<=a1+12){ L[p]=1; q.push(p) }   // 旁邊沒連在一起的小花、寶石一起壓,才不會錯開
+  if(q.length<60) return null; let a0=w,a1=0; for(const p of q){ a0=Math.min(a0,p%w); a1=Math.max(a1,p%w) } for(let p=0;p<N;p++) if(O[p]&&!L[p]&&p%w>=a0-12&&p%w<=a1+12){ L[p]=1; q.push(p) }   // 旁邊沒連在一起的小花、寶石一起壓,才不會錯開
+  { const U=new Uint8Array(N); for(let p=0;p<N;p++) U[p]=L[p]; const C=morph(morph(U,3,false),3,true); for(let p=0;p<N;p++) if(C[p]&&!L[p]&&c[p]){ L[p]=1; q.push(p) } }
+  const U2=new Uint8Array(N); for(let p=0;p<N;p++) U2[p]=L[p]||E[p*4+3]>=.98?1:0; const IN=morph(U2,1,true), R=new Uint8Array(W*H);
   let low=0; for(const p of q) low=Math.max(low,((p/w)|0)-pos.y+1); const b=Math.max(ov*2,Math.min(BM,low+4)), P=new Float32Array(N*4), cl=v=>v<0?0:v>1?1:v;
-  for(const p of q){ const i=Qo(p), a=cl((m[i]-.12)/.76); for(let k=0;k<3;k++) P[p*4+k]=rawD[i*4+k]-(1-a)*Bf[i*3+k]; P[p*4+3]=a }   // 髮飾那一層(扣掉底色)
+  for(const p of q){ const i=Qo(p), a=IN[p]&&m[i]>=.6?1:cl((m[i]-.12)/.76); for(let k=0;k<3;k++) P[p*4+k]=rawD[i*4+k]-(1-a)*Bf[i*3+k]; P[p*4+3]=a }   // 髮飾那一層(扣掉底色)
   for(let p=0;p<N;p++){ const y=((p/w)|0)-pos.y; if(!L[p]||y>=b) continue; const i=Qo(p); for(let k=0;k<3;k++) rawD[i*4+k]=E[p*4+k]; m[i]=E[p*4+3]>=.98?1:.12+.76*E[p*4+3]; if(E[p*4+3]<=0) m[i]=0 }
   for(let y=0;y<b;y++){ const s=y*(ov+b)/b-ov+pos.y, y0=Math.floor(s), f=s-y0; for(let x=0;x<w;x++){ const p0=y0*w+x, p1=Math.min(h-1,y0+1)*w+x, v=k=>P[p0*4+k]*(1-f)+P[p1*4+k]*f, a=v(3); if(a<=0) continue;
-    const i=(y+pos.y)*W+X0+x, a0=cl((m[i]-.12)/.76), a2=a+a0*(1-a); for(let k=0;k<3;k++) rawD[i*4+k]=Math.max(0,Math.min(255,v(k)+rawD[i*4+k]*(1-a))); m[i]=a2>=.995?1:.12+.76*a2 } }
-  return ov }
+    const i=(y+pos.y)*W+X0+x, a0=cl((m[i]-.12)/.76), a2=a+a0*(1-a); for(let k=0;k<3;k++) rawD[i*4+k]=Math.max(0,Math.min(255,v(k)+rawD[i*4+k]*(1-a))); m[i]=a2>=.995?1:.12+.76*a2; if(a>.05) R[i]=a>=.99?2:1 } }
+  return {ov,R} }
 
 /* ---- 主流程:一張造型圖 → 六張表情立繪 ---- */
 async function makeSprites(mid,imgURL,pose){
@@ -452,7 +454,7 @@ async function makeSprites(mid,imgURL,pose){
   const ex={}, exI={}; for(const e of EXS){ const im=await loadImg(`assets/chara/${f}_${e}.webp`); exI[e]=im; const c=canvas(cw,ch); c.getContext("2d").drawImage(im,0,0,cw,ch); ex[e]=c }
   const K=Math.max(1,Math.min(2,Math.round(exI.neutral.naturalHeight/ch)));   // 表情組是 2 倍高清時,換衣立繪也輸出 2 倍
   const nD=ex.neutral.getContext("2d",{willReadFrequently:true}).getImageData(0,0,cw,ch).data;
-  const pos=locate(oD,W,H,nD,cw,ch,face), TF=hqM?tipFit(rawD,Bf,W,H,hqM,pos,cw,ch,nD,face):0, RS=hqM?rescueHead(rawD,Bf,W,H,hqM,pos,cw,ch,nD,face):null; if(RS||TF){ hqCompose(ox,W,H,rawD,Bf,hqM); oD=ox.getImageData(0,0,W,H).data }
+  const pos=locate(oD,W,H,nD,cw,ch,face), TF=hqM?tipFit(rawD,Bf,W,H,hqM,pos,cw,ch,nD,face):null; let RS=hqM?rescueHead(rawD,Bf,W,H,hqM,pos,cw,ch,nD,face):null; if(RS||TF){ if(!RS) RS=TF.R; else if(TF) for(let p=0;p<W*H;p++) if(TF.R[p]>RS[p]) RS[p]=TF.R[p]; hqCompose(ox,W,H,rawD,Bf,hqM); oD=ox.getImageData(0,0,W,H).data }
   /* 手伸出表情組的框時(揮手、比手勢):左右各多留一樣寬的透明邊,把手完整留下來(2026-10-29 使用者回報手被切掉)。
      兩邊留一樣寬,立繪的中心不變,眨眼層、殘影層照原本的位置對得上;沒有伸出去的就跟以前一樣寬 */
   const PAD=(()=>{ const y0=Math.max(0,pos.y), y1=Math.min(H,pos.y+ch), cnt=new Uint16Array(W);
@@ -525,7 +527,7 @@ async function makeSprites(mid,imgURL,pose){
       x3.drawImage(oc,pos.x-PAD,pos.y,PAD,ch,0,0,pw,H2); x3.drawImage(oc,pos.x+cw,pos.y,PAD,ch,pw+W2,0,pw,H2); x3.drawImage(c2,pw,0); fin=c3 }   // 左右兩條直接用去背後的造型圖
     if(e==="neutral"){ let u=fin.toDataURL("image/webp",.86); if(!u.startsWith("data:image/webp")) u=fin.toDataURL("image/png"); out[e]=u }
     else{ const fp=facePatch(fin,f,K,PAD); faces[e]=fp.u; fat=fp.at } }
-  return {sprites:out,faces,fat,pos,keyed,err:pos.err,pad:PAD,hq,tip:TF};
+  return {sprites:out,faces,fat,pos,keyed,err:pos.err,pad:PAD,hq,tip:TF?.ov||0};
 }
 
 window.__makeSprites=makeSprites; window.__rescueHead=rescueHead; window.__keyOut2=keyOut2;   // 測試用(r5_sprite.py、去背比較)
