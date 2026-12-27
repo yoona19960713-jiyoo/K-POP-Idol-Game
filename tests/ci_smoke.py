@@ -35,6 +35,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   企劃備份  歌曲企劃和待機室:舊裝置不能蓋掉新的、兩邊都改過時另一份留備份、頭像不會被清掉、備份連這兩項一起回去(2026-12-26 加)
   雲端用量  用到七成時提醒一次、選單的「!」看過就消失;檢查沒在用的舊圖只數不刪(2026-12-26)
   存檔安全  新裝置先玩再登入、本機存檔壞掉、上傳後沒收到回覆、兩個分頁、重新開始、同一天的備份、小功能出錯、空間滿、台灣時區(2026-12-26 健檢)
+  圖庫      這台沒有的衣服圖先讀公開圖庫,內容跟編號對得上才用;圖庫沒有、壞掉、連不上都照舊讀雲端(2026-12-27)
   清舊圖    備份寫進資料夾、讀回來比對才算數;只刪備份過的,刪之前重新看雲端,現在有人用的、三天內的、不完整的都留著(2026-12-26)
   存檔備份  手動備份 → 回到那一份(回去前先另外備份目前的進度)(2026-11-30)
   停頓      對話、演唱會、過場的圖都先備好再出現(A55 自測的停頓,2026-12-25)
@@ -1208,6 +1209,49 @@ async def g_oldpics(r):
     r.notes.append("備份內容相符;只刪備份過又沒人用的")
 
 
+async def g_gallery(r):
+    """公開圖庫(假的圖庫和假的 Firestore):圖庫有就不讀雲端,拿到的內容一模一樣;壞掉的、缺的、連不上的都改讀雲端。"""
+    import base64, hashlib
+    from urllib.parse import unquote, urlparse
+    M, sec, fs0, _, _ = _fs_mock()
+    pic = lambda i: bytes([i]) * (3000 + i)
+    url = lambda i: "data:image/webp;base64," + base64.b64encode(pic(i)).decode()
+    H = {i: hashlib.sha256(url(i).encode()).hexdigest()[:32] for i in range(1, 6)}
+    asked, down = [], [False]
+    async def fs(route):
+        path = unquote(urlparse(route.request.url).path)
+        if "/blobs/" in path and route.request.method == "GET":
+            k = path.split("/")[-1]; i = next((i for i in H if H[i] == k), 0); asked.append(i)
+            return await route.fulfill(json={"name": k, "fields": {"m": {"stringValue": "image/webp"}, "b": {"bytesValue": url(i).split(",")[1]}, "n": {"integerValue": "1"}}})
+        await fs0(route)
+    async def gal(route):   # 1 正常;2 內容壞掉;3 在目錄裡但檔案不見;4 不在目錄裡
+        if down[0]: return await route.abort()
+        n = route.request.url.split("/")[-1]; hd = {"access-control-allow-origin": "*"}
+        if n == "index.txt": return await route.fulfill(body="".join(f"{H[i]} webp\n" for i in (1, 2, 3, 5)), headers=hd)
+        i = next((i for i in H if n == H[i] + ".webp"), 0)
+        if i == 3: return await route.fulfill(status=404, headers=hd)
+        await route.fulfill(body=pic(i) + (b"x" if i == 2 else b""), headers=hd)
+    await r.ctx.route("https://securetoken.googleapis.com/**", sec)
+    await r.ctx.route("https://firestore.googleapis.com/**", fs)
+    await r.ctx.route("https://yoona19960713-jiyoo.github.io/**", gal)
+    await r.ctx.add_init_script("window.USE_WAIT=1e9;localStorage.setItem('kpopSync.cfg',JSON.stringify({apiKey:'k',projectId:'p'}));localStorage.setItem('kpopSync.auth',JSON.stringify({uid:'U',email:'a@b.c',refreshToken:'R'}))")
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    got = await pg.evaluate("async H=>{ const o=[]; for(const h of H) o.push(await getBlob('blob:'+h,true)); return o }", [H[i] for i in (1, 2, 3, 4)])
+    r.bad_if(got != [url(i) for i in (1, 2, 3, 4)], "拿到的圖跟原本的不一樣")
+    r.bad_if(asked != [2, 3, 4], f"該讀圖庫的還是讀了雲端,或反過來(雲端被讀了 {asked})")
+    r.bad_if(await pg.evaluate("h=>IDB.get('blob:'+h)", H[1]) != url(1), "圖庫讀來的圖沒有存在這台")
+    n = len(await pg.evaluate(ERRLOG))
+    r.bad_if(n != 2, f"圖庫壞掉的兩張應該各記一筆({n})")
+    await pg.evaluate("localStorage.removeItem('kpopGame.errlog')")
+    down[0] = True   # 圖庫連不上:用上次的目錄,圖改讀雲端
+    r.bad_if(await pg.evaluate("async h=>{ GAL=null; return await getBlob('blob:'+h,true) }", H[5]) != url(5), "圖庫連不上時沒有改讀雲端")
+    r.bad_if(asked[-1] != 5, "圖庫連不上時沒有改讀雲端")
+    await pg.evaluate("localStorage.removeItem('kpopGame.errlog')")
+    r.notes.append("圖庫 1 張、改讀雲端 4 張,內容都一樣")
+
+
 async def g_safe(r):
     """存檔安全(2026-12-26 健檢):以前會弄丟進度、或讓遊戲停住的情況。每一種都開一個乾淨的瀏覽器。"""
     K = "projects/p/databases/(default)/documents/users/U/"
@@ -2188,6 +2232,7 @@ GROUPS = [
     ("雲端同步", g_cloud),
     ("雲端用量", g_usage),
     ("清舊圖", g_oldpics),
+    ("圖庫", g_gallery),
     ("舊裝置", g_olddev),
     ("存檔安全", g_safe), ("企劃備份", g_docs),
     ("存檔備份", g_backup),
