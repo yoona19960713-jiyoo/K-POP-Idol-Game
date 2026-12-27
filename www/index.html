@@ -1993,6 +1993,9 @@ dialog.set.sqzd{width:min(820px,96vw);max-height:96vh}
 /* ===== 舞台預覽 2.0(stageplay.js,2026-11-01 編舞室 2.0 第 4 包,樣張 4):立繪站位與律動、KEY POINT 推近、舞台/俯視/直拍 ===== */
 .sp2{position:absolute;inset:0;z-index:90;overflow:hidden;background:#0B0910;color:#F6EEDF;font-family:var(--sans);container-type:inline-size;-webkit-user-select:none;user-select:none}
 .sp2 button{font:inherit;cursor:pointer}
+.sp2-gl{position:absolute;inset:0;width:100%;height:100%;display:none}   /* 3.0 現場轉播(livestage.js) */
+.sp2.live3 .sp2-gl{display:block}.sp2.live3 .sp2-world,.sp2.live3 .sp2-veil{display:none}
+.sp2.live3[data-view="top"] .sp2-gl{visibility:hidden}
 .sp2-world{position:absolute;inset:0;transform-origin:0 0;will-change:transform}
 .sp2-bg{position:absolute;inset:-3%;background:url(assets/bg/ev_stage.webp) center 36%/cover no-repeat}
 .sp2-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,6,16,.5),rgba(10,6,16,.22) 32%,rgba(10,6,16,.18) 60%,rgba(10,6,16,.38))}
@@ -3332,6 +3335,7 @@ dialog.set.sqzd{width:min(820px,96vw);max-height:96vh}
 <script src="wardrobe.js"></script>
 <script src="songs.js"></script>
 <script src="choreo.js"></script>
+<script src="livestage.js"></script>
 <script src="stageplay.js"></script>
 <script src="life.js"></script>
 <script src="meet.js"></script>

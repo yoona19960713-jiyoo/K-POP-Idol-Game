@@ -64,6 +64,19 @@ async function paint(img,ch,col){ const ar=img.naturalWidth/img.naturalHeight, h
   rim.width=rim.height=0; body.width=body.height=0; sm2.width=sm2.height=0; if(src!==img) src.close?.();
   return {f,b,g,ar} }
 
+/* ---------- 3.0:把這首歌、五個人的立繪和表情、分鏡單、舞蹈片段交給 livestage.js ---------- */
+const LCROP={ys:[258,133],tr:[208,158],hy:[216,140],he:[235,151],hr:[200,168]};
+async function blinkFace(id){ const f=memOf(id)?.f, b=typeof OVL!=="undefined"&&OVL[f]?.blink; if(!b) return null; try{ const im=await loadImg(`assets/chara/blink/${f}.webp`), c=mk(280,256); c.getContext("2d").drawImage(im,b[0]-(LCROP[id][0]-70)*2,b[1]-(LCROP[id][1]-64)*2,b[2],b[3]); return c }catch(e){ return null } }
+async function liveStage(T,CS,L,bs,LK,cv,st,playing){ const HK=window.STAGE_HOOK||{};
+  let sc=null; try{ const l=await (window.stageScripts||(window.stageScripts=fetch("assets/stage/list.json").then(r=>r.ok?r.json():{}).catch(()=>({})))); if(l[T.id]) sc=await fetch("assets/stage/"+l[T.id]).then(r=>r.json()) }catch(e){ window.logErr?.("舞台分鏡單",e) }
+  /* 舞蹈片段只有五個人都穿片段裡那套打歌服時才放,不然遠景用立繪 */
+  const same=sc?.look&&IDS.every(id=>LK.out[id]?.code===sc.look), clips=same?sc.clips||{}:{};
+  const LV=LiveStage.make({canvas:cv,capture:!!HK.capture,dpr:HK.dpr||1.75,paint:await loadImg("assets/bg/ev_stage.webp"),title:T.name||"",mood:T.mood,L,bs,at:st,fan:window.fancColor?.()?.c,blocks:sc?.blocks,clips}); if(!LV) return null;
+  try{ for(const k in clips) LV.addClip(k,HK.clip?HK.clip(k,clips[k]):LiveStage.videoClip("assets/stage/"+clips[k].src,clips[k],playing));
+    for(const id of IDS){ const code=LK.out[id]?.code, get=async ex=>loadImg(await spriteURL(id,code,ex)).catch(()=>null), base=await get("neutral")||await loadImg(spr(id,null,"neutral")); const fs=[]; for(const ex of ["serious","smile","surprise"]) fs.push(await get(ex)); LV.addFig(id,base,[...fs,await blinkFace(id)],memOf(id)?.cm) }
+    if(HK.ready) await HK.ready(LV) }catch(e){ LV.end(); throw e }
+  return LV }
+
 let CUR=null;
 /* 1.2 第 1 包(2026-11-03):打歌轉播的「精華版」=第一次副歌(前面留 1.2 秒)+最後一次副歌到歌曲結束(前面留 1 秒);
    沒有副歌就前 40 秒+最後 35 秒。整首是 [0,全長]。回傳 {segs:[[t0,t1],…],dur} */
@@ -74,7 +87,7 @@ function hlSegs(L){ const tot=L.total, ch=L.secs.filter(x=>x.chorus);
 window.stageHighlight=T=>{ try{ const L=(window.choreoStage?.(T)||{}).L||window.songTimeline(T), segs=hlSegs(L); return {segs,dur:segs.reduce((a,s)=>a+s[1]-s[0],0),total:L.total} }catch(e){ return null } };
 /* Ending 鏡頭的表情(每個人自己的招牌表情) */
 const END_EX={ys:"smile",tr:"shy",hy:"laugh",he:"wink",hr:"laugh"};
-function closeSP(){ if(!CUR) return; const c=CUR; CUR=null; cancelAnimationFrame(c.raf); c.au?.pause(); c.off?.(); clearTimeout(c.bcT); c.el.querySelectorAll("canvas").forEach(x=>{ x.width=x.height=0 }); c.el.remove(); setPause("spv",false);
+function closeSP(){ if(!CUR) return; const c=CUR; CUR=null; cancelAnimationFrame(c.raf); c.au?.pause(); c.lv?.end(); c.off?.(); clearTimeout(c.bcT); c.el.querySelectorAll("canvas").forEach(x=>{ x.width=x.height=0 }); c.el.remove(); setPause("spv",false);
   if(c.bcCb){ const f=c.bcCb; c.bcCb=null; try{ f(c.skipAll?"all":"") }catch(e){ window.logErr?.("打歌轉播",e) } } }   // 1.2 第 1 包:打歌轉播看完(或按看結果、返回鍵)→ 一位發表
 window.closeStagePlay=closeSP;
 window.stagePlayCtl=()=>CUR?.ctl||null;
@@ -90,7 +103,7 @@ window.openStagePlay=async(T,opts={})=>{ if(!T) return; closeSP(); const A=API()
   let fan=IDS.includes(opts.fan)?opts.fan:(CS.kp&&IDS.includes(CS.kp.lead)?CS.kp.lead:null)||L.ev.find(e=>e.k)?.who?.[0]||"ys";
   const el=document.createElement("div"); el.className="sp2 loading"; el.id="spv"; el.dataset.view="stage";
   const kpMarks=(CS.kpw||[]).map(w=>`<i class="sp2-kd" style="left:${(w.t0/total*100).toFixed(2)}%"></i>`).join("");
-  el.innerHTML=`<div class="sp2-world" id="spW"><div class="sp2-bg"></div><div class="sp2-beams"></div><div class="sp2-spot" id="spSpot"></div><div class="sp2-floor" id="spFloor"></div></div>
+  el.innerHTML=`<canvas class="sp2-gl" id="spGL"></canvas><div class="sp2-world" id="spW"><div class="sp2-bg"></div><div class="sp2-beams"></div><div class="sp2-spot" id="spSpot"></div><div class="sp2-floor" id="spFloor"></div></div>
     <div class="sp2-veil" id="spVeil"></div><div class="sp2-grad"></div>
     <div class="sp2-plan" id="spPlan" aria-hidden="true"><div class="sp2-ps" id="spPS"><span class="lab b">舞台後方</span><span class="lab f">觀眾 ▼</span><svg id="spPL" viewBox="0 0 100 100" preserveAspectRatio="none"></svg><div id="spPG"></div>${IDS.map(id=>`<div class="sp2-pd" data-p="${id}" style="--c:${memOf(id).c}">${faceHTML(id,"sp2-pf")}<i class="sp2-pw"></i><small></small></div>`).join("")}</div></div>
     <div class="sp2-top"><div class="sp2-t"><small>STAGE PREVIEW</small><b>〈${esc(T.name||"未命名")}〉</b><span id="spSec"></span><span class="sp2-info" id="spInfo"></span></div>
@@ -118,25 +131,27 @@ window.openStagePlay=async(T,opts={})=>{ if(!T) return; closeSP(); const A=API()
 
   /* ---------- 立繪:縮好、畫好正面與背面 ---------- */
   const dpr=Math.min(3,window.devicePixelRatio||1), FIG={}, chMax=Math.min(1500,Math.round(G.h0*H0()*1.75*dpr));
-  await Promise.all(IDS.map(async id=>{ const m=memOf(id); try{ FIG[id]=await paint(await loadImg(await spriteURL(id,LK.out[id]?.code,ex)),chMax,m.c) }
+  /* 3.0(2026-12-27):現場轉播的畫面(livestage.js)。裝置不支援或出錯時,退回下面 2.0 的畫面 */
+  let LV=null, lvSt=null, lvPlay=()=>true; if(!opts.classic&&window.LiveStage?.ok()){ try{ LV=await liveStage(T,CS,L,bs,LK,q("#spGL"),()=>lvSt,()=>lvPlay()) }catch(e){ window.logErr?.("現場舞台",e); LV=null } if(CUR!==me){ LV?.end(); return } }
+  if(LV){ el.classList.add("live3"); me.lv=LV; for(const id of IDS) FIG[id]={stub:1,ar:.33,cm:(memOf(id).cm||165)/168} } else await Promise.all(IDS.map(async id=>{ const m=memOf(id); try{ FIG[id]=await paint(await loadImg(await spriteURL(id,LK.out[id]?.code,ex)),chMax,m.c) }
     catch(e){ window.logErr?.("舞台預覽立繪",e); try{ FIG[id]=await paint(await loadImg(spr(id,null,"smile")),chMax,m.c) }catch(_){} } }));
   if(CUR!==me) return;
   let endURL=""; if(BC&&IDS.includes(BC.end)){ const ee=END_EX[BC.end]||"smile"; endURL=spr(BC.end,null,ee);   // 先用平常的立繪,打歌服的做好就換上
     (async()=>{ try{ const u=await spriteURL(BC.end,LK.out[BC.end]?.code,ee); if(u){ const im=new Image(); im.decoding="async"; im.src=u; await im.decode?.().catch(()=>{}); endURL=u } }catch(e){ window.logErr?.("Ending 鏡頭立繪",e) } })() }
   const floor=q("#spFloor");
-  for(const id of IDS){ const m=memOf(id), F=FIG[id]; if(!F) continue; const d=document.createElement("div"); d.className="sp2-fig"; d.dataset.m=id; d.style.setProperty("--c",m.c);
+  for(const id of IDS){ const m=memOf(id), F=FIG[id]; if(!F||F.stub) continue; const d=document.createElement("div"); d.className="sp2-fig"; d.dataset.m=id; d.style.setProperty("--c",m.c);
     d.innerHTML=`<i class="sp2-sh"></i><i class="sp2-glow"></i><div class="sp2-card"></div>`; F.f.className="f"; F.b.className="b"; F.g.className="g"; d.lastChild.append(F.g,F.f,F.b); floor.appendChild(d); F.el=d; F.card=d.lastChild; F.cm=(m.cm||165)/168 }
 
   /* ---------- 版面大小(轉向、改視窗時重算) ---------- */
   let W=W0(), Hh=H0(), PS={w:1,h:1}, barW=1;
-  const size=()=>{ W=W0(); Hh=H0(); for(const id of IDS){ const F=FIG[id]; if(!F) continue; F.h=G.h0*Hh*F.cm; F.w=F.h*F.ar; F.el.style.width=F.w.toFixed(1)+"px"; F.el.style.height=F.h.toFixed(1)+"px" }
+  const size=()=>{ W=W0(); Hh=H0(); for(const id of IDS){ const F=FIG[id]; if(!F) continue; F.h=G.h0*Hh*F.cm; F.w=F.h*F.ar; if(F.stub) continue; F.el.style.width=F.w.toFixed(1)+"px"; F.el.style.height=F.h.toFixed(1)+"px" }
     const r=q("#spPS").getBoundingClientRect(); PS={w:r.width||1,h:r.height||1}; barW=q("#spBar").clientWidth||1 };
   size();
 
   /* ---------- 時間:有音檔就跟著 mp3,開始播之前用時鐘 ---------- */
   let au=null; if(hasAu){ try{ const u=await window.songAudioURL?.(T); if(u&&CUR===me){ au=new Audio(); au.preload="auto"; au.src=u; me.au=au } }catch(e){ window.logErr?.("舞台預覽音檔",e) } }
   if(CUR!==me){ au?.pause(); return }
-  let playing=true, base=performance.now(), off=0, auOn=false;
+  lvPlay=()=>playing; let playing=true, base=performance.now(), off=0, auOn=false;
   const now=()=>auOn?au.currentTime:off+(playing?(performance.now()-base)/1000:0);
   let lastSi=-1, lastEv=-2, camSnap=true;
   const seek=t=>{ t=cl(t,0,total-.05); if(auOn) au.currentTime=t; off=t; base=performance.now(); lastSi=-1; lastEv=-2; camSnap=true };
@@ -174,7 +189,7 @@ window.openStagePlay=async(T,opts={})=>{ if(!T) return; closeSP(); const A=API()
     (LK.missing.length?`<button class="sp2-mk" id="spMk">打歌服還沒做立繪(${LK.missing.length} 位)▸</button>`:"");
 
   const FCH=window.fancChants?.(T,L)||[], FEL=q("#spFan"); let lastFc=null; el.style.setProperty("--fan",window.fancColor?.()?.c||"#FF8DB0");   // 應援口號(fanclub.js):播到那個地方,出現觀眾喊的字
-  const singer=ei=>{ const e=L.ev[ei]; IDS.forEach(id=>{ const on=!!e&&e.who.includes(id); if(ST[id].sing!==on){ ST[id].sing=on; FIG[id]?.el.classList.toggle("sing",on); PD[id].classList.toggle("sing",on) } });
+  const singer=ei=>{ const e=L.ev[ei]; IDS.forEach(id=>{ const on=!!e&&e.who.includes(id); if(ST[id].sing!==on){ ST[id].sing=on; FIG[id]?.el?.classList.toggle("sing",on); PD[id].classList.toggle("sing",on) } });
     if(!e){ sub.who.textContent=""; sub.zh.textContent="♪"; sub.ko.textContent=""; return }
     sub.who.textContent=e.who.length>=5?"全員":e.who.map(id=>memOf(id).n).join("、")+(e.k?"・killing part":"");
     sub.zh.textContent=e.zh||(e.who.length?"(這句還沒寫歌詞)":"♪"); sub.ko.textContent=e.ko||"" };
@@ -228,10 +243,10 @@ window.openStagePlay=async(T,opts={})=>{ if(!T) return; closeSP(); const A=API()
       if(Math.abs(tg)>=179.5) tg=S.va>1||(Math.abs(S.va)<=1&&p[0]>=.5)?180:-180;
       const dv=tg-S.va, mx=560*dt; S.va=camSnap?tg:S.va+(Math.abs(dv)<=mx?dv:Math.sign(dv)*mx);
       let spin=0; if(mv==="spin"&&!walking){ const qq=((ph%4)+4)%4; if(qq<1.5) spin=360*sm(qq/1.5) }
-      F.el.style.transform=`translate3d(${(X-F.w/2).toFixed(1)}px,${(Y-F.h).toFixed(1)}px,0) scale(${s.toFixed(4)})`;
-      const ry=S.va+spin, rm=((ry%360)+360)%360, bk=rm>80&&rm<280; if(bk!==S.bk){ S.bk=bk; F.card.classList.toggle("bk",bk) }   // 背面只有轉過去時才放進畫面(2026-12-22 健檢)
-      F.card.style.transform=`translate3d(0,${dy.toFixed(2)}px,0) rotate(${sw.toFixed(2)}deg) rotateY(${(S.va+spin).toFixed(1)}deg)`;
-      const z=Math.round((1-p[1])*100)+10; if(z!==S.z){ S.z=z; F.el.style.zIndex=String(z) }
+      if(!F.stub) F.el.style.transform=`translate3d(${(X-F.w/2).toFixed(1)}px,${(Y-F.h).toFixed(1)}px,0) scale(${s.toFixed(4)})`;
+      const ry=S.va+spin, rm=((ry%360)+360)%360, bk=rm>80&&rm<280; if(bk!==S.bk&&!F.stub){ S.bk=bk; F.card.classList.toggle("bk",bk) }   // 背面只有轉過去時才放進畫面(2026-12-22 健檢)
+      if(!F.stub) F.card.style.transform=`translate3d(0,${dy.toFixed(2)}px,0) rotate(${sw.toFixed(2)}deg) rotateY(${(S.va+spin).toFixed(1)}deg)`;
+      const z=Math.round((1-p[1])*100)+10; if(z!==S.z&&!F.stub){ S.z=z; F.el.style.zIndex=String(z) }
       S.X=X; S.Y=Y; S.s=s;
       if(view==="top"){ const d=PD[id], [x,y]=xy(p); d.style.transform=`translate3d(${(x/100*PS.w).toFixed(1)}px,${(y/100*PS.h).toFixed(1)}px,0)`;
         const dg=st.deg?.[id]||0; d.children[1].style.transform=`rotate(${-dg}deg)`; d.classList.toggle("bk",Math.abs(dg)>=120); d.classList.toggle("lk",st.fc?.[id]==="look");
@@ -254,6 +269,9 @@ window.openStagePlay=async(T,opts={})=>{ if(!T) return; closeSP(); const A=API()
     const sid=kpLead&&kpLead!=="all"?kpLead:fnow, Sx=sid&&ST[sid];
     if(Sx&&Sx.X!=null){ SPOT.style.transform=`translate3d(${(Sx.X-W*.15).toFixed(1)}px,0,0) scaleY(${(Sx.Y/Hh*1.02).toFixed(3)})`; const so=kw?"1":".72"; if(SPOT.style.opacity!==so) SPOT.style.opacity=so; SPOT.classList.toggle("gd",!!kw) }
     else if(SPOT.style.opacity!=="0") SPOT.style.opacity="0";
+    if(LV&&view!=="top"&&!me.bcEnd){ lvSt=st; try{ LV.draw(t) }catch(e){ window.logErr?.("現場舞台",e); LV=null; el.classList.remove("live3"); setTimeout(()=>{ if(CUR===me) window.openStagePlay(T,{...opts,classic:true,at:now()}) },0); return }
+      /* 跟不上就先降解析度(1 → 0.8 → 0.65),不減鏡頭 */
+      if(playing&&dt<.1){ me.ft=(me.ft??.016)*.97+dt*.03; if(me.ft>.030&&nowMs-(me.fq||nowMs-2500)>3000&&(me.q??1)>.65){ me.q=(me.q??1)>.9?.8:.65; me.fq=nowMs; me.ft=.016; LV.quality(me.q) } else if(!me.fq) me.fq=nowMs } }
     /* 進度 */
     PR.style.transform=`scaleX(${(t/total).toFixed(4)})`; PH.style.transform=`translate3d(${(t/total*barW).toFixed(1)}px,0,0)`;
     const sNow=Math.floor(t); if(sNow!==me.lastS){ me.lastS=sNow; TM.textContent=`${fmt(t)} / ${fmt(total)}`; if(BTM) BTM.textContent=`${BC.mode==="hl"?"精華版":"整首"}・${fmt(bcTime(t))} / ${fmt(segDur)}` }
@@ -262,7 +280,7 @@ window.openStagePlay=async(T,opts={})=>{ if(!T) return; closeSP(); const A=API()
   me.ctl={ seek:t=>{ seek(t); redraw() }, play:on=>setPlay(on!==false), time:()=>now(), view:()=>view };   // 測試與之後的功能用(window.stagePlayCtl)
 
   /* ---------- 操作 ---------- */
-  const setView=v=>{ view=v; el.dataset.view=v; el.querySelectorAll(".sp2-vw [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===v)); q("#spFanB").textContent=`直拍・${memOf(fan).n} ▾`;
+  const setView=v=>{ view=v; el.dataset.view=v; LV?.setFan(v==="fan"?fan:null); el.querySelectorAll(".sp2-vw [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===v)); q("#spFanB").textContent=`直拍・${memOf(fan).n} ▾`;
     if(v==="top"){ size(); lastNext=undefined; lastPlanTxt={} } if(!playing) camSnap=true; redraw() };
   q("#spPlay").onclick=()=>setPlay(!playing);
   el.querySelectorAll(".sp2-vw [data-v]").forEach(b=>b.onclick=ev=>{ ev.stopPropagation(); const v=b.dataset.v, pk=q("#spPick");
