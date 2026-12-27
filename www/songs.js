@@ -340,7 +340,7 @@ function renderPlan(){
     <div class="pl-song"><input class="pin-in big" id="pSong" value="${esc(T.name)}" placeholder="輸入歌名" aria-label="歌名">
       ${T.inst?"":R.title===T.id?`<span class="stamp">主打</span>`:`<button class="pbtn" id="pTitle">設為主打</button>`}${R.tracks.length>1?`<button class="pbtn ghost" id="pDel">刪除</button>`:""}</div>
     ${T.inst?`<p class="pnote">純音樂(${INSTK[T.inst]}):不用分配歌詞、不算成員分量、不編舞,也不能當主打。品質看製作團隊和它擅不擅長這個曲風。</p>`:""}
-    ${T.inst?"":`<div class="pl-next"><button class="pl-go" id="pGoRec"><small>3F 錄音室・歌詞分配</small><b>${nl?`${nw}/${nl} 句`:"還沒有歌詞"}</b><i>${nl&&nw===nl?"分配好了":"去分配"} →</i></button>
+    ${T.inst?"":`<div class="pl-next"><button class="pl-go" id="pGoRec"><small>3F 錄音室・歌詞分配</small><b>${nl?`${nw}/${nl} 句`:"還沒有歌詞"}</b><i>${nl&&nw===nl?"完成":"去分配"} →</i></button>
       <button class="pl-go" id="pGoDance"><small>4F 練習室・編舞</small><b>${DN?.has?`${Math.round(DN.score)} 分`:"還沒編"}</b><i>${DN?.has?`熟練 ${Math.round(DN.avgProf)}%`:"去編舞"} →</i></button></div>`}
     <h4>曲風</h4>
     <div class="pl-gen">${(T.inst?[0]:[0,1,2]).map(i=>`<label>${["主曲風","混合一","混合二"][i]}<select data-g="${i}">${(i?`<option value="">不混合</option>`:"")+Object.entries(FAM).map(([f,fn])=>`<optgroup label="${fn}">${Object.entries(GENRES).filter(([,g])=>g.f===f).map(([k,g])=>`<option value="${k}" ${T.g[i]===k?"selected":""}>${g.n}</option>`).join("")}</optgroup>`).join("")}</select></label>`).join("")}</div>
