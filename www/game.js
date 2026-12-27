@@ -529,6 +529,25 @@ function wardrobe(mid){
 /* 雨天的外出服(標籤「雨天」,2026-12-26):只在下雨天穿;下雨天多半穿它(六成),其他時候照平常的外出服 */
 function rainFit(c,occ,r,day=S.day){ if(occ!==CAT.外出||!c.some(o=>o.rain)) return c;
   const wet=c.filter(o=>o.rain), dry=c.filter(o=>!o.rain); if((window.WX_FORCE||weatherOf(day))!=="rain") return dry; return !dry.length||r()<.6?wet:dry }
+/* 代表在衣櫃裡指定的平常衣服(2026-12-27):S.wearSet[成員][練習/居家/外出/睡衣]={of 造型, d 指定那天, s 當時的季節}。
+   一直穿到改回自動;換季以後這套不適合新的季節就自動放掉。「幫她挑衣服」挑的那一天照挑的穿,隔天再回到指定的 */
+const wearKey=o=>Object.keys(CAT).find(k=>CAT[k]===(o==="日常"?"日常・外出":o))||null;
+function wearPinned(w){ const season=seasonOf(dateOf(S.day));
+  for(const [mid,ks] of Object.entries(S.wearSet||{})) for(const [k,p] of Object.entries(ks||{})){ const it=ITEMS[p?.of]; if(!it) continue;   // 衣櫃還沒讀到:先留著
+    if(it.deleted||wearKey(it.occasion)!==k){ delete ks[k]; continue }
+    if(season!==p.s&&it.seasons?.length&&!it.seasons.includes(season)){ delete ks[k]; window.toastDay?.(`換季了,${byId(mid)?.n||""}的${k==="睡衣"?k:k+"服"}改回自動搭配`); continue }
+    if(!w.m[mid]||!window.lookWearable?.(p.of,mid)||(k==="外出"&&S.wearPick?.[mid]?.day===S.day)) continue;
+    w.m[mid][k]=p.of } }
+/* 衣櫃按「換上這套」:今天就穿 */
+window.wearPin=(mids,code)=>{ const k=wearKey(ITEMS[code]?.occasion); if(!k) return false; ensureWear(); S.wearSet=S.wearSet||{};
+  for(const mid of mids){ if(!window.lookWearable?.(code,mid)) continue; (S.wearSet[mid]=S.wearSet[mid]||{})[k]={of:code,d:S.day,s:seasonOf(dateOf(S.day))};
+    if(k==="外出"&&S.wearPick) delete S.wearPick[mid]; (S.wear.m[mid]=S.wear.m[mid]||{})[k]=code; window.needDyn?.(code,mid) }
+  renderAll(); save(true); return true };
+/* 改回自動:今天先換一套別的(只有這一套時照舊穿它) */
+window.wearAuto=(mid,k)=>{ const old=S.wearSet?.[mid]?.[k]; if(!old) return; delete S.wearSet[mid][k]; ensureWear();
+  if(S.wear.m[mid]?.[k]===old.of){ const season=seasonOf(dateOf(S.day)), r=rng(seedOf(S.day,"wearAuto"+mid+k)), all=rainFit(wardrobe(mid).filter(o=>o.occ===CAT[k]&&(!o.seasons.length||o.seasons.includes(season))),CAT[k],r), c=all.filter(o=>o.id!==old.of), L=c.length?c:all;
+    S.wear.m[mid][k]=L.length?L[Math.floor(r()*L.length)].id:null }
+  renderAll(); save(true) };
 let WEAR_SIG="";
 function ensureWear(force){
   if(S.wear&&S.wear.day===S.day&&!force){   // 2.0 第七個大腦:衣櫃資料晚到(雲端同步)時,補上當天還空著的人;已經穿著的不換
@@ -537,13 +556,14 @@ function ensureWear(force){
     for(const m of M){ const wm=S.wear.m[m.id]=S.wear.m[m.id]||{}; let ward=null;
       for(const [k,occ] of Object.entries(CAT)){ if(wm[k]&&ITEMS[wm[k]]&&!ITEMS[wm[k]].deleted) continue; ward=ward||wardrobe(m.id);
         const c=rainFit(ward.filter(o=>o.occ===occ&&(!o.seasons.length||o.seasons.includes(season))),occ,r); if(c.length) wm[k]=c[Math.floor(r()*c.length)].id } }
-    return }
+    wearPinned(S.wear); return }
   WEAR_SIG=Object.keys(ITEMS).length+"|"+Object.keys(WMEM).length;
   const season=seasonOf(dateOf(S.day)), r=rng(seedOf(S.day,"wear")), w={day:S.day,m:{}};
   for(const m of M){w.m[m.id]={}; const ward=wardrobe(m.id);
     for(const [k,occ] of Object.entries(CAT)){let c=rainFit(ward.filter(o=>o.occ===occ&&(!o.seasons.length||o.seasons.includes(season))),occ,r);
       const last=S.lastWear?.[m.id]?.[k]; if(c.length>1) c=c.filter(o=>o.id!==last);
       w.m[m.id][k]=c.length?c[Math.floor(r()*c.length)].id:null}}
+  wearPinned(w);
   for(const [id,p] of Object.entries(S.wearPick||{})){ if(p.day===S.day&&w.m[id]&&ITEMS[p.of]&&!ITEMS[p.of].deleted) w.m[id].外出=p.of; if(p.day<S.day) delete S.wearPick[id] }   // 1.1 第 3 輪:代表幫她挑的那套
   if(S.wear&&S.wear.day!==S.day) S.lastWear=S.wear.m;
   S.wear=w}
@@ -797,7 +817,7 @@ function tvChooser(){
   el.onclick=e=>{if(e.target===el) el.classList.remove("on")};
 }
 /* 有設施又能拜訪的房間:先問要做什麼 */
-const FACN={concert:["演唱會企劃板","演唱會的日期、場館、歌單與造型"],design:["設計桌","委託設計、生圖、成員底模"],records:["獎盃牆","一位、得獎、粉絲、演唱會的紀錄"],mv:["MV 試映","每首歌的 MV(AI 影片或動態 MV)"],choreo:["編舞板","每首歌的隊形、動作、焦點與練習"],planning:["企劃桌","歌曲企劃、發行計畫"],recording:["錄音台","逐句分配、錄音評分"],wardrobe:["衣櫃","每套造型與每日穿搭"]};
+const FACN={concert:["演唱會企劃板","演唱會的日期、場館、歌單與造型"],design:["設計桌","委託設計、生圖、成員底模"],records:["獎盃牆","一位、得獎、粉絲、演唱會的紀錄"],mv:["MV 試映","每首歌的 MV(AI 影片或動態 MV)"],choreo:["編舞板","每首歌的隊形、動作、焦點與練習"],planning:["企劃桌","歌曲企劃、發行計畫"],recording:["錄音台","逐句分配、錄音評分"],wardrobe:["衣櫃","看每套造型、幫成員換衣服"]};
 /* 設施淡入(2026-10-28 速度優化):先把內容排好、背景大圖解好(最多等 0.3 秒),下一格才開始淡入。
    以前是先開始淡入,背景與內容在淡入途中才出來,手機上會頓一下 */
 window.facShow=(el,bgUrl)=>{ if(!el) return; const go=()=>requestAnimationFrame(()=>{ void el.offsetWidth; el.classList.remove("hide") });
@@ -838,10 +858,10 @@ function renderDrawer(){
       ${(()=>{const nx=window.nextStageInfo?.(m.id); return nx?`<div class="rel"><span>距離「${nx.name}」</span><div class="bar"><i style="--v:${Math.round(nx.p*100)}%;--bc:${STAGE_C[nx.name]||m.c}"></i></div>${nx.extra?`<small>${nx.extra}</small>`:""}</div>`:`<div class="rel"><span>關係已經到最深了</span></div>`})()}
       ${S.skill?`<div class="skl">${Object.entries(SKILL_NAMES).filter(([k])=>!(k==="kor"&&S.skill[m.id].kor>=100)).map(([k,n])=>`<span>${n}<b>${Math.round(S.skill[m.id][k])}</b></span>`).join("")}</div>`:""}
       ${S.bond?`<div class="bond">${M.filter(o=>o.id!==m.id).map(o=>({o,v:bondOf(m.id,o.id)})).sort((a,b)=>b.v-a.v).slice(0,2).map(({o,v})=>`<span style="--c:${o.c}">和${o.n}默契 ${Math.round(v)}</span>`).join("")}</div>`:""}
-      <div class="mrow"><button class="mlink" data-diary="${m.id}">${m.n}的日記</button></div></div></div>`}).join("")
+      <div class="mrow"><button class="mlink" data-diary="${m.id}">${m.n}的日記</button>${V?"":`<button class="mlink" data-dress="${m.id}">換衣服</button>`}</div></div></div>`}).join("")
     +`<button class="mlink album" id="albumBtn">我們的相簿</button>`
     +`<h4>你不在場時</h4>${S.absent.length?S.absent.map(a=>`<p class="ab">${a}</p>`).join(""):`<p class="ab" style="opacity:.7">上個時段沒有特別的事。</p>`}`}
-$("#drawerBody").addEventListener("click",e=>{ const d=e.target.closest("[data-diary]"); if(d){ e.stopPropagation(); window.diaryOpen?.(d.dataset.diary); return } if(e.target.closest("#albumBtn")){ e.stopPropagation(); window.albumOpen?.() } },true);   // 擬真 ⑥:日記、相簿
+$("#drawerBody").addEventListener("click",e=>{ const d=e.target.closest("[data-diary]"); if(d){ e.stopPropagation(); window.diaryOpen?.(d.dataset.diary); return } const w=e.target.closest("[data-dress]"); if(w){ e.stopPropagation(); $("#drawerX").click(); window.openDress?.(w.dataset.dress); return } if(e.target.closest("#albumBtn")){ e.stopPropagation(); window.albumOpen?.() } },true);   // 擬真 ⑥:日記、相簿
 $("#memBtn").onclick=()=>{renderDrawer();$("#drawer").classList.add("on");setPause("drawer",true)};
 $("#drawerX").onclick=()=>{$("#drawer").classList.remove("on");setPause("drawer",false)};
 function renderAll(){$("#stage").dataset.time=L(); ensureWear(); renderHud(); renderWorld(); renderInside(); FIG_FADE=false; renderWhere(); renderNews(); wxUpdate(); window.tvRoomRender?.();

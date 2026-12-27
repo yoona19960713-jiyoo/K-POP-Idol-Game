@@ -1590,6 +1590,17 @@ button:not(:disabled):not(.room):not(.blk):active,[role=button]:active{scale:.96
 .dcard .dtext{min-height:0}
 .dcard.edit .dtext.full>.frow:last-child{position:sticky;bottom:0;margin-top:auto;padding:calc(.6*var(--u)) 0 calc(.3*var(--u));background:linear-gradient(180deg,rgba(246,237,220,0),#F6EDDC 30%);z-index:2}
 .dcard.edit .rplist{flex:1 1 auto;min-height:calc(6*var(--u));max-height:none}
+/* 幫成員換衣服(2026-12-27) */
+.dress{border:1px solid color-mix(in srgb,var(--mc) 45%,transparent)}.dress p{flex:1 1 calc(16*var(--u));margin:0;line-height:1.5}.dress p b{display:block;letter-spacing:.06em}.dress .fbtn{min-height:36px}
+.wpin{color:#8A5A1E;font-weight:700}
+.wngrid{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:calc(.6*var(--u));align-items:stretch}
+.wnh{font-size:max(calc(.8*var(--u)),10px);color:var(--soft)}.wnh b{display:block;font:700 max(calc(1.05*var(--u)),12px)/1.3 var(--serif);color:var(--ink)}
+.wnwho{align-self:center;font:700 max(calc(1.1*var(--u)),12px)/1.2 var(--serif);padding-left:calc(.7*var(--u));border-left:calc(.3*var(--u)) solid var(--mc);white-space:nowrap}
+.wncell{display:flex;flex-direction:column;min-width:0;border-radius:calc(.5*var(--u));background:rgba(255,255,255,.6);border:1px solid rgba(184,149,90,.35)}.wncell.wnset{border-color:#A8834A;background:#FFF6DF}
+.wncell button{color:var(--ink)}.wncell>button:first-child{flex:1;display:flex;align-items:center;gap:calc(.6*var(--u));width:100%;min-height:44px;padding:calc(.3*var(--u));text-align:left}
+.wnimg{flex:none;width:calc(3.6*var(--u));aspect-ratio:2/3;border-radius:calc(.3*var(--u));background:#EFE6D6 top center/cover no-repeat}
+.wnt{min-width:0;font-size:max(calc(.95*var(--u)),11px);line-height:1.35;overflow-wrap:anywhere}
+.wncell .wnauto{min-height:32px;font-size:max(calc(.85*var(--u)),10.5px);color:#8A5A1E;border-top:1px solid rgba(184,149,90,.35)}
 
 /* hidden 屬性一律隱藏(有些列用 display:flex 會蓋掉瀏覽器預設的 hidden) */
 [hidden]{display:none!important}

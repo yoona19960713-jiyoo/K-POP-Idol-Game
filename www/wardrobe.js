@@ -333,12 +333,51 @@ async function deleteLook(code,o={}){ const lk=ITEMS[code]; if(!lk) return false
   const cloud=await tombLook(code);
   let lost=false;
   if(S.wear?.m) for(const [mid,wm] of Object.entries(S.wear.m)) for(const k in wm) if(wm[k]===code){ if(to&&ITEMS[to].members?.[slotOf(mid)]?.sprites) wm[k]=to; else { wm[k]=null; lost=true } }
+  for(const [mid,ks] of Object.entries(S.wearSet||{})) for(const k in ks) if(ks[k]?.of===code){ if(to&&ITEMS[to].members?.[slotOf(mid)]?.sprites) ks[k].of=to; else delete ks[k] }   // 衣櫃指定的
   if(S.lastWear) for(const wm of Object.values(S.lastWear)) for(const k in wm||{}) if(wm[k]===code) wm[k]=to;
   if(S.concertNext?.look===code) S.concertNext.look=to;
   if(to) window.stageRemapLook?.(code,to);
   save(); if(lost) ensureWear(true);
   await dropBlobs(refs).catch(e=>window.logErr?.("刪除圖片",e));
   return cloud }
+
+/* ---------- 幫成員換衣服(2026-12-27,使用者要求) ----------
+   平常的四種衣服(練習、居家、外出、睡衣)在造型卡片裡直接換上,一直穿到改回自動(game.js 的 wearPin / wearAuto)。
+   「現在穿的」列出五個人的四種衣服,點一格就到衣櫃挑。打歌服、演唱會造型有自己的地方可以選,其他場合當天自動換 */
+const DRESS={練習:["練習服","在公司、製作中心"],居家:["居家服","在宿舍"],外出:["外出服","出門"],睡衣:["睡衣","深夜在宿舍"]};
+const DRESS_AT={打歌舞台:"打歌服在電視台待機室的「打歌準備單」選。",演唱會:"演唱會造型在製作中心 3F 會議室的「演唱會企劃板」選。",節日:"節日當天會自動換上。",機場:"出國那幾天會自動換上。",頒獎典禮:"典禮當晚會自動換上。",寫真:"雜誌拍攝時會自動換上。",綜藝:"綜藝錄影時會自動換上。"};
+const pinOf=(mid,k)=>{ const p=S.wearSet?.[mid]?.[k]; return p&&ITEMS[p.of]&&!ITEMS[p.of].deleted?p.of:null };
+const pinnedBy=code=>M.filter(m=>Object.values(S.wearSet?.[m.id]||{}).some(p=>p?.of===code));
+function dressBox(lk,slot){ const mid=midOf(slot), m=byId(mid), k=wearKey(lk.occasion), o=lk.members?.[slot]||{};
+  if(!m) return ""; if(!k) return DRESS_AT[lk.occasion]?`<p class="dcon">${DRESS_AT[lk.occasion]}</p>`:"";
+  if(!o.sprites) return o.img?`<p class="dcon">先按下面的「處理成遊戲立繪」,${m.n}才穿得上這套。</p>`:"";
+  const cur=pinOf(mid,k), on=cur===lk.code, [n,at]=DRESS[k], all=lk.type==="group"?M.filter(x=>window.lookWearable(lk.code,x.id)&&pinOf(x.id,k)!==lk.code):[];
+  return `<div class="dsp dress" style="--mc:${m.c}"><p>${on?`<b>已經指定${m.n}穿這套</b>${at}時穿,一直穿到改回自動`:`${at}時穿${cur?`・現在指定的是「${esc(ITEMS[cur].name||cur)}」`:""}`}</p>
+    ${on?`<button class="fbtn" id="dAuto">改回自動搭配</button>`:`<button class="fbtn pri" id="dWear">讓${m.n}換上這套</button>`}${all.length>1||all.length&&on?`<button class="fbtn" id="dWearAll">${all.length===M.length?"全員":all.map(x=>x.n).join("、")}${on?"也":"都"}換上</button>`:""}</div>` }
+/* 換好以後說清楚:現在就穿著,還是下次在哪裡會穿到 */
+function wearNote(mids,code){ const k=wearKey(ITEMS[code]?.occasion), who=mids.length===M.length?"全員":mids.map(x=>byId(x).n).join("、"), nm=ITEMS[code]?.name||code;
+  const now=mids.every(x=>{ try{ return outfitAt(x,S.where?.[x],S.slot)===code }catch(e){ return false } }); toast2(now?`${who}換上「${nm}」了`:`選好了,${who}${DRESS[k][1]}時會穿「${nm}」`) }
+function bindDress(code,slot){ const mid=midOf(slot), re=()=>{ openDetail(code,slot); renderFacility() }, put=ids=>{ if(!window.wearPin(ids,code)) return; re(); wearNote(ids,code) };
+  const w=$("#dWear"), a=$("#dWearAll"), x=$("#dAuto"), k=wearKey(ITEMS[code]?.occasion);
+  if(w) w.onclick=()=>put([mid]); if(a) a.onclick=()=>put(M.map(m=>m.id).filter(i=>window.lookWearable(code,i)));
+  if(x) x.onclick=()=>{ window.wearAuto(mid,k); re(); toast2(`${byId(mid).n}的${DRESS[k][0]}改回自動搭配`) } }
+function openWorn(){ const d=$("#facDetail"); ensureWear(); let n=0;
+  const cell=(m,k)=>{ const pin=pinOf(m.id,k), c=S.wear?.m?.[m.id]?.[k], lk=ITEMS[c]; if(pin) n++;
+    return `<div class="wncell${pin?" wnset":""}"><button data-wn="${m.id}|${k}" aria-label="${m.n}的${DRESS[k][0]}:${esc(lk?.name||"白 T")},換一套"><span class="wnimg" data-ref="${esc(lk?.members?.[slotOf(m.id)]?.img||"")}"></span><span class="wnt">${esc(lk?.name||"白 T")}</span></button>${pin?`<button class="wnauto" data-wa="${m.id}|${k}">改回自動</button>`:""}</div>` };
+  const rows=M.map(m=>`<b class="wnwho" style="--mc:${m.c}">${m.n}</b>${Object.keys(DRESS).map(k=>cell(m,k)).join("")}`).join("");
+  d.innerHTML=`<div class="dcard edit worn"><button class="fac-close dx" id="dClose">關閉</button><div class="dtext full"><h2>今天的衣服</h2>
+    <p class="fnote">點一格就能幫她換。沒有指定的每天自動搭配;打歌、節日、出國等場合會先穿那天的衣服。</p>
+    ${n?`<div class="frow"><button class="fbtn" id="wnAll">全部改回自動(${n})</button></div>`:""}
+    <div class="wngrid"><i></i>${Object.values(DRESS).map(([a,b])=>`<span class="wnh"><b>${a}</b><small>${b}</small></span>`).join("")}${rows}</div>
+</div></div>`;
+  d.classList.remove("hide"); fDetail=null; d.querySelectorAll(".wnimg").forEach(el=>{ const r=el.dataset.ref; if(r) getThumb(r).then(t=>{ if(t) el.style.backgroundImage=`url(${t})` }) });   // 最多 20 張,直接讀
+  $("#dClose").onclick=()=>d.classList.add("hide");
+  d.querySelectorAll("[data-wn]").forEach(b=>b.onclick=()=>{ const [mid,k]=b.dataset.wn.split("|"); fMem=mid; fCat=k==="練習"?k:"daily"; fSub=k==="練習"?"all":CAT[k]; setQ(""); d.classList.add("hide"); renderFacility(); $("#facBody").scrollTop=0 });
+  const back=L=>{ for(const [mid,k] of L) window.wearAuto(mid,k); renderFacility(); openWorn(); toast2("改回自動搭配了") };
+  d.querySelectorAll("[data-wa]").forEach(b=>b.onclick=()=>back([b.dataset.wa.split("|")]));
+  const a=$("#wnAll"); if(a) a.onclick=()=>back(M.flatMap(m=>Object.keys(DRESS).filter(k=>pinOf(m.id,k)).map(k=>[m.id,k]))) }
+/* 成員欄的「換衣服」:直接打開衣櫃和她今天的衣服 */
+window.openDress=async mid=>{ fMem=mid; fCat=fSub="all"; await window.openFacility("wardrobe","styling"); openWorn() };
 
 /* ---------- 改版取代(2026-10-26):服裝對話匯入的改版造型帶 replaces(被取代的舊造型代號,字串或陣列) ----------
    新版每位成員都收下新圖(日常服還要處理好遊戲立繪)之後,自動刪除 replaces 指向的舊造型(雲端一起);團體服要全員都好才刪 */
@@ -810,7 +849,7 @@ function cardHTML(lk,mid,hit){   // hit:搜尋找到的(名稱裡符合的字標
   return `<button class="wcard" data-look="${esc(lk.code)}" data-slot="${slot}">
     <span class="wframe"></span><span class="wimg" data-ref="${has?esc(o.img):""}">${has?"":`<span class="wnone">尚未生圖</span>`}</span>
     ${m?`<span class="wwho" style="--mc:${m.c}">${lk.type==="group"?"全員":m.n}</span>`:""}
-    ${o.model==="gpt-image-1.5"?`<span class="wmod">1.5</span>`:""}${Object.values(lk.members||{}).some(x=>x?.redo)?`<span class="wrev">改版待生圖</span>`:REPL_SET.has(lk.code)?`<span class="wrev wold">已有改版</span>`:""}<span class="wname">${hit?markHit(lk.name||lk.code,hit.words):esc(lk.name||lk.code)}</span><span class="wmeta">${hit?.why?markHit(hit.why,hit.words):esc(wIsDaily(lk.occasion)?lk.occasion.replace("日常・",""):(wCatOf(lk.occasion)==="song"||wCatOf(lk.occasion)==="photo")&&lk.album?albumShort(lk.album):lk.occasion||"")}${wSeasonText(lk.seasons)!=="四季"?"・"+wSeasonText(lk.seasons):""}${lk.pose&&lk.pose!=="stand"?"・"+poseOf(lk.pose)[1]:""}${sprite?"・可穿":""}</span></button>`}
+    ${o.model==="gpt-image-1.5"?`<span class="wmod">1.5</span>`:""}${Object.values(lk.members||{}).some(x=>x?.redo)?`<span class="wrev">改版待生圖</span>`:REPL_SET.has(lk.code)?`<span class="wrev wold">已有改版</span>`:""}<span class="wname">${hit?markHit(lk.name||lk.code,hit.words):esc(lk.name||lk.code)}</span><span class="wmeta">${hit?.why?markHit(hit.why,hit.words):esc(wIsDaily(lk.occasion)?lk.occasion.replace("日常・",""):(wCatOf(lk.occasion)==="song"||wCatOf(lk.occasion)==="photo")&&lk.album?albumShort(lk.album):lk.occasion||"")}${wSeasonText(lk.seasons)!=="四季"?"・"+wSeasonText(lk.seasons):""}${lk.pose&&lk.pose!=="stand"?"・"+poseOf(lk.pose)[1]:""}${(P=>P.length?`・<b class="wpin">${P.length===M.length?"全員":P.map(x=>x.n).join("、")}指定</b>`:sprite?"・可穿":"")(pinnedBy(lk.code))}</span></button>`}
 /* ---------- 衣櫃搜尋(2026-12-27,使用者要求) ----------
    搜尋框在標題列,不在會整塊重畫的內容區:生圖、做立繪完成時衣櫃重畫,正在打的字和輸入法的組字都不會斷。
    找:名稱、代號、成員、場合與分類、季節、專輯、團體服/個人、姿勢、標籤、概念、小巧思、顏色;空格隔開=每個詞都要符合。
@@ -898,7 +937,7 @@ function renderCloset(){
   const subs=subChips(fCat); if(!subs.some(([k])=>k===fSub)) fSub="all";
   const r=closetList();
   return `<div class="fbar"><div class="fchips">${chipRow(mems,fMem,"fm")}</div><div class="fchips">${chipRow(W_CATS,fCat,"fc")}</div>${subs.length>1?`<div class="fchips sub">${chipRow(subs,fSub,"fs")}</div>`:""}</div>
-    <div class="fsumrow"><p class="fsum" aria-live="polite">${sumHTML(r)}</p><span class="fbtns">${RL.length?`<button class="fbtn" id="fReplOld">刪除已被改版取代的舊造型(${RL.length})</button>`:""}${(n=>n?`<button class="fbtn" id="fSprAll" title="打歌、演唱會、頒獎、綜藝、寫真、機場的造型裡,已經有圖、還沒做成遊戲立繪的成員一次處理">一次做立繪(${n} 位)</button>`:"")(sprQueue().length)}${wLooks().length?`<button class="fbtn" id="fExport" title="衣櫃全部造型的清單(JSON),給服裝批次設計對話比對用">${isNative?"複製造型清單":"匯出造型清單"}</button>`:""}</span></div>
+    <div class="fsumrow"><p class="fsum" aria-live="polite">${sumHTML(r)}</p><span class="fbtns">${wLooks().length?`<button class="fbtn pri" id="fWorn">今天的衣服</button>`:""}${RL.length?`<button class="fbtn" id="fReplOld">刪除已被改版取代的舊造型(${RL.length})</button>`:""}${(n=>n?`<button class="fbtn" id="fSprAll" title="打歌、演唱會、頒獎、綜藝、寫真、機場的造型裡,已經有圖、還沒做成遊戲立繪的成員一次處理">一次做立繪(${n} 位)</button>`:"")(sprQueue().length)}${wLooks().length?`<button class="fbtn" id="fExport" title="衣櫃全部造型的清單(JSON),給服裝批次設計對話比對用">${isNative?"複製造型清單":"匯出造型清單"}</button>`:""}</span></div>
     <div class="wgrid">${gridHTML(r)}</div>`}
 function renderStudio(){
   const o=oai(), todo=todoList(), pend=Object.entries(PENDING), waiting=JOBS.filter(j=>j.state==="wait"||j.state==="run").length, errs=JOBS.filter(j=>j.state==="err");
@@ -930,6 +969,7 @@ async function renderFacility(){
   body.querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>{ if(!BULK) approve(b.dataset.ok) });
   const oa=$("#fOkAll"); if(oa) oa.onclick=approveAll;
   const ex=$("#fExport"); if(ex) ex.onclick=exportLooks;
+  const wn=$("#fWorn"); if(wn) wn.onclick=openWorn;
   const sa=$("#fSprAll"); if(sa) sa.onclick=sprAll;
   const ro=$("#fReplOld"); if(ro) ro.onclick=openReplacedList;
   body.querySelectorAll("[data-retry]").forEach(b=>b.onclick=()=>retry(b.dataset.retry));
@@ -1017,6 +1057,7 @@ async function openDetail(code,slot){
     <div class="dtext"><small>${esc(lk.code)}・${lk.type==="group"?"團體服":"個人造型"}</small><h2>${esc(lk.name||"")}</h2>
       <p class="dtags">${esc(lk.occasion||"")}・${wSeasonText(lk.seasons)}・${poseOf(lk.pose)[1]}</p>
       <div class="fchips">${slots.map(s=>{const mm=byId(midOf(s));return `<button class="fchip${s===slot?" on":""}" data-ds="${s}" style="--mc:${mm.c}">${mm.n}${lk.members[s]?.img?"":" ・未生圖"}</button>`}).join("")}</div>
+      ${dressBox(lk,slot)}
       ${lk.concept?`<p class="dcon">${esc(lk.concept)}</p>`:""}
       ${reps(lk).filter(c=>ITEMS[c]).length?`<p class="dcon drev">改版自「${reps(lk).filter(c=>ITEMS[c]).map(c=>esc(ITEMS[c].name||c)).join("、")}」:${lk.type==="group"?"全員":""}新圖都收下${wIsDaily(lk.occasion)?"、遊戲立繪處理好":""}之後,舊的那套會自動刪除(雲端一起)。</p>`:""}
       ${(()=>{ const by=wLooks().filter(x=>reps(x).includes(lk.code)); return by.length?`<p class="dcon drev">這套已經有改版「${by.map(x=>esc(x.name||x.code)).join("、")}」(${esc(readyNote(by[0]))}),改版完成後會自動刪除。</p>`:"" })()}
@@ -1030,7 +1071,7 @@ async function openDetail(code,slot){
       ${o.twist?`<p class="dcon"><b style="color:${m?.c}">${m?.n} 的小巧思</b> ${esc(o.twist)}</p>`:""}
       <details><summary>服裝描述(英文)</summary><p class="dout">${esc(o.outfit||"")}</p></details></div></div>`;
   d.classList.remove("hide");
-  $("#dClose").onclick=()=>d.classList.add("hide"); $("#dEdit").onclick=()=>editLook(code);
+  $("#dClose").onclick=()=>d.classList.add("hide"); $("#dEdit").onclick=()=>editLook(code); bindDress(code,slot);
   /* 2026-11-01(主體 2.0):只先生這一套。這套的待生圖排到佇列最前面(已經在排隊的也移上來),其他照舊排在後面,不會被一起開始 */
   const gl=$("#dGenLook"); if(gl) gl.onclick=()=>{ if(!oai().key){ toast2("先到設計工作台填好 OpenAI 金鑰"); return }
     const ids=todoList().filter(t=>t.code===code).map(t=>({id:jobId(t.code,t.slot),...t,state:"wait"}));
@@ -1054,7 +1095,7 @@ async function openDetail(code,slot){
   const pb=$("#dProc"); if(pb) pb.onclick=async()=>{ pb.disabled=true; pb.textContent="處理中…(約幾秒)";
     try{ await processSprites(code,slot); const rd=await checkReplaces(code,true); toast2("已重新去背並做好換臉層"+(rd?`;被這套取代的 ${rd} 套舊造型已刪除`:"")); if(ITEMS[code]) openDetail(code,slot) }catch(e){ toast2("處理失敗:"+(e.message||"")); pb.disabled=false; pb.textContent="再試一次" } };
   const box=$("#dSpr"); if(box&&o.sprites){ const mid=midOf(slot); window.needDyn&&needDyn(code,mid,true);
-    const show=()=>{const d=window.DYN?.[code+"@"+mid]; if(d) box.innerHTML=["neutral","smile","laugh","sad","angry","shy"].map(e=>`<img src="${d[e]}" alt="">`).join(""); else setTimeout(show,400)}; show() }
+    const show=()=>{const d=window.DYN?.[code+"@"+mid], E=["neutral","smile","laugh","sad","angry","shy"], ok=E.filter(e=>d?.[e]); if(!box.isConnected) return; if(ok.length!==box.childElementCount) box.innerHTML=ok.map(e=>`<img src="${d[e]}" alt="">`).join(""); if(ok.length<E.length) setTimeout(show,400)}; show() }
   if(o.img){ const src=await getBlob(o.img); if(src&&fDetail?.code===code&&fDetail?.slot===slot){ $("#dImg").style.backgroundImage=`url(${src})`;
     if(!o.model&&$("#dModel")){ const im=new Image(); im.onload=()=>{const c=document.createElement("canvas");c.width=8;c.height=8;const x=c.getContext("2d");x.drawImage(im,0,0,8,8);const a=x.getImageData(0,0,1,1).data[3];
       $("#dModel").textContent=a<20?"gpt-image-1.5(舊版透明背景)":"未記錄"}; im.src=src } } }
