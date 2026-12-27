@@ -400,9 +400,10 @@ function rescueHead(rawD,Bf,W,H,m,pos,cw,ch,nD,face){
   for(let p=0;p<N;p++){ const X=X0+p%w, Y=Y0+((p/w)|0), q=Y*W+X, x=X-pos.x, y=Y-pos.y, e=x>=0&&y>=0&&x<cw&&y<ch?(y*cw+x)*4:-1, a=e<0?0:nD[e+3]/255; hm[p]=m[q]; ea[p]=a;
     for(let c=0;c<3;c++){ const g=Bf[q*3+c]; D[c][p]=rawD[q*4+c]-(a?nD[e+c]*a+g*(1-a):g); RD[c][p]=rawD[q*4+c]-g }
     if(a>=.98&&gray(nD,e)<165){ hw[p]=1; gn++; for(let c=0;c<3;c++){ HC[c][p]=nD[e+c]; G[c]+=nD[e+c] } } }
-  if(gn<200) return null; const V=D.map(A=>box(A,1)), RV=RD.map(A=>box(A,1)), hn=box(hw,18), HH=HC.map(A=>box(A,18)), DN=box(D[0].map((v,p)=>Math.hypot(v,D[1][p],D[2][p])),1), dv=F(), S=B8(), M=B8(), Q=B8(), body=B8();
+  if(gn<200) return null; const V=D.map(A=>box(A,1)), RV=RD.map(A=>box(A,1)), hn=box(hw,18), HH=HC.map(A=>box(A,18)), DN=box(D[0].map((v,p)=>Math.hypot(v,D[1][p],D[2][p])),1), RN=box(RD[0].map((v,p)=>Math.hypot(v,RD[1][p],RD[2][p])),1), dv=F(), S=B8(), M=B8(), Q=B8(), body=B8();
   for(let p=0;p<N;p++){ dv[p]=Math.max(Math.hypot(V[0][p],V[1][p],V[2][p]),DN[p]*.9-n0);   // 藍白花樣平均起來會變成底色的灰藍,所以也看「每個像素差多少」的平均
-    if(ea[p]>=.9){ body[p]=S[p]=1; continue } if(dv[p]>Math.max(n0*2.2,11)+ea[p]*30) M[p]=S[p]=1; else if(hm[p]>=.98) S[p]=body[p]=1; if(dv[p]<=45) continue;
+    if(ea[p]>=.9){ body[p]=S[p]=1; continue } if(RN[p]<n0*2.2&&hm[p]<.85) continue;   // 就是底色、模型也說沒有人:是表情組的髮髻比造型圖大一點而已,不是髮飾
+    if(dv[p]>Math.max(n0*2.2,11)+ea[p]*30) M[p]=S[p]=1; else if(hm[p]>=.98) S[p]=body[p]=1; if(dv[p]<=45) continue;
     // 顏色落在「附近頭髮的顏色和底色之間」的是飄出來的髮絲,不是飾品
     let t=0,l=0; const u=[0,0,0], q=Qo(p)*3; for(let c=0;c<3;c++){ u[c]=(hn[p]>.004?HH[c][p]/hn[p]:G[c]/gn)-Bf[q+c]; t+=RV[c][p]*u[c]; l+=u[c]*u[c] } const k=l>100?Math.max(0,Math.min(1.3,t/l)):0; let e=0; for(let c=0;c<3;c++) e+=(RV[c][p]-k*u[c])**2; if(k<=.05||e>=900) Q[p]=1 }
   // 外框接起來(斷 4 px 以內),圍在裡面的補滿;外框要有四成以上是髮飾自己的(頭髮和脖子圍出來的空隙不算)
