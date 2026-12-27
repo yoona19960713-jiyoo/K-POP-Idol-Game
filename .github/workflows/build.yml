@@ -214,11 +214,26 @@ jobs:
           npx --yes @capacitor/assets@3 generate --android --assetPath assets || echo "::warning::圖示產生失敗,先用預設圖示"
           npx cap sync android
 
+      # 套件留到下次用(2026-12-27):每次都重新下載時,Maven 偶爾回 429,1.0.260 和 1.0.269 都因此沒發佈
+      - name: 沿用上次下載的 Android 套件
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('package-lock.json', 'package.json') }}
+          restore-keys: gradle-
+
       - name: 打包 APK
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew assembleRelease --no-daemon
+          # 下載套件被擋(429)時等一下再試,最多三次;程式本身的錯誤重試也一樣會失敗,不會被蓋掉
+          for i in 1 2 3; do
+            ./gradlew assembleRelease --no-daemon && exit 0
+            [ "$i" = 3 ] || { echo "::warning::第 $i 次打包失敗,等一下再試"; sleep $((i * 60)); }
+          done
+          exit 1
 
       - name: 簽章(每次都用同一把金鑰,更新時不用解除安裝)
         env:
