@@ -414,9 +414,11 @@ function rescueHead(rawD,Bf,W,H,m,pos,cw,ch,nD,face){
   { const t=morph(morph(T,2,false),2,true); for(let p=0;p<N;p++){ if(t[p]&&!body[p]&&(M[p]||hm[p]>=.85)) T[p]=1; U[p]=T[p]||ea[p]>=.9?1:0 } }
   const O=morph(morph(U,3,true),3,false); for(let p=0;p<N;p++) if(!T[p]) O[p]=0;
   const near=morph(body,4,false), K=B8(), s2=B8(), dbg=[]; let any=0;
-  for(let p0=0;p0<N;p0++){ if(!O[p0]||s2[p0]) continue; const c=[p0]; s2[p0]=1; let touch=0,st=0,bx=[1e9,1e9,0,0]; for(let i=0;i<c.length;i++){ const p=c[i], x=p%w, y=(p/w)|0; if(near[p]) touch++; if(Q[p]) st++; bx=[Math.min(bx[0],x),Math.min(bx[1],y),Math.max(bx[2],x),Math.max(bx[3],y)]; nb(p,n=>{ if(O[n]&&!s2[n]){ s2[n]=1; c.push(n) } }) }
-    const good=c.length>=170&&touch>=4&&st>=c.length*.3&&(bx[1]+bx[3])/2+Y0<pos.y+face[1]+55;   // 中心在下巴以下的是肩膀和領口(底模的肩膀比較寬),不是髮飾
-    if(c.length>=60&&st>=20) dbg.push([good?1:0,c.length,touch,st,bx[0]+X0,bx[1]+Y0,bx[2]+X0,bx[3]+Y0]); if(good){ any=1; for(const p of c) K[p]=1 } }
+  for(let p0=0;p0<N;p0++){ if(!O[p0]||s2[p0]) continue; const c=[p0]; s2[p0]=1; let touch=0,st=0,lo=0,same=0,bx=[1e9,1e9,0,0]; for(let i=0;i<c.length;i++){ const p=c[i], x=p%w, y=(p/w)|0; if(near[p]) touch++; if(Q[p]) st++; if(hm[p]<.5&&dv[p]>26) lo++; if(hm[p]>=.85&&DN[p]<n0*1.8) same++; bx=[Math.min(bx[0],x),Math.min(bx[1],y),Math.max(bx[2],x),Math.max(bx[3],y)]; nb(p,n=>{ if(O[n]&&!s2[n]){ s2[n]=1; c.push(n) } }) }
+    const good=c.length>=170&&touch>=4&&st>=c.length*.3&&(lo>=60||same>=25)&&(bx[1]+bx[3])/2+Y0<pos.y+face[1]+55;   // 模型本來就認得、顏色也分得開的髮飾不用動(lo=模型說沒有人的,same=顏色跟底色一樣的)。中心在下巴以下的是肩膀和領口(底模的肩膀比較寬),不是髮飾
+    if(c.length>=60&&st>=20) dbg.push([good?1:0,c.length,touch,st,lo,same,bx[0]+X0,bx[1]+Y0,bx[2]+X0,bx[3]+Y0]); if(good){ any=1; for(const p of c) K[p]=1 } }
+  // 飾品和頭髮之間露出來的底色(跟底色一樣、模型也沒把握的一整塊)不算
+  { const f=B8(), sb=B8(); for(let p=0;p<N;p++) if(K[p]&&DN[p]<n0*1.8&&hm[p]<.85) f[p]=1; for(let p0=0;p0<N;p0++){ if(!f[p0]||sb[p0]) continue; const c=[p0]; sb[p0]=1; for(let i=0;i<c.length;i++) nb(c[i],n=>{ if(f[n]&&!sb[n]){ sb[n]=1; c.push(n) } }); if(c.length>=10) for(const p of c) K[p]=0 } }
   window.__RZ=dbg; if(!any) return null;
   const R=new Uint8Array(W*H), K2=B8(); for(let p=0;p<N;p++) K2[p]=K[p]||ea[p]>=.98?1:0; const IN=morph(K2,1,true);
   for(let p=0;p<N;p++) if(K[p]){ const q=Qo(p); R[q]=IN[p]?2:1; m[q]=IN[p]?1:Math.max(m[q],.12+.76*cl((dv[p]-n0)/35)) }
