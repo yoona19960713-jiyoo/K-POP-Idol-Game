@@ -418,7 +418,9 @@ function rescueHead(rawD,Bf,W,H,m,pos,cw,ch,nD,face){
     const good=c.length>=170&&touch>=4&&st>=c.length*.3&&(lo>=Math.max(60,c.length*.25)||same>=25)&&(bx[1]+bx[3])/2+Y0<pos.y+face[1]+55;   // 模型本來就認得、顏色也分得開的髮飾不用動(lo=模型說沒有人的,same=顏色跟底色一樣的)。中心在下巴以下的是肩膀和領口(底模的肩膀比較寬),不是髮飾
     if(c.length>=60&&st>=20) dbg.push([good?1:0,c.length,touch,st,lo,same,bx[0]+X0,bx[1]+Y0,bx[2]+X0,bx[3]+Y0]); if(good){ any=1; for(const p of c) K[p]=1 } }
   // 飾品和頭髮之間露出來的底色(跟底色一樣、模型也沒把握的一整塊)不算
-  { const f=B8(), sb=B8(); for(let p=0;p<N;p++) if(K[p]&&DN[p]<n0*1.8&&hm[p]<.85) f[p]=1; for(let p0=0;p0<N;p0++){ if(!f[p0]||sb[p0]) continue; const c=[p0]; sb[p0]=1; for(let i=0;i<c.length;i++) nb(c[i],n=>{ if(f[n]&&!sb[n]){ sb[n]=1; c.push(n) } }); if(c.length>=10) for(const p of c) K[p]=0 } }
+  { const f=B8(), sb=B8(); for(let p=0;p<N;p++) if(K[p]&&DN[p]<n0*1.8&&hm[p]<.85) f[p]=1; for(let p0=0;p0<N;p0++){ if(!f[p0]||sb[p0]) continue; const c=[p0]; sb[p0]=1; for(let i=0;i<c.length;i++) nb(c[i],n=>{ if(f[n]&&!sb[n]){ sb[n]=1; c.push(n) } }); if(c.length>=10) for(const p of c) K[p]=0 }
+    // 蝴蝶結的圈裡面看得到的底色:平平的一大塊跟底色一模一樣,模型說是人也不算(皇冠的面有明暗,不會這麼平)
+    f.fill(0); sb.fill(0); for(let p=0;p<N;p++) if(K[p]&&DN[p]<n0*1.4) f[p]=1; for(let p0=0;p0<N;p0++){ if(!f[p0]||sb[p0]) continue; const c=[p0]; sb[p0]=1; for(let i=0;i<c.length;i++) nb(c[i],n=>{ if(f[n]&&!sb[n]){ sb[n]=1; c.push(n) } }); if(c.length>=40) for(const p of c) K[p]=0 } }
   window.__RZ=dbg; if(!any) return null;
   const R=new Uint8Array(W*H), K2=B8(); for(let p=0;p<N;p++) K2[p]=K[p]||ea[p]>=.98?1:0; const IN=morph(K2,1,true);
   for(let p=0;p<N;p++) if(K[p]){ const q=Qo(p); R[q]=IN[p]?2:1; m[q]=IN[p]?1:Math.max(m[q],.12+.76*cl((dv[p]-n0)/35)) }
@@ -429,18 +431,19 @@ function rescueHead(rawD,Bf,W,H,m,pos,cw,ch,nD,face){
    在去背之前直接改造型圖的像素(rawD)和模型分數(m),後面的步驟不用知道這件事。回傳壓了幾 px(ov)和髮飾現在的位置(R,標記跟 rescueHead 一樣);沒有超出框就回傳 null */
 function tipFit(rawD,Bf,W,H,m,pos,cw,ch,nD,face){
   const cx=pos.x+face[0], X0=Math.max(0,cx-150), X1=Math.min(W,cx+150), BM=90, w=X1-X0, h=pos.y+BM, N=w*h, Qo=p=>((p/w)|0)*W+X0+p%w; if(pos.y<2||w<50) return null;
-  let tY=pos.y, sum=0; for(let Y=pos.y-1;Y>=0;Y--){ let n=0; for(let X=X0;X<X1;X++) if(m[Y*W+X]>=.5) n++; if(n<2) break; tY=Y; sum+=n } const ov=pos.y-tY; if(ov<2||sum<20) return null;
-  const morph=morpher(w,h), c=new Uint8Array(N), E=new Float32Array(N*4);
-  for(let p=0;p<N;p++){ const q=Qo(p), X=q%W, y=((p/w)|0)-pos.y, x=X-pos.x, e=y>=0&&x>=0&&x<cw&&y<ch?(y*cw+x)*4:-1, a=e<0?0:nD[e+3]/255; let d=0; for(let k=0;k<3;k++){ E[p*4+k]=e<0?Bf[q*3+k]:nD[e+k]*a+Bf[q*3+k]*(1-a); d+=(rawD[q*4+k]-E[p*4+k])**2 } E[p*4+3]=a; if(m[q]>=.3&&(a<.5||d>30*30)) c[p]=1 }
+  const morph=morpher(w,h), box=boxer(w,h), n0=(Bf.tb||6)*.8, cl=v=>v<0?0:v>1?1:v, c=new Uint8Array(N), E=new Float32Array(N*4), df=new Float32Array(N), mm=new Float32Array(N);
+  for(let p=0;p<N;p++){ const q=Qo(p), X=q%W, y=((p/w)|0)-pos.y, x=X-pos.x, e=y>=0&&x>=0&&x<cw&&y<ch?(y*cw+x)*4:-1, a=e<0?0:nD[e+3]/255; let d=0; for(let k=0;k<3;k++){ E[p*4+k]=e<0?Bf[q*3+k]:nD[e+k]*a+Bf[q*3+k]*(1-a); d+=(rawD[q*4+k]-E[p*4+k])**2 } E[p*4+3]=a; df[p]=Math.sqrt(d); mm[p]=m[q] }
+  const ds=box(df,1); for(let p=0;p<N;p++){ const a=E[p*4+3]; if(a<.5) mm[p]=Math.max(mm[p],cl((ds[p]-n0*1.5)/40)*.88); if(mm[p]>=.3&&(a<.5?ds[p]>n0*1.5:df[p]>30)) c[p]=1 }   // 銀色的蝴蝶結模型也會漏認,所以也看顏色差多少
   // 只要夠厚的(頭髮外圍的一兩 px 誤差不算),而且一路連到框外的那幾塊
-  const O1=morph(morph(c,1,true),1,false); let O=morph(morph(c,2,true),2,false); for(let p=0;p<N;p++) O[p]=c[p]&&(O[p]||O1[p]&&p<(pos.y+16)*w)?1:0;   // 蝴蝶結的圈比較細,框附近放寬到 3 px
+  const O1=morph(morph(c,1,true),1,false); let O=morph(morph(c,2,true),2,false); for(let p=0;p<N;p++) O[p]=c[p]&&(O[p]||O1[p]&&(p<(pos.y+16)*w||ds[p]>70))?1:0;   // 蝴蝶結的圈比較細,框附近放寬到 3 px
   for(let k=0;k<6;k++){ const g=morph(O,1,false); for(let p=0;p<N;p++) O[p]=g[p]&&c[p]&&(k<2||E[p*4+3]<.5)?1:O[p] }
   const L=new Uint8Array(N), q=[]; for(let p=0;p<pos.y*w;p++) if(O[p]){ L[p]=1; q.push(p) } for(let i=0;i<q.length;i++){ const p=q[i], x=p%w; for(const n of [x>0?p-1:-1,x<w-1?p+1:-1,p-w,p+w]) if(n>=0&&n<N&&O[n]&&!L[n]){ L[n]=1; q.push(n) } }
-  if(q.length<60) return null; let a0=w,a1=0; for(const p of q){ a0=Math.min(a0,p%w); a1=Math.max(a1,p%w) } for(let p=0;p<N;p++) if(O[p]&&!L[p]&&p%w>=a0-12&&p%w<=a1+12){ L[p]=1; q.push(p) }   // 旁邊沒連在一起的小花、寶石一起壓,才不會錯開
+  const up=q.filter(p=>p<pos.y*w); if(q.length<60||up.length<12) return null; const ov=pos.y-up.reduce((a,p)=>Math.min(a,(p/w)|0),h); if(ov<2) return null;
+  let a0=w,a1=0; for(const p of q){ a0=Math.min(a0,p%w); a1=Math.max(a1,p%w) } for(let p=0;p<N;p++) if(O[p]&&!L[p]&&p%w>=a0-12&&p%w<=a1+12){ L[p]=1; q.push(p) }   // 旁邊沒連在一起的小花、寶石一起壓,才不會錯開
   { const U=new Uint8Array(N); for(let p=0;p<N;p++) U[p]=L[p]; const C=morph(morph(U,3,false),3,true); for(let p=0;p<N;p++) if(C[p]&&!L[p]&&c[p]){ L[p]=1; q.push(p) } }
   const U2=new Uint8Array(N); for(let p=0;p<N;p++) U2[p]=L[p]||E[p*4+3]>=.98?1:0; const IN=morph(U2,1,true), R=new Uint8Array(W*H);
-  let low=0; for(const p of q) low=Math.max(low,((p/w)|0)-pos.y+1); const b=Math.max(ov*2,Math.min(BM,low+4)), P=new Float32Array(N*4), cl=v=>v<0?0:v>1?1:v;
-  for(const p of q){ const i=Qo(p), a=IN[p]&&m[i]>=.6?1:cl((m[i]-.12)/.76); for(let k=0;k<3;k++) P[p*4+k]=rawD[i*4+k]-(1-a)*Bf[i*3+k]; P[p*4+3]=a }   // 髮飾那一層(扣掉底色)
+  let low=0; for(const p of q) low=Math.max(low,((p/w)|0)-pos.y+1); const b=Math.max(ov*2,Math.min(BM,low+4)), P=new Float32Array(N*4);
+  for(const p of q){ const i=Qo(p), a=IN[p]&&(m[i]>=.6||ds[p]>40)?1:cl((mm[p]-.12)/.76); for(let k=0;k<3;k++) P[p*4+k]=rawD[i*4+k]-(1-a)*Bf[i*3+k]; P[p*4+3]=a }   // 髮飾那一層(扣掉底色)
   for(let p=0;p<N;p++){ const y=((p/w)|0)-pos.y; if(!L[p]||y>=b) continue; const i=Qo(p); for(let k=0;k<3;k++) rawD[i*4+k]=E[p*4+k]; m[i]=E[p*4+3]>=.98?1:.12+.76*E[p*4+3]; if(E[p*4+3]<=0) m[i]=0 }
   for(let y=0;y<b;y++){ const s=y*(ov+b)/b-ov+pos.y, y0=Math.floor(s), f=s-y0; for(let x=0;x<w;x++){ const p0=y0*w+x, p1=Math.min(h-1,y0+1)*w+x, v=k=>P[p0*4+k]*(1-f)+P[p1*4+k]*f, a=v(3); if(a<=0) continue;
     const i=(y+pos.y)*W+X0+x, a0=cl((m[i]-.12)/.76), a2=a+a0*(1-a); for(let k=0;k<3;k++) rawD[i*4+k]=Math.max(0,Math.min(255,v(k)+rawD[i*4+k]*(1-a))); m[i]=a2>=.995?1:.12+.76*a2; if(a>.05) R[i]=a>=.99?2:1 } }
@@ -535,7 +538,7 @@ async function makeSprites(mid,imgURL,pose){
   return {sprites:out,faces,fat,pos,keyed,err:pos.err,pad:PAD,hq,tip:TF?.ov||0};
 }
 
-window.__makeSprites=makeSprites; window.__rescueHead=rescueHead; window.__keyOut2=keyOut2;   // 測試用(r5_sprite.py、去背比較)
+window.__makeSprites=makeSprites; window.__rescueHead=rescueHead; window.__tipFit=tipFit; window.__keyOut2=keyOut2;   // 測試用(r5_sprite.py、去背比較)
 /* ---- 遊戲讀取:DYN[code@mid][表情] = 物件網址 ---- */
 const DYN={}, LOADING=new Set(); window.DYN=DYN;
 function toBlobURL(u){const [h,b]=u.split(","),mime=h.match(/:(.*?);/)[1],bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:mime}))}
