@@ -853,6 +853,9 @@ async def g_promoday(r):
     r.bad_if("妝髮" not in st["pan"] or "打歌準備單" not in st["pan"], f"待機室右邊少了今天的流程或準備單({st['pan']})")
     await pg.wait_for_timeout(2600)   # 扣時間的小字
     await r.audit("電視台待機室", "#tvRoom")
+    bgm = json.load(open(os.path.join(WWW, "assets", "bgm", "list.json"), encoding="utf-8"))
+    r.bad_if([f for L in bgm.values() for f in L if not os.path.exists(os.path.join(WWW, "assets", "bgm", f))], "背景音樂清單裡有檔案不存在")
+    r.bad_if(not bgm.get("stage") or await pg.evaluate("window.BGM_SCENE") != "stage", "電視台待機室沒有換成自己的背景音樂")   # 2026-12-27
     # 點成員:這個階段的一段(15 分);再點一次只有一句(5 分)
     m0 = await pg.evaluate("Math.round(S.min)")
     await pg.evaluate("document.querySelector('#tvRoom .pd-hit[data-m=tr]').click()")
@@ -1270,6 +1273,10 @@ async def g_safe(r):
         b = await x.ctx.new_page(); await b.goto(x.base + "/index.html"); await b.wait_for_function(READY, timeout=60000); await b.evaluate("S.day=9; save(true)"); await b.wait_for_timeout(300)
         r.bad_if(not await a.evaluate("!!document.querySelector('#otherTab')"), "開了第二個分頁,舊的分頁沒有停下來")
         await x.audit("另一個分頁的提示"); r.problems += x.problems
+        # 衣櫃:舊分頁把立繪、生圖跑完存檔時,不能蓋掉新分頁剛改的造型
+        await b.evaluate("(async()=>{ ITEMS={B1:{code:'B1',kind:'look',name:'新分頁'}}; await IDB.set('items',ITEMS); await IDB.set('pending',{'B1@m1':{code:'B1'}}) })()")
+        v = await a.evaluate("(async()=>{ const it={code:'A1',kind:'look',name:'舊分頁'}; ITEMS={OLD:{code:'OLD'}}; await saveDoc('items',it); PENDING['A1@m1']={code:'A1'}; await localPut('pending',PENDING,['A1@m1']); return [Object.keys(await IDB.get('items')).sort().join(),Object.keys(await IDB.get('pending')).sort().join()] })()")
+        r.bad_if(v != ["A1,B1", "A1@m1,B1@m1"], f"舊分頁把新分頁的衣櫃蓋掉了({v})")
         await b.close(); await a.evaluate("save(true); saveT()")
         r.bad_if(await a.evaluate("JSON.parse(localStorage.getItem(KEY)).day") != 9, "舊分頁把新分頁的進度蓋掉了")
         await a.evaluate("document.querySelector('#otherTab button').click()"); await a.wait_for_timeout(1200); await a.wait_for_function(READY, timeout=60000)
@@ -2038,6 +2045,32 @@ async def g_fanclub(r):
     r.notes.append("15 封信、15 個生日應援")
 
 
+async def g_sameday(r):
+    """同一天撞在一起(2026-12-27,個人活動、粉絲信、生日應援、宣傳期各自上線後合起來看):在外面工作時不會同時坐在客廳拿信、拿信的她不會被帶去別的房間聊天、紀念日在等你時信先讓開、早上的提醒不會互相蓋掉"""
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("""S.groupName='TESTGIRLS'; S.debuted=true; S.stats={fans:60,wins:3,winsByYear:{},firstWin:true,awards:[]}; S.mile=Object.fromEntries(Object.keys(DAILY.MILESTONES).map(k=>[k,0])); S.promoHist=[{start:DEBUT_DAY,kind:'debut',title:'TEST',release:'',tracks:[],n:1}];
+        S.comeback=null; S.cbt=null; S.solo=null; S.concertNext=null; S.trips=[]; S.sick=null; S.mem=S.mem||{}; setPause('same',true)""")
+    day = "([y,m,d])=>Math.round((new Date(y,m-1,d)-dateOf(0))/864e5)"
+    go = """([d,m])=>{ S.day=d; S.min=m; S.slot=slotOfMin(m); S.sick=null; if(S.life) S.life.inv=null; S.ovh=null; assign() }"""
+    # 宣傳期:簽售會、保母車的時段她還在外面,回宿舍以後才拿得到信;生日應援也一樣
+    d0 = await pg.evaluate(day, [2018, 5, 21]); await pg.evaluate("d=>{ S.promo={start:d-7,kind:'comeback',title:'TEST',release:'',tracks:[],n:2}; S.fanc={let:{next:0,cur:{id:'ys',n:0},read:[]}} }", d0)
+    o = await pg.evaluate("""([d0,go])=>{ const f=eval(go), out=[], seen={out:0,home:0}; for(let d=d0;d<d0+6;d++) for(let m=1200;m<1350;m+=15){ f([d,m]); const b=!!blockAt().b.pdo, c=FANC.letNow(), w=S.where.ys; seen[b?'out':'home']++; if(b&&(c||!w.startsWith('外出'))) out.push([d-d0,m,w]); if(!b&&(!c||w!=='living')) out.push([d-d0,m,w]) } return {out:out.slice(0,4),seen} }""", [d0, go])
+    r.bad_if(o["out"] or not o["seen"]["out"] or not o["seen"]["home"], f"宣傳期的晚上,粉絲信和在外面工作撞在一起 {o}")
+    o = await pg.evaluate("""([d0,go])=>{ const f=eval(go), out=[]; let ok=0; for(let d=d0;d<d0+10;d++) for(let m=600;m<1260;m+=15){ f([d,m]); const b=FANC.bdayNow(); if(b&&!FANC.bdayWhy(b)){ ok++; if(blockAt().b.pdo) out.push([d-d0,m,S.where[b.id]]) } } return {out:out.slice(0,4),ok} }""", [d0, go])
+    r.bad_if(o["out"] or not o["ok"], f"宣傳期的生日應援和在外面工作撞在一起 {o}")
+    # 成員之間:拿信的她不會被帶走
+    d1 = await pg.evaluate(day, [2018, 7, 4]); await pg.evaluate("S.promo=null")
+    o = await pg.evaluate("""([d,go])=>{ const f=eval(go); f([d,1230]); S.ovh={day:S.day,n:1,key:S.day+'|'+blockAt().b.at,e:{room:'roof',pair:'hr-ys',code:'ovfb-hr-ys-0',done:0,pull:1}}; BASE_WHERE.ys='living'; assign(); return [S.where.ys,S.doing.ys] }""", [d1, go])
+    r.bad_if(o != ["living", "看粉絲的信"], f"拿著信的她被帶去別的房間 {o}")
+    # 紀念日:她在約好的地方等你,信那晚先讓開
+    o = await pg.evaluate("""([d,go])=>{ const f=eval(go), A=window.recallBusy; window.recallBusy=id=>id==='ys'; f([d,1230]); const a=FANC.letNow(); window.recallBusy=A; f([d,1230]); return [a,FANC.letNow()?.id,typeof A] }""", [d1, go])
+    r.bad_if(o != [None, "ys", "function"], f"紀念日和粉絲信撞在一起 {o}")
+    # 早上的提醒排隊,不會互相蓋掉
+    o = await pg.evaluate("""(async()=>{ const L=[], e=document.querySelector('#toast2'), ob=new MutationObserver(()=>L.push([e.textContent,performance.now()])); ob.observe(e,{childList:true}); toastDay('甲'); toastDay('乙'); toastDay('丙'); await new Promise(r=>setTimeout(r,7300)); ob.disconnect(); const x=L.filter(q=>'甲乙丙'.includes(q[0])); return {t:x.map(q=>q[0]).join(''),gap:Math.min(...x.slice(1).map((q,i)=>q[1]-x[i][1]))} })()""")
+    r.bad_if(o["t"] != "甲乙丙" or o["gap"] < 2000, f"早上的提醒互相蓋掉 {o}")
+    r.notes.append("信、生日應援、宣傳期、聊天、紀念日、提醒")
+
+
 async def g_smooth(r):
     """2026-12-25:A55 停頓的修正(圖一張一張備好再出現)還在:對話、演唱會、過場;底下的地圖不會在過場中重畫。"""
     await r.boot()
@@ -2053,6 +2086,11 @@ async def g_smooth(r):
     await pg.wait_for_timeout(5500)
     o = await pg.evaluate("[...document.querySelectorAll('#cnView .cnfig')].map(f=>[f.naturalHeight,Math.round(f.clientHeight*devicePixelRatio)])")
     r.bad_if(any(a < b or a > 1000 for a, b in o), f"演唱會台上的小人沒有用剛好大小的圖({o})")
+    await pg.wait_for_function("window.BGM_SCENE==='concert'", timeout=4000)   # 2026-12-27:演唱會有自己的背景音樂
+    await pg.mouse.click(5, 5)
+    await pg.wait_for_timeout(700)
+    bn = await pg.evaluate("bgmNow()")
+    r.bad_if(bn["track"] != "concert_1.m4a" or bn["err"], f"演唱會沒有放自己的背景音樂({bn})")
     await pg.evaluate("document.querySelector('#cnView .cnskip')?.click()")
     await pg.wait_for_timeout(900)
     await pg.evaluate("void cinePlay(CINE.first_day({}),()=>{})")
@@ -2141,6 +2179,7 @@ GROUPS = [
     ("回歸預告", g_cbtease),
     ("個人活動", g_solo),
     ("粉絲文化", g_fanclub),
+    ("同一天", g_sameday),
     ("平衡", g_balance),
     ("出道日", g_debut),
     ("年末頒獎", g_awards),

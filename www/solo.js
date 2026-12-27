@@ -76,7 +76,7 @@ const twin=(I,it)=>JOB[it.k].wd==null?I.items.find(q=>q!==it&&JOB[q.k].wd==null&
 function roll(){ if(!S.debuted||S.day<=(window.DEBUT_DAY||0)) return; const t=X(); settle();
   if(t.inv&&S.day>t.inv.by){ for(const it of t.inv.items) t.off[it.k]=S.day; t.inv=null }
   if(t.inv||promoOn(S.day)||blocked(S.day)||dateOf(S.day).getDay()!==1||S.day<(t.next||0)||(S.comeback!=null&&S.comeback-S.day<21)) return;
-  const I=draft(); t.next=S.day+EVERY; if(!I) return; t.inv=I; setTimeout(()=>toast2(`收到 ${I.items.length} 封工作邀約・手機最下面`),1800) }
+  const I=draft(); t.next=S.day+EVERY; if(!I) return; t.inv=I; window.toastDay(`收到 ${I.items.length} 封工作邀約・手機最下面`) }
 function send(){ const t=X(), I=t.inv; if(!I||I.items.some(it=>I.ans[it.k]==null)) return; let n=0;
   for(const it of I.items){ const J=JOB[it.k]; if(!I.ans[it.k]){ t.off[it.k]=S.day; continue } n++; delete t.off[it.k]; let next=it.day; if(blocked(next)) next=free(next+1,w=>J.wd!=null?w===J.wd:w!==0);
     t.jobs.push({u:t.seq=(t.seq||0)+1,k:it.k,v:it.v,n:0,next}); window.phoneSay?.(J.id,[[J.id,F(TX[it.k].yes[it.v]),"smile"]]) }
@@ -153,6 +153,6 @@ const _tb=window.teaseBack;
 window.teaseBack=()=>{ if(RV){ closeReveal(); return true } if(W){ if(PICK){ PICK.remove(); PICK=null } else closeWall(); return true } return _tb?.()||false };
 /* ---------- 每天 ---------- */
 const _ds=window.timelineOnDayStart;
-window.timelineOnDayStart=()=>{ _ds?.(); try{ roll(); const L=(S.solo?.jobs||[]).filter(e=>jobToday(JOB[e.k].id)); if(S.debuted&&L.length) setTimeout(()=>toast2(`${L.map(e=>`${byId(JOB[e.k].id).n}今天 ${hm(JOB[e.k].from)} ${JOB[e.k].t}`).join("、")}・可以跟去`),1800) }catch(e){ window.logErr?.("個人活動",e) } };
+window.timelineOnDayStart=()=>{ _ds?.(); try{ roll(); const L=(S.solo?.jobs||[]).filter(e=>jobToday(JOB[e.k].id)); if(S.debuted&&L.length) window.toastDay(`${L.map(e=>`${byId(JOB[e.k].id).n}今天 ${hm(JOB[e.k].from)} ${JOB[e.k].t}`).join("、")}・可以跟去`) }catch(e){ window.logErr?.("個人活動",e) } };
 window.SOLO={JOB,WEEKS,X,roll,settle,draft,blocked,follow,send,all,invites,reveal,popOf,sheet};
 })();

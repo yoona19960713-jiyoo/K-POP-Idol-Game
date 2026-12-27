@@ -230,11 +230,13 @@ async function pushDoc(col,it){
   await syPatchPath(`${col}/${encodeURIComponent(it.code)}`,{json:{stringValue:json},updatedAt:{integerValue:String(Math.round(it.updatedAt||Date.now()))},deleted:{booleanValue:false}});
   return JSON.parse(json);
 }
+/* 存進本機的衣櫃、待審圖。遊戲在另一個分頁開著時(TAB_OLD),這裡記得的可能是舊的:只寫剛剛改的那幾筆,不把別的蓋回去(做立繪、生圖會在舊分頁繼續跑完) */
+const localPut=async(key,all,ids)=>{ if(!TAB_OLD) return IDB.set(key,all); const cur=await IDB.get(key)||{}; for(const c of ids){ if(all[c]) cur[c]=all[c]; else delete cur[c] } return IDB.set(key,cur) };
 /* 沒登入或網路斷了先放待上傳區,下次同步再送 */
 async function saveDoc(col,it){
-  if(syAuth()&&syCfg()){ try{ const slim=await pushDoc(col,it); if(col==="items") {ITEMS[it.code]=slim; await IDB.set("items",ITEMS)} return true }catch(e){window.logErr?.("wardrobe",e)} }
+  if(syAuth()&&syCfg()){ try{ const slim=await pushDoc(col,it); if(col==="items") {ITEMS[it.code]=slim; await localPut("items",ITEMS,[it.code])} return true }catch(e){window.logErr?.("wardrobe",e)} }
   const ob=await IDB.get("outbox")||[]; const i=ob.findIndex(x=>x.col===col&&x.it.code===it.code); if(i>=0) ob[i]={col,it}; else ob.push({col,it}); await IDB.set("outbox",ob);
-  if(col==="items"){ITEMS[it.code]=it; await IDB.set("items",ITEMS)} return false;
+  if(col==="items"){ITEMS[it.code]=it; await localPut("items",ITEMS,[it.code])} return false;
 }
 /* ---------- 刪除造型(2026-10-26,衣櫃的刪除、改版取代共用) ----------
    本機刪掉 → 雲端寫墓碑(沒登入或沒網路先排隊,下次同步再送)→ 待上傳、待審、換衣快取一起清 →
@@ -277,7 +279,7 @@ async function squeezeOne(job){ const {h,refs}=job, src=await getBlob("blob:"+h,
   const nref="blob:"+(out===src?h:await wHash(out));
   for(const code of new Set(refs.map(r=>r[0]))){ const lk=JSON.parse(JSON.stringify(ITEMS[code]||{})); if(!lk.code) continue; let hit=0;
     for(const [c2,slot,kind] of refs){ if(c2!==code) continue; const o=kind==="img"?lk.members?.[slot]:lk.members?.[slot]?.prev; if(!o||o.img!=="blob:"+h) continue; if(out!==src) o.img=out; o.iq=nref; hit++ }
-    if(!hit) continue; lk.updatedAt=Date.now(); const slim=await pushDoc("items",lk); ITEMS[code]=slim; await IDB.set("items",ITEMS) }   // 失敗會丟出錯誤(額度用完時整批停下來)
+    if(!hit) continue; lk.updatedAt=Date.now(); const slim=await pushDoc("items",lk); ITEMS[code]=slim; await localPut("items",ITEMS,[code]) }   // 失敗會丟出錯誤(額度用完時整批停下來)
   if(out===src){ await blobToV2(h,src); return {from:was,to:src.length*.75} }
   const nh=nref.slice(5); try{ const t=await IDB.get("thumb2:"+h); if(t instanceof Blob) await IDB.set("thumb2:"+nh,t) }catch(e){}
   await dropBlobs(new Set([h]),true); return {from:was,to:out.length*.75} }
@@ -305,9 +307,9 @@ window.squeezeSample=async(skip=0)=>{ const {orig}=await squeezeScan(), cache=aw
     return {src,z,from:src.length,to:z.length,name:ITEMS[r[0]]?.name||r[0],who:byId(midOf(r[1]))?.n||"",n:L.length,next:skip+k+1} }
   return null };
 async function deleteLook(code,o={}){ const lk=ITEMS[code]; if(!lk) return false; const to=o.to&&ITEMS[o.to]?o.to:null, refs=blobRefs(lk);
-  delete ITEMS[code]; await IDB.set("items",ITEMS);
+  delete ITEMS[code]; await localPut("items",ITEMS,[code]);
   const ob=await IDB.get("outbox")||[], ob2=ob.filter(x=>!(x.col==="items"&&x.it?.code===code)); if(ob2.length!==ob.length) await IDB.set("outbox",ob2);
-  for(const id of Object.keys(PENDING)) if(id.startsWith(code+"@")) delete PENDING[id]; await IDB.set("pending",PENDING); JOBS=JOBS.filter(j=>j.code!==code);
+  const pd=Object.keys(PENDING).filter(id=>id.startsWith(code+"@")); for(const id of pd) delete PENDING[id]; await localPut("pending",PENDING,pd); JOBS=JOBS.filter(j=>j.code!==code);
   for(const s of Object.keys(lk.members||{})){ const mid=midOf(s); if(mid&&window.DYN) delete window.DYN[code+"@"+mid] }
   const cloud=await tombLook(code);
   let lost=false;
@@ -355,7 +357,7 @@ window.pushOutbox=async()=>{ if(!syAuth()||!syCfg()) return;
   const tb=await IDB.get("itemTombs")||[]; if(tb.length){ const keep=[]; for(const c of tb){ try{ await syPatchPath(`items/${encodeURIComponent(c)}`,{json:{stringValue:"{}"},updatedAt:{integerValue:String(Date.now())},deleted:{booleanValue:true}}) }catch(e){ keep.push(c) } } await IDB.set("itemTombs",keep) }
   const ob=await IDB.get("outbox")||[]; if(!ob.length) return; const left=[];
   for(const x of ob){ try{ const slim=await pushDoc(x.col,x.it); if(x.col==="items") ITEMS[x.it.code]=slim }catch(e){left.push(x)} }
-  await IDB.set("outbox",left); await IDB.set("items",ITEMS) };
+  await IDB.set("outbox",left); await localPut("items",ITEMS,ob.map(x=>x.it.code)) };
 
 /* ---------- 造型改版(同代號再匯入,2026-10-26) ----------
    保留已經生好的圖、遊戲立繪與舊圖,只改寫文字;描述或姿勢有變的成員標成「改版待生圖」(redo,prevOutfit=舊圖對應的描述),
@@ -495,7 +497,7 @@ async function runQueue(){
       const prompt=part?partPrompt(note):(tp?wLookPrompt(lk,job.slot).replace("lighting and plain light gray background completely identical.","and lighting completely identical. Put her on a fully transparent background (no floor, no shadow), with clean natural edges around her hair."):wLookPrompt(lk,job.slot))+(note?`\n\nRevision request from the designer (apply it while keeping the same member, face, body, pose and overall outfit concept): ${note}`:"");
       const raw=await oaiEdit(prompt,cur||base,model,q), img=part?await mergePart(cur,raw,part):raw, used=model;
       PENDING[job.id]={code:job.code,slot:job.slot,img,iq:1,model:used,quality:q,note:note||undefined,...(part?{part,glove:job.glove||undefined}:{}),at:Date.now()};   // iq:這張已經是壓縮過的原圖
-      await IDB.set("pending",PENDING); job.state="done";
+      await localPut("pending",PENDING,[job.id]); job.state="done";
     }catch(e){ job.state="err"; job.err=e.code==="no_base"?"還沒有這位成員的生圖底模(造型室 → 成員底模)":(OAI_ERR[e.code]||"失敗")+(e.msg?`:${String(e.msg).slice(0,80)}`:"");
       if(["no_key","bad_key","quota","verify","bad_model"].includes(e.code)){STOP=true; toast2(OAI_ERR[e.code])}
       if(e.code==="rate"){ job.state="wait"; await new Promise(r=>setTimeout(r,20000)) } }
@@ -510,7 +512,7 @@ async function approve(id,quiet){
   lk.members[p.slot]={...old,img:p.img,model:p.model||"",status:1,prev}; delete lk.members[p.slot].sprites; delete lk.members[p.slot].redo; delete lk.members[p.slot].prevOutfit; delete lk.members[p.slot].iq;
   if(p.glove){ const t=lk.members[p.slot].outfit||""; if(!/fingerless/i.test(t)) lk.members[p.slot].outfit=t.replace(/\bglove\b/i,"fingerless glove (index fingertip fully bare)") }   // 描述一起改,以後整張重生也會是露指
   if(p.iq) lk.members[p.slot].iq="blob:"+await wHash(p.img);   /* 原圖已經壓縮過(iq 等於現在這張圖的參照):「原圖壓縮」會跳過 */ lk.updatedAt=Date.now();
-  delete PENDING[id]; await IDB.set("pending",PENDING);
+  delete PENDING[id]; await localPut("pending",PENDING,[id]);
   const ok=await saveDoc("items",lk); if(!quiet) toast2(ok?"已收進衣櫃,並同步到雲端":"已收進衣櫃(還沒同步,登入後會自動上傳)");
   JOBS=JOBS.filter(j=>j.id!==id); renderFacility();
   let spriteFail=false;
@@ -531,8 +533,8 @@ async function approveAll(){
   BULK=false; renderFacility();
   toast2(`已收下 ${n} 張`+(rd?`;刪除了 ${rd} 套被改版取代的舊造型`:"")+(off?`(${off} 張還沒同步,登入後會自動上傳)`:"")+(sf?`;${sf} 張立繪處理失敗,請到卡片詳情按「處理成遊戲立繪」`:""));
 }
-async function retry(id){ const pv=PENDING[id]; delete PENDING[id]; await IDB.set("pending",PENDING); const j=JOBS.find(x=>x.id===id); if(j){j.state="wait";j.err=""} else {const [code,slot]=id.split("@"); JOBS.push({id,code,slot,state:"wait",q:pv?.quality,note:pv?.note,part:pv?.part,glove:pv?.glove})} renderFacility(); runQueue() }
-async function discard(id){ delete PENDING[id]; await IDB.set("pending",PENDING); JOBS=JOBS.filter(j=>j.id!==id); renderFacility() }
+async function retry(id){ const pv=PENDING[id]; delete PENDING[id]; await localPut("pending",PENDING,[id]); const j=JOBS.find(x=>x.id===id); if(j){j.state="wait";j.err=""} else {const [code,slot]=id.split("@"); JOBS.push({id,code,slot,state:"wait",q:pv?.quality,note:pv?.note,part:pv?.part,glove:pv?.glove})} renderFacility(); runQueue() }
+async function discard(id){ delete PENDING[id]; await localPut("pending",PENDING,[id]); JOBS=JOBS.filter(j=>j.id!==id); renderFacility() }
 
 
 /* =====================================================================
