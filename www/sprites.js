@@ -400,19 +400,22 @@ function rescueHead(rawD,Bf,W,H,m,pos,cw,ch,nD,face){
   for(let p=0;p<N;p++){ const X=X0+p%w, Y=Y0+((p/w)|0), q=Y*W+X, x=X-pos.x, y=Y-pos.y, e=x>=0&&y>=0&&x<cw&&y<ch?(y*cw+x)*4:-1, a=e<0?0:nD[e+3]/255; hm[p]=m[q]; ea[p]=a;
     for(let c=0;c<3;c++){ const g=Bf[q*3+c]; D[c][p]=rawD[q*4+c]-(a?nD[e+c]*a+g*(1-a):g); RD[c][p]=rawD[q*4+c]-g }
     if(a>=.98&&gray(nD,e)<165){ hw[p]=1; gn++; for(let c=0;c<3;c++){ HC[c][p]=nD[e+c]; G[c]+=nD[e+c] } } }
-  if(gn<200) return null; const V=D.map(A=>box(A,1)), RV=RD.map(A=>box(A,1)), hn=box(hw,18), HH=HC.map(A=>box(A,18)), DN=box(D[0].map((v,p)=>Math.hypot(v,D[1][p],D[2][p])),1), RN=box(RD[0].map((v,p)=>Math.hypot(v,RD[1][p],RD[2][p])),1), dv=F(), S=B8(), M=B8(), Q=B8(), body=B8();
+  if(gn<200) return null; const V=D.map(A=>box(A,1)), RV=RD.map(A=>box(A,1)), hn=box(hw,18), HH=HC.map(A=>box(A,18)), DN=box(D[0].map((v,p)=>Math.hypot(v,D[1][p],D[2][p])),1), RN=box(RD[0].map((v,p)=>Math.hypot(v,RD[1][p],RD[2][p])),1), dv=F(), S=B8(), M=B8(), Q=B8(), body=B8(), FR=B8();
   for(let p=0;p<N;p++){ dv[p]=Math.max(Math.hypot(V[0][p],V[1][p],V[2][p]),DN[p]*.9-n0);   // 藍白花樣平均起來會變成底色的灰藍,所以也看「每個像素差多少」的平均
     if(ea[p]>=.9){ body[p]=S[p]=1; continue } if(RN[p]<n0*2.2&&hm[p]<.85) continue;   // 就是底色、模型也說沒有人:是表情組的髮髻比造型圖大一點而已,不是髮飾
     if(dv[p]>Math.max(n0*2.2,11)+ea[p]*30) M[p]=S[p]=1; else if(hm[p]>=.98) S[p]=body[p]=1; if(dv[p]<=45) continue;
     // 顏色落在「附近頭髮的顏色和底色之間」的是飄出來的髮絲,不是飾品
     let t=0,l=0; const u=[0,0,0], q=Qo(p)*3; for(let c=0;c<3;c++){ u[c]=(hn[p]>.004?HH[c][p]/hn[p]:G[c]/gn)-Bf[q+c]; t+=RV[c][p]*u[c]; l+=u[c]*u[c] } const k=l>100?Math.max(0,Math.min(1.3,t/l)):0; let e=0; for(let c=0;c<3;c++) e+=(RV[c][p]-k*u[c])**2; if(k<=.05||e>=900) Q[p]=1 }
+  // 髮絲和髮絲中間的底色(附近的顏色大多落在頭髮和底色之間):模型有時會說是人,但不是髮飾
+  { const h1=F(), q1=F(); for(let p=0;p<N;p++){ if(Math.hypot(RV[0][p],RV[1][p],RV[2][p])<22) continue; const u=[0,0,0], q=Qo(p)*3; let t=0,l=0,e=0; for(let c=0;c<3;c++){ u[c]=(hn[p]>.004?HH[c][p]/hn[p]:G[c]/gn)-Bf[q+c]; t+=RV[c][p]*u[c]; l+=u[c]*u[c] } const k=l>100?Math.max(0,Math.min(1.3,t/l)):0; for(let c=0;c<3;c++) e+=(RV[c][p]-k*u[c])**2; if(k>.15&&e<900) h1[p]=1; else if(k<=.05||e>=900) q1[p]=1 }
+    const a1=box(h1,4), a2=box(q1,4); for(let p=0;p<N;p++) if(ea[p]<.9&&a1[p]>.12&&a1[p]>a2[p]*1.5&&(RN[p]<n0*3||!Q[p])) FR[p]=1 }
   // 外框接起來(斷 4 px 以內),圍在裡面的補滿;外框要有四成以上是髮飾自己的(頭髮和脖子圍出來的空隙不算)
   const C=morph(morph(S,2,false),2,true), fill=B8(), seen=B8(), nb=(p,f)=>{ const x=p%w; if(x>0) f(p-1); if(x<w-1) f(p+1); if(p>=w) f(p-w); if(p<N-w) f(p+w) }; for(let p=0;p<N;p++) if(S[p]) C[p]=1;
   for(let p0=0;p0<N;p0++){ if(C[p0]||seen[p0]) continue; const c=[p0]; seen[p0]=1; let out=0,e=0,o=0; for(let i=0;i<c.length;i++){ const p=c[i], x=p%w; if(x===0||x===w-1||p<w||p>=N-w) out=1; nb(p,n=>{ if(C[n]){ e++; if(!body[n]) o++; return } if(!seen[n]){ seen[n]=1; c.push(n) } }) }
     if(!out&&c.length<=1600&&o>=e*.4) for(const p of c) fill[p]=1 }
   // 只留厚的(7 px 以上;髮絲和頭髮外圍的光暈是細的),而且離「差很多的地方」不遠
-  let T=B8(); const U=B8(), nq=morph(Q,10,false); for(let p=0;p<N;p++){ if(!body[p]&&nq[p]&&(fill[p]&&hm[p]>=.8||C[p]&&(dv[p]>26||hm[p]>=.85))) T[p]=1 }
-  { const t=morph(morph(T,2,false),2,true); for(let p=0;p<N;p++){ if(t[p]&&!body[p]&&(M[p]||hm[p]>=.85)) T[p]=1; U[p]=T[p]||ea[p]>=.9?1:0 } }
+  let T=B8(); const U=B8(), nq=morph(Q,10,false); for(let p=0;p<N;p++){ if(!body[p]&&nq[p]&&!FR[p]&&(fill[p]&&hm[p]>=.8||C[p]&&(dv[p]>26||hm[p]>=.85))) T[p]=1 }
+  { const t=morph(morph(T,2,false),2,true); for(let p=0;p<N;p++){ if(t[p]&&!body[p]&&!FR[p]&&(M[p]||hm[p]>=.85)) T[p]=1; U[p]=T[p]||ea[p]>=.9?1:0 } }
   const O=morph(morph(U,3,true),3,false); for(let p=0;p<N;p++) if(!T[p]) O[p]=0;
   const near=morph(body,4,false), K=B8(), s2=B8(), dbg=[]; let any=0;
   for(let p0=0;p0<N;p0++){ if(!O[p0]||s2[p0]) continue; const c=[p0]; s2[p0]=1; let touch=0,st=0,lo=0,same=0,bx=[1e9,1e9,0,0]; for(let i=0;i<c.length;i++){ const p=c[i], x=p%w, y=(p/w)|0; if(near[p]) touch++; if(Q[p]) st++; if(hm[p]<.5&&dv[p]>26) lo++; if(hm[p]>=.85&&DN[p]<n0*1.8) same++; bx=[Math.min(bx[0],x),Math.min(bx[1],y),Math.max(bx[2],x),Math.max(bx[3],y)]; nb(p,n=>{ if(O[n]&&!s2[n]){ s2[n]=1; c.push(n) } }) }
