@@ -366,7 +366,7 @@ function openWorn(){ const d=$("#facDetail"); ensureWear(); let n=0;
     return `<div class="wncell${pin?" wnset":""}"><button data-wn="${m.id}|${k}" aria-label="${m.n}的${DRESS[k][0]}:${esc(lk?.name||"白 T")},換一套"><span class="wnimg" data-ref="${esc(lk?.members?.[slotOf(m.id)]?.img||"")}"></span><span class="wnt">${esc(lk?.name||"白 T")}</span></button>${pin?`<button class="wnauto" data-wa="${m.id}|${k}">改回自動</button>`:""}</div>` };
   const rows=M.map(m=>`<b class="wnwho" style="--mc:${m.c}">${m.n}</b>${Object.keys(DRESS).map(k=>cell(m,k)).join("")}`).join("");
   d.innerHTML=`<div class="dcard edit worn"><button class="fac-close dx" id="dClose">關閉</button><div class="dtext full"><h2>今天的衣服</h2>
-    <p class="fnote">點一格就能幫她換。沒有指定的每天自動搭配;打歌、節日、出國等場合會先穿那天的衣服。</p>
+    <p class="fnote">點一格就能幫她換,會照你選的穿。沒有選的看天氣和地方自動換,一天會換好幾套;打歌、節日、出國等場合先穿那天的衣服。</p>
     ${n?`<div class="frow"><button class="fbtn" id="wnAll">全部改回自動(${n})</button></div>`:""}
     <div class="wngrid"><i></i>${Object.values(DRESS).map(([a,b])=>`<span class="wnh"><b>${a}</b><small>${b}</small></span>`).join("")}${rows}</div>
 </div></div>`;

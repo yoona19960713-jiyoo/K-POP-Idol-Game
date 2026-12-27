@@ -526,16 +526,48 @@ function wardrobe(mid){
   const slot=Object.keys(WMEM).find(k=>WMEM[k]===mid);
   return Object.values(ITEMS).filter(l=>l&&!l.deleted&&slot&&l.members?.[slot]?.sprites)
     .map(l=>({m:mid,id:l.code,look:l.code,name:l.name,occ:l.occasion==="日常"?"日常・外出":l.occasion,seasons:l.seasons||[],rain:(l.tags||[]).includes("雨天")}))}
-/* 雨天的外出服(標籤「雨天」,2026-12-26):只在下雨天穿;下雨天多半穿它(六成),其他時候照平常的外出服 */
-function rainFit(c,occ,r,day=S.day){ if(occ!==CAT.外出||!c.some(o=>o.rain)) return c;
-  const wet=c.filter(o=>o.rain), dry=c.filter(o=>!o.rain); if((window.WX_FORCE||weatherOf(day))!=="rain") return dry; return !dry.length||r()<.6?wet:dry }
+/* ---------- 每天自動換衣服(2026-12-27,使用者:依天氣、狀況、場合自動換,一天可以換很多套,盡量不要重複;代表有選的照代表的) ----------
+   換的時機(同一段時間、同一個地方穿同一套,記在 S.wear.c):
+     練習服 清晨體能、上午、下午、晚上各一次機會;居家服 白天、晚餐以後;外出服 每個時段、每個地方;睡衣 每晚一套(隔天早上在自己房間還穿著)
+   挑哪一套:先挑最久沒穿的(S.worn 記最後一次穿是哪天),再看天氣(雨衣、下雪天的大衣)和地方(漢江、咖啡廳、市場…)。
+   沒有 WEAR_GAP 天內沒穿過的衣服時不換,繼續穿原本那套:衣服越多,自動換得越多 */
+const WEAR_GAP=3;
+const WEAR_SNOW=/雪|羽絨|大衣|毛毛|鋪棉|毛呢|飛行夾克|搖粒絨|毛領/;
+const WEAR_PLACE=[[/漢江|river/,/漢江|野餐|單車|散步|涼風|晚風/],[/便利商店/,/便利商店|宵夜|夜市|變裝|炸雞/],[/咖啡廳/,/咖啡|下午茶|喫茶|鬆餅|刨冰|早餐|約會/],[/逛街/,/逛|狎鷗亭|百貨|古著|文具|粗花呢|西裝|約會/],[/市場|超市/,/市場|採買|超市/],[/唱片/,/唱片|音樂/],[/卡拉|練歌/,/練歌|街頭|皮革|演唱會/],[/韓語課|聲樂課|電台|拍攝|拍廣告/,/通勤|錄音室|學院|優雅|俐落|書店/]];
+const lookWords=l=>{ const it=ITEMS[l.id]||{}; return [it.name,...(it.tags||[]),it.concept].join(" ") };
+/* 適不適合這個季節。室內穿的(練習、居家、睡衣)春天和秋天可以互相穿 */
+const seasonFit=(l,season,occ)=>!l.seasons.length||l.seasons.includes(season)||(occ!==CAT.外出&&((season==="春"&&l.seasons.includes("秋"))||(season==="秋"&&l.seasons.includes("春"))));
+/* 挑一套。cur=這天同一類已經穿著的;o.not 不要這套 */
+function pickLook(mid,k,place="",cur=null,o={}){ const season=seasonOf(dateOf(S.day)), wx=window.WX_FORCE||weatherOf(S.day), worn=S.worn?.[mid]||{}, occ=CAT[k];
+  let L=wardrobe(mid).filter(l=>l.occ===occ&&seasonFit(l,season,occ)&&(!l.rain||k!=="外出"||wx==="rain"));
+  if(o.not&&L.length>1) L=L.filter(l=>l.id!==o.not); if(!L.length) return null;
+  const age=l=>worn[l.id]==null?999:Math.max(0,S.day-worn[l.id]), has=cur&&L.find(l=>l.id===cur);
+  if(has&&((k==="外出"&&has.rain)||!L.some(l=>l.id!==cur&&age(l)>=WEAR_GAP))) return cur;   // 下雨天整天穿雨衣;沒有夠久沒穿的就不換
+  const r=rng(seedOf(S.day,"wear"+mid+k)), P=place?WEAR_PLACE.find(([a])=>a.test(place))?.[1]:null, ages=[...new Set(L.map(age))].sort((a,b)=>a-b);
+  let best=null, top=-9;
+  for(const l of L){ const a=age(l); let v=(ages.length>1?ages.indexOf(a)/(ages.length-1):1)+r()*.1-(a<1?2:a<2?1:0);
+    if(k==="外出"){ const t=lookWords(l); if(l.rain) v+=.7; if(wx==="snow"&&WEAR_SNOW.test(t)) v+=.5; if(P?.test(t)) v+=.45 }
+    if(v>top){ top=v; best=l } }
+  return best.id }
+const wearSlot=(k,slot,place)=>k==="練習"?"p"+Math.min(3,slot):k==="居家"?(slot>=3?"h2":"h1"):k==="睡衣"?"n":"o"+slot+"|"+place;
+const wearLive=c=>!!c&&!!ITEMS[c]&&!ITEMS[c].deleted;
+/* 現在這個場合穿的那一套:代表挑的 → 自動 */
+function wearNow(mid,k,slot,place=""){ const W=S.wear, wm=W.m[mid]=W.m[mid]||{}, pick=S.wearPick?.[mid], pin=S.wearSet?.[mid]?.[k]?.of;
+  const log=c=>{ if(c&&slot===S.slot){ const w=(S.worn=S.worn||{})[mid]=S.worn[mid]||{}; w[c]=S.day } return c||null };
+  if(k==="外出"&&pick?.day===S.day&&wearLive(pick.of)||pin&&wm[k]===pin&&wearLive(pin)) return log(wm[k]);
+  if(slot!==S.slot) return wm[k]||null;   // 問別的時段:不排、不記
+  const C=(W.c=W.c||{})[mid]=W.c[mid]||{}, key=wearSlot(k,slot,k==="外出"?place:""); if(wearLive(C[key])) return log(C[key]);
+  const cur=Object.keys(C).some(x=>x[0]===key[0])?wm[k]:null, planned=!cur&&!place&&k!=="外出"&&wearLive(wm[k])?wm[k]:null, c=planned||pickLook(mid,k,place,cur);
+  if(!c) return wm[k]||null; C[key]=c; wm[k]=c; log(c); window.needDyn?.(c,mid);
+  const nx=k!=="睡衣"&&pickLook(mid,k,"",c); if(nx&&nx!==c) setTimeout(()=>window.needDyn?.(nx,mid),1500);   // 下一套先讀好,換的時候不會閃一下白 T
+  return c }
 /* 代表在衣櫃裡指定的平常衣服(2026-12-27):S.wearSet[成員][練習/居家/外出/睡衣]={of 造型, d 指定那天, s 當時的季節}。
    一直穿到改回自動;換季以後這套不適合新的季節就自動放掉。「幫她挑衣服」挑的那一天照挑的穿,隔天再回到指定的 */
 const wearKey=o=>Object.keys(CAT).find(k=>CAT[k]===(o==="日常"?"日常・外出":o))||null;
 function wearPinned(w){ const season=seasonOf(dateOf(S.day));
   for(const [mid,ks] of Object.entries(S.wearSet||{})) for(const [k,p] of Object.entries(ks||{})){ const it=ITEMS[p?.of]; if(!it) continue;   // 衣櫃還沒讀到:先留著
     if(it.deleted||wearKey(it.occasion)!==k){ delete ks[k]; continue }
-    if(season!==p.s&&it.seasons?.length&&!it.seasons.includes(season)){ delete ks[k]; window.toastDay?.(`換季了,${byId(mid)?.n||""}的${k==="睡衣"?k:k+"服"}改回自動搭配`); continue }
+    if(season!==p.s&&!seasonFit({seasons:it.seasons||[]},season,CAT[k])){ delete ks[k]; window.toastDay?.(`換季了,${byId(mid)?.n||""}的${k==="睡衣"?k:k+"服"}改回自動搭配`); continue }
     if(!w.m[mid]||!window.lookWearable?.(p.of,mid)||(k==="外出"&&S.wearPick?.[mid]?.day===S.day)) continue;
     w.m[mid][k]=p.of } }
 /* 衣櫃按「換上這套」:今天就穿 */
@@ -545,33 +577,32 @@ window.wearPin=(mids,code)=>{ const k=wearKey(ITEMS[code]?.occasion); if(!k) ret
   renderAll(); save(true); return true };
 /* 改回自動:今天先換一套別的(只有這一套時照舊穿它) */
 window.wearAuto=(mid,k)=>{ const old=S.wearSet?.[mid]?.[k]; if(!old) return; delete S.wearSet[mid][k]; ensureWear();
-  if(S.wear.m[mid]?.[k]===old.of){ const season=seasonOf(dateOf(S.day)), r=rng(seedOf(S.day,"wearAuto"+mid+k)), all=rainFit(wardrobe(mid).filter(o=>o.occ===CAT[k]&&(!o.seasons.length||o.seasons.includes(season))),CAT[k],r), c=all.filter(o=>o.id!==old.of), L=c.length?c:all;
-    S.wear.m[mid][k]=L.length?L[Math.floor(r()*L.length)].id:null }
+  const C=S.wear.c?.[mid]||{}, t={練習:"p",居家:"h",外出:"o",睡衣:"n"}[k]; for(const x of Object.keys(C)) if(x[0]===t) delete C[x];
+  if(S.wear.m[mid]?.[k]===old.of) S.wear.m[mid][k]=pickLook(mid,k,"",null,{not:old.of});
   renderAll(); save(true) };
 let WEAR_SIG="";
 function ensureWear(force){
   if(S.wear&&S.wear.day===S.day&&!force){   // 2.0 第七個大腦:衣櫃資料晚到(雲端同步)時,補上當天還空著的人;已經穿著的不換
     const sig=Object.keys(ITEMS).length+"|"+Object.keys(WMEM).length; if(sig===WEAR_SIG) return; WEAR_SIG=sig;
-    const season=seasonOf(dateOf(S.day)), r=rng(seedOf(S.day,"wear2"));
-    for(const m of M){ const wm=S.wear.m[m.id]=S.wear.m[m.id]||{}; let ward=null;
-      for(const [k,occ] of Object.entries(CAT)){ if(wm[k]&&ITEMS[wm[k]]&&!ITEMS[wm[k]].deleted) continue; ward=ward||wardrobe(m.id);
-        const c=rainFit(ward.filter(o=>o.occ===occ&&(!o.seasons.length||o.seasons.includes(season))),occ,r); if(c.length) wm[k]=c[Math.floor(r()*c.length)].id } }
+    for(const m of M){ const wm=S.wear.m[m.id]=S.wear.m[m.id]||{}; for(const k of Object.keys(CAT)) if(!wearLive(wm[k])) wm[k]=pickLook(m.id,k) }
     wearPinned(S.wear); return }
   WEAR_SIG=Object.keys(ITEMS).length+"|"+Object.keys(WMEM).length;
-  const season=seasonOf(dateOf(S.day)), r=rng(seedOf(S.day,"wear")), w={day:S.day,m:{}};
-  for(const m of M){w.m[m.id]={}; const ward=wardrobe(m.id);
-    for(const [k,occ] of Object.entries(CAT)){let c=rainFit(ward.filter(o=>o.occ===occ&&(!o.seasons.length||o.seasons.includes(season))),occ,r);
-      const last=S.lastWear?.[m.id]?.[k]; if(c.length>1) c=c.filter(o=>o.id!==last);
-      w.m[m.id][k]=c.length?c[Math.floor(r()*c.length)].id:null}}
+  const same=S.wear?.day===S.day, w={day:S.day,m:{},c:same&&S.wear.c||{},n:same?S.wear.n||{}:Object.fromEntries(M.map(m=>[m.id,S.wear?.day===S.day-1?S.wear.m?.[m.id]?.睡衣||null:null]))};   // n:昨晚的睡衣
+  for(const ws of Object.values(S.worn||{})) for(const c of Object.keys(ws)) if(S.day-ws[c]>400||ws[c]>S.day) delete ws[c];
+  for(const m of M){ w.m[m.id]={}; for(const k of Object.keys(CAT)){ const old=same&&S.wear.m?.[m.id]?.[k]; w.m[m.id][k]=wearLive(old)&&window.lookWearable?.(old,m.id)?old:pickLook(m.id,k) } }
   wearPinned(w);
   for(const [id,p] of Object.entries(S.wearPick||{})){ if(p.day===S.day&&w.m[id]&&ITEMS[p.of]&&!ITEMS[p.of].deleted) w.m[id].外出=p.of; if(p.day<S.day) delete S.wearPick[id] }   // 1.1 第 3 輪:代表幫她挑的那套
-  if(S.wear&&S.wear.day!==S.day) S.lastWear=S.wear.m;
   S.wear=w}
 function outfitAt(mid,room,slot){ensureWear(); const mo=window.mileOutfit?.(mid); if(mo) return mo;   /* 里程碑:接著過場的衣服(mile.js) */
   const po=window.promoOutfit?.(mid,room); if(po!==undefined) return po;   /* 1.2 第 2 包 */
   const oo=window.occOutfit?.(mid,room,slot); if(oo) return oo;   /* 節日、機場、頒獎典禮(occasion.js) */
-  const g=PL[room]?.g, wm=S.wear.m[mid]||{};
-  if(g==="公司大樓"||g==="製作中心"||room==="court") return wm.練習||null; /* 室內體育館打球也穿練習服 */ if(g==="宿舍") return ((slot===4||window.sickIs?.(mid))&&wm.睡衣)||wm.居家||null;   /* 生病那天整天穿睡衣 */ return wm.外出||null}
+  const g=PL[room]?.g, at=String(S.where?.[mid]||""), has=k=>S.wear.m[mid]?.[k], now=(k,p)=>wearNow(mid,k,slot,p);
+  if(g==="公司大樓"||g==="製作中心"||room==="court") return now("練習"); /* 室內體育館打球也穿練習服 */
+  if(g==="宿舍"){ if((slot===4||window.sickIs?.(mid))&&has("睡衣")) return now("睡衣");   /* 生病那天整天穿睡衣 */
+    if(slot<2&&String(room).startsWith("bed_")&&/起床|補眠/.test(blockAt().b.n)&&!S.wearSet?.[mid]?.睡衣&&wearLive(S.wear.n?.[mid])) return S.wear.n[mid];   /* 剛起床、補眠:還穿著昨晚的睡衣 */
+    return now("居家") }
+  if(room==="river"&&at==="river"&&slot===S.slot&&blockAt().b.n==="晨間體能") return now("練習");   /* 早上到漢江跑步:穿運動服 */
+  return now("外出",at.startsWith("外出:")?at.slice(3):PL[room]?.n||"") }
 const outfitName=(mid,id)=>id?(ITEMS[id]?.name||id):"白 T(基本服裝)";
 /* 以前處理的換衣立繪沒有「累」「驚訝」:用最接近的表情代替(不用重新處理) */
 const EXPR_FB={tired:["sad","neutral"],surprise:["shy","smile","neutral"],pout:["shy","smile","neutral"],moved:["sad","smile","neutral"],serious:["neutral"],wink:["laugh","smile","neutral"]};

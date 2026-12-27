@@ -46,7 +46,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   紀錄與一鍵工具  出道後不辦月評、三冠王/大滿貫/一週全殺、獎盃牆「紀錄」、一鍵效能自測不動存檔、一鍵匯出給大腦的 ZIP(2026-11-30)
   衣服記憶體  看過很多套衣服後,最久沒用的會從記憶體放掉;畫面上的、每日穿搭的、剛用過的不動,之後再穿會重新讀回來(2026-12-26)
   衣櫃搜尋  名稱、場合、成員、顏色、標籤、沒有空格的寫法;和分類一起用;注音組字、重畫時不斷;不多讀圖;手機鍵盤打開(2026-12-27)
-  換衣服    衣櫃直接幫成員換上:現在就穿、隔天還在、挑衣服只蓋一天、換季放掉、節日、刪除改版、改回自動、今天的衣服、成員欄(2026-12-27)
+  換衣服    衣櫃直接幫成員換上:現在就穿、隔天還在、挑衣服只蓋一天、換季放掉、節日、刪除改版、改回自動、今天的衣服、成員欄;沒選的看天氣和地方自動換、三天內不重複(2026-12-27)
   會動的相簿  清單、影片、CG 圖三邊對得上;戀愛紀念、雙人、回憶打開後影片真的在播,關得掉(2026-12-26)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -1690,13 +1690,13 @@ async def g_occasion(r):
     # 2026-12-26:標籤「雨天」的外出服只在下雨天穿(多半會穿);幫她挑明天的衣服時,明天會下雨才有得選
     w = await pg.evaluate("""(()=>{ const off=Object.values(ITEMS).filter(l=>/^日常(・外出)?$/.test(l.occasion)&&!l.deleted); off.forEach(l=>l.deleted=true);
       const mk=(code,tags)=>{ ITEMS[code]={kind:'look',type:'group',code,name:code,occasion:'日常・外出',seasons:[],tags,concept:'',members:Object.fromEntries(Object.keys(WMEM).map(k=>[k,{sprites:{neutral:'x'}}]))} };
-      const day=S.day, wear=S.wear, last=S.lastWear, pick=S.wearPick; S.wearPick={}; mk('CI-DRY',[]); mk('CI-DRY2',[]); mk('CI-WET',['雨天']);
+      const day=S.day, wear=S.wear, worn=S.worn, pick=S.wearPick; S.wearPick={}; S.worn={}; mk('CI-DRY',[]); mk('CI-DRY2',[]); mk('CI-WET',['雨天']);
       const n={dry:0,dryBad:0,rain:0,wet:0,none:0}; for(let d=ciDay(2017,3,1);d<ciDay(2017,9,1);d++){ S.day=d; ensureWear(); const rain=weatherOf(d)==='rain';
-        for(const m of M){ const c=S.wear.m[m.id].外出; if(!c) n.none++; else if(rain){ n.rain++; n.wet+=c==='CI-WET' } else { n.dry++; n.dryBad+=c==='CI-WET' } } }
+        for(const m of M){ const c=wearNow(m.id,'外出',S.slot,''); if(!c) n.none++; else if(rain){ n.rain++; n.wet+=c==='CI-WET' } else { n.dry++; n.dryBad+=c==='CI-WET' } } }
       delete ITEMS['CI-WET']; delete ITEMS['CI-DRY2']; delete ITEMS['CI-DRY']; mk('CI-WET',['雨天']); let sunny=0; for(let d=ciDay(2017,3,1);d<ciDay(2017,4,1);d++){ S.day=d; ensureWear(true); if(weatherOf(d)!=='rain') sunny+=M.filter(m=>S.wear.m[m.id].外出).length }
-      delete ITEMS['CI-WET']; off.forEach(l=>delete l.deleted); S.day=day; S.wear=wear; S.lastWear=last; S.wearPick=pick; n.sunny=sunny; return n })()""")
+      delete ITEMS['CI-WET']; off.forEach(l=>delete l.deleted); S.day=day; S.wear=wear; S.worn=worn; S.wearPick=pick; n.sunny=sunny; return n })()""")
     r.bad_if(w["dryBad"] or w["sunny"], f"沒下雨卻穿了雨天的外出服({w})")
-    r.bad_if(w["none"] or not .3 < w["wet"] / max(1, w["rain"]) < .8, f"下雨天換上雨天外出服的比例不對({w})")
+    r.bad_if(w["none"] or not .5 < w["wet"] / max(1, w["rain"]) <= 1, f"下雨天換上雨天外出服的比例不對({w})")
     r.notes.append(f"下雨天 {w['wet']}/{w['rain']} 次穿雨天的外出服,晴天 0 次")
     # 場景:出發 → 典禮(看完,出結果卡片)→ 年末舞台(中途離開,卡片照出、不重演)
     go = """([y,m,d,min,trip])=>{ document.querySelectorAll('.bigev,#cgView').forEach(e=>e.remove()); S.mile=Object.fromEntries(Object.keys(DAILY.MILESTONES).map(k=>[k,0])); S.day=ciDay(y,m,d); S.min=min; S.slot=slotOfMin(min);
@@ -2358,6 +2358,20 @@ async def g_dress(r):
     r.bad_if([o["fest"], o["today"]] != ["CIW-節", "CIW-居家服1"], f"聖誕夜的衣服不對({o['fest']}、當天換上 {o['today']})")
     r.bad_if(o["winter"] != "CIW-冬" or not o["keep"] or not o["gone"] or o["spring"] == "CIW-冬", f"換季的處理不對({o})")
     r.bad_if(o["rep"] != ["CIW-居家服2"] * 2 or o["del"][0] or o["del"][1] != "CIW-居家服1", f"改版或刪除以後指定的沒有跟著改({o['rep']}、{o['del']})")
+    # 自動:一天換好幾套、同一段時間同一個地方不變、穿過的三天內不重複、看天氣和地方、剛起床還穿睡衣、重新讀存檔也一樣
+    o = await pg.evaluate("""()=>{ const out={}, keep=JSON.stringify([S.day,S.slot,S.min,S.where]), D0=ciDay(2017,10,1), mk=(c,n,k,se=[],tags=[])=>{ ITEMS[c]={...ITEMS['CIW-外1'],code:c,name:n,occasion:k,seasons:se,tags} };
+      for(let i=0;i<12;i++) mk('CIA-練'+i,'練'+i,'練習',i%2?['秋']:['春']); for(let i=0;i<12;i++) mk('CIA-外'+i,'外'+i,'日常・外出',['秋']); mk('CIA-江','漢江','日常・外出',['秋']); mk('CIA-雨','雨衣','日常・外出',['秋'],['雨天']); mk('CIA-夏','泳裝','日常・外出',['夏']);
+      S.wearSet={}; S.wearPick={}; S.worn={}; S.wear=null; S.flags.x=0; const at=(m,room,slot,min)=>{ S.slot=slot; S.min=min; S.where[m]=room; return outfitAt(m,room,slot) };
+      let rep=0, days=0, chg=0; const last={}; window.WX_FORCE='clear';
+      for(let d=0;d<30;d++){ S.day=D0+d; const T=[0,1,2,3].map(s=>at('ys','practice',s,SLOTS[s].from+5)); if(T.some((c,s)=>at('ys','practice',s,SLOTS[s].from+50)!==c&&s===3)) out.flip=1; days++; chg+=new Set(T).size; for(const c of new Set(T)){ if(last[c]!=null&&d-last[c]<3) rep++; last[c]=d } }
+      out.rep=rep; out.chg=chg/days; S.day=D0+40; out.river=at('ys','river',2,800); out.same=at('ys','river',2,900)===out.river; const J=JSON.stringify(S.wear); S.wear=JSON.parse(J); ensureWear(true); out.load=at('ys','river',2,900)===out.river;
+      S.day++; window.WX_FORCE='rain'; ensureWear(); out.rain=[at('ys','store',2,800),at('ys','river',3,1200)]; window.WX_FORCE=null; out.summer=Object.keys(S.worn.ys).includes('CIA-夏');
+      S.day=D0+44; while(dateOf(S.day).getDay()!==1) S.day++; const night=at('ys','bed_ys',4,1500); S.day++; out.wake=at('ys','bed_ys',0,365)===night; out.up=at('ys','kitchen',0,485)!==night; out.run=ITEMS[at('ys','river',0,430)].occasion;
+      wearPin(['ys'],'CIA-練3'); out.pin=[0,1,2,3].every(s=>at('ys','practice',s,SLOTS[s].from+5)==='CIA-練3');
+      for(const c in ITEMS) if(c.startsWith('CIA-')) delete ITEMS[c]; [S.day,S.slot,S.min,S.where]=JSON.parse(keep); S.wearSet={}; S.worn={}; S.wear=null; renderAll(); return out }""")
+    r.bad_if(o["rep"] or o["chg"] < 2.5 or o.get("flip"), f"自動換衣服的次數或重複不對({o})")
+    r.bad_if(o["river"] not in ("CIA-江", "CIW-外1", "CIW-外2", "CIW-外3") or not o["same"] or not o["load"] or o["rain"] != ["CIA-雨"] * 2 or o["summer"], f"自動換衣服沒有看地方、天氣或季節({o})")
+    r.bad_if(not o["wake"] or not o["up"] or o["run"] != "練習" or not o["pin"], f"起床、晨跑,或代表選的衣服不對({o})")
     # 真的點:成員欄 → 今天的衣服 → 挑一格 → 卡片 → 換上 → 改回自動
     await pg.evaluate("document.querySelectorAll('.wx-card,#news').forEach(e=>e.classList.add('hide')); for(const k of [...pausers]) setPause(k,false); setPause('ci',true); document.querySelector('#memBtn').click()")
     await pg.wait_for_timeout(700)
