@@ -313,7 +313,7 @@ function hqEdge(B,rawD,Bf,W,H,pos,cw,ch,face,P,hqM){
    頭部是把表情組疊上去的,逐個像素比顏色決定用誰的;飾品的細桿、鍊子、邊緣是半透明的,每次都被表情組的「這裡沒有人」清掉。
    改成先整塊找出「造型自己的東西」:把表情組疊在底色上,跟造型圖的原色比,差很多的地方當種子,沿著連在一起、也有差別的像素長出去(細桿、鍊子跟著帶進來)。
    這些地方只用造型圖,透明度照顏色和模型分數算;own = 造型自己的,haze = 表情組半透明的地方在造型圖裡是不是真的有髮絲(沒有就是舊底色留下的一片灰霧) */
-function headOwn(B,rawD,Bf,W,H,pos,cw,ch,nD,hqM,mask,neck,yEnd,hairZ,hair){
+function headOwn(B,rawD,Bf,W,H,pos,cw,ch,nD,hqM,mask,neck,yEnd,hairZ,hair,RS){
   const N=cw*ch, TB=Bf.tb||6, n0=TB*.8, box=boxer(cw,ch), morph=morpher(cw,ch), cl=v=>v<0?0:v>1?1:v, Y1=Math.min(ch,yEnd+70), yB=Math.min(ch,yEnd+56);
   const own=new Uint8Array(N), haze=new Float32Array(N).fill(1), d0=new Float32Array(N), db=new Float32Array(N), hm=new Float32Array(N), ok=new Uint8Array(N), near=new Uint8Array(N), m3=new Uint8Array(N), big=new Uint8Array(N), hl=new Uint8Array(N), s1=new Uint8Array(N);
   // 附近頭髮的平均顏色(表情組的實心深色)和附近確定是人的顏色
@@ -338,13 +338,14 @@ function headOwn(B,rawD,Bf,W,H,pos,cw,ch,nD,hqM,mask,neck,yEnd,hairZ,hair){
   const cloth=new Uint8Array(N), qc=[]; for(let x=0;x<cw;x++){ const p=(yEnd-1)*cw+x; if(own[p]&&hm[p]>=.9){ cloth[p]=1; qc.push(p) } }
   for(let h=0;h<qc.length;h++){ const p=qc[h], x=p%cw; for(const n of [x>0?p-1:-1,x<cw-1?p+1:-1,p-cw,p+cw]) if(n>=0&&n<yEnd*cw&&own[n]&&!cloth[n]){ cloth[n]=1; qc.push(n) } }
   if(qc.length>=300) for(const p of qc) own[p]=0; else cloth.fill(0);
+  const rs=p=>{ if(!RS) return false; const X=p%cw+pos.x, Y=((p/cw)|0)+pos.y; return X>=0&&Y>=0&&X<W&&Y<H&&RS[Y*W+X]===1&&mask[p]<LIM }; if(RS) for(let p=0;p<yEnd*cw;p++) if(ok[p]&&rs(p)){ own[p]=1; cloth[p]=0; bgz[p]=0 }
   const O=morph(own,1,false), CK=morph(cloth,2,false);
   for(let p=0;p<yB*cw;p++){ if(!ok[p]) continue; const ea=nD[p*4+3]/255, i=p*4; if(bgz[p]&&!O[p]){ haze[p]=0; B[i+3]=0; O[p]=1; continue } if(p>=yEnd*cw){ O[p]=0; continue }
     if(ea<.98) haze[p]=Math.max(nr[p]?cl((db1[p]-n0)/(n0*2.5)):0,cl((ea-.3)/.25));
     if(CK[p]){ O[p]=mask[p]<.35&&B[i+3]>=8?1:0; continue }
     if(!O[p]||mask[p]>=LIM){ O[p]=0; continue } const X=p%cw+pos.x, Y=((p/cw)|0)+pos.y, u=Y*W+X;
     let dF=45; if(sw[p]>.004){ let s=0; for(let c=0;c<3;c++) s+=(F[c][p]/sw[p]-Bf[u*3+c])**2; dF=Math.max(28,Math.min(110,Math.sqrt(s)*.8)) }
-    let a=deep[p]&&hm[p]>=.9?1:cl((db[p]-n0)/(dF-n0)); a=Math.max(a,ea*haze[p]);
+    let a=deep[p]&&hm[p]>=.9||rs(p)?1:cl((db[p]-n0)/(dF-n0)); a=Math.max(a,ea*haze[p]);
     if(!own[p]&&a<.04){ O[p]=0; continue }
     const k=Math.max(a,.12); for(let c=0;c<3;c++){ const g=Bf[u*3+c]; B[i+c]=Math.max(0,Math.min(255,g+(rawD[u*4+c]-g)/(ea>.6&&!bgz[p]?1:k))) } B[i+3]=Math.round(a*255) }
   return {own:O,haze,d0,db1,n0} }
@@ -387,6 +388,36 @@ function hqCompose(ox,W,H,rawD,Bf,m){ const im=ox.getImageData(0,0,W,H), o=im.da
     for(let c=0;c<3;c++){ const B=Bf?Bf[p*3+c]:rawD[i+c]; o[i+c]=Math.max(0,Math.min(255,(rawD[i+c]-(1-a)*B)/k)) } o[i+3]=Math.round(a*255) }
   ox.putImageData(im,0,0) }
 
+/* ---- 2026-12-27(日和的銀色皇冠缺一塊、藍白髮帶只剩碎片):髮飾的顏色跟底色太像時,去背模型會說「這裡沒有人」,後面每一步都把它當底色刪掉。
+   找位置之後先把髮飾找回來:頭是同一張畫,把表情組疊在底色上跟造型圖比,不一樣的就是造型自己的東西;連同它的外框圍起來的部分(銀色皇冠的面跟底色一模一樣,只有外框看得出來)算一塊。
+   夠厚、夠大、連著人、而且模型沒認出來的,模型分數改成「是人」。直接改 m,回傳找回來的地方(1);沒有就回傳 null,後面跟以前完全一樣 */
+function rescueHead(rawD,Bf,W,H,m,pos,cw,ch,nD,face){
+  const X0=Math.max(0,pos.x-90), X1=Math.min(W,pos.x+cw+90), Y0=Math.max(0,pos.y-40), Y1=Math.min(H,pos.y+face[1]+115), w=X1-X0, h=Y1-Y0, N=w*h; if(w<50||h<50) return null;
+  const box=boxer(w,h), morph=morpher(w,h), n0=(Bf.tb||6)*.8, hm=new Float32Array(N), ea=new Float32Array(N), D=[0,1,2].map(()=>new Float32Array(N)), S=new Uint8Array(N), M=new Uint8Array(N), body=new Uint8Array(N);
+  for(let p=0;p<N;p++){ const X=X0+p%w, Y=Y0+((p/w)|0), q=Y*W+X, x=X-pos.x, y=Y-pos.y, e=x>=0&&y>=0&&x<cw&&y<ch?(y*cw+x)*4:-1, a=e<0?0:nD[e+3]/255; hm[p]=m[q]; ea[p]=a; for(let c=0;c<3;c++) D[c][p]=rawD[q*4+c]-(a?nD[e+c]*a+Bf[q*3+c]*(1-a):Bf[q*3+c]) }
+  const V=D.map(A=>box(A,1)), dv=new Float32Array(N), hx=new Uint8Array(N);
+  // 附近頭髮的顏色(表情組的實心深色);顏色落在「頭髮色和底色之間」的是飄出來的髮絲,不是飾品
+  const hw=new Float32Array(N), HC=[0,1,2].map(()=>new Float32Array(N)), G=[0,0,0]; let gn=0; for(let p=0;p<N;p++){ if(ea[p]<.98) continue; const e=((Y0+((p/w)|0)-pos.y)*cw+X0+p%w-pos.x)*4; if(gray(nD,e)<165){ hw[p]=1; gn++; for(let c=0;c<3;c++){ HC[c][p]=nD[e+c]; G[c]+=nD[e+c] } } }
+  if(gn<200) return null; const hn=box(hw,18), HH=HC.map(A=>box(A,18)), RV=[0,1,2].map(c=>{ const A=new Float32Array(N); for(let p=0;p<N;p++){ const q=(Y0+((p/w)|0))*W+X0+p%w; A[p]=rawD[q*4+c]-Bf[q*3+c] } return box(A,1) });
+  for(let p=0;p<N;p++){ const q=(Y0+((p/w)|0))*W+X0+p%w; let t=0,l=0; const u=[0,0,0]; for(let c=0;c<3;c++){ u[c]=(hn[p]>.004?HH[c][p]/hn[p]:G[c]/gn)-Bf[q*3+c]; t+=RV[c][p]*u[c]; l+=u[c]*u[c] } const k=l>100?Math.max(0,Math.min(1.3,t/l)):0; if(k>.05){ let e=0; for(let c=0;c<3;c++) e+=(RV[c][p]-k*u[c])**2; if(e<30*30) hx[p]=1 } }
+ for(let p=0;p<N;p++){ dv[p]=Math.hypot(V[0][p],V[1][p],V[2][p]); if(hm[p]>=.9||ea[p]>=.9) body[p]=S[p]=1; if(hm[p]<.9&&dv[p]>Math.max(n0*2.2,11)+ea[p]*30) M[p]=S[p]=1 }
+  // 外框接起來(斷 4 px 以內),圍在裡面的補滿;外框要有四成以上是髮飾自己的(頭髮和脖子圍出來的空隙不算)
+  const C=morph(morph(S,2,false),2,true); for(let p=0;p<N;p++) if(S[p]) C[p]=1;
+  const fillD=new Uint8Array(N), seen=new Uint8Array(N), nb=(p,f)=>{ const x=p%w; if(x>0) f(p-1); if(x<w-1) f(p+1); if(p>=w) f(p-w); if(p<N-w) f(p+w) };
+  for(let p0=0;p0<N;p0++){ if(C[p0]||seen[p0]) continue; const c=[p0]; seen[p0]=1; let out=0,e=0,o=0; for(let i=0;i<c.length;i++){ const p=c[i], x=p%w; if(x===0||x===w-1||p<w||p>=N-w) out=1; nb(p,n=>{ if(C[n]){ e++; if(!body[n]) o++; return } if(!seen[n]){ seen[n]=1; c.push(n) } }) }
+    if(!out&&c.length<=1600&&o>=e*.4) for(const p of c) C[p]=fillD[p]=1 }
+  // 真的髮飾一定有一部分跟底色差很多(白、銀的亮面、花樣)。頭髮外圍一圈淡淡的光暈只差一點點,不算:只從差很多的地方出發,沿著明顯的地方和補滿的面長出去
+  const T=new Uint8Array(N), Q=new Uint8Array(N); for(let p=0;p<N;p++){ const t=C[p]&&hm[p]<.9&&(M[p]||ea[p]<.9); if(t&&(dv[p]>26&&!hx[p]||fillD[p])) T[p]=1; if(t&&M[p]&&dv[p]>45&&!hx[p]) Q[p]=1 }
+  const U=new Uint8Array(N); for(let p=0;p<N;p++) U[p]=T[p]||body[p]?1:0; const O=morph(morph(U,2,true),2,false); for(let p=0;p<N;p++) if(!T[p]) O[p]=0;
+  const near=morph(body,3,false), R=new Uint8Array(W*H), s2=new Uint8Array(N), dbg=[]; let any=0;
+  for(let p0=0;p0<N;p0++){ if(!O[p0]||s2[p0]) continue; const c=[p0]; s2[p0]=1; let touch=0,st=0,ss=0,lost=0,bx=[1e9,1e9,0,0]; for(let i=0;i<c.length;i++){ const p=c[i], x=p%w, y=(p/w)|0; if(near[p]) touch++; if(Q[p]) st++; if(hm[p]<.5) lost++; ss+=dv[p]; bx=[Math.min(bx[0],x),Math.min(bx[1],y),Math.max(bx[2],x),Math.max(bx[3],y)]; nb(p,n=>{ if(O[n]&&!s2[n]){ s2[n]=1; c.push(n) } }) }
+    const ok=c.length>=90&&touch>=4&&st>=40&&lost>=40&&(bx[1]+bx[3])/2+Y0<pos.y+face[1]+55;   // 中心在下巴以下的是肩膀和領口(底模的肩膀比較寬),不是髮飾
+     if(c.length>=30) dbg.push([ok?1:0,c.length,touch,st,lost,Math.round(ss/c.length),bx[0]+X0,bx[1]+Y0,bx[2]+X0,bx[3]+Y0]);
+    if(ok){ any=1; for(const p of c) R[(Y0+((p/w)|0))*W+X0+p%w]=1 } }
+  window.__RZ=dbg; if(!any) return null;
+  for(let p=0;p<W*H;p++) if(R[p]) m[p]=1;
+  return R }
+
 /* ---- 主流程:一張造型圖 → 六張表情立繪 ---- */
 async function makeSprites(mid,imgURL,pose){
   const m=byId(mid), f=m.f, [cw,ch]=CROP[f], face=FACE[f];
@@ -395,12 +426,12 @@ async function makeSprites(mid,imgURL,pose){
   const rawD=ox.getImageData(0,0,W,H).data.slice();       // 去背前的原色(邊緣用)
   let keyed=false, Bf=null, hq=false, hqM=null; if(!hasAlpha(ox,W,H)){ Bf=keyOut2(ox,W,H); keyed=true;
     if(window.hqCutOn()){ try{ const src=canvas(W,H); src.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(rawD),W,H),0,0); const m=await hqMask(src,W,H); hqCompose(ox,W,H,rawD,Bf,m); hq=true; hqM=m }catch(e){ window.logErr?.("高品質去背",e) } } }
-  const oD=ox.getImageData(0,0,W,H).data;
+  let oD=ox.getImageData(0,0,W,H).data;
   // 表情組放大回原圖比例
   const ex={}, exI={}; for(const e of EXS){ const im=await loadImg(`assets/chara/${f}_${e}.webp`); exI[e]=im; const c=canvas(cw,ch); c.getContext("2d").drawImage(im,0,0,cw,ch); ex[e]=c }
   const K=Math.max(1,Math.min(2,Math.round(exI.neutral.naturalHeight/ch)));   // 表情組是 2 倍高清時,換衣立繪也輸出 2 倍
   const nD=ex.neutral.getContext("2d",{willReadFrequently:true}).getImageData(0,0,cw,ch).data;
-  const pos=locate(oD,W,H,nD,cw,ch,face);
+  const pos=locate(oD,W,H,nD,cw,ch,face), RS=hqM?rescueHead(rawD,Bf,W,H,hqM,pos,cw,ch,nD,face):null; if(RS){ hqCompose(ox,W,H,rawD,Bf,hqM); oD=ox.getImageData(0,0,W,H).data }
   /* 手伸出表情組的框時(揮手、比手勢):左右各多留一樣寬的透明邊,把手完整留下來(2026-10-29 使用者回報手被切掉)。
      兩邊留一樣寬,立繪的中心不變,眨眼層、殘影層照原本的位置對得上;沒有伸出去的就跟以前一樣寬 */
   const PAD=(()=>{ const y0=Math.max(0,pos.y), y1=Math.min(H,pos.y+ch), cnt=new Uint16Array(W);
@@ -419,7 +450,7 @@ async function makeSprites(mid,imgURL,pose){
   if(keyed) await fuseWithPrior(bD.data,rawD,Bf,W,H,pos,cw,ch,f,face,pose,nD,hqM);
   /* 2026-12-23(使用者回報日和領口有白塊):頭部以下(下巴往下)疊表情組時,表情組是白 T 站姿。白 T 和膚色只差一點點,會被當成「同一張畫」而疊上白領口;
      姿勢不同時,站姿的肩膀也會疊到旁邊的空白處。先比對一小塊的平均顏色,確定真的是同一張畫才疊 */
-  const OW=keyed&&hqM?headOwn(bD.data,rawD,Bf,W,H,pos,cw,ch,nD,hqM,mask,face[1]+55,Math.min(ch,face[1]+115),morpher(cw,ch)(hairCore(nD,cw,ch,face),30,false),morpher(cw,ch)(hairCore(nD,cw,ch,face),10,false)):null;
+  const OW=keyed&&hqM?headOwn(bD.data,rawD,Bf,W,H,pos,cw,ch,nD,hqM,mask,face[1]+55,Math.min(ch,face[1]+115),morpher(cw,ch)(hairCore(nD,cw,ch,face),30,false),morpher(cw,ch)(hairCore(nD,cw,ch,face),10,false),RS):null;
   const NECK=face[1]+55, HB=Math.min(ch,face[1]+171), KEEP=new Uint8Array(cw*ch); if(keyed){
     const M=[0,1,2].map(()=>new Float32Array(cw*HB)), N=new Uint8Array(cw*HB), k=3;
     for(let p=0;p<cw*HB;p++){ const i=p*4; if(bD.data[i+3]>=200&&nD[i+3]>=200){ N[p]=1; for(let c=0;c<3;c++) M[c][p]=bD.data[i+c]-nD[i+c] } }
@@ -476,7 +507,7 @@ async function makeSprites(mid,imgURL,pose){
   return {sprites:out,faces,fat,pos,keyed,err:pos.err,pad:PAD,hq};
 }
 
-window.__makeSprites=makeSprites; window.__keyOut2=keyOut2;   // 測試用(r5_sprite.py、去背比較)
+window.__makeSprites=makeSprites; window.__rescueHead=rescueHead; window.__keyOut2=keyOut2;   // 測試用(r5_sprite.py、去背比較)
 /* ---- 遊戲讀取:DYN[code@mid][表情] = 物件網址 ---- */
 const DYN={}, LOADING=new Set(); window.DYN=DYN;
 function toBlobURL(u){const [h,b]=u.split(","),mime=h.match(/:(.*?);/)[1],bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:mime}))}
