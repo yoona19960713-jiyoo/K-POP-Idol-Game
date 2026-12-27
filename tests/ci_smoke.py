@@ -1983,7 +1983,7 @@ async def g_fanclub(r):
     await pg.evaluate("document.querySelector('[data-fanc=color]').click()"); await pg.wait_for_timeout(500)
     L = await pg.evaluate(_STEP, 0); r.bad_if(len(L) < 5, f"應援色會議沒有演完 {L}"); await pg.wait_for_selector(".fccol", timeout=5000); await pg.wait_for_timeout(400); await r.audit("選應援色", ".tzw")
     await pg.evaluate("document.querySelector('[data-c=sky]').click(); document.querySelector('[data-s=rose]').click(); document.querySelector('.tzpub').click()"); await pg.wait_for_timeout(400)
-    a = await pg.evaluate("({c:S.fanc.color,s:S.fanc.stick,n:fancColor().n,svg:fancStick().includes('6C9BFF'),post:S.phone.feed.some(f=>f.code==='fanc-color'),fan:fanPosts().some(p=>p.text.includes('夜空')),raw:JSON.stringify([S.phone.feed,S.phone.threads.group,fanPosts()]).match(/\\{(色|燈|名|粉絲名|歌名)\\}/)})")
+    a = await pg.evaluate("({c:S.fanc.color,s:S.fanc.stick,n:fancColor().n,svg:fancStick()==='assets/fan/rose_sky.webp',post:S.phone.feed.some(f=>f.code==='fanc-color'),fan:fanPosts().some(p=>p.text.includes('夜空')),raw:JSON.stringify([S.phone.feed,S.phone.threads.group,fanPosts()]).match(/\\{(色|燈|名|粉絲名|歌名)\\}/)})")
     r.bad_if(a != {"c": "sky", "s": "rose", "n": "夜空", "svg": True, "post": True, "fan": True, "raw": None}, f"選完應援色不對 {a}")
     # 口號:沒訂喊名字;最多三個地方;轉播出現字
     tl = "(()=>{ const T=FANC.titles()[0].T; return fancChants(T,songTimeline(T)).map(x=>x.k) })()"

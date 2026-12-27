@@ -3074,12 +3074,12 @@ dialog.set.sqzd{width:min(820px,96vw);max-height:96vh}
 /* 粉絲文化(fanclub.js) */
 .tzw.fc{background:radial-gradient(90% 120% at 82% 0,#7A3B52 0,#40202F 45%,#1D0F18 100%)}.tzw.fc>.bk{position:absolute;inset:0;z-index:-1;background:50% 40%/cover}.tzw.fccol,.tzw.fcch{isolation:isolate}.tzw.fcch>.bk{filter:brightness(.7)}
 .fccol>canvas{position:absolute;z-index:-1;left:0;right:0;bottom:0;width:100%;height:46%}
-.fccol .big{position:absolute;left:13cqw;top:9.5cqw;height:44cqw;rotate:-9deg;filter:drop-shadow(0 0 2.6cqw var(--c))}.fccol .big svg{height:100%;display:block}
+.fccol .big{position:absolute;left:9cqw;top:6cqw;height:50cqw;rotate:-9deg;filter:drop-shadow(0 0 1.6cqw color-mix(in srgb,var(--c) 55%,transparent))}.fccol .big img{height:100%;display:block}
 .fccol .pn{position:absolute;right:2.2cqw;top:8cqw;bottom:1.5cqw;width:46cqw;box-sizing:border-box;padding:1.2cqw 1.8cqw;border-radius:1.4cqw;background:rgba(18,8,14,.84);display:flex;flex-direction:column;gap:.7cqw}
 .fccol h4{margin:0;font-size:max(1.6cqw,11px);font-weight:500;color:#F0DCE4}.fccol .cs{display:grid;grid-template-columns:repeat(6,1fr);gap:.5cqw}
 .fccol .cs button{min-height:44px;padding:.5cqw 0 0;background:none;font-size:max(1.5cqw,10.5px)}.fccol .cs b{display:block;width:4.2cqw;height:4.2cqw;margin:0 auto .7cqw;border-radius:50%}.fccol .cs .on b{box-shadow:0 0 0 .3cqw #1D0F18,0 0 0 .65cqw #fff}
 .fccol .ls{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:1cqw}.fccol .ls button{min-height:0;padding:.6cqw 0;border-radius:1cqw;background:rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5cqw;font-size:max(1.5cqw,10.5px)}
-.fccol .ls svg{flex:1;min-height:0}.fccol .ls .on{background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 .3cqw #fff}
+.fccol .ls i{flex:1;min-height:0;width:100%;overflow:hidden;position:relative}.fccol .ls img{position:absolute;left:50%;top:0;height:170%;transform:translateX(-50%)}.fccol .ls .on{background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 .3cqw #fff}
 .tzw.fccol>.bk:after{content:"";position:absolute;inset:0;background:var(--c);mix-blend-mode:color;opacity:.8}.fccol .pn p{margin:0;min-height:3em;font-size:max(1.6cqw,11px);line-height:1.5}.fccol .pn p b{display:inline;margin-right:.6cqw;color:#FFC9D8}
 .fcch .ch{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:1.1cqw}.fcch .ch button{padding:1cqw 1.8cqw;border-radius:1.1cqw;text-align:left;background:rgba(18,8,14,.78)}.fcch .ch .on{box-shadow:0 0 0 .3cqw var(--c)}
 .fcch .ch small{display:block;margin-bottom:.7cqw;font-size:max(1.5cqw,10.5px);color:#F0C6D4}.fcch .ch b{font-size:max(2.3cqw,15px);font-weight:600;line-height:1.35}.fcch .ch button:not(.on) b{color:rgba(255,255,255,.66);font-weight:400}.fcch .ch button:disabled{opacity:.45}
@@ -3098,7 +3098,7 @@ dialog.set.sqzd{width:min(820px,96vw);max-height:96vh}
 .fcbar b{display:block;font-size:max(.95cqw,11px);font-weight:600;white-space:nowrap}.fcbar small{display:block;margin-top:.25cqw;font-size:max(.8cqw,9.5px);color:#7E7084;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fcbar .dot{position:absolute;right:.4cqw;top:.4cqw;width:8px;height:8px;border-radius:50%;background:#E3447C}
 .sp2-fan,.cnchant{position:absolute;left:50%;z-index:23;white-space:nowrap;font-weight:800;color:#fff;letter-spacing:.06em;text-shadow:0 0 .35em var(--fan,#FF8DB0),0 0 1em var(--fan,#FF8DB0),0 2px 5px rgba(0,0,0,.75);opacity:0;transform:translateX(-50%);pointer-events:none}
 .sp2-fan{bottom:104px;font-size:clamp(18px,3cqw,34px)}.cnchant{bottom:9cqw;font-size:clamp(20px,3.6cqw,42px)}.sp2-fan.on,.cnchant.on{opacity:1;animation:fcshout .32s cubic-bezier(.2,1.5,.4,1) both}
-.cnstick{position:absolute;left:50%;bottom:2cqw;height:22cqw;opacity:0;transform:translateX(-50%) rotate(-10deg);transform-origin:50% 100%;pointer-events:none;filter:drop-shadow(0 0 1.6cqw var(--fan))}.cnstick svg{height:100%;display:block}.cnstick.on{opacity:1;animation:fcwave 1.3s ease-in-out infinite alternate}
+.cnstick{position:absolute;left:50%;bottom:-6cqw;height:36cqw;opacity:0;transform:translateX(-50%) rotate(-10deg);transform-origin:50% 100%;pointer-events:none;filter:drop-shadow(0 0 1.6cqw var(--fan))}.cnstick img{height:100%;display:block}.cnstick.on{opacity:1;animation:fcwave 1.3s ease-in-out infinite alternate}
 @keyframes fcshout{from{transform:translateX(-50%) scale(.7)}to{transform:translateX(-50%) scale(1)}}@keyframes fcwave{from{transform:translateX(-50%) rotate(-12deg)}to{transform:translateX(-50%) rotate(12deg)}}
 @media (prefers-reduced-motion:reduce){.sp2-fan.on,.cnchant.on,.cnstick.on,.fclet.live p{animation:none}}
 .cntint{position:absolute;inset:0;width:100%;height:100%}

@@ -23,13 +23,9 @@ window.fancCan=can;
 const colorOf=()=>TX.colors.find(c=>c.k===S.fanc?.color)||null, stickOf=()=>TX.sticks.find(s=>s.k===S.fanc?.stick)||null;
 window.fancColor=()=>colorOf();
 const F=(t,v={})=>F0(String(t).replace(/\{(色|燈|歌名|名)\}/g,(m,k)=>v[k]??({色:colorOf()?.n,燈:stickOf()?.n}[k])??m));
-const HANDLE='<rect x="42" y="96" width="16" height="70" rx="7" fill="#F6EDF2"/><rect x="42" y="118" width="16" height="6" fill="var(--c)"/><rect x="36" y="90" width="28" height="10" rx="5" fill="#fff"/>';
-const GLOBE='<circle cx="50" cy="48" r="42" fill="var(--c)" fill-opacity=".34" stroke="#fff" stroke-opacity=".75" stroke-width="2"/>';
-const HEAD={star:GLOBE+'<path d="M50 16l9.5 21.500 23.500 2.300-17.700 15.600 5.200 23L50 66.300 29.500 78.400l5.200-23L17 39.800l23.500-2.300z" fill="#fff"/>',
-  rose:GLOBE+'<g fill="#fff"><circle cx="50" cy="30" r="15" opacity=".75"/><circle cx="68" cy="44" r="15" opacity=".75"/><circle cx="61" cy="65" r="15" opacity=".75"/><circle cx="39" cy="65" r="15" opacity=".75"/><circle cx="32" cy="44" r="15" opacity=".75"/><circle cx="50" cy="49" r="11"/></g>',
-  ring:'<circle cx="50" cy="48" r="36" fill="none" stroke="var(--c)" stroke-width="13"/><circle cx="50" cy="48" r="36" fill="none" stroke="#fff" stroke-width="3"/><circle cx="50" cy="48" r="12" fill="#fff"/>'};
-const stickSVG=(k,c)=>`<svg viewBox="0 0 100 170" aria-hidden="true" style="--c:${c}">${HANDLE}${HEAD[k]}</svg>`;
-window.fancStick=()=>{ const c=colorOf(), s=stickOf(); return c&&s?stickSVG(s.k,c.c):"" };
+/* 手燈的圖(2026-12-27 重做):三款 × 六色,用 3D 算好的去背圖,做法在 tools/手燈/ */
+const stickURL=(k,c)=>`assets/fan/${k}_${c}.webp`, stickImg=(k,c)=>`<img src="${stickURL(k,c)}" alt="" draggable="false">`;
+window.fancStick=()=>{ const c=colorOf(), s=stickOf(); return c&&s?stickURL(s.k,c.k):"" };
 /* ---------- 應援口號 ---------- */
 const titles=()=>{ const seen=new Set(); return (window.SONGS_API?.albums?.()||[]).slice().reverse().map(a=>{ const L=(a.tracks||[]).filter(t=>!t.inst), T=L.find(t=>t.id===a.title)||L[0]; return T&&{T,now:!a.released} }).filter(x=>x&&!seen.has(x.T.id)&&seen.add(x.T.id)) };
 const words=(T,s,i)=>F(s.o[i],{歌名:T.name||"主打歌"});
@@ -105,7 +101,7 @@ function pickColor(){ window.closePhone?.(); const t=X(), had=colorOf(); SEL={c:
   page("fccol",`<div class="bk" style="background-image:url(assets/bg/concert_hall.webp)"></div><canvas></canvas>${head("應援色和手燈",had?"想換的話,現在也可以":"五個人都在等你決定")}<div class="big"></div><div class="pn"><h4>應援色</h4><div class="cs">${TX.colors.map(c=>`<button data-c="${c.k}"><b style="background:${c.c}"></b>${c.n}</button>`).join("")}</div><h4>手燈</h4><div class="ls">${TX.sticks.map(s=>`<button data-s="${s.k}"></button>`).join("")}</div><p></p><button class="tzpub">就決定是這個</button></div>`,"應援色和手燈");
   CV=W.querySelector("canvas"); let last="";
   const draw=()=>{ const c=TX.colors.find(q=>q.k===SEL.c), m=byId(c.by); W.style.setProperty("--c",c.c); W.querySelectorAll("[data-c]").forEach(b=>{ const on=b.dataset.c===SEL.c; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on) });
-    W.querySelectorAll("[data-s]").forEach(b=>{ const s=TX.sticks.find(q=>q.k===b.dataset.s), on=s.k===SEL.s; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); b.innerHTML=stickSVG(s.k,c.c)+s.n }); W.querySelector(".big").innerHTML=stickSVG(SEL.s,c.c);
+    W.querySelectorAll("[data-s]").forEach(b=>{ const s=TX.sticks.find(q=>q.k===b.dataset.s), on=s.k===SEL.s; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); b.innerHTML=`<i>${stickImg(s.k,c.k)}</i>${s.n}` }); W.querySelector(".big").innerHTML=stickImg(SEL.s,c.k);
     W.querySelector(".pn p").innerHTML=last==="s"?esc(TX.sticks.find(q=>q.k===SEL.s).d):`<b>${m.n}</b>「${esc(c.q)}」`; sea(c.c) };
   W.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{ SEL.c=b.dataset.c; last="c"; draw() }); W.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{ SEL.s=b.dataset.s; last="s"; draw() });
   W.querySelector(".tzpub").onclick=()=>{ const first=!colorOf(); t.color=SEL.c; t.stick=SEL.s; if(first){ t.asked=S.day; window.phonePost?.({id:TX.colorPost.id,lines:[[TX.colorPost.id,F(TX.colorPost.t)]],code:"fanc-color"}); window.phoneSay?.("group",TX.colorChat.map(l=>[l[0],F(l[1]),l[2]])) }
