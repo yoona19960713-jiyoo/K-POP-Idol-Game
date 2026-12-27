@@ -438,8 +438,8 @@ function tipFit(rawD,Bf,W,H,m,pos,cw,ch,nD,face){
   { const F=()=>new Float32Array(N), RD=[F(),F(),F()], HC=[F(),F(),F()], hw=F(), S1=F(), S2=F(), so=new Uint8Array(N), G=[0,0,0]; let gn=0;
     for(let p=0;p<N;p++){ const q=Qo(p); let d=0; for(let k=0;k<3;k++){ RD[k][p]=rawD[q*4+k]-Bf[q*3+k]; d+=RD[k][p]**2 } if(d>40*40) so[p]=1; if(E[p*4+3]>=.98&&gray(E,p*4)<165){ hw[p]=1; gn++; for(let k=0;k<3;k++){ HC[k][p]=E[p*4+k]; G[k]+=E[p*4+k] } } }
     if(gn>=200){ const RV=RD.map(A=>box(A,1)), hn=box(hw,18), HH=HC.map(A=>box(A,18)), T=morph(morph(morph(so,2,true),2,false),3,false);
-      for(let p=0;p<N;p++){ if(Math.hypot(RV[0][p],RV[1][p],RV[2][p])<22) continue; const u=[0,0,0], q=Qo(p)*3; let t=0,l=0,e=0; for(let k=0;k<3;k++){ u[k]=(hn[p]>.004?HH[k][p]/hn[p]:G[k]/gn)-Bf[q+k]; t+=RV[k][p]*u[k]; l+=u[k]*u[k] } const z=l>100?Math.max(0,Math.min(1.3,t/l)):0; for(let k=0;k<3;k++) e+=(RV[k][p]-z*u[k])**2; if(z>.05&&e<900) S1[p]=1; else S2[p]=1 }
-      const a1=box(S1,4), a2=box(S2,4); for(let p=(pos.y+16)*w;p<N;p++) if(c[p]&&!T[p]&&E[p*4+3]<.98&&a1[p]>a2[p]*1.5) c[p]=0 } }
+      for(let p=0;p<N;p++){ if(Math.hypot(RV[0][p],RV[1][p],RV[2][p])<22) continue; const u=[0,0,0], q=Qo(p)*3; let t=0,l=0,e=0; for(let k=0;k<3;k++){ u[k]=(hn[p]>.004?HH[k][p]/hn[p]:G[k]/gn)-Bf[q+k]; t+=RV[k][p]*u[k]; l+=u[k]*u[k] } const z=l>100?Math.max(0,Math.min(1.3,t/l)):0; for(let k=0;k<3;k++) e+=(RV[k][p]-z*u[k])**2; if(z>.3&&e<900) S1[p]=1; else if(z<=.05||e>=900) S2[p]=1 }
+      const a1=box(S1,4), a2=box(S2,4); for(let p=(pos.y+16)*w;p<N;p++) if(c[p]&&!T[p]&&E[p*4+3]<.98&&a1[p]>.12&&a1[p]>a2[p]*2) c[p]=0 } }
   // 只要夠厚的(頭髮外圍的一兩 px 誤差不算),而且一路連到框外的那幾塊
   const O1=morph(morph(c,1,true),1,false); let O=morph(morph(c,2,true),2,false); for(let p=0;p<N;p++) O[p]=c[p]&&(O[p]||O1[p]&&(p<(pos.y+16)*w||ds[p]>70))?1:0;   // 蝴蝶結的圈比較細,框附近放寬到 3 px
   for(let k=0;k<6;k++){ const g=morph(O,1,false); for(let p=0;p<N;p++) O[p]=g[p]&&c[p]&&(k<2||E[p*4+3]<.5)?1:O[p] }
