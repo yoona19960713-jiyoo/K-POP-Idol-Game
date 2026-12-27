@@ -36,6 +36,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   雲端用量  用到七成時提醒一次、選單的「!」看過就消失;檢查沒在用的舊圖只數不刪(2026-12-26)
   存檔安全  新裝置先玩再登入、本機存檔壞掉、上傳後沒收到回覆、兩個分頁、重新開始、同一天的備份、小功能出錯、空間滿、台灣時區(2026-12-26 健檢)
   圖庫      這台沒有的衣服圖先讀公開圖庫,內容跟編號對得上才用;圖庫沒有、壞掉、連不上都照舊讀雲端(2026-12-27)
+  免費次數  雲端每天的免費次數用完:說清楚幾點恢復、衣服清單不動、不寫回雲端、不一直重試,恢復後照常;快用完先提醒;換掉的圖直接刪不先讀(2026-12-27)
   清舊圖    備份寫進資料夾、讀回來比對才算數;只刪備份過的,刪之前重新看雲端,現在有人用的、三天內的、不完整的都留著(2026-12-26)
   存檔備份  手動備份 → 回到那一份(回去前先另外備份目前的進度)(2026-11-30)
   停頓      對話、演唱會、過場的圖都先備好再出現(A55 自測的停頓,2026-12-25)
@@ -44,6 +45,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   場合服裝  節日、機場、頒獎典禮的衣服在對應的日子自動換上;頒獎出國、宣傳期後的海外行程、典禮晚上的場景與結果卡片(2026-12-26)
   紀錄與一鍵工具  出道後不辦月評、三冠王/大滿貫/一週全殺、獎盃牆「紀錄」、一鍵效能自測不動存檔、一鍵匯出給大腦的 ZIP(2026-11-30)
   衣服記憶體  看過很多套衣服後,最久沒用的會從記憶體放掉;畫面上的、每日穿搭的、剛用過的不動,之後再穿會重新讀回來(2026-12-26)
+  衣櫃搜尋  名稱、場合、成員、顏色、標籤、沒有空格的寫法;和分類一起用;注音組字、重畫時不斷;不多讀圖;手機鍵盤打開(2026-12-27)
   會動的相簿  清單、影片、CG 圖三邊對得上;戀愛紀念、雙人、回憶打開後影片真的在播,關得掉(2026-12-26)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -1252,6 +1254,53 @@ async def g_gallery(r):
     r.notes.append("圖庫 1 張、改讀雲端 4 張,內容都一樣")
 
 
+async def g_quota(r):
+    """雲端每天的免費次數用完(假的 Firestore 回 429):使用者手機遇過「HTTP 429」、衣服的圖出不來。"""
+    import base64, hashlib
+    from urllib.parse import unquote, urlparse
+    M, sec, fs0, _, _ = _fs_mock()
+    url = lambda i: "data:image/webp;base64," + base64.b64encode(bytes([i]) * 3000).decode()
+    H = {i: hashlib.sha256(url(i).encode()).hexdigest()[:32] for i in range(1, 5)}
+    full, seen = [True], []
+    async def fs(route):
+        rq = route.request; path = unquote(urlparse(rq.url).path); k = path.split("/")[-1]; seen.append((rq.method, k))
+        if full[0]:
+            e = {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": "Quota exceeded."}}
+            return await route.fulfill(status=429, json=[e] if ":runQuery" in path else e)
+        if "/blobs/" in path and rq.method == "GET":
+            i = next((i for i in H if H[i] == k), 0)
+            return await route.fulfill(json={"name": k, "fields": {"m": {"stringValue": "image/webp"}, "b": {"bytesValue": url(i).split(",")[1]}, "n": {"integerValue": "1"}}})
+        await fs0(route)
+    await r.ctx.route("https://securetoken.googleapis.com/**", sec)
+    await r.ctx.route("https://firestore.googleapis.com/**", fs)
+    await r.ctx.route("https://yoona19960713-jiyoo.github.io/**", lambda route: route.abort())
+    await r.ctx.add_init_script("window.USE_WAIT=1e9;localStorage.setItem('kpopSync.cfg',JSON.stringify({apiKey:'k',projectId:'p'}));localStorage.setItem('kpopSync.auth',JSON.stringify({uid:'U',email:'a@b.c',refreshToken:'R'}))")
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    await pg.evaluate("window.__t=[]; { const o=toast2; toast2=t=>{ __t.push(t); o(t) } } ITEMS={'LOOK-T':{code:'LOOK-T',kind:'look',type:'solo',seasons:[],members:{}}}; localStorage.setItem('kpopGame.itemsFmt','2'); quotaSaid=''")
+    seen.clear(); await pg.evaluate("syncAll(true)")
+    t = await pg.evaluate("__t")
+    r.bad_if(len(t) != 1 or "免費次數用完" not in t[0] or "後會恢復" not in t[0] or "429" in t[0], f"用完時的說明不清楚({t})")
+    r.bad_if(await pg.evaluate("Object.keys(ITEMS).join()") != "LOOK-T", "用完時衣服清單不見了")
+    r.bad_if(any(m != "GET" and ":runQuery" not in k for m, k in seen), f"用完時還寫了雲端({seen})")
+    await pg.evaluate("quotaAt=0; __t.length=0"); seen.clear()
+    got = await pg.evaluate("async H=>{ const o=[]; for(const h of H) o.push(await getBlob('blob:'+h,true)); return o }", [H[1], H[2], H[3]])
+    t = await pg.evaluate("__t")
+    r.bad_if(got != ["", "", ""] or len(seen) != 1, f"用完後還一直向雲端要圖({len(seen)} 次)")
+    r.bad_if(len(t) != 1 or "衣服都還在" not in t[0], f"圖出不來時沒有說明,或重複說({t})")
+    full[0] = False   # 恢復
+    r.bad_if(await pg.evaluate("h=>{ quotaAt=Date.now()-601000; return getBlob('blob:'+h,true) }", H[1]) != url(1), "恢復後讀不到圖")
+    a = await pg.evaluate("()=>{ __t.length=0; OPS={d:opDay(),r:34000,w:0,x:0}; opWarn(); OPS.r=35500; opWarn(); opWarn(); OPS.r=45100; opWarn(); return __t }")
+    r.bad_if(len(a) != 2 or "71%" not in a[0] or "90%" not in a[1], f"快用完的提醒不對({a})")
+    seen.clear()   # 換掉的圖:這台知道是新格式,直接刪
+    await pg.evaluate("async ([h,s])=>{ await IDB.set('blob:'+h,s); await IDB.set('blobsV2',[h]); await dropBlobs(new Set([h]),true) }", [H[4], url(4)])
+    r.bad_if([x for x in seen if x[1].startswith(H[4])] != [("DELETE", H[4])], f"刪換掉的圖時多讀了雲端({seen})")
+    r.bad_if(await pg.evaluate("h=>IDB.get('blob:'+h)", H[4]) is not None, "換掉的圖還留在這台")
+    await pg.evaluate("localStorage.removeItem('kpopGame.errlog')")   # 同步失敗會記一筆,是正常的
+    r.notes.append("說明清楚、清單不動、不重試、恢復後照常")
+
+
 async def g_safe(r):
     """存檔安全(2026-12-26 健檢):以前會弄丟進度、或讓遊戲停住的情況。每一種都開一個乾淨的瀏覽器。"""
     K = "projects/p/databases/(default)/documents/users/U/"
@@ -2204,6 +2253,74 @@ async def g_dynmem(r):
     r.bad_if(not await pg.evaluate("(async()=>{ const im=new Image(); im.src=spr('ys','MEM-2','smile'); await im.decode(); return im.src.startsWith('blob:')&&im.naturalWidth===60 })()"), "放掉的衣服再穿時沒有讀回來")
     await pg.evaluate("document.querySelector('#memT').remove()")
 
+async def g_closetfind(r):
+    """2026-12-27:衣櫃的搜尋框。放 300 套假造型,只算文字,看得到的卡片才讀圖。"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    await pg.evaluate("""()=>{ if(!Object.keys(WMEM||{}).length) WMEM=Object.fromEntries(M.map((m,i)=>['m'+(i+1),m.id]));
+      const sl=id=>Object.keys(WMEM).find(k=>WMEM[k]===id), mk=(code,name,occasion,who,x={})=>{ ITEMS[code]={kind:'look',type:who.length>1?'group':'solo',code,name,occasion,seasons:[],tags:[],concept:'',updatedAt:1,...x,
+        members:Object.fromEntries(who.map(w=>[sl(w),{outfit:x.outfit||'plain cotton',img:'blob:'+code}]))} };
+      for(let i=0;i<300;i++) mk('CIX-'+i,'測試'+i,'練習',['ys']);
+      mk('CIF-1','外婆的棉被','日常・睡衣',['he'],{seasons:['冬'],outfit:'Dusty pink quilted set'}); mk('CIF-2','丁香花苞','日常・睡衣',['ys'],{seasons:['春']});
+      mk('CIF-3','紫陽花','日常・外出',['hy'],{tags:['雨天','淡藍'],concept:'梅雨季的鐮倉<b>'}); mk('CIF-4','荒野公路','打歌舞台',['ys','tr','hy','he','hr']);
+      warmThumbs=async()=>{};   // 閒置時在背景先做縮圖的那支,不是搜尋讀的
+      window.__th=0; getThumb=async()=>{ window.__th++; return '' } }""")
+    await pg.evaluate("openFac('wardrobe')")
+    await pg.wait_for_function(SHOWN, arg="#facility", timeout=8000)
+    await pg.wait_for_timeout(500)
+    names = "()=>[...document.querySelectorAll('#facBody .wcard')].map(c=>c.dataset.look).filter(c=>c.startsWith('CI')).join(',')"
+    find = "q=>{ document.querySelector('#wQ').value=q; runFind(); return (" + names + ")() }"
+    for q, want in [("外婆", "CIF-1"), ("夏恩的粉色睡衣", "CIF-1"), ("冬天 睡衣", "CIF-1"), ("雨天", "CIF-3"), ("藍色", "CIF-3"), ("鐮倉", "CIF-3"), ("打歌服", "CIF-4"), ("泰梨", "CIF-4"), ("ＣＩＦ-2", "CIF-2"), ("沒有這件", "")]:
+        got = await pg.evaluate(find, q)
+        r.bad_if(got != want, f"衣櫃搜尋「{q}」應該是 {want or '沒有'},結果是 {got[:80] or '沒有'}")
+    # 和分類一起用:分類裡沒有 → 可以一鍵看全部
+    await pg.evaluate("document.querySelector('[data-fc=fest]').click()")
+    await pg.evaluate(find, "外婆")
+    r.bad_if(await pg.evaluate(names) != "" or not await pg.evaluate("!!document.querySelector('#fQall')"), "分類裡找不到時,沒有提示其他分類有")
+    await pg.evaluate("document.querySelector('#fQall')?.click()")
+    r.bad_if(await pg.evaluate(names) != "CIF-1", "按「全部顯示」以後沒有出現")
+    # 真的點、真的打字;注音組字時不找,打字中衣櫃重畫不會斷
+    await pg.evaluate("window.__th=0; document.querySelector('#wQx').click(); document.querySelector('#wQ').blur()")
+    await pg.wait_for_timeout(600)
+    n = await pg.evaluate("window.__th")
+    r.bad_if(n > 80, f"打開 300 套的衣櫃一次讀了 {n} 張縮圖")
+    await pg.tap("#wQ")
+    cdp = await r.ctx.new_cdp_session(pg)
+    for t in ["ㄗ", "ㄗˇ", "ㄗˇㄧ"]:
+        await cdp.send("Input.imeSetComposition", {"text": t, "selectionStart": len(t), "selectionEnd": len(t)})
+        await pg.wait_for_timeout(120)
+    await pg.wait_for_timeout(400)
+    r.bad_if("找到" in await pg.inner_text("#facBody .fsum"), "注音還在組字就開始搜尋")
+    await pg.evaluate("renderFacility()")
+    r.bad_if(await pg.evaluate("document.activeElement.id+document.querySelector('#wQ').value") != "wQㄗˇㄧ", "衣櫃重畫時打到一半的字斷掉")
+    await cdp.send("Input.insertText", {"text": "紫陽"})
+    await pg.wait_for_timeout(500)
+    r.bad_if(await pg.evaluate(names) != "CIF-3", "選好字以後沒有搜尋")
+    await r.audit("衣櫃搜尋", "#facility")
+    # 手機鍵盤打開(畫面變矮):舞台不能縮小
+    w = await pg.evaluate("document.querySelector('#stage').offsetWidth")
+    await pg.set_viewport_size({"width": r.vw, "height": r.vh // 2})
+    await pg.wait_for_timeout(300)
+    q = await pg.evaluate("(()=>{ const b=document.querySelector('#wQ').getBoundingClientRect(); return [document.querySelector('#stage').offsetWidth,b.top,b.bottom] })()")
+    r.bad_if(q[0] != w or q[1] < 0 or q[2] > r.vh // 2, f"鍵盤打開時舞台縮小或搜尋框看不到({q})")
+    await r.shot("衣櫃搜尋_鍵盤") if os.environ.get("KEEP") else None
+    await pg.keyboard.press("Enter")
+    await pg.set_viewport_size({"width": r.vw, "height": r.vh})
+    await pg.wait_for_timeout(700)
+    r.bad_if(await pg.evaluate("document.querySelector('#stage').style.width||document.activeElement.id==='wQ'"), "收起鍵盤以後沒有還原")
+    await r.shot("衣櫃搜尋_結果") if os.environ.get("KEEP") else None
+    await pg.tap("#facBody .wcard")
+    await pg.wait_for_timeout(500)
+    r.bad_if(not await pg.evaluate("!document.querySelector('#facDetail').classList.contains('hide')"), "搜尋結果的卡片點不開")
+    await pg.evaluate("document.querySelector('#dClose').click(); document.querySelector('#facClose').click()")
+    await pg.wait_for_timeout(600)
+    await pg.evaluate("openFac('wardrobe')")
+    await pg.wait_for_timeout(900)
+    r.bad_if(await pg.evaluate("document.querySelector('#wQ').value!==''||document.querySelector('#facBody .fsum').textContent.includes('找到')"), "再打開衣櫃還留著上次的搜尋")
+    await pg.evaluate("document.querySelector('#facClose').click(); for(const k in ITEMS) if(/^CI[XF]-/.test(k)) delete ITEMS[k]")
+
+
 GROUPS = [
     ("停頓", g_smooth),
     ("開機", g_boot),
@@ -2211,6 +2328,7 @@ GROUPS = [
     ("新遊戲", g_newgame),
     ("地圖", g_map),
     ("設施", g_fac),
+    ("衣櫃搜尋", g_closetfind),
     ("拜訪", g_visit),
     ("四季背景", g_season),
     ("手機", g_phone),
@@ -2233,6 +2351,7 @@ GROUPS = [
     ("雲端用量", g_usage),
     ("清舊圖", g_oldpics),
     ("圖庫", g_gallery),
+    ("免費次數", g_quota),
     ("舊裝置", g_olddev),
     ("存檔安全", g_safe), ("企劃備份", g_docs),
     ("存檔備份", g_backup),
