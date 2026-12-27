@@ -6,7 +6,7 @@ www/index.html 的 `<style>` 和 `<body>` 是從這個資料夾組出來的。**
 python src/build_index.py www/index.html
 ```
 
-- 28 個 .css:依 build_index.py 裡 ORDER 的順序接起來,放進 `<style>`。新的樣式表要加進 ORDER。
+- 每個 .css:依 build_index.py 裡 ORDER 的順序接起來,放進 `<style>`。新的樣式表要加進 ORDER。
 - body.html:放進 `<body>` 到 `<script src="version.js">` 之前。
 - `<script src=…>` 的清單不在這裡,直接改 www/index.html(在 version.js 之後)。
 

@@ -45,7 +45,7 @@
 .pface.sm{width:2.6cqw;height:2.6cqw}
 /* 訊息列表 */
 .plist{flex:1;overflow:auto}
-.prow{width:100%;display:flex;gap:1cqw;align-items:center;padding:1cqw 1.4cqw;border-bottom:.06cqw solid #EEE6F0;text-align:left;background:#fff}
+.plist .prow{width:100%;display:flex;gap:1cqw;align-items:center;padding:1cqw 1.4cqw;border-bottom:.06cqw solid #EEE6F0;text-align:left;background:#fff}
 .pmid{flex:1;min-width:0}.pmid b{display:block;font-size:max(1.1cqw,12px)}.pmid small{display:block;color:#8B7F92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:max(.9cqw,10px)}
 .pright{display:flex;flex-direction:column;align-items:flex-end;gap:.3cqw}.pright small{font-size:max(.75cqw,9px);color:#A99FAF}
 .pdot{min-width:1.6cqw;height:1.6cqw;border-radius:1cqw;background:#E0457B;color:#fff;font:700 max(.75cqw,9px)/1.6cqw var(--num);font-style:normal;text-align:center;padding:0 .35cqw}

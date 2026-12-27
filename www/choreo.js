@@ -328,54 +328,71 @@ function practice(T){ const D=getD(T), e=evalDance(T); S.lastPrac=S.day; let tot
   D.at=Date.now(); API().save(); save(true); if(typeof renderHud==="function") renderHud();
   window.spendTime?.(60,"練舞"); toast2(`練習完成:平均熟練度 +${Math.round(tot/5)}%・花了 1 小時`) }
 
-/* ---------- 畫面 ---------- */
-let SEL=0, PICK=null, PREV=null;
-function render(body,rerender){ const A=API(), R=A.R, T=A.cur(), M=A.M;
-  const tapes=`<div class="cr-tapes">${R.tracks.map((x,i)=>`<button class="cr-tape${x.id===T.id?" on":""}" data-tk="${x.id}">${String(i+1).padStart(2,"0")} ${esc(x.name||"未命名")}${x.id===R.title?"・主打":""}</button>`).join("")}<span class="cr-info">${esc(A.GENRES[T.g?.[0]]?.n||"")}・${esc(T.mood||"")}</span><label class="cr-bpm">BPM<input id="dBpm" type="number" inputmode="decimal" min="50" max="240" step="0.01" value="${bpmOf(T)||""}" placeholder="—"></label><button class="cr-tape" data-goroom="recording">← 錄音室</button></div>
-  <div class="cr-io">${T.dance?.kp?`<button class="cr-tape kpb" id="dKP">✦ ${esc(T.dance.kp.name||"KEY POINT")}</button>`:""}<button class="cr-tape" id="dExp">匯出編舞單</button><button class="cr-tape" id="dImp">匯入編舞</button>${T.danceBak?`<button class="cr-tape" id="dUndo">還原匯入前</button>`:""}${window.songHasAudio?.(T)?`<button class="cr-tape" id="dTap">逐句對拍</button>`:""}${T.sync?`<span class="cr-sync">已對拍 ${Object.keys(T.sync.bars||{}).length} 段${T.sync.lines?`・${Object.values(T.sync.lines).reduce((x,a)=>x+a.filter(v=>v!=null).length,0)} 句`:""}</span>`:""}</div>`;
-  const bindTapes=()=>{ body.querySelectorAll("[data-tk]").forEach(b=>b.onclick=()=>{ stopPrev(); R.cur=b.dataset.tk; SEL=0; PICK=null; A.save(false); rerender() });
-    body.querySelectorAll("[data-goroom]").forEach(b=>b.onclick=()=>{ stopPrev(); A.open(b.dataset.goroom) });
-    $("#dKP")&&($("#dKP").onclick=()=>{ stopPrev(); kpCard(T,rerender) }); $("#dTap")&&($("#dTap").onclick=()=>{ stopPrev(); tapOpen(T,rerender) }); $("#dExp").onclick=()=>exportChoreo(T); $("#dImp").onclick=()=>{ stopPrev(); importChoreoUI(T,rerender) }; $("#dUndo")&&($("#dUndo").onclick=()=>restoreChoreo(T,rerender));
-    $("#dBpm").onchange=ev=>{ const v=+ev.target.value; if(v&&(v<50||v>240)){ toast2("BPM 要在 50~240 之間"); ev.target.value=bpmOf(T)||""; return } T.bpm=v?Math.round(v*100)/100:undefined; A.save(); rerender() } };
-  if(!T.dance){ body.innerHTML=`${tapes}<div class="cr-card cr-start"><h4>《${esc(T.name||"未命名")}》還沒有編舞</h4>
-      <p>依錄音室的段落,一段一段決定隊形、動作和焦點成員。主打的編舞會影響打歌舞台、短影音挑戰和音源反應;還沒編之前,用公司的預設編舞(普通)。</p>
-      <div class="cr-btns"><button class="pbtn pri" id="dNewSug">用建議版開始</button><button class="pbtn" id="dNewBlank">從空白開始</button></div></div>`;
-    bindTapes(); $("#dNewSug").onclick=()=>{ T.dance=suggest(T); commit(T,false,rerender) }; $("#dNewBlank").onclick=()=>{ T.dance=blank(T); commit(T,false,rerender) }; return }
+/* ---------- 畫面(2026-12-27 重排:左邊舞台、右邊分頁,一個畫面看得完,不用整頁往下捲) ---------- */
+let SEL=0, PICK=null, PREV=null, TAB="form";
+const wideStage=()=>($("#stage")?.clientWidth||0)>=900;   // 平板、電腦:評分和練習另外站一欄
+let WIDE0=null; addEventListener("resize",()=>{ if(document.querySelector("#songFac.th-dance:not(.hide)")&&WIDE0!==null&&WIDE0!==wideStage()&&!PREV) API().render() });
+function render(body,rerender){ const A=API(), R=A.R; if(A.cur().inst){ const v=A.vocalTracks()[0]; if(v) R.cur=v.id }   // 純音樂不編舞
+  const T=A.cur(), done=!!T.dance; WIDE0=wideStage();
+  A.headActs(`${done?`<button class="pbtn" id="dPlay">舞台預覽</button>`:""}<button class="pbtn" id="dMore" aria-haspopup="menu">更多</button>`);
+  A.songTabs(()=>{ stopPrev(); SEL=0; PICK=null });
+  if(done) $("#dPlay").onclick=()=>{ stopPrev(); window.openStagePlay?.(T) };
+  const n=Object.keys(T.sync?.bars||{}).length, ls=T.sync?.lines?Object.values(T.sync.lines).reduce((x,a)=>x+a.filter(v=>v!=null).length,0):0;
+  $("#dMore").onclick=()=>{ stopPrev(); A.sfMenu([
+    {n:"匯出編舞單",s:"給編舞室對話用",f:()=>exportChoreo(T)},{n:"匯入編舞",s:"貼上對話回傳的內容",f:()=>importChoreoUI(T,rerender)},
+    ...(T.danceBak?[{n:"還原匯入前",s:"回到上一次匯入前的編舞",f:()=>restoreChoreo(T,rerender)}]:[]),
+    ...(window.songHasAudio?.(T)?[{n:"逐句對拍",s:n?`已對拍 ${n} 段${ls?`・${ls} 句`:""}`:"跟著歌一句一句點",f:()=>tapOpen(T,rerender)}]:[]),
+    {n:"歌曲速度",s:bpmOf(T)?`BPM ${bpmOf(T)}`:"還沒填 BPM",f:()=>bpmUI(T,rerender)},
+    ...(done?[{n:"整首換成建議版",s:"隊形、動作、焦點都會被取代",warn:1,f:()=>{ if(!confirm("整首換成建議版?目前這首的隊形、動作、焦點都會被取代(熟練度保留一部分)。")) return; const pr=T.dance.prof, nm=T.dance.hook; T.dance=suggest(T); T.dance.prof=pr; T.dance.hook=nm; commit(T,true,rerender) }}]:[])]) };
+  if(!T.dance){ body.innerHTML=`<div class="dr-card dr-start"><h3>《${esc(T.name||"未命名")}》還沒有編舞</h3>
+      <p>依這首歌的段落,一段一段決定隊形、動作和焦點成員。主打的編舞會影響打歌舞台、短影音挑戰和音源反應;還沒編之前,用公司的預設編舞(普通)。</p>
+      <div class="dr-btns"><button class="pbtn pri" id="dNewSug">用建議版開始</button><button class="pbtn" id="dNewBlank">從空白開始</button></div></div>`;
+    $("#dNewSug").onclick=()=>{ T.dance=suggest(T); commit(T,false,rerender) }; $("#dNewBlank").onclick=()=>{ T.dance=blank(T); commit(T,false,rerender) }; return }
   const D=getD(T), SI=secInfo(T), e=evalDance(T); SEL=cl(SEL,0,SI.length-1); const s=D.secs[SEL], si=SI[SEL], E=expectE(si,T);
   const isT=R.title===T.id, bar=([n,v])=>`<div class="cr-bar"><span>${n}</span><span class="t"><i style="width:${cl(v,0,100)}%"></i></span><span class="num">${Math.round(v)}</span></div>`;
-  body.innerHTML=`${tapes}
-  <div class="cr-ribbon">${SI.map((x,i)=>`<button class="cr-sec${i===SEL?" on":""}" data-si="${i}" style="flex-grow:${Math.max(1,Math.round(x.dur))};--c:${D.secs[i].focus?byId(D.secs[i].focus).c:"#B9AD9C"}" title="${esc(x.n)}">${esc(x.n)}</button>`).join("")}</div>
-  <div class="cr-grid">
-    <div class="cr-card cr-main"><h4>${esc(si.n)}<small>${Math.round(si.dur)} 秒${bpmOf(T)?`・${Math.round(si.beats)} 拍`:""}・期待強度 ${E.toFixed(1)}</small></h4>
-      ${(s.cues?.length>1||s.forms?.length)?`<div class="cr-cues">${cuesOf(s,si.beats).map(c=>`<span class="cr-cue${D.kp&&(D.kp.sec===SEL||SI[SEL].chorus)&&Math.abs(c.b-D.kp.b)<.01?" kp":""}"><i>${cntTxt(c.b)}</i>${esc(MV[c.mv].n)}${c.who==="all"?"":`・${whoIds(c.who).map(id=>byId(id).n).join("")}`}</span>`).join("")}${formsOf(s).map(k=>`<span class="cr-cue fm"><i>${cntTxt(k.b)}</i>◆${k.f==="free"?"自訂":FM[k.f]?.n||""}</span>`).join("")}</div>`:""}
-      <div class="cr-stagebox"><div class="cr-stage" id="dStage"><span class="cr-back">舞台後方</span><span class="cr-front">觀眾</span><span class="cr-mvlab" id="dMvLab">${esc(MV[s.mv]?.n||"")}</span>
-        ${IDS.map(id=>{ const p=s.pos[id]||[.5,.5], m=byId(id); return `<button class="cr-dot${PICK===id?" sel":""}${s.focus===id?" foc":""}" data-dot="${id}" style="--c:${m.c};left:${6+p[0]*88}%;top:${10+(1-p[1])*80}%" aria-label="${m.n}">${m.n[0]}</button>` }).join("")}</div></div>
-      <div class="cr-ctrl"><div class="cr-chips">${FORMS.map(f=>`<button class="cr-chip${s.f===f.id?" on":""}" data-form="${f.id}">${f.n}</button>`).join("")}${s.f==="free"?`<span class="cr-chip on">自訂</span>`:""}</div>
-      <p class="cr-hint">${PICK?`已選${byId(PICK).n}:再點另一個人互換位置`:"點兩個人互換位置,或直接拖曳到想要的地方。選預設隊形時,焦點成員會站最顯眼的位置。"}</p>
-      <div class="cr-btns"><button class="pbtn pri" id="dEdit">排舞模式 ▸</button><button class="pbtn" id="dPlay">舞台預覽</button><button class="pbtn" id="dPrev">${PREV?"■ 停止":"▶ 隊形預覽"}</button>${SEL>0?`<button class="pbtn" id="dCopy">沿用上一段隊形</button>`:""}<button class="pbtn" id="dSug">整首換成建議版</button></div></div></div>
-    <div class="cr-card"><h5>動作</h5><div class="cr-moves">${CATS.map(c=>`<div class="cr-cat"><small>${c}</small>${MOVES.filter(m=>m.cat===c).map(m=>`<button class="cr-mv${s.mv===m.id?" on":""}${m.md.includes(T.mood)?" fit":""}" data-mv="${m.id}"><b>${m.n}</b><i>強${m.e}・難${m.d}${m.hook?"・記憶點":""}</i></button>`).join("")}</div>`).join("")}</div>
-      <h5>焦點成員<small>這段鏡頭給誰</small></h5><div class="cr-focs">${IDS.map(id=>{ const m=byId(id); return `<button class="cr-foc${s.focus===id?" on":""}" data-foc="${id}" style="--c:${m.c}">${m.n}</button>` }).join("")}</div>
-      <h5>記憶點舞步<small>副歌動作:${esc(e.hookMove||"—")}</small></h5><input class="cr-hook" id="dHook" maxlength="16" placeholder="替副歌的招牌動作取名,例:數到十手勢" value="${esc(D.hook.name||"")}"></div>
-    <div class="cr-card"><div class="cr-big"><b>${Math.round(e.score)}</b><span>編舞分${isT?"・會影響打歌與音源反應":"(收錄曲)"}</span></div>
+  const cueN=(s.cues?.length>1||s.forms?.length);
+  const pane={
+    form:()=>`<div class="dr-forms">${FORMS.map(f=>`<button class="dr-form${s.f===f.id?" on":""}" data-form="${f.id}"><svg viewBox="0 0 40 24" aria-hidden="true">${f.p.map((p,i)=>`<circle cx="${(4+p[0]*32).toFixed(1)}" cy="${(3+(1-p[1])*18).toFixed(1)}" r="${i?2:2.8}"/>`).join("")}</svg>${f.n}</button>`).join("")}${s.f==="free"?`<span class="dr-form on"><svg viewBox="0 0 40 24" aria-hidden="true">${IDS.map(id=>`<circle cx="${(4+(s.pos[id]?.[0]??.5)*32).toFixed(1)}" cy="${(3+(1-(s.pos[id]?.[1]??.5))*18).toFixed(1)}" r="2"/>`).join("")}</svg>自訂</span>`:""}</div>
+      ${SEL>0?`<div class="dr-btns"><button class="pbtn" id="dCopy">沿用上一段的隊形</button></div>`:""}
+      <p class="cr-hint">在舞台上點兩個人可以互換位置,也可以直接拖曳。選隊形時,焦點成員會站最顯眼的位置。</p>`,
+    move:()=>`${cueN?`<h5>這段的編排<small>細部在排舞模式改</small></h5><div class="cr-cues">${cuesOf(s,si.beats).map(c=>`<span class="cr-cue${D.kp&&(D.kp.sec===SEL||SI[SEL].chorus)&&Math.abs(c.b-D.kp.b)<.01?" kp":""}"><i>${cntTxt(c.b)}</i>${esc(MV[c.mv].n)}${c.who==="all"?"":`・${whoIds(c.who).map(id=>byId(id).n).join("")}`}</span>`).join("")}${formsOf(s).map(k=>`<span class="cr-cue fm"><i>${cntTxt(k.b)}</i>◆${k.f==="free"?"自訂":FM[k.f]?.n||""}</span>`).join("")}</div>`:""}
+      ${CATS.map(c=>`<h5>${c}</h5><div class="cr-cat">${MOVES.filter(m=>m.cat===c).map(m=>`<button class="cr-mv${s.mv===m.id?" on":""}${m.md.includes(T.mood)?" fit":""}" data-mv="${m.id}"><b>${m.n}</b><i>強${m.e}・難${m.d}${m.hook?"・記憶點":""}</i></button>`).join("")}</div>`).join("")}<p class="cr-hint">有顏色外框的動作合這首歌的「${esc(T.mood||"")}」。</p>`,
+    foc:()=>`<h5>焦點成員<small>這段鏡頭給誰</small></h5><div class="dr-focs">${IDS.map(id=>{ const m=byId(id); return `<button class="dr-foc${s.focus===id?" on":""}" data-foc="${id}" style="--c:${m.c}" aria-pressed="${s.focus===id}">${dface(id)}${m.n}</button>` }).join("")}</div>
+      <h5>記憶點舞步<small>副歌動作:${esc(e.hookMove||"—")}</small></h5><input class="cr-hook" id="dHook" maxlength="16" placeholder="替副歌的招牌動作取名,例:數到十手勢" value="${esc(D.hook.name||"")}">
+      ${D.kp?`<div class="dr-btns"><button class="pbtn" id="dKP">✦ 看招牌動作的分解</button></div>`:""}`,
+    score:()=>`<div class="cr-big"><b>${Math.round(e.score)}</b><span>編舞分${isT?"・會影響打歌與音源反應":"(收錄曲)"}</span></div>
       ${[["歌舞契合",e.fit],["概念一致",e.concept],["記憶點",e.hook],["隊形變化",e.form],["亮點公平",e.fair],["難度與實力",e.exec]].map(bar).join("")}
-      <ul class="cr-notes">${(e.notes.length?e.notes:[["g","沒有明顯的問題。"]]).slice(0,5).map(([k,t])=>`<li class="${k}">${t}</li>`).join("")}</ul>
-      <h5>熟練度<small>平均 ${Math.round(e.avgProf)}%</small></h5>
-      ${IDS.map(id=>{ const m=byId(id); return `<div class="cr-prof"><span style="color:${m.c}">${m.n}</span><span class="cr-pb"><i style="width:${D.prof[id]}%;background:${m.c}"></i></span><span class="num">${D.prof[id]}%</span></div>` }).join("")}
-      <div class="cr-btns"><button class="pbtn pri" id="dPrac">全員練習這首(花 1 小時)</button></div>
-      <p class="cr-hint">練一次花 1 小時(關掉練習室之後時間才往前走)。練習會增加壓力;${isT?"待在練習室的成員每個時段也會自己練一點。熟練度不夠,打歌容易跳錯。":"打歌用的是主打的熟練度。"}改動作或隊形,熟練度會掉一點。</p></div>
+      <ul class="cr-notes">${(e.notes.length?e.notes:[["g","沒有明顯的問題。"]]).slice(0,5).map(([k,t])=>`<li class="${k}">${t}</li>`).join("")}</ul>`,
+    prac:()=>`<h5>熟練度<small>平均 ${Math.round(e.avgProf)}%</small></h5>
+      ${IDS.map(id=>{ const m=byId(id); return `<div class="cr-prof">${dface(id)}<span>${m.n}</span><span class="cr-pb"><i style="width:${D.prof[id]}%;background:${m.c}"></i></span><span class="num">${D.prof[id]}%</span></div>` }).join("")}
+      <div class="dr-btns"><button class="pbtn pri" id="dPrac">全員練習這首・1 小時</button></div>
+      <p class="cr-hint">離開練習室之後,時間才會往前走。練習會增加壓力;${isT?"待在練習室的成員每個時段也會自己練一點。熟練度不夠,打歌容易跳錯。":"打歌用的是主打的熟練度。"}改動作或隊形,熟練度會掉一點。</p>`};
+  const tabs=[["form","隊形"],["move","動作"],["foc","焦點"],...(WIDE0?[]:[["score","評分"],["prac","練習"]])]; if(!tabs.some(t=>t[0]===TAB)) TAB="form";
+  const keep=["#dPane","#dRes"].map(q=>body.querySelector(q)?.scrollTop||0), same=body.querySelector("#dPane")?.dataset.t===TAB;
+  body.innerHTML=`<div class="dr-ribbon">${SI.map((x,i)=>`<button class="cr-sec${i===SEL?" on":""}" data-si="${i}" style="flex-grow:${Math.max(1,Math.round(x.dur))};--c:${D.secs[i].focus?byId(D.secs[i].focus).c:"#8D9BA8"}" title="${esc(x.n)}">${esc(x.n)}</button>`).join("")}</div>
+  <div class="dr-grid${WIDE0?" wide":""}">
+    <div class="dr-card dr-main"><div class="dr-info"><b>${esc(si.n)}</b><span>${Math.round(si.dur)} 秒${bpmOf(T)?`・${Math.round(si.beats)} 拍`:""}</span><span title="這段歌適合的動作強度">期待強度 ${E.toFixed(1)}</span></div>
+      <div class="dr-stagebox"><div class="cr-stage" id="dStage"><span class="cr-back">鏡子</span><span class="cr-front">觀眾</span><span class="cr-mvlab" id="dMvLab">${esc(MV[s.mv]?.n||"")}</span>${PICK?`<span class="dr-pick">選了${byId(PICK).n},再點一個人互換</span>`:""}
+        ${IDS.map(id=>{ const p=s.pos[id]||[.5,.5], m=byId(id); return `<button class="cr-dot${PICK===id?" sel":""}${s.focus===id?" foc":""}" data-dot="${id}" style="--c:${m.c};left:${6+p[0]*88}%;top:${10+(1-p[1])*80}%" aria-label="${m.n}">${dface(id)}</button>` }).join("")}</div></div>
+      <div class="dr-btns"><button class="pbtn pri" id="dEdit">排舞模式</button><button class="pbtn" id="dPrev">${PREV?"■ 停止":"▶ 隊形預覽"}</button></div></div>
+    <div class="dr-card dr-side"><div class="sf-tabs" role="tablist">${tabs.map(([k,n])=>`<button role="tab" data-dt="${k}" aria-selected="${TAB===k}">${n}</button>`).join("")}</div>
+      <div class="dr-pane sf-scroll" id="dPane" data-t="${TAB}">${pane[TAB]()}</div></div>
+    ${WIDE0?`<div class="dr-card dr-res sf-scroll" id="dRes">${pane.score()}${pane.prac()}</div>`:""}
   </div>`;
-  bindTapes();
+  if(same) $("#dPane").scrollTop=keep[0]; if($("#dRes")) $("#dRes").scrollTop=keep[1];
+  const on=(q,f)=>{ const x=$(q); if(x) x.onclick=f };
+  body.querySelectorAll("[data-dt]").forEach(b=>b.onclick=()=>{ stopPrev(); TAB=b.dataset.dt; rerender() });
+  on("#dKP",()=>{ stopPrev(); kpCard(T,rerender) });
   body.querySelectorAll("[data-si]").forEach(b=>b.onclick=()=>{ stopPrev(); SEL=+b.dataset.si; PICK=null; rerender() });
-  body.querySelectorAll("[data-form]").forEach(b=>b.onclick=()=>{ s.f=b.dataset.form; s.pos=place(s.f,orderFor(s.focus,s.pos)); PICK=null; commit(T,true,rerender) });
+  body.querySelectorAll("[data-form]").forEach(b=>b.onclick=()=>{ stopPrev(); s.f=b.dataset.form; s.pos=place(s.f,orderFor(s.focus,s.pos)); PICK=null; commit(T,true,rerender) });
   body.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>{ if(s.mv===b.dataset.mv&&!(s.cues?.length>1)) return;
     if(s.cues?.length>1&&!confirm(`這段有 ${s.cues.length} 個動作片段,要整段換成「${MV[b.dataset.mv].n}」嗎?`)) return;
     s.mv=b.dataset.mv; if(s.cues?.length) s.cues=[{b:0,len:Math.max(.5,si.beats),mv:s.mv,who:"all",focus:s.focus}]; commit(T,true,rerender) });
   body.querySelectorAll("[data-foc]").forEach(b=>b.onclick=()=>{ s.focus=s.focus===b.dataset.foc?null:b.dataset.foc; commit(T,false,rerender) });
-  $("#dHook").onchange=ev=>{ D.hook={name:ev.target.value.trim()}; if(D.kp) D.kp.name=D.hook.name; commit(T,false,rerender) };
-  $("#dPrac").onclick=()=>{ practice(T); rerender() };
-  $("#dEdit").onclick=()=>edOpen(T,SEL,rerender); $("#dPrev").onclick=()=>preview(T,rerender); $("#dPlay").onclick=()=>{ stopPrev(); window.openStagePlay?.(T) };
+  if($("#dHook")) $("#dHook").onchange=ev=>{ D.hook={name:ev.target.value.trim()}; if(D.kp) D.kp.name=D.hook.name; commit(T,false,rerender) };
+  on("#dPrac",()=>{ practice(T); rerender() });
+  $("#dEdit").onclick=()=>edOpen(T,SEL,rerender); $("#dPrev").onclick=()=>preview(T,rerender);
   $("#dCopy")&&($("#dCopy").onclick=()=>{ const p=D.secs[SEL-1]; s.f=p.f; s.pos=JSON.parse(JSON.stringify(p.pos)); commit(T,true,rerender) });
-  $("#dSug").onclick=()=>{ if(!confirm("整首換成建議版?目前這首的隊形、動作、焦點都會被取代(熟練度保留一部分)。")) return; const pr=D.prof, nm=D.hook; T.dance=suggest(T); T.dance.prof=pr; T.dance.hook=nm; commit(T,true,rerender) };
   /* 隊形:點兩人互換,或拖曳 */
   const st=$("#dStage");
   st.querySelectorAll("[data-dot]").forEach(dot=>dot.onpointerdown=ev=>{ if(PREV) return; ev.preventDefault(); const id=dot.dataset.dot, r=st.getBoundingClientRect(), x0=ev.clientX, y0=ev.clientY; let moved=false, np=null;
@@ -388,6 +405,13 @@ function render(body,rerender){ const A=API(), R=A.R, T=A.cur(), M=A.M;
       if(!PICK){ PICK=id; rerender(); return } if(PICK===id){ PICK=null; rerender(); return }
       const a=s.pos[PICK]; s.pos[PICK]=s.pos[id]; s.pos[id]=a; PICK=null; commit(T,true,rerender) } });
 }
+const dface=id=>`<span class="sface" style="--c:${byId(id).c};background-image:url(${typeof spr==="function"?spr(id,null,"neutral"):""})"></span>`;
+/* BPM(以前是標題下面的一格;有定案音檔的歌由音檔決定,不用填) */
+function bpmUI(T,rerender){ const L=audioLocked(T), box=document.createElement("div"); box.className="sfmodal";
+  box.innerHTML=`<div class="sfm-card dr-bpm"><h3>歌曲速度</h3><p>${L?"這首有定案音檔,速度由音檔決定。":"填了 BPM,段落的拍數才會準。範圍 50~240。"}</p>
+    <div class="sfm-row"><input id="dBpm" type="number" inputmode="decimal" min="50" max="240" step="0.01" value="${bpmOf(T)||""}" placeholder="例如 128" aria-label="BPM" ${L?"disabled":""}><span class="sp"></span><button class="cbtn" id="bpNo">${L?"關閉":"取消"}</button>${L?"":`<button class="cbtn pri" id="bpGo">儲存</button>`}</div></div>`;
+  $("#songFac").appendChild(box); $("#bpNo").onclick=()=>box.remove();
+  if(!L) $("#bpGo").onclick=()=>{ const v=+$("#dBpm").value; if(v&&(v<50||v>240)){ toast2("BPM 要在 50~240 之間"); return } T.bpm=v?Math.round(v*100)/100:undefined; API().save(); box.remove(); rerender() } }
 function commit(T,decay,rerender){ const D=getD(T); if(decay&&D) IDS.forEach(i=>{ D.prof[i]=Math.floor(D.prof[i]*.97) });
   if(D){ D.at=Date.now(); const e=evalDance(T); T.choreo=cl(Math.round(e.energy),1,5) }   // 錄音室的現場風險用編舞強度
   API().save(); rerender() }
@@ -609,7 +633,7 @@ function tapAct(k){ const P=TAP; if(!P) return; const {L,list,au}=P;
   if(k==="back"){ P.i=Math.max(0,P.i-1); const e=list[P.i]; delete P.taps[e.si+":"+e.li]; const pv=list[P.i-1]; tapSeek((pv?P.taps[pv.si+":"+pv.li]??L.secs[e.si].t0:L.secs[e.si].t0)-1.5); tapRender(); return }
   if(k==="sec"){ if(!au) return; const e=list[P.i], f=list.findIndex(x=>x.si===e.si); list.forEach((x,z)=>{ if(x.si===e.si) delete P.taps[x.si+":"+x.li] }); P.i=f; tapSeek(L.secs[e.si].t0-1); if(au.paused) au.play().catch(()=>{}); setTimeout(tapRender,30) } }
 /* Android 返回鍵:試算視窗 → 匯入視窗 → 換動作清單 → 排舞模式 */
-window.choreoBack=()=>{ if(TAP){ tapAct("close"); return true } const kc=document.querySelector("#kpCard"); if(kc){ kc.remove(); return true } const t=document.querySelector("#chTrial"); if(t){ t.remove(); return true } const m=document.querySelector("#songFac .sfmodal #chTxt"); if(m){ m.closest(".sfmodal").remove(); return true }
+window.choreoBack=()=>{ if(TAP){ tapAct("close"); return true } const kc=document.querySelector("#kpCard"); if(kc){ kc.remove(); return true } const t=document.querySelector("#chTrial"); if(t){ t.remove(); return true } if(window.sfMenuBack?.()) return true;
   if(ED){ if(ED.pick){ ED.pick=false; edRender() } else edClose(); return true } return false };
 window.choreoRender=(body,rerender)=>render(body,rerender);
 })();
