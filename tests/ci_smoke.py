@@ -47,6 +47,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   衣服記憶體  看過很多套衣服後,最久沒用的會從記憶體放掉;畫面上的、每日穿搭的、剛用過的不動,之後再穿會重新讀回來(2026-12-26)
   三間製作室  企劃室、錄音室、練習室:歌詞不被按鈕蓋住、分配/歌詞/隊形/動作真的存到、互換和拖曳、鍵盤打開、返回鍵(2026-12-27)
   衣櫃搜尋  名稱、場合、成員、顏色、標籤、沒有空格的寫法;和分類一起用;注音組字、重畫時不斷;不多讀圖;手機鍵盤打開(2026-12-27)
+  換衣服    衣櫃直接幫成員換上:現在就穿、隔天還在、挑衣服只蓋一天、換季放掉、節日、刪除改版、改回自動、今天的衣服、成員欄;沒選的看天氣和地方自動換、三天內不重複(2026-12-27)
   會動的相簿  清單、影片、CG 圖三邊對得上;戀愛紀念、雙人、回憶打開後影片真的在播,關得掉(2026-12-26)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -1690,13 +1691,13 @@ async def g_occasion(r):
     # 2026-12-26:標籤「雨天」的外出服只在下雨天穿(多半會穿);幫她挑明天的衣服時,明天會下雨才有得選
     w = await pg.evaluate("""(()=>{ const off=Object.values(ITEMS).filter(l=>/^日常(・外出)?$/.test(l.occasion)&&!l.deleted); off.forEach(l=>l.deleted=true);
       const mk=(code,tags)=>{ ITEMS[code]={kind:'look',type:'group',code,name:code,occasion:'日常・外出',seasons:[],tags,concept:'',members:Object.fromEntries(Object.keys(WMEM).map(k=>[k,{sprites:{neutral:'x'}}]))} };
-      const day=S.day, wear=S.wear, last=S.lastWear, pick=S.wearPick; S.wearPick={}; mk('CI-DRY',[]); mk('CI-DRY2',[]); mk('CI-WET',['雨天']);
+      const day=S.day, wear=S.wear, worn=S.worn, pick=S.wearPick; S.wearPick={}; S.worn={}; mk('CI-DRY',[]); mk('CI-DRY2',[]); mk('CI-WET',['雨天']);
       const n={dry:0,dryBad:0,rain:0,wet:0,none:0}; for(let d=ciDay(2017,3,1);d<ciDay(2017,9,1);d++){ S.day=d; ensureWear(); const rain=weatherOf(d)==='rain';
-        for(const m of M){ const c=S.wear.m[m.id].外出; if(!c) n.none++; else if(rain){ n.rain++; n.wet+=c==='CI-WET' } else { n.dry++; n.dryBad+=c==='CI-WET' } } }
+        for(const m of M){ const c=wearNow(m.id,'外出',S.slot,''); if(!c) n.none++; else if(rain){ n.rain++; n.wet+=c==='CI-WET' } else { n.dry++; n.dryBad+=c==='CI-WET' } } }
       delete ITEMS['CI-WET']; delete ITEMS['CI-DRY2']; delete ITEMS['CI-DRY']; mk('CI-WET',['雨天']); let sunny=0; for(let d=ciDay(2017,3,1);d<ciDay(2017,4,1);d++){ S.day=d; ensureWear(true); if(weatherOf(d)!=='rain') sunny+=M.filter(m=>S.wear.m[m.id].外出).length }
-      delete ITEMS['CI-WET']; off.forEach(l=>delete l.deleted); S.day=day; S.wear=wear; S.lastWear=last; S.wearPick=pick; n.sunny=sunny; return n })()""")
+      delete ITEMS['CI-WET']; off.forEach(l=>delete l.deleted); S.day=day; S.wear=wear; S.worn=worn; S.wearPick=pick; n.sunny=sunny; return n })()""")
     r.bad_if(w["dryBad"] or w["sunny"], f"沒下雨卻穿了雨天的外出服({w})")
-    r.bad_if(w["none"] or not .3 < w["wet"] / max(1, w["rain"]) < .8, f"下雨天換上雨天外出服的比例不對({w})")
+    r.bad_if(w["none"] or not .5 < w["wet"] / max(1, w["rain"]) <= 1, f"下雨天換上雨天外出服的比例不對({w})")
     r.notes.append(f"下雨天 {w['wet']}/{w['rain']} 次穿雨天的外出服,晴天 0 次")
     # 場景:出發 → 典禮(看完,出結果卡片)→ 年末舞台(中途離開,卡片照出、不重演)
     go = """([y,m,d,min,trip])=>{ document.querySelectorAll('.bigev,#cgView').forEach(e=>e.remove()); S.mile=Object.fromEntries(Object.keys(DAILY.MILESTONES).map(k=>[k,0])); S.day=ciDay(y,m,d); S.min=min; S.slot=slotOfMin(min);
@@ -2443,6 +2444,104 @@ async def g_closetfind(r):
     await pg.evaluate("document.querySelector('#facClose').click(); for(const k in ITEMS) if(/^CI[XF]-/.test(k)) delete ITEMS[k]")
 
 
+async def g_dress(r):
+    """2026-12-27:在衣櫃直接幫成員換平常的衣服(game.js 的 wearPin / wearAuto,wardrobe.js 的「今天的衣服」)。"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    await pg.evaluate("""async()=>{ if(!Object.keys(WMEM||{}).length) WMEM=Object.fromEntries(M.map((m,i)=>['m'+(i+1),m.id]));
+      window.ciDay=(y,m,d)=>Math.round((new Date(y,m-1,d)-dateOf(0))/864e5);
+      const pic={}; for(const m of M){ const b=await (await fetch(`assets/chara/${m.f}_neutral.webp`)).blob(); pic[m.id]=await new Promise(ok=>{ const f=new FileReader(); f.onload=()=>ok(f.result); f.readAsDataURL(b) }) }
+      const mk=async(code,name,occasion,who,seasons=[],tags=[])=>{ const ms={}; for(const id of who){ const h=[...(code+id)].map(q=>q.charCodeAt(0).toString(16)).join('').padEnd(32,'0').slice(-32); await IDB.set('blob:'+h,pic[id]); ms[Object.keys(WMEM).find(k=>WMEM[k]===id)]={outfit:'cotton',img:'blob:'+h,sprites:{neutral:'blob:'+h},faces:Object.fromEntries(EXPR.filter(e=>e!=='neutral').map(e=>[e,'blob:'+h])),fat:[0,0],spriteV:12} }
+        ITEMS[code]={kind:'look',type:who.length>1?'group':'solo',code,name,occasion,seasons,tags,concept:'',updatedAt:1,members:ms} };
+      const A=M.map(m=>m.id);
+      for(const [k,n] of [['練習','練習服'],['日常・居家','居家服'],['日常・睡衣','睡衣']]) for(const i of [1,2,3]) await mk('CIW-'+n+i,n+i,k,A);
+      for(const i of [1,2,3]) await mk('CIW-外'+i,'散步'+i,'日常・外出',A); await mk('CIW-冬','毛呢大衣','日常・外出',A,['冬']); await mk('CIW-單','外婆的棉被','日常・睡衣',['he']); await mk('CIW-節','聖誕夜','節日',A,['冬'],['聖誕']); await mk('CIW-歌','舞台','打歌舞台',A);
+      S.day=ciDay(2016,12,10); S.debuted=false; S.promo=null; S.trips=[]; S.sick=null; S.mile=Object.fromEntries(Object.keys(DAILY.MILESTONES).map(k=>[k,0])); S.wearSet={}; S.wearPick={}; S.wear=null; ensureWear() }""")
+    # 換上以後現在就穿,存檔裡也有,隔天、隔兩天還是這套
+    o = await pg.evaluate("""()=>{ const D=S.day, out={}, he=(room,slot=2)=>outfitAt('he',room,slot); wearPin(['he'],'CIW-居家服2'); wearPin(['he'],'CIW-單'); wearPin(['he'],'CIW-冬'); wearPin(['he'],'CIW-練習服3');
+      out.now=[he('living'),he('living',4),he('store'),he('practice')]; out.save=S.wearSet.he.居家.of==='CIW-居家服2'&&/CIW-單/.test(JSON.stringify(Object.values(localStorage)));
+      out.next=[]; for(let i=1;i<25;i++){ S.day=D+(i>13?i+3:i); if(S.day===ciDay(2016,12,24)||S.day===ciDay(2016,12,25)) continue; out.next.push([he('living'),he('living',4),he('store')].join()) } out.next=[...new Set(out.next)]; 
+      out.other=[...new Set([1,2,3,4,5,6,7,8].map(i=>{ S.day=D+i; return outfitAt('ys','living',2) }))].length;
+      S.day=D+1; S.wearPick={he:{day:D+2,of:'CIW-外1'}}; S.day=D+2; out.pick=he('store'); S.day=D+3; out.back=he('store');
+      S.day=D+4; S.wearPick={he:{day:D+4,of:'CIW-外1'}}; ensureWear(true); wearPin(['he'],'CIW-外2'); out.last=he('store'); wearPin(['he'],'CIW-冬');
+      return out }""")
+    r.bad_if(o["now"] != ["CIW-居家服2", "CIW-單", "CIW-冬", "CIW-練習服3"], f"換上以後沒有馬上穿({o['now']})")
+    r.bad_if(not o["save"], "指定的衣服沒有存進存檔")
+    r.bad_if(o["next"] != ["CIW-居家服2,CIW-單,CIW-冬"], f"隔天以後沒有繼續穿指定的({o['next']})")
+    r.bad_if(o["other"] < 2, "沒有指定的成員也不換衣服了")
+    r.bad_if([o["pick"], o["back"], o["last"]] != ["CIW-外1", "CIW-冬", "CIW-外2"], f"「幫她挑衣服」和指定的先後不對({o['pick']}、{o['back']}、{o['last']})")
+    # 節日:之前指定的讓給節日服,當天才換上的照穿;換季放掉大衣;改版、刪除跟著改;衣櫃還沒讀到時不能丟
+    o = await pg.evaluate("""async()=>{ const out={}, X=ciDay(2016,12,24), he=(room,slot=S.slot)=>outfitAt('he',room,slot), wait=()=>new Promise(k=>setTimeout(k,3200));
+      S.day=X; S.min=1200; S.slot=SLOTS.findIndex(s=>1200>=s.from&&1200<s.to); out.fest=he('living'); wearPin(['he'],'CIW-居家服1'); out.today=he('living');
+      S.day=ciDay(2017,2,20); out.winter=he('store'); const it=ITEMS['CIW-冬']; delete ITEMS['CIW-冬']; S.day=ciDay(2017,4,2); he('store'); out.keep=!!S.wearSet.he.外出; ITEMS['CIW-冬']=it; S.day++; out.spring=he('store'); out.gone=!S.wearSet.he.外出;
+      wearPin(['he','ys'],'CIW-居家服3'); await deleteLook('CIW-居家服3',{to:'CIW-居家服2'}); out.rep=[he('living'),S.wearSet.he.居家.of]; await deleteLook('CIW-居家服2'); out.del=[!!S.wearSet.he.居家,he('living')];
+      S.day=ciDay(2017,4,10); S.wearSet={}; ensureWear(true); return out }""")
+    r.bad_if([o["fest"], o["today"]] != ["CIW-節", "CIW-居家服1"], f"聖誕夜的衣服不對({o['fest']}、當天換上 {o['today']})")
+    r.bad_if(o["winter"] != "CIW-冬" or not o["keep"] or not o["gone"] or o["spring"] == "CIW-冬", f"換季的處理不對({o})")
+    r.bad_if(o["rep"] != ["CIW-居家服2"] * 2 or o["del"][0] or o["del"][1] != "CIW-居家服1", f"改版或刪除以後指定的沒有跟著改({o['rep']}、{o['del']})")
+    # 自動:一天換好幾套、同一段時間同一個地方不變、穿過的三天內不重複、看天氣和地方、剛起床還穿睡衣、重新讀存檔也一樣
+    o = await pg.evaluate("""()=>{ const out={}, keep=JSON.stringify([S.day,S.slot,S.min,S.where]), D0=ciDay(2017,10,1), mk=(c,n,k,se=[],tags=[])=>{ ITEMS[c]={...ITEMS['CIW-外1'],code:c,name:n,occasion:k,seasons:se,tags} };
+      for(let i=0;i<12;i++) mk('CIA-練'+i,'練'+i,'練習',i%2?['秋']:['春']); for(let i=0;i<12;i++) mk('CIA-外'+i,'外'+i,'日常・外出',['秋']); mk('CIA-江','漢江','日常・外出',['秋']); mk('CIA-雨','雨衣','日常・外出',['秋'],['雨天']); mk('CIA-夏','泳裝','日常・外出',['夏']);
+      S.wearSet={}; S.wearPick={}; S.worn={}; S.wear=null; S.flags.x=0; const at=(m,room,slot,min)=>{ S.slot=slot; S.min=min; S.where[m]=room; return outfitAt(m,room,slot) };
+      let rep=0, days=0, chg=0; const last={}; window.WX_FORCE='clear';
+      for(let d=0;d<30;d++){ S.day=D0+d; const T=[0,1,2,3].map(s=>at('ys','practice',s,SLOTS[s].from+5)); if(T.some((c,s)=>at('ys','practice',s,SLOTS[s].from+50)!==c&&s===3)) out.flip=1; days++; chg+=new Set(T).size; for(const c of new Set(T)){ if(last[c]!=null&&d-last[c]<3) rep++; last[c]=d } }
+      out.rep=rep; out.chg=chg/days; S.day=D0+40; out.river=at('ys','river',2,800); out.same=at('ys','river',2,900)===out.river; const J=JSON.stringify(S.wear); S.wear=JSON.parse(J); ensureWear(true); out.load=at('ys','river',2,900)===out.river;
+      S.day++; window.WX_FORCE='rain'; ensureWear(); out.rain=[at('ys','store',2,800),at('ys','river',3,1200)]; window.WX_FORCE=null; out.summer=Object.keys(S.worn.ys).includes('CIA-夏');
+      S.day=D0+44; while(dateOf(S.day).getDay()!==1) S.day++; const night=at('ys','bed_ys',4,1500); S.day++; out.wake=at('ys','bed_ys',0,365)===night; out.up=at('ys','kitchen',0,485)!==night; out.run=ITEMS[at('ys','river',0,430)].occasion;
+      wearPin(['ys'],'CIA-練3'); out.pin=[0,1,2,3].every(s=>at('ys','practice',s,SLOTS[s].from+5)==='CIA-練3');
+      for(const c in ITEMS) if(c.startsWith('CIA-')) delete ITEMS[c]; [S.day,S.slot,S.min,S.where]=JSON.parse(keep); S.wearSet={}; S.worn={}; S.wear=null; renderAll(); return out }""")
+    r.bad_if(o["rep"] or o["chg"] < 2.5 or o.get("flip"), f"自動換衣服的次數或重複不對({o})")
+    r.bad_if(o["river"] not in ("CIA-江", "CIW-外1", "CIW-外2", "CIW-外3") or not o["same"] or not o["load"] or o["rain"] != ["CIA-雨"] * 2 or o["summer"], f"自動換衣服沒有看地方、天氣或季節({o})")
+    r.bad_if(not o["wake"] or not o["up"] or o["run"] != "練習" or not o["pin"], f"起床、晨跑,或代表選的衣服不對({o})")
+    # 真的點:成員欄 → 今天的衣服 → 挑一格 → 卡片 → 換上 → 改回自動
+    await pg.evaluate("document.querySelectorAll('.wx-card,#news').forEach(e=>e.classList.add('hide')); for(const k of [...pausers]) setPause(k,false); setPause('ci',true); document.querySelector('#memBtn').click()")
+    await pg.wait_for_timeout(700)
+    await r.audit("成員欄", "#drawer")
+    await pg.evaluate("document.querySelector('[data-dress=he]').click()")
+    await pg.wait_for_function(SHOWN, arg="#facility", timeout=8000)
+    await pg.wait_for_selector(".wngrid")
+    await pg.wait_for_timeout(700)
+    await r.audit("今天的衣服", "#facDetail")
+    await r.shot("今天的衣服_前") if os.environ.get("KEEP") else None
+    await pg.tap("[data-wn='he|睡衣']")
+    await pg.wait_for_timeout(500)
+    got = await pg.evaluate("[...document.querySelectorAll('#facBody .wcard')].map(c=>c.dataset.look).filter(c=>c.startsWith('CIW')).sort().join()")
+    r.bad_if(got != "CIW-單,CIW-睡衣1,CIW-睡衣2,CIW-睡衣3", f"點睡衣那格以後,衣櫃不是她的睡衣({got})")
+    await pg.tap("[data-look='CIW-單']")
+    await pg.wait_for_selector("#dWear")
+    await pg.wait_for_timeout(500)
+    await r.audit("換上之前", "#facDetail")
+    await r.shot("換上之前") if os.environ.get("KEEP") else None
+    await pg.tap("#dWear")
+    await pg.wait_for_selector("#dAuto")
+    await r.audit("換上以後", "#facDetail")
+    await r.shot("換上以後") if os.environ.get("KEEP") else None
+    r.bad_if(await pg.evaluate("S.wear.m.he.睡衣+'|'+document.querySelector('[data-look=\"CIW-單\"] .wpin')?.textContent") != "CIW-單|夏恩指定", "按「換上這套」以後沒有換,或卡片沒有標出來")
+    await pg.tap("#dAuto")
+    await pg.wait_for_selector("#dWear")
+    r.bad_if(await pg.evaluate("S.wearSet.he.睡衣||S.wear.m.he.睡衣==='CIW-單'"), "改回自動以後還穿著同一套")
+    # 團體服全員換上;打歌服寫出去哪裡選
+    await pg.evaluate("openDetail('CIW-外1',slotOf('he'))")
+    await pg.tap("#dWearAll")
+    await pg.wait_for_timeout(300)
+    r.bad_if(await pg.evaluate("M.some(m=>S.wear.m[m.id].外出!=='CIW-外1')"), "全員換上時有人沒換")
+    await pg.evaluate("openDetail('CIW-歌',slotOf('he'))")
+    r.bad_if(await pg.evaluate("!!document.querySelector('#dWear')||!document.querySelector('#facDetail').textContent.includes('打歌準備單')"), "打歌服的卡片沒有寫去哪裡換")
+    await pg.evaluate("document.querySelector('#dClose').click()")
+    await pg.tap("#fWorn")
+    await pg.wait_for_timeout(600)
+    await r.audit("今天的衣服(有指定)", "#facDetail")
+    await r.shot("今天的衣服_後") if os.environ.get("KEEP") else None
+    await pg.tap("[data-wa='he|外出']")
+    r.bad_if(await pg.evaluate("Object.values(S.wearSet).filter(x=>x.外出).length") != 4, "「改回自動」不是只改那一位")
+    await pg.evaluate("document.querySelector('#wnAll').click()")
+    r.bad_if(await pg.evaluate("Object.values(S.wearSet).some(x=>Object.keys(x).length)||!!document.querySelector('.wncell.wnset')"), "「全部改回自動」沒有全部改")
+    await pg.evaluate("document.querySelector('#dClose').click(); document.querySelector('#facClose').click(); setPause('ci',false)")
+    await pg.wait_for_timeout(600)
+    r.bad_if(await r.pausers(), f"關掉衣櫃以後時間還是暫停的({await r.pausers()})")
+
+
 GROUPS = [
     ("停頓", g_smooth),
     ("開機", g_boot),
@@ -2452,6 +2551,7 @@ GROUPS = [
     ("設施", g_fac),
     ("三間製作室", g_rooms),
     ("衣櫃搜尋", g_closetfind),
+    ("換衣服", g_dress),
     ("拜訪", g_visit),
     ("四季背景", g_season),
     ("手機", g_phone),
