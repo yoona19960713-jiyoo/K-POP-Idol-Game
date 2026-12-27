@@ -1,7 +1,7 @@
 /* 檢查做好的立繪有沒有髮飾缺一塊、用新版程式試做(2026-12-27)。不啟動遊戲、不寫任何資料,只讀本機資料庫。
    用法:開 https://yoona19960713-jiyoo.github.io/K-POP-Idol-Game/version.js(同網域、不會搶存檔),執行:
      const SHA="<commit>", U="https://raw.githubusercontent.com/yoona19960713-jiyoo/K-POP-Idol-Game/"+SHA+"/";
-     const s=await (await fetch(U+encodeURI("tools/造型批次/檢查髮飾_頁面腳本.js"))).text(); await new Function("SPR","return "+s.slice(s.indexOf("(async")))(U+"www/sprites.js");
+     const s=await (await fetch(U+encodeURI("tools/造型批次/檢查髮飾_頁面腳本.js"))).text(); await new Function("SPR","return "+s.slice(s.indexOf("\n(async")+1))(U+"www/sprites.js");
    __scan():逐位比對原圖和立繪,__SC.r 列出 [代號@位置, 髮飾裡面透明的像素數, 立繪上緣被切平的寬度];__try([...]):用新程式試做(只有平常的表情),結果在 __OUT;__gal([...],欄數):左舊右新;__view(代號,x,y,w,h,倍):放大看原圖、模型遮罩、舊立繪、新立繪 */
 (async()=>{ const FN={ys:"yeseul",tr:"taeri",hy:"hiyori",he:"haeun",hr:"haram"}, MID={m1:"ys",m2:"tr",m3:"hy",m4:"he",m5:"hr"}, W0=ms=>new Promise(r=>setTimeout(r,ms));
   const db=await new Promise((ok,no)=>{ const r=indexedDB.open("kpopGame"); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error) }), g=k=>new Promise((ok,no)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>no(q.error) }); window.__g=g;
