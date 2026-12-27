@@ -433,7 +433,8 @@ function tipFit(rawD,Bf,W,H,m,pos,cw,ch,nD,face){
   const morph=morpher(w,h), c=new Uint8Array(N), E=new Float32Array(N*4);
   for(let p=0;p<N;p++){ const q=Qo(p), X=q%W, y=((p/w)|0)-pos.y, x=X-pos.x, e=y>=0&&x>=0&&x<cw&&y<ch?(y*cw+x)*4:-1, a=e<0?0:nD[e+3]/255; let d=0; for(let k=0;k<3;k++){ E[p*4+k]=e<0?Bf[q*3+k]:nD[e+k]*a+Bf[q*3+k]*(1-a); d+=(rawD[q*4+k]-E[p*4+k])**2 } E[p*4+3]=a; if(m[q]>=.3&&(a<.5||d>30*30)) c[p]=1 }
   // 只要夠厚的(頭髮外圍的一兩 px 誤差不算),而且一路連到框外的那幾塊
-  let O=morph(morph(c,2,true),2,false); for(let p=0;p<N;p++) O[p]&=c[p]; for(let k=0;k<6;k++){ const g=morph(O,1,false); for(let p=0;p<N;p++) O[p]=g[p]&&c[p]&&(k<2||E[p*4+3]<.5)?1:O[p] }
+  const O1=morph(morph(c,1,true),1,false); let O=morph(morph(c,2,true),2,false); for(let p=0;p<N;p++) O[p]=c[p]&&(O[p]||O1[p]&&p<(pos.y+16)*w)?1:0;   // 蝴蝶結的圈比較細,框附近放寬到 3 px
+  for(let k=0;k<6;k++){ const g=morph(O,1,false); for(let p=0;p<N;p++) O[p]=g[p]&&c[p]&&(k<2||E[p*4+3]<.5)?1:O[p] }
   const L=new Uint8Array(N), q=[]; for(let p=0;p<pos.y*w;p++) if(O[p]){ L[p]=1; q.push(p) } for(let i=0;i<q.length;i++){ const p=q[i], x=p%w; for(const n of [x>0?p-1:-1,x<w-1?p+1:-1,p-w,p+w]) if(n>=0&&n<N&&O[n]&&!L[n]){ L[n]=1; q.push(n) } }
   if(q.length<60) return null; let a0=w,a1=0; for(const p of q){ a0=Math.min(a0,p%w); a1=Math.max(a1,p%w) } for(let p=0;p<N;p++) if(O[p]&&!L[p]&&p%w>=a0-12&&p%w<=a1+12){ L[p]=1; q.push(p) }   // 旁邊沒連在一起的小花、寶石一起壓,才不會錯開
   { const U=new Uint8Array(N); for(let p=0;p<N;p++) U[p]=L[p]; const C=morph(morph(U,3,false),3,true); for(let p=0;p<N;p++) if(C[p]&&!L[p]&&c[p]){ L[p]=1; q.push(p) } }
