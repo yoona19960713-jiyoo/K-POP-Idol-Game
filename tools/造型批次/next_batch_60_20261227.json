@@ -1233,8 +1233,8 @@
     "冬"
    ],
    "name": "沒有寄出的歌詞",
-   "concept": "第二段寫了十四次，都在口袋裡。燕麥白的厚絨睡衣，一個紅色口袋。",
-   "base": "Oatmeal-white plush winter pajamas with a single crimson pocket.",
+   "concept": "第二段寫了十四次，都在口袋裡。深藍綠色的厚絨睡衣，一個紅色口袋。",
+   "base": "Deep petrol-teal plush winter pajamas with a single crimson pocket.",
    "attrs": {
     "sweet": 1,
     "pure": -1,
@@ -1244,7 +1244,7 @@
    },
    "tags": [
     "睡衣",
-    "燕麥白",
+    "藍綠",
     "羊羔絨",
     "紅色口袋",
     "簡約"
@@ -1255,8 +1255,8 @@
    "source": "使用者直接交代:補冬、夏練習服和睡衣 60 套(12/27 晚)",
    "members": {
     "tr": {
-     "outfit": "Fourteen versions of the second verse, all in one pocket. Oatmeal-white plush, thick and matte: a roomy crew-neck pullover with dropped shoulders, long sleeves and side slits, its one chest pocket cut in crimson corduroy. Matching loose straight trousers with a red drawcord. Crimson knitted socks and warm brown slippers with thick soles. A tiny black stud in each ear. No letters or numbers anywhere. Hidden touch: a small triangle of blue cotton shows above the pocket edge like a folded sheet of paper.",
-     "twist": "口袋邊露出一小角藍布，是摺起來的第十四張。"
+     "outfit": "Fourteen versions of the second verse, all in one pocket. Deep petrol-teal plush, thick and matte: a roomy half-placket pullover with a small fold-down collar, two buttons fastened high, dropped shoulders, long sleeves and side slits, its one chest pocket cut in crimson corduroy. Matching loose straight trousers in the same petrol teal, with a teal drawcord. Crimson knitted socks and warm brown slippers with thick soles. A tiny black stud in each ear. No letters or numbers anywhere. Hidden touch: a small triangle of white cotton shows above the pocket edge like a folded sheet of paper.",
+     "twist": "口袋邊露出一小角白布，是摺起來的第十四張。"
     }
    }
   },
