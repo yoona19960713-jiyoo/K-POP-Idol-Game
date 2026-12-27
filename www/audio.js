@@ -56,7 +56,7 @@ function setScene(k){ if(k===curScene) return; const was=pool(curScene), now=poo
 window.bgmNow=()=>({scene:curScene,track:curTrack,t:P[cur].a.currentTime,paused:P[cur].a.paused,err:P[cur].a.error?.code||0});   // 測試用
 window.bgm=setScene;
 /* 目前畫面 → 場景代號 */
-const ROOM={practice:"practice",studio:"recording",office:"office",styling:"wardrobe",living:"dorm",kitchen:"dorm",bedroom:"dorm",out:"outside",river:"outside",store:"outside"};
+const ROOM={practice:"practice",studio:"recording",office:"office",styling:"wardrobe",living:"dorm",kitchen:"dorm",bedroom:"dorm",out:"outside",river:"outside",store:"outside",tvroom:"stage"};
 function resolve(){ const on=s=>{ const e=document.querySelector(s); return !!(e&&e.offsetParent!==null) };
   if(document.querySelector("#exitv")) return "exit";
   if(document.querySelector("#spv,.mvv,.mvp,.c2ed.songplay,#c2tap,.tzv.play")) return "song";   // 2026-11-01:舞台預覽、動態 MV、排舞模式在播歌,背景音樂淡出   // 離開遊戲的動畫:音樂淡出(沒有這個場景的曲目)
@@ -69,6 +69,7 @@ function resolve(){ const on=s=>{ const e=document.querySelector(s); return !!(e
   if(document.querySelector("#stageFac:not(.hide)")) return "stage";
   const v=typeof V!=="undefined"?V:null;   // game.js 的全域變數(不在 window 上)
   if(document.querySelector("#visit.on")) return ROOM[v?.room]||(String(v?.room||"").startsWith("bed")?"dorm":"map_day");
+  if(document.querySelector("#tvRoom:not(.hide)")) return "stage";   // 2026-12-27:打歌日待在電視台待機室(promoday.js)
   const light=typeof SLOTS!=="undefined"&&typeof S!=="undefined"?SLOTS[S.slot]?.light:"day"; return light==="dawn"?"dawn":light==="night"?"map_night":"map_day" }   // 2026-11-01:清晨有自己的曲子(dawn),沒有就用晚上的
 every(1000,()=>{ try{ setScene(resolve()); ambTick() }catch(e){window.logErr?.("audio",e)} });
 /* ---------- 環境音(2026-11-11 全面審視):不用素材檔,用雜訊加濾波即時合成 ----------

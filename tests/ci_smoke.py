@@ -853,6 +853,9 @@ async def g_promoday(r):
     r.bad_if("妝髮" not in st["pan"] or "打歌準備單" not in st["pan"], f"待機室右邊少了今天的流程或準備單({st['pan']})")
     await pg.wait_for_timeout(2600)   # 扣時間的小字
     await r.audit("電視台待機室", "#tvRoom")
+    bgm = json.load(open(os.path.join(WWW, "assets", "bgm", "list.json"), encoding="utf-8"))
+    r.bad_if([f for L in bgm.values() for f in L if not os.path.exists(os.path.join(WWW, "assets", "bgm", f))], "背景音樂清單裡有檔案不存在")
+    r.bad_if(not bgm.get("stage") or await pg.evaluate("window.BGM_SCENE") != "stage", "電視台待機室沒有換成自己的背景音樂")   # 2026-12-27
     # 點成員:這個階段的一段(15 分);再點一次只有一句(5 分)
     m0 = await pg.evaluate("Math.round(S.min)")
     await pg.evaluate("document.querySelector('#tvRoom .pd-hit[data-m=tr]').click()")
@@ -2083,6 +2086,11 @@ async def g_smooth(r):
     await pg.wait_for_timeout(5500)
     o = await pg.evaluate("[...document.querySelectorAll('#cnView .cnfig')].map(f=>[f.naturalHeight,Math.round(f.clientHeight*devicePixelRatio)])")
     r.bad_if(any(a < b or a > 1000 for a, b in o), f"演唱會台上的小人沒有用剛好大小的圖({o})")
+    await pg.wait_for_function("window.BGM_SCENE==='concert'", timeout=4000)   # 2026-12-27:演唱會有自己的背景音樂
+    await pg.mouse.click(5, 5)
+    await pg.wait_for_timeout(700)
+    bn = await pg.evaluate("bgmNow()")
+    r.bad_if(bn["track"] != "concert_1.m4a" or bn["err"], f"演唱會沒有放自己的背景音樂({bn})")
     await pg.evaluate("document.querySelector('#cnView .cnskip')?.click()")
     await pg.wait_for_timeout(900)
     await pg.evaluate("void cinePlay(CINE.first_day({}),()=>{})")
