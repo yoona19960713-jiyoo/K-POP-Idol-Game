@@ -434,6 +434,7 @@ function tipFit(rawD,Bf,W,H,m,pos,cw,ch,nD,face){
   const morph=morpher(w,h), box=boxer(w,h), n0=(Bf.tb||6)*.8, cl=v=>v<0?0:v>1?1:v, c=new Uint8Array(N), E=new Float32Array(N*4), df=new Float32Array(N), mm=new Float32Array(N);
   for(let p=0;p<N;p++){ const q=Qo(p), X=q%W, y=((p/w)|0)-pos.y, x=X-pos.x, e=y>=0&&x>=0&&x<cw&&y<ch?(y*cw+x)*4:-1, a=e<0?0:nD[e+3]/255; let d=0; for(let k=0;k<3;k++){ E[p*4+k]=e<0?Bf[q*3+k]:nD[e+k]*a+Bf[q*3+k]*(1-a); d+=(rawD[q*4+k]-E[p*4+k])**2 } E[p*4+3]=a; df[p]=Math.sqrt(d); mm[p]=m[q] }
   const ds=box(df,1); for(let p=0;p<N;p++){ const a=E[p*4+3]; if(a<.5) mm[p]=Math.max(mm[p],cl((ds[p]-n0*1.5)/40)*.88); if(mm[p]>=.3&&(a<.5?ds[p]>n0*1.5:df[p]>30)) c[p]=1 }   // 銀色的蝴蝶結模型也會漏認,所以也看顏色差多少
+  let nE=0,nC=0,nF=0,nG=0; for(let p=pos.y*w;p<N;p++) if(E[p*4+3]>=.98){ nE++; if(c[p]) nC++; const fy=((p/w)|0)-pos.y-face[1], fx=p%w+X0-cx; if(Math.hypot(fx/60,fy/75)<1){ nF++; if(c[p]) nG++ } } window.__TFs=[nE,nC/nE,nF,nG/nF];
   // 頭髮旁邊飄出來的髮絲(顏色在頭髮和底色之間、細的)和髮絲中間的底色不是髮飾,不跟著壓
   { const F=()=>new Float32Array(N), RD=[F(),F(),F()], HC=[F(),F(),F()], hw=F(), S1=F(), S2=F(), so=new Uint8Array(N), G=[0,0,0]; let gn=0;
     for(let p=0;p<N;p++){ const q=Qo(p); let d=0; for(let k=0;k<3;k++){ RD[k][p]=rawD[q*4+k]-Bf[q*3+k]; d+=RD[k][p]**2 } if(d>40*40) so[p]=1; if(E[p*4+3]>=.98&&gray(E,p*4)<165){ hw[p]=1; gn++; for(let k=0;k<3;k++){ HC[k][p]=E[p*4+k]; G[k]+=E[p*4+k] } } }
