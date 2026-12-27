@@ -122,8 +122,8 @@
     "冬"
    ],
    "name": "暖機中",
-   "concept": "引擎要先熱，人也是。炭黑色的刷毛連身工裝，一條紅色拉鍊從頭拉到底。",
-   "base": "Charcoal fleece-lined utility jumpsuit for winter rehearsals with one crimson zip line.",
+   "concept": "引擎要先熱，人也是。軍綠色的刷毛連身工裝，一條紅色拉鍊從頭拉到底。",
+   "base": "Olive-green fleece-lined utility jumpsuit with a crimson zip line and cream top.",
    "attrs": {
     "sweet": 1,
     "pure": -1,
@@ -133,7 +133,7 @@
    },
    "tags": [
     "練習",
-    "炭黑",
+    "軍綠",
     "連身工裝",
     "紅色拉鍊",
     "機能"
@@ -144,7 +144,7 @@
    "source": "使用者直接交代:補冬、夏練習服和睡衣 60 套(12/27 晚)",
    "members": {
     "tr": {
-     "outfit": "An engine that needs a minute. A charcoal brushed-twill jumpsuit lined in fleece, roomy through the shoulders and legs, with a two-way crimson zip running from the small stand collar to the waist; it is worn open to the collarbones over a black ribbed mock-neck top. A webbing belt with a dull silver buckle gathers the waist, and the legs taper into ribbed cuffs. Black high-top trainers with red eyelets. A single silver ear cuff and a matte steel ring. Hidden touch: three crimson bars of rising length stitched on the right cuff, like a gauge warming up.",
+     "outfit": "An engine that needs a minute. An olive-green brushed-twill jumpsuit lined in fleece, roomy through the shoulders and legs, with flap pockets on the chest and thighs and a two-way crimson zip from the small stand collar to the waist; it is worn open to the collarbones over a cream ribbed mock-neck top. A tan webbing belt with a dull silver buckle gathers the waist, and the legs taper into ribbed cuffs. Tan suede high-top trainers with red eyelets. A single silver ear cuff. Hidden touch: three crimson bars of rising length stitched on the right cuff.",
      "twist": "右邊袖口的三條紅線，是溫度一格一格升上去。"
     }
    }
@@ -899,8 +899,8 @@
     "夏"
    ],
    "name": "蜜桃冰茶",
-   "concept": "杯子外面一層水珠，裡面兩片桃子。蜜桃色無袖針織，白色運動短褲。",
-   "base": "Peach sleeveless summer knit with crisp white athletic shorts.",
+   "concept": "杯子外面一層水珠，裡面兩片桃子。冰茶色的短袖，蜜桃色的輕薄長褲。",
+   "base": "Iced-tea brown short-sleeved top with light peach track trousers for summer practice.",
    "attrs": {
     "sweet": -2,
     "pure": -2,
@@ -910,10 +910,11 @@
    },
    "tags": [
     "練習",
+    "茶色",
     "蜜桃",
-    "無袖針織",
-    "白短褲",
-    "清新"
+    "短袖",
+    "運動長褲",
+    "清爽"
    ],
    "rarity": "R",
    "pose": "drink",
@@ -921,7 +922,7 @@
    "source": "使用者直接交代:補冬、夏練習服和睡衣 60 套(12/27 晚)",
    "members": {
     "he": {
-     "outfit": "Two slices of peach at the bottom of a cold glass. A peach-colored sleeveless cotton knit with a small round collar, a short buttoned placket kept closed and ribbing that rests neatly at the waist. Crisp white athletic shorts in thick cotton twill with a pleated front and an elastic back, ending mid-thigh. White trainers with peach laces and folded white socks. Pearl studs and a thin gold bracelet. Hidden touch: a tiny peach embroidered at the back of the neck, with the bitten side turned inward.",
+     "outfit": "Two slices of peach at the bottom of a cold glass of tea. A clear tea-brown short-sleeved top in opaque cooling cotton with a round neckline trimmed in cream and an easy straight cut to the hip. Lightweight full-length track trousers in pale peach with a cream side stripe, an elastic waist and loose straight legs. Cream trainers with brown laces and white socks. Pearl studs and a thin gold bracelet. Hidden touch: a tiny peach embroidered at one side of the hem with a bite taken out of it.",
      "twist": "後領有一片小桃子，咬了一口的那面朝裡。"
     }
    }
@@ -1232,8 +1233,8 @@
     "冬"
    ],
    "name": "沒有寄出的歌詞",
-   "concept": "第二段寫了十四次，都在口袋裡。深灰色的厚絨睡衣，一個紅色口袋。",
-   "base": "Dark graphite plush winter pajamas with a single crimson pocket.",
+   "concept": "第二段寫了十四次，都在口袋裡。燕麥白的厚絨睡衣，一個紅色口袋。",
+   "base": "Oatmeal-white plush winter pajamas with a single crimson pocket.",
    "attrs": {
     "sweet": 1,
     "pure": -1,
@@ -1243,7 +1244,7 @@
    },
    "tags": [
     "睡衣",
-    "深灰",
+    "燕麥白",
     "羊羔絨",
     "紅色口袋",
     "簡約"
@@ -1254,8 +1255,8 @@
    "source": "使用者直接交代:補冬、夏練習服和睡衣 60 套(12/27 晚)",
    "members": {
     "tr": {
-     "outfit": "Fourteen versions of the second verse, all in one pocket. Dark graphite plush, thick and matte: a roomy crew-neck pullover with dropped shoulders, long sleeves and side slits, its one chest pocket cut in crimson corduroy. Matching tapered trousers with a red drawcord and ribbed cuffs. Black knitted socks and charcoal slippers with thick soles. A tiny black stud in each ear. Hidden touch: a small triangle of white cotton shows above the pocket edge like a folded sheet of paper.",
-     "twist": "口袋邊露出一小角白布，是摺起來的第十四張。"
+     "outfit": "Fourteen versions of the second verse, all in one pocket. Oatmeal-white plush, thick and matte: a roomy crew-neck pullover with dropped shoulders, long sleeves and side slits, its one chest pocket cut in crimson corduroy. Matching loose straight trousers with a red drawcord. Crimson knitted socks and warm brown slippers with thick soles. A tiny black stud in each ear. No letters or numbers anywhere. Hidden touch: a small triangle of blue cotton shows above the pocket edge like a folded sheet of paper.",
+     "twist": "口袋邊露出一小角藍布，是摺起來的第十四張。"
     }
    }
   },
@@ -1528,8 +1529,8 @@
     "冬"
    ],
    "name": "珍珠奶油鍋",
-   "concept": "湯煮到變成奶白色，她就知道可以叫大家吃飯了。奶白色厚絨睡衣，珍珠釦。",
-   "base": "Milky white plush winter pajamas with pearl buttons and coral piping.",
+   "concept": "湯煮到變成奶白色，最後撒一把蔥，就可以叫大家吃飯了。蔥綠色的鋪棉睡衣。",
+   "base": "Scallion-green padded winter pajama jacket with milky cream collar and trousers.",
    "attrs": {
     "sweet": -2,
     "pure": -2,
@@ -1539,10 +1540,10 @@
    },
    "tags": [
     "睡衣",
+    "蔥綠",
     "奶白",
-    "粉",
-    "珍珠釦",
-    "鋪毛"
+    "鋪棉",
+    "珍珠釦"
    ],
    "rarity": "R",
    "pose": "drink",
@@ -1550,7 +1551,7 @@
    "source": "使用者直接交代:補冬、夏練習服和睡衣 60 套(12/27 晚)",
    "members": {
     "he": {
-     "outfit": "The broth has turned milky, so it is time to call everyone. Milky white short-pile plush: a long-sleeved cardigan-style pajama top with a high rounded neckline, a row of large pearl buttons fastened to the top, coral piping and two round pockets. Straight matching trousers with coral piped side seams. Blush pink fluffy slippers and white socks. Tiny pearl studs. Hidden touch: the lowest button is coral instead of pearl, the single slice of carrot in the pot.",
+     "outfit": "The broth has turned milky; one handful of scallions and it is time to call everyone. A soft scallion-green cotton pajama jacket, lightly padded in small diamond quilting, with a milky cream fleece collar and cuffs, large pearl buttons fastened to the top and two round pockets, falling over the hip. Full-length loose trousers in milky cream brushed cotton with green piping. Green fluffy slippers and cream socks. Tiny pearl studs. Hidden touch: the lowest button is coral, the single slice of carrot in the pot.",
      "twist": "最後一顆珍珠釦是珊瑚色的，是一片胡蘿蔔。"
     }
    }
@@ -1676,8 +1677,8 @@
     "夏"
    ],
    "name": "薰香的煙",
-   "concept": "點一支薰香，等煙直直往上，心就靜了。霧紫色的薄棉睡衣，七分寬褲。",
-   "base": "Hazy violet cotton-linen summer pajamas with loose cropped trousers.",
+   "concept": "點一支薰香，等煙直直往上，心就靜了。墨灰色的寬版上衣，白色七分寬褲。",
+   "base": "Ink-gray and white summer pajamas, calm and roomy, with one white embroidered line.",
    "attrs": {
     "sweet": 1,
     "pure": -1,
@@ -1687,9 +1688,9 @@
    },
    "tags": [
     "睡衣",
-    "霧紫",
-    "亞麻棉",
-    "寬鬆",
+    "墨灰",
+    "白",
+    "七分褲",
     "寧靜"
    ],
    "rarity": "R",
@@ -1698,7 +1699,7 @@
    "source": "使用者直接交代:補冬、夏練習服和睡衣 60 套(12/27 晚)",
    "members": {
     "ys": {
-     "outfit": "One stick of incense, and the smoke goes straight up. Hazy violet cotton-linen, light but fully opaque: a short-sleeved top with a small mandarin collar, a hidden button front and side slits, falling over the hip. Loose cropped trousers in the same cloth end at mid-calf with a flat drawcord. Pale gray open-toe slippers. Small silver studs. Hidden touch: a single white thread curls from the hem up to one shoulder like a ribbon of smoke.",
+     "outfit": "Quiet as the last hour of the day. A roomy ink-gray cotton-linen top, light but fully opaque, with a small mandarin collar, short wide sleeves, a hidden button front and side slits, falling over the hip. Loose ivory-white trousers in the same cloth end at mid-calf with a flat gray drawcord. Pale gray open-toe slippers. Small silver studs. Hidden touch: a single white embroidered thread curls from the hem up to one shoulder like a ribbon of smoke. Both hands are empty; no incense and no smoke in the picture.",
      "twist": "一條白線從衣角繞到肩膀，是那縷煙。"
     }
    }
