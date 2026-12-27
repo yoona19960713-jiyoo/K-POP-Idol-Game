@@ -597,7 +597,7 @@ window.needDyn=(code,mid,full)=>{ const k=code+"@"+mid; dynUse(k);
         else blob=await composeMain(nu,pu,mm.fat);
         if(blob) o[e]=URL.createObjectURL(blob) }catch(err){ window.logErr?.("立繪合成",err) } }
     window.dynArrived?.(code,mid);   // 表情都合成好了:正在顯示的表情如果先用代替的,換成正確的
-    if(W) W.postMessage({free:bid}) })().finally(()=>{ LOADING.delete(k); if(WANTFULL.has(k)&&!DYNFULL.has(k)) window.needDyn(code,mid,true); else WANTFULL.delete(k) }) };   // 每一套各自一個 bid,同時載好幾套也不會拿錯底圖
+    if(W) W.postMessage({free:bid}) })().finally(()=>{ LOADING.delete(k); if(DYN[k]&&WANTFULL.has(k)&&!DYNFULL.has(k)) window.needDyn(code,mid,true); else WANTFULL.delete(k) }) };   // 每一套各自一個 bid,同時載好幾套也不會拿錯底圖;圖讀不到(沒網路)時不馬上重讀,以前會一直重試,過場跟著白等
 /* 2026-12-26(流暢度與用量):看過的衣服不能一直留在記憶體。以前一位成員一套(12 張表情)約 5 MB,整場遊戲都不放掉,
    衣服越多、玩越久佔越多(16 套五人衣服約 400 MB)。現在表情圖超過 480 張(約 150 MB)時,從最久沒用的開始放掉,降到 400 張。
    十分鐘內用過的、正在畫面上的、每日穿搭排好的都不動;過場、對話、演唱會、打歌轉播進行中也不動。之後再穿到就跟第一次一樣重新讀,畫質不變。

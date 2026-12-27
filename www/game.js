@@ -616,7 +616,7 @@ const SPR_Q=[], SPR_HAD=new Set(); let sprQBusy=false;
 function sprQRun(){ if(sprQBusy) return; const s=SPR_Q.shift(); if(!s) return; sprQBusy=true; const i=new Image(); i.decoding="async";
   i.onload=i.onerror=()=>{ sprQBusy=false; setTimeout(sprQRun,40) }; i.src=s }
 /* 2.0 第七個大腦(使用者回報對話裡四個人穿白 T):造型立繪讀好時,正在顯示的對話立繪換上去(淡入);表情先用代替的,合成好後換正確的 */
-window.dynArrived=(code,mid,n=0)=>{ try{ if(!V) return; for(const im of $("#vppl").querySelectorAll(`img[data-id="${mid}"]`)){ if(im.dataset.of!==code) continue;
+window.dynArrived=(code,mid,n=0)=>{ try{ window.cineArrived?.(mid); if(!V) return; for(const im of $("#vppl").querySelectorAll(`img[data-id="${mid}"]`)){ if(im.dataset.of!==code) continue;
     const want=spr(mid,code,im.dataset.ex||"neutral"); if(!want||im.getAttribute("src")===want) continue;
     if($("#vppl .ghost")){ if(n<12) setTimeout(()=>window.dynArrived(code,mid,n+1),350); continue }   // 別人正在換(淡入淡出中):等一下再換,不會疊在一起
     swapExpr(im,want) } }catch(e){ logErr("立繪",e) } };
