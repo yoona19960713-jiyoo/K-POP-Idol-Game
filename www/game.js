@@ -213,17 +213,33 @@ const syAuth=()=>{try{return JSON.parse(lsGet(SY_AUTH)||"null")}catch(e){return 
 let syTok=null,syBusy=false,syLastPush=0,pushT=0;
 const SY_ERR={INVALID_LOGIN_CREDENTIALS:"Email 或密碼錯誤。",INVALID_PASSWORD:"Email 或密碼錯誤。",EMAIL_NOT_FOUND:"Email 或密碼錯誤。",INVALID_EMAIL:"Email 格式不對。",
   API_KEY_INVALID:"Firebase 設定的 apiKey 不正確。",PERMISSION_DENIED:"Firestore 安全規則擋住了,請確認規則已發布。",NOT_FOUND:"找不到 Firestore 資料庫。",TOKEN_EXPIRED:"登入已過期,請重新登入。",network:"連不上雲端,請確認網路。"};
-const syMsg=e=>{const c=String(e?.code||e||"");for(const k in SY_ERR) if(c.includes(k)) return SY_ERR[k];return "同步失敗:"+c.slice(0,80)};
+/* 免費次數用完(2026-12-27,手機顯示「HTTP 429」、衣服的圖出不來):Firestore 每天的讀寫次數依美西時間午夜重置。
+   說清楚什麼時候恢復、東西都還在;之後十分鐘不再向雲端要圖(每張都會被擋),只提示一次 */
+const fsQuota=e=>!!e?.fs&&e.status===429;
+const quotaBack=()=>{ const p=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",hourCycle:"h23",hour:"numeric",minute:"numeric"}).formatToParts(new Date()).map(x=>[x.type,+x.value]));
+  return new Date(Math.round((Date.now()+(1440-p.hour*60-p.minute)*60000)/3600000)*3600000).toLocaleTimeString("zh-TW",{hour:"numeric",minute:"2-digit"}) };
+let quotaAt=0, quotaSaid="";
+const quotaOn=()=>Date.now()-quotaAt<600000;
+window.picQuota=()=>{ if($("#title")||quotaSaid===opDay()) return; quotaSaid=opDay(); toast2(`雲端今天的免費次數用完了。衣服都還在,有些圖要等${quotaBack()}後才會出現`) };
+const syMsg=e=>{if(fsQuota(e)) return `雲端今天的免費次數用完了,${quotaBack()}後會恢復。進度先存在這台,東西都還在。`; const c=String(e?.code||e||"");for(const k in SY_ERR) if(c.includes(k)) return SY_ERR[k];return "同步失敗:"+c.slice(0,80)};
 /* 雲端讀寫次數(2026-10-29 雲端用量):這台裝置今天(Firestore 的額度依美西時間每天重置)讀、寫、刪了幾次 */
 const OPK="kpopGame.syOps", opDay=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Los_Angeles"});
 let OPS=null, opsDirty=false;
 function opsGet(){ if(!OPS){ try{ OPS=JSON.parse(localStorage.getItem(OPK)||"null") }catch(e){} } if(!OPS||OPS.d!==opDay()) OPS={d:opDay(),r:0,w:0,x:0}; return OPS }
 function opCount(url,opt,j){ if(!String(url).includes("firestore.googleapis.com")) return; const o=opsGet(), m=(opt?.method||"GET").toUpperCase();
   if(String(url).includes(":runQuery")) o.r+=Math.max(1,Array.isArray(j)?j.filter(x=>x.document).length:1); else if(m==="GET") o.r+=Math.max(1,Array.isArray(j?.documents)?j.documents.length:1); else if(m==="DELETE") o.x++; else o.w++; opsDirty=true }
-every(5000,()=>{ if(!opsDirty) return; opsDirty=false; try{ localStorage.setItem(OPK,JSON.stringify(OPS)) }catch(e){} },{bg:true});
+/* 這台今天用到免費次數的七成、九成時各提醒一次(另一台裝置用掉的看不到,所以提早一點) */
+const OP_MAX={r:50000,w:20000,x:20000}, OP_NAME={r:"讀取",w:"寫入",x:"刪除"};
+function opWarn(){ const o=opsGet(); if($("#title")) return; for(const k of ["r","w","x"]){ const p=o[k]/OP_MAX[k]*100, lv=p>=90?90:p>=70?70:0; if(lv<=(o["L"+k]||0)) continue; o["L"+k]=lv; opsDirty=true;
+  toast2(`雲端今天的免費${OP_NAME[k]}次數,這台用了 ${Math.floor(p)}%。大量做立繪或清圖先停一下,${quotaBack()}會重新計算`); return } }
+every(5000,()=>{ if(!opsDirty) return; opsDirty=false; opWarn(); try{ localStorage.setItem(OPK,JSON.stringify(OPS)) }catch(e){} },{bg:true});
 window.syOps=()=>({...opsGet()});
 async function syJSON(url,opt){let r;try{r=await fetch(url,opt)}catch(e){throw {code:"network"}}
-  const j=await r.json().catch(()=>({})); opCount(url,opt,j); if(!r.ok) throw {code:String(j?.error?.message||j?.error?.status||"HTTP "+r.status),status:r.status,st:String(j?.error?.status||"")}; return j}
+  const j=await r.json().catch(()=>({})); opCount(url,opt,j);
+  if(!r.ok){ const x=(Array.isArray(j)?j[0]:j)?.error, fs=String(url).includes("firestore.googleapis.com"); if(fs&&r.status===429) quotaAt=Date.now();   // 查詢的錯誤包在陣列裡
+    throw {code:String(x?.message||x?.status||"HTTP "+r.status),status:r.status,st:String(x?.status||""),fs} }
+  if(quotaAt&&String(url).includes("firestore.googleapis.com")) quotaAt=0;
+  return j}
 async function syToken(){ if(window.SANDBOX) throw {code:"試玩存檔中"};   /* 1.2 第 5 包:試玩存檔不碰雲端(sandbox.js) */ const a=syAuth(),c=syCfg(); if(!a||!c) throw {code:"未登入"}; if(syTok&&syTok.exp>Date.now()) return syTok.id;
   const j=await syJSON(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(c.apiKey)}`,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(a.refreshToken)});
   a.refreshToken=j.refresh_token; lsSet(SY_AUTH,JSON.stringify(a)); syTok={id:j.id_token,exp:Date.now()+(+j.expires_in-60)*1000}; return syTok.id}
