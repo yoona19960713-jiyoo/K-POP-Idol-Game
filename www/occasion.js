@@ -88,6 +88,7 @@ window.occOutfit=(mid,room,slot)=>{ try{ const w=typeof V!=="undefined"&&V?.scen
   if(slot!==S.slot) return null; const g=PL[room]?.g, zone=g==="宿舍"?"dorm":!g||g==="外面"&&room!=="court"?"out":null; if(!zone) return null;
   if(zone==="out"){ const at=String(S.where?.[mid]||""); if(at.startsWith("外出:")){ if(tripOn()&&!/典禮|見面會/.test(S.doing?.[mid]||"")) return memo("a|"+mid+"|"+S.day,()=>airLook(mid)); if(galaOn(S.day)&&/典禮|歌謠祭/.test(at+(S.doing?.[mid]||""))) return memo("g|"+mid+"|"+S.day,()=>galaLook(mid,galaOn(S.day))) }
     if(S.wearPick?.[mid]?.day===S.day) return null }   // 代表昨天幫她挑好今天出門要穿的
+  if(S.wearSet?.[mid]?.[zone==="out"?"外出":slot===4?"睡衣":"居家"]?.d===S.day) return null;   // 代表今天才在衣櫃幫她換上的
   if(!FESTS.some(f=>f.on(S.day,mid))) return null;
   return memo(`f|${mid}|${zone}|${S.day}|${Math.floor(S.min/10)}`,()=>festLook(mid,zone)) }catch(e){ window.logErr?.("場合服裝",e); return null } };
 
