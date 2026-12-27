@@ -10,7 +10,10 @@ const txt=o=>JSON.stringify(o,(k,v)=>/^(img|iq|sprites|faces|prev|thumb)$/.test(
 window.__skip=[]; window.__log=[]; window.__cur=null; window.__stop=false; window.__busy=false; window.__rt=[];
 window.__nw=()=>{ const L=[]; for(const l of Object.values(ITEMS)) if(l&&!l.deleted&&NEW.test(l.code||"")) for(const [s,o] of Object.entries(l.members||{})) if(WMEM[s]&&o?.img&&!o.sprites) L.push([l.code,s,0]);
   for(const id of Object.keys(PENDING).sort()) if(NEW.test(PENDING[id].code)) L.push([PENDING[id].code,PENDING[id].slot,id]); return L };
-window.__old=()=>{ const L=[]; for(const l of Object.values(ITEMS)){ if(!l||l.deleted||l.kind&&l.kind!=="look") continue; const b=txt({...l,members:undefined});
+/* 指定要重做的:__redo=["LOOK-B261226E-07@m3",…](立繪版本到 13 的會跳過) */
+window.__redo=null;
+window.__old=()=>{ if(window.__redo) return __redo.map(k=>[...k.split("@"),0]).filter(([c,s])=>ITEMS[c]?.members[s]?.img&&(ITEMS[c].members[s].spriteV||0)<13);
+  const L=[]; for(const l of Object.values(ITEMS)){ if(!l||l.deleted||l.kind&&l.kind!=="look") continue; const b=txt({...l,members:undefined});
   for(const [s,o] of Object.entries(l.members||{})){ if(!WMEM[s]||!o?.img||!o.sprites||(o.spriteV||0)>=12) continue; if(R.test(b)||R.test(txt(o))) L.push([l.code,s,0]) } }
   const p=c=>/^LOOK-B261226/.test(c)?0:1; return L.sort((a,b)=>p(a[0])-p(b[0])||(a[0]<b[0]?-1:1)) };
 const st=document.querySelector("#stage"); if(st) st.style.display="none";
