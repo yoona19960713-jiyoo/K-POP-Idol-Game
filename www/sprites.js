@@ -135,7 +135,7 @@ function keyOut2(ctx,W,H){
 function hasAlpha(ctx,W,H){const d=ctx.getImageData(0,0,W,8).data; let z=0; for(let i=3;i<d.length;i+=4) if(d[i]<20) z++; return z>W*2}
 
 /* ---- 找出表情組裁切框在新圖上的位置(以臉附近的灰階比對) ---- */
-function locate(oD,W,H,nD,cw,ch,face){
+function locate(oD,W,H,nD,cw,ch,face,raw){
   const [fx,fy]=face, rx0=Math.max(0,fx-90), ry0=Math.max(0,fy-100), rx1=Math.min(cw,fx+90), ry1=Math.min(ch,fy+110);
   const pts=[]; for(let y=ry0;y<ry1;y+=3) for(let x=rx0;x<rx1;x+=3){const i=(y*cw+x)*4; if(nD[i+3]>200) pts.push([x,y,gray(nD,i)])}
   const ssd=(ox,oy,step)=>{let s=0,n=0; for(let k=0;k<pts.length;k+=step){const [x,y,g]=pts[k], X=x+ox, Y=y+oy; if(X<0||Y<0||X>=W||Y>=H) {s+=4000;n++;continue}
@@ -144,6 +144,12 @@ function locate(oD,W,H,nD,cw,ch,face){
   for(let oy=-30;oy<=70;oy+=4) for(let ox=cx-160;ox<=cx+160;ox+=4){const v=ssd(ox,oy,4); if(v<bv){bv=v;best=[ox,oy]}}
   let [bx,by]=best; bv=1e18;
   for(let oy=by-5;oy<=by+5;oy++) for(let ox=bx-5;ox<=bx+5;ox++){const v=ssd(ox,oy,1); if(v<bv){bv=v;best=[ox,oy]}}
+  /* 臉的亮度跟表情組差很多的圖(泰莉的紅髮、河嵐的桃紅色西裝),只比顏色差會落在錯的位置,頭變成兩層。再用「不管亮度、只比明暗的樣子」找一次;位置差超過 1 px 而且像很多,才改用這個位置(2026-12-27) */
+  const D=raw||oD, ncc=(ox,oy,step)=>{let n=0,a=0,b=0,aa=0,bb=0,ab=0; for(let k=0;k<pts.length;k+=step){const [x,y,g]=pts[k], X=x+ox, Y=y+oy; if(X<0||Y<0||X>=W||Y>=H) continue;
+    const i=(Y*W+X)*4, v=D[i+3]<128?255:gray(D,i); n++; a+=v; b+=g; aa+=v*v; bb+=g*g; ab+=v*g} return n<pts.length/step*.8?-1:(ab-a*b/n)/Math.sqrt(Math.max(1,(aa-a*a/n)*(bb-b*b/n)))};
+  let q=[-1,0,0]; for(let oy=-30;oy<=70;oy+=4) for(let ox=cx-160;ox<=cx+160;ox+=4){const v=ncc(ox,oy,3); if(v>q[0]) q=[v,ox,oy]}
+  const qx=q[1], qy=q[2]; q=[-1,0,0]; for(let oy=qy-5;oy<=qy+5;oy++) for(let ox=qx-5;ox<=qx+5;ox++){const v=ncc(ox,oy,1); if(v>q[0]) q=[v,ox,oy]}
+  if((Math.abs(q[1]-best[0])>1||Math.abs(q[2]-best[1])>1)&&q[0]>ncc(best[0],best[1],1)+.02) return {x:q[1],y:q[2],err:ssd(q[1],q[2],1),old:best};
   return {x:best[0],y:best[1],err:bv};
 }
 
@@ -478,7 +484,7 @@ async function makeSprites(mid,imgURL,pose){
   const ex={}, exI={}; for(const e of EXS){ const im=await loadImg(`assets/chara/${f}_${e}.webp`); exI[e]=im; const c=canvas(cw,ch); c.getContext("2d").drawImage(im,0,0,cw,ch); ex[e]=c }
   const K=Math.max(1,Math.min(2,Math.round(exI.neutral.naturalHeight/ch)));   // 表情組是 2 倍高清時,換衣立繪也輸出 2 倍
   const nD=ex.neutral.getContext("2d",{willReadFrequently:true}).getImageData(0,0,cw,ch).data;
-  const pos=locate(oD,W,H,nD,cw,ch,face), TF=hqM?tipFit(rawD,Bf,W,H,hqM,pos,cw,ch,nD,face):null; let RS=hqM?rescueHead(rawD,Bf,W,H,hqM,pos,cw,ch,nD,face):null; if(RS||TF){ if(!RS) RS=TF.R; else if(TF) for(let p=0;p<W*H;p++) if(TF.R[p]>RS[p]) RS[p]=TF.R[p]; hqCompose(ox,W,H,rawD,Bf,hqM); oD=ox.getImageData(0,0,W,H).data }
+  const pos=locate(oD,W,H,nD,cw,ch,face,keyed?rawD:null), TF=hqM?tipFit(rawD,Bf,W,H,hqM,pos,cw,ch,nD,face):null; let RS=hqM?rescueHead(rawD,Bf,W,H,hqM,pos,cw,ch,nD,face):null; if(RS||TF){ if(!RS) RS=TF.R; else if(TF) for(let p=0;p<W*H;p++) if(TF.R[p]>RS[p]) RS[p]=TF.R[p]; hqCompose(ox,W,H,rawD,Bf,hqM); oD=ox.getImageData(0,0,W,H).data }
   /* 手伸出表情組的框時(揮手、比手勢):左右各多留一樣寬的透明邊,把手完整留下來(2026-10-29 使用者回報手被切掉)。
      兩邊留一樣寬,立繪的中心不變,眨眼層、殘影層照原本的位置對得上;沒有伸出去的就跟以前一樣寬 */
   const PAD=(()=>{ const y0=Math.max(0,pos.y), y1=Math.min(H,pos.y+ch), cnt=new Uint16Array(W);
@@ -636,7 +642,7 @@ window.refsOf=refsOf;
 /* ---- 立繪處理版本(2026-10-27):目前是第 4 版(精準遮罩去背+2 倍輸出、臉用高清表情組)。
    新處理的會記 spriteV;以前處理、沒記版本的,看立繪高度判斷:2 倍輸出高約 2900px,舊版約 1480px。
    判斷只讀圖檔開頭的尺寸欄位(不解碼整張圖),結果記在這台裝置(kpopGame.sprOK),選單只在真的有舊版時才出現更新鍵 ---- */
-const SPRITE_V=13, SPRITE_MIN=7; window.SPRITE_V=SPRITE_V;   /* 5(2026-10-29):手伸出表情組的框時左右留邊,手不會被切掉。6(2026-11-08):淺灰底上的白衣服、淺色衣服不會被清成透明。7(2026-12-23):衣服比白 T 窄的地方不留灰邊、低領不會出現白 T 的領口。8(2026-12-24):寬鬆的淺色衣服裡,不會沿著底模的身體輪廓留下透明細縫。9(2026-12-24):有開高品質去背時,顏色跟底色幾乎一樣的衣服(淺藍牛仔褲、灰藍短褲、銀色外套)不會被挖掉一塊一塊。10(2026-12-25):有開高品質去背時,鞋子旁邊不會留下灰色的地面影子。11(2026-12-26):舉起的手、淺色寬袖子、白鞋的邊緣不會有鋸齒和虛線;丹寧、銀色衣服裡面沒有小洞(要開高品質去背才有效)。12(2026-12-26):耳環、髮簪、髮夾、皇冠不會變淡、斷開或不見;脖子旁邊的髮絲沒有灰霧和水平切痕(要開高品質去背才有效)。13(2026-12-27):顏色跟底色很像的髮飾(銀色皇冠、藍白髮帶)不會缺一塊;貓耳、鹿角、小皇冠的尖端不會被圖框切平(要開高品質去背才有效);其他造型跟第 12 版一模一樣,不用重做。 */
+const SPRITE_V=14, SPRITE_MIN=7; window.SPRITE_V=SPRITE_V;   /* 5(2026-10-29):手伸出表情組的框時左右留邊,手不會被切掉。6(2026-11-08):淺灰底上的白衣服、淺色衣服不會被清成透明。7(2026-12-23):衣服比白 T 窄的地方不留灰邊、低領不會出現白 T 的領口。8(2026-12-24):寬鬆的淺色衣服裡,不會沿著底模的身體輪廓留下透明細縫。9(2026-12-24):有開高品質去背時,顏色跟底色幾乎一樣的衣服(淺藍牛仔褲、灰藍短褲、銀色外套)不會被挖掉一塊一塊。10(2026-12-25):有開高品質去背時,鞋子旁邊不會留下灰色的地面影子。11(2026-12-26):舉起的手、淺色寬袖子、白鞋的邊緣不會有鋸齒和虛線;丹寧、銀色衣服裡面沒有小洞(要開高品質去背才有效)。12(2026-12-26):耳環、髮簪、髮夾、皇冠不會變淡、斷開或不見;脖子旁邊的髮絲沒有灰霧和水平切痕(要開高品質去背才有效)。13(2026-12-27):顏色跟底色很像的髮飾(銀色皇冠、藍白髮帶)不會缺一塊;貓耳、鹿角、小皇冠的尖端不會被圖框切平(要開高品質去背才有效);其他造型跟第 12 版一模一樣,不用重做。14(2026-12-27):臉的亮度跟表情組差很多時,頭不會變成兩層(3 位);其他造型跟第 13 版一模一樣,不用重做。 */
 /* 2026-12-23:第 6 版以前的一律重做(以前第 5 版只查破洞、沒有版本的只看高度,灰邊和白領口都會漏掉)。
    2026-12-24:第 7 版只有衣服比底模寬的淺色造型才有細縫,不必全部重做;要挑出來重做的用下面的 spriteHoleJobs */
 window.spriteOutdated=async o=>!!o?.sprites&&(o.spriteV||0)<SPRITE_MIN;
