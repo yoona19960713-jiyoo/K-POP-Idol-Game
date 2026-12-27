@@ -443,7 +443,7 @@ function tipFit(rawD,Bf,W,H,m,pos,cw,ch,nD,face){
   { const U=new Uint8Array(N); for(let p=0;p<N;p++) U[p]=L[p]; const C=morph(morph(U,3,false),3,true); const C1=morph(morph(U,1,false),1,true); for(let p=0;p<N;p++) if((C[p]&&c[p]||C1[p])&&!L[p]){ L[p]=1; q.push(p) } }
   // 蝴蝶結的圈裡看得到的底色(平平的一塊,跟底色一模一樣)不跟著壓,壓完露出下面的頭髮
   const db=new Float32Array(N), FB=new Uint8Array(N); for(let p=0;p<N;p++){ const i=Qo(p); let d=0; for(let k=0;k<3;k++) d+=(rawD[i*4+k]-Bf[i*3+k])**2; db[p]=Math.sqrt(d) }
-  { const DN=box(db,1), f=new Uint8Array(N), sb=new Uint8Array(N); for(const p of q) if(DN[p]<n0*1.4) f[p]=1; for(const p0 of q){ if(!f[p0]||sb[p0]) continue; const g=[p0]; sb[p0]=1; for(let i=0;i<g.length;i++){ const p=g[i], x=p%w; for(const n of [x>0?p-1:-1,x<w-1?p+1:-1,p-w,p+w]) if(n>=0&&n<N&&f[n]&&!sb[n]){ sb[n]=1; g.push(n) } } if(g.length>=25) for(const p of g) FB[p]=1 } }
+  { const DN=box(db,1), f=new Uint8Array(N), sb=new Uint8Array(N); for(const p of q) if(DN[p]<n0*2.6) f[p]=1; for(const p0 of q){ if(!f[p0]||sb[p0]) continue; const g=[p0]; sb[p0]=1; for(let i=0;i<g.length;i++){ const p=g[i], x=p%w; for(const n of [x>0?p-1:-1,x<w-1?p+1:-1,p-w,p+w]) if(n>=0&&n<N&&f[n]&&!sb[n]){ sb[n]=1; g.push(n) } } if(g.length>=25&&g.filter(p=>DN[p]<n0*1.4).length>=g.length*.2) for(const p of g) FB[p]=1 } }
   const FE=morph(FB,2,false);
   const U2=new Uint8Array(N); for(let p=0;p<N;p++) U2[p]=L[p]||E[p*4+3]>=.98?1:0; const IN=morph(U2,1,true), R=new Uint8Array(W*H);
   let low=0; for(const p of q) low=Math.max(low,((p/w)|0)-pos.y+1); const b=Math.max(ov*2,Math.min(BM,low+4)), P=new Float32Array(N*4);
