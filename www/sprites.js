@@ -436,11 +436,12 @@ function tipFit(rawD,Bf,W,H,m,pos,cw,ch,nD,face){
   const ds=box(df,1); for(let p=0;p<N;p++){ const a=E[p*4+3]; if(a<.5) mm[p]=Math.max(mm[p],cl((ds[p]-n0*1.5)/40)*.88); if(mm[p]>=.3&&(a<.5?ds[p]>n0*1.5:df[p]>30)) c[p]=1 }   // 銀色的蝴蝶結模型也會漏認,所以也看顏色差多少
   let nE=0,nC=0,nF=0,nG=0; for(let p=pos.y*w;p<N;p++) if(E[p*4+3]>=.98){ nE++; if(c[p]) nC++; const fy=((p/w)|0)-pos.y-face[1], fx=p%w+X0-cx; if(Math.hypot(fx/60,fy/75)<1){ nF++; if(c[p]) nG++ } } if(nE&&nC/nE>.46||nF>=400&&nG/nF>.3) return null;   // 頭跟表情組沒對齊的舊圖(顏色差太多):補上去的頭髮和額頭會重複,不壓,維持原樣
   // 頭髮旁邊飄出來的髮絲(顏色在頭髮和底色之間、細的)和髮絲中間的底色不是髮飾,不跟著壓
+  const FR=new Uint8Array(N);
   { const F=()=>new Float32Array(N), RD=[F(),F(),F()], HC=[F(),F(),F()], hw=F(), S1=F(), S2=F(), so=new Uint8Array(N), G=[0,0,0]; let gn=0;
     for(let p=0;p<N;p++){ const q=Qo(p); let d=0; for(let k=0;k<3;k++){ RD[k][p]=rawD[q*4+k]-Bf[q*3+k]; d+=RD[k][p]**2 } if(d>40*40) so[p]=1; if(E[p*4+3]>=.98&&gray(E,p*4)<165){ hw[p]=1; gn++; for(let k=0;k<3;k++){ HC[k][p]=E[p*4+k]; G[k]+=E[p*4+k] } } }
     if(gn>=200){ const RV=RD.map(A=>box(A,1)), hn=box(hw,18), HH=HC.map(A=>box(A,18)), T=morph(morph(morph(so,2,true),2,false),3,false);
       for(let p=0;p<N;p++){ if(Math.hypot(RV[0][p],RV[1][p],RV[2][p])<22) continue; const u=[0,0,0], q=Qo(p)*3; let t=0,l=0,e=0; for(let k=0;k<3;k++){ u[k]=(hn[p]>.004?HH[k][p]/hn[p]:G[k]/gn)-Bf[q+k]; t+=RV[k][p]*u[k]; l+=u[k]*u[k] } const z=l>100?Math.max(0,Math.min(1.3,t/l)):0; for(let k=0;k<3;k++) e+=(RV[k][p]-z*u[k])**2; if(z>.15&&e<900) S1[p]=1; else if(z<=.05||e>=900) S2[p]=1 }
-      const m0=F(); for(let p=0;p<N;p++) m0[p]=m[Qo(p)]; const a1=box(S1,4), a2=box(S2,4), bm=box(m0,2); for(let p=(pos.y+16)*w;p<N;p++) if(c[p]&&!T[p]&&E[p*4+3]<.98&&a1[p]>.12&&a1[p]>a2[p]*1.5&&bm[p]<.88) c[p]=0 } }
+      const m0=F(); for(let p=0;p<N;p++) m0[p]=m[Qo(p)]; const a1=box(S1,4), a2=box(S2,4), bm=box(m0,2), e1=new Uint8Array(N); for(let p=0;p<N;p++) if(E[p*4+3]>=.98) e1[p]=1; const nr=morph(e1,14,false);   /* 只看離頭髮 14 px 以內的,銀色皇冠伸出去的羽毛不算 */ for(let p=(pos.y+16)*w;p<N;p++) if(c[p]&&!T[p]&&nr[p]&&E[p*4+3]<.98&&a1[p]>.12&&a1[p]>a2[p]*1.5){ FR[p]=1; if(bm[p]<.88) c[p]=0 } } }
   // 只要夠厚的(頭髮外圍的一兩 px 誤差不算),而且一路連到框外的那幾塊
   const O1=morph(morph(c,1,true),1,false); let O=morph(morph(c,2,true),2,false); for(let p=0;p<N;p++) O[p]=c[p]&&(O[p]||O1[p]&&(p<(pos.y+16)*w||ds[p]>70))?1:0;   // 蝴蝶結的圈比較細,框附近放寬到 3 px
   for(let k=0;k<6;k++){ const g=morph(O,1,false); for(let p=0;p<N;p++) O[p]=g[p]&&c[p]&&(k<2||E[p*4+3]<.5)?1:O[p] }
@@ -454,7 +455,7 @@ function tipFit(rawD,Bf,W,H,m,pos,cw,ch,nD,face){
   const FE=morph(FB,2,false), CO=morph(morph(O,4,true),4,false);   // CO:夠厚的髮飾(皇冠)裡面跟底色同色也算實心;髮絲旁邊的不算
   const U2=new Uint8Array(N); for(let p=0;p<N;p++) U2[p]=L[p]||E[p*4+3]>=.98?1:0; const IN=morph(U2,1,true), R=new Uint8Array(W*H);
   let low=0; for(const p of q) low=Math.max(low,((p/w)|0)-pos.y+1); const b=Math.max(ov*2,Math.min(BM,low+4)), P=new Float32Array(N*4);
-  for(const p of q){ const i=Qo(p), a0=IN[p]&&(m[i]>=.6||ds[p]>40)?1:cl((mm[p]-.12)/.76), a=FB[p]?0:FE[p]||!IN[p]&&m[i]<.9||!CO[p]&&E[p*4+3]<.98?Math.min(a0,cl((db[p]-n0)/40)):a0; for(let k=0;k<3;k++) P[p*4+k]=rawD[i*4+k]-(1-a)*Bf[i*3+k]; P[p*4+3]=a }   // 髮飾那一層(扣掉底色)
+  for(const p of q){ const i=Qo(p), a0=IN[p]&&(m[i]>=.6||ds[p]>40)?1:cl((mm[p]-.12)/.76), a=FB[p]?0:FE[p]||!IN[p]&&m[i]<.9||(FR[p]||!CO[p])&&E[p*4+3]<.98?Math.min(a0,cl((db[p]-n0)/40)):a0; for(let k=0;k<3;k++) P[p*4+k]=rawD[i*4+k]-(1-a)*Bf[i*3+k]; P[p*4+3]=a }   // 髮飾那一層(扣掉底色)
   for(let p=0;p<N;p++){ const y=((p/w)|0)-pos.y; const i=Qo(p); if(y>=b||!L[p]&&!(F0[p]&&m[i]>.3&&E[p*4+3]<.98)) continue; for(let k=0;k<3;k++) rawD[i*4+k]=E[p*4+k]; m[i]=E[p*4+3]>=.98?1:.12+.76*E[p*4+3]; if(E[p*4+3]<=0) m[i]=0 }
   for(let y=0;y<b;y++){ const s=y*(ov+b)/b-ov+pos.y, y0=Math.floor(s), f=s-y0; for(let x=0;x<w;x++){ const p0=y0*w+x, p1=Math.min(h-1,y0+1)*w+x, v=k=>P[p0*4+k]*(1-f)+P[p1*4+k]*f, a=v(3); if(a<=0) continue;
     const i=(y+pos.y)*W+X0+x, a0=cl((m[i]-.12)/.76), a2=a+a0*(1-a); for(let k=0;k<3;k++) rawD[i*4+k]=Math.max(0,Math.min(255,v(k)+rawD[i*4+k]*(1-a))); m[i]=a2>=.995?1:.12+.76*a2; if(a>.05) R[i]=a>=.99?2:1 } }
