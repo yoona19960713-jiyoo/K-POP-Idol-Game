@@ -6,6 +6,10 @@ ORDER=['base2.css','extra.css','world.css','fac.css','song.css','maker.css','tv.
 css=''.join(open(os.path.join(here,f),encoding='utf-8').read() for f in ORDER)
 body=open(os.path.join(here,'body.html'),encoding='utf-8').read()
 s=open(p,encoding='utf-8').read()
-a=s.index('<style>')+7; b=s.index('</style>'); s=s[:a]+css+s[b:]
+a=s.index('<style>')+7; b=s.index('</style>')
+# 有人直接改過 index.html 的樣式、沒寫進這個資料夾:重建會把它弄丟,列出來(1.0.276 就這樣丟過舞台影片和衣櫃搜尋框的樣式)
+have=set(css.split('\n')); gone=[l for l in s[a:b].split('\n') if l.strip() and l not in have]
+if gone: print(f'注意:這 {len(gone)} 行樣式只在 index.html 裡,重建後會不見。不是你刪的就要補進 src:'); print('\n'.join('  '+l[:110] for l in gone))
+s=s[:a]+css+s[b:]
 a=s.index('<body>')+6; b=s.index('<script src="version.js">'); s=s[:a]+'\n'+body+'\n'+s[b:]
 open(p,'w',encoding='utf-8').write(s); print('index.html 已重建')

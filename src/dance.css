@@ -307,6 +307,10 @@
   background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 55%,#fff),color-mix(in srgb,var(--c) 50%,transparent) 48%,transparent)}
 .sp2-fig.sing .sp2-glow{opacity:.8}
 .sp2-veil{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(40% 68% at 50% 50%,transparent 0 48%,rgba(8,4,14,.58) 100%)}
+/* 舞台影片(stagefilm.js):蓋在舞台上、字幕下;完全蓋住時舞台先不畫 */
+.sp2-films{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.sp2-film{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;opacity:0;transition:opacity .28s linear}
+.sp2-film.on{opacity:1}.sp2.filmon .sp2-world,.sp2.filmon .sp2-veil{visibility:hidden}
 .sp2-grad{position:absolute;left:0;right:0;bottom:0;height:28%;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(8,5,12,.76) 58%,rgba(8,5,12,.92))}
 /* 上方:歌名與段落、KEY POINT 緞帶、關閉 */
 .sp2-top{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;align-items:flex-start;gap:8px;padding:max(7px,env(safe-area-inset-top,0px)) 10px 0;pointer-events:none}
