@@ -44,8 +44,8 @@ function libOk(sn,pair,room){ if(sn.type!=="overhear"||!sn.hear?.length||pairOf(
 function pick(pair,room,r){ const L=snips().filter(sn=>libOk(sn,pair,room)); if(L.length){ const F=L.filter(sn=>S.seen[sn.code]==null), sn=pickW(F.length?F:L,r); return {code:sn.code,h:Array.isArray(sn.hour)?hourSpan(sn):null} }
   const fb=(FB[pair]||[]).map((f,i)=>({f,code:`ovfb-${pair}-${i}`})).filter(({f,code})=>f.rooms.includes(room)&&f.sl.includes(S.slot)&&(S.seen[code]==null||S.day-S.seen[code]>=4));
   return fb.length?{code:fb[Math.floor(r()*fb.length)].code}:null }
-/* 這時候可以被帶去聊天嗎:外出、有約、深夜事件、紀念日、生病(位置被別的安排改過)的人不動 */
-const isFree=id=>{ const w=S.where[id]; return !!PL[w]&&w===window.BASE_WHERE?.[id]&&S.doing?.[id]!=="等你"&&!window.sickIs?.(id) };
+/* 這時候可以被帶去聊天嗎:外出、有約、深夜事件、紀念日、生病、拿著粉絲信(位置被別的安排改過)的人不動 */
+const isFree=id=>{ const w=S.where[id]; return !!PL[w]&&w===window.BASE_WHERE?.[id]&&!["等你","看粉絲的信"].includes(S.doing?.[id])&&!window.sickIs?.(id) };
 function pullTo(e){ const {b}=blockAt(), wd=dateOf(S.day).getDay(), two=e.pair.split("-"); if(!two.every(isFree)) return false;
   for(const id of two){ if(S.where[id]===e.room) continue; S.where[id]=e.room; if(S.doing) S.doing[id]=doingOf(b,id,e.room,wd) } return true }
 const roomFor=(room,pair)=>{ const p=PL[room]; return !!p&&!p.facOnly&&room!=="office"&&p.open.includes(S.slot)&&(!p.owner||pair.split("-").includes(p.owner))&&!(room==="river"&&wxNow()!=="clear") };

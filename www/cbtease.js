@@ -172,6 +172,6 @@ const _fp=window.fanPosts;
 window.fanPosts=()=>{ const L=_fp?.()||[], out=(S.cbt?.list||[]).flatMap((e,i)=>fansOf(e,i).filter(p=>p.day<=S.day)); return out.length?[...L,...out].sort((a,b)=>b.day-a.day):L };
 /* ---------- 每天:建議日提醒一次 ---------- */
 const _ds=window.timelineOnDayStart;
-window.timelineOnDayStart=()=>{ _ds?.(); try{ ensure(); if(active()){ const u=upcoming()[0], K=u&&KIND[u.k]; if(u&&u.day===S.day) setTimeout(()=>toast2(`今天可以公開「${u.k==="concept"?`${slotName(u)}的概念照`:slotName(u)}」${K.from?`(${hm(K.from)} 起)`:""}・手機最下面`),1500) } }catch(e){ window.logErr?.("回歸預告",e) } };
+window.timelineOnDayStart=()=>{ _ds?.(); try{ ensure(); if(active()){ const u=upcoming()[0], K=u&&KIND[u.k]; if(u&&u.day===S.day) window.toastDay(`今天可以公開「${u.k==="concept"?`${slotName(u)}的概念照`:slotName(u)}」${K.from?`(${hm(K.from)} 起)`:""}・手機最下面`) } }catch(e){ window.logErr?.("回歸預告",e) } };
 window.CBTEASE={PLAN,KIND,why,upcoming,move,ensure,active,choose,points};
 })();

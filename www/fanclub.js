@@ -44,7 +44,8 @@ const quiet=()=>!!window.occAway?.()||!!window.mileHoliday?.(S.day)||MILE().incl
 function roll(){ if(!can()) return; const t=X(), L=t.let; if(L.next==null) L.next=S.day+4+Math.floor(rng(seedOf(S.day,"fanlet"))()*4);
   if(L.cur||S.day<L.next) return; const cnt=id=>L.read.filter(x=>x.id===id).length, left=M.filter(m=>cnt(m.id)<TX.letters[m.id].length); if(!left.length) return;
   const min=Math.min(...left.map(m=>cnt(m.id))), P=left.filter(m=>cnt(m.id)===min&&(left.length===1||m.id!==L.read.at(-1)?.id)), r=rng(seedOf(S.day,"fanlet2")), id=(P.length?P:left)[Math.floor(r()*(P.length||left.length))].id; L.cur={id,n:cnt(id)} }
-const letNow=()=>{ const c=S.fanc?.let?.cur; if(!c||!can()||S.min<LET[0]||S.min>=LET[1]||quiet()||window.sickIs?.(c.id)||window.soloToday?.(c.id)||window.promoAtTv?.()) return null; return window.lifeInvOn?.()&&S.life?.inv?.id===c.id?null:c };
+const outNow=()=>!!blockAt().b.pdo;   // 大家一起在外面工作的時段(電視台、簽售會、保母車、典禮):她還沒回宿舍
+const letNow=()=>{ const c=S.fanc?.let?.cur; if(!c||!can()||S.min<LET[0]||S.min>=LET[1]||quiet()||outNow()||window.sickIs?.(c.id)||window.soloToday?.(c.id)||window.promoAtTv?.()||window.recallBusy?.(c.id)) return null; return window.lifeInvOn?.()&&S.life?.inv?.id===c.id?null:c };
 window.fancKey=()=>{ const c=letNow(); return c?"fl"+c.id+c.n:"" };
 let TOLD="";
 window.fancWhere=()=>{ const c=letNow(); if(!c) return; S.where[c.id]="living"; if(S.doing) S.doing[c.id]="看粉絲的信"; const k=S.day+c.id; if(TOLD!==k){ TOLD=k; setTimeout(()=>{ if(!V&&S.fanc?.let?.cur===c) toast2(`${byId(c.id).n}拿著一封信,坐在宿舍客廳`) },500) } };
@@ -66,7 +67,7 @@ const closePaper=()=>{ if(!PP) return; const e=PP; PP=null; e.classList.add("out
 const yr=d=>dateOf(d).getFullYear();
 function bdayNow(){ if(!can()) return null; for(const m of M){ const [mm,dd]=BD[m.id]; for(let k=-2;k<=3;k++){ const x=dateOf(S.day-k); if(x.getMonth()+1!==mm||x.getDate()!==dd) continue; const day=S.day-k; if(day<=day0()) continue;
     const t=S.fanc?.bday||[], mine=t.filter(b=>b.id===m.id), done=mine.find(b=>b.y===yr(day)), left=Object.keys(PLACE).filter(p=>!mine.some(b=>b.k===p)); if(!left.length&&!done) continue; return {id:m.id,day,y:yr(day),done:done||null,left} } } return null }
-const bdayWhy=b=>{ const id=b.id; if(b.done) return "今年去過了"; if(window.sickIs?.(id)) return "她今天不舒服"; if(window.occAway?.()) return "她現在不在國內"; if(window.soloToday?.(id)||window.promoAtTv?.()||S.concertNext?.day===S.day||MILE().includes(S.day)) return "她今天有工作"; const to=b.day===S.day?1020:1260; if(S.min<600) return "早上 10:00 起"; if(S.min>=to) return S.day<b.day+3?"明天再去":"時間太晚了"; if(V) return "先離開這個房間"; return "" };
+const bdayWhy=b=>{ const id=b.id; if(b.done) return "今年去過了"; if(window.sickIs?.(id)) return "她今天不舒服"; if(window.occAway?.()) return "她現在不在國內"; if(window.soloToday?.(id)||window.promoAtTv?.()||S.concertNext?.day===S.day||MILE().includes(S.day)) return "她今天有工作"; if(outNow()) return "她還在外面工作"; const to=b.day===S.day?1020:1260; if(S.min<600) return "早上 10:00 起"; if(S.min>=to) return S.day<b.day+3?"明天再去":"時間太晚了"; if(V) return "先離開這個房間"; return "" };
 function goBday(b,k){ const no=bdayWhy(b); if(no){ toast2(no); return } const x=TX.bday[b.id][k], P=PLACE[k], Q=TX.place[k]; closeWall(); window.closePhone?.();
   window.visitScene?.(P.room,{sn:sceneOf(`fanbday-${b.id}-${k}`,b.id,x.L,x.C.map(q=>({...q,to:b.id,set:`${b.id}Bday${k[0].toUpperCase()+k.slice(1)}`,tone:"溫暖",w:3}))),who:[b.id],n:Q.n,sub:`${byId(b.id).n}的生日應援`,bg:seasonArt("bg",P.bg,SLOTS[S.slot].light),done:()=>{
     X().bday.push({id:b.id,k,y:b.y,day:S.day}); const s=S.m[b.id]; s.mood=clamp(s.mood+8,0,100); fx(b.id,"心情 +8"); window.phonePost?.({id:b.id,lines:[[b.id,F(TX.bday[b.id].post)]],code:`fanbday-${b.id}-${b.y}`}); window.spendTime?.(90,Q.n); save(true) }}) }
@@ -84,7 +85,7 @@ window.fancBadge=newN;
 window.fancBar=()=>{ if(!can()) return ""; const b=bdayNow(), c=colorOf(), n=S.fanc?.let?.read?.length||0, ch=Object.keys(S.fanc?.chant||{}).length;
   const B=(k,t,s,dot,col)=>`<button data-fanc="${k}"${col?` style="--c:${col}"`:""}><b>${t}</b><small>${s}</small>${dot?`<i class="dot" aria-label="有新的內容"></i>`:""}</button>`;
   return `<div class="fcbar">${B("color","應援色",c?`${c.n}・${stickOf()?.n||""}`:"等你決定",!c,c?.c)}${B("chant","應援口號",c?ch?`${ch} 首歌`:"還沒訂":"先選應援色",0)}${B("box","信盒",n?`${n} 封信`:"還沒有信",0)}${b?B("bday",`${byId(b.id).n}生日`,b.done?"去過了":"應援開始了",!bdayWhy(b)):""}</div>` };
-window.fancOpen=k=>{ if(!can()) return; if(k==="color"){ const lv=!colorOf()&&!V&&S.min>=1140&&S.min<1410&&!quiet()&&!window.promoAtTv?.(); lv?quarrel():pickColor() } else if(k==="chant") colorOf()?chants():pickColor(); else if(k==="box") box(); else if(k==="bday"){ const b=bdayNow(); if(b) bday(b) } };
+window.fancOpen=k=>{ if(!can()) return; if(k==="color"){ const lv=!colorOf()&&!V&&S.min>=1140&&S.min<1410&&!quiet()&&!outNow()&&!window.promoAtTv?.(); lv?quarrel():pickColor() } else if(k==="chant") colorOf()?chants():pickColor(); else if(k==="box") box(); else if(k==="bday"){ const b=bdayNow(); if(b) bday(b) } };
 /* ---------- 整頁 ---------- */
 let W=null, PICK=null, AU=null, CV=null;
 const stopAu=()=>{ if(!AU) return; const a=AU; AU=null; clearInterval(a.iv); try{ a.el?.pause() }catch(e){} };
@@ -139,6 +140,6 @@ const _tb=window.teaseBack;
 window.teaseBack=()=>{ if(PP){ PP._go(); return true } if(W){ if(PICK){ stopAu(); PICK.remove(); PICK=null } else closeWall(); return true } return _tb?.()||false };
 /* ---------- 每天 ---------- */
 const _ds=window.timelineOnDayStart;
-window.timelineOnDayStart=()=>{ _ds?.(); try{ if(!can()) return; roll(); const b=bdayNow(); if(S.day===day0()+1&&!colorOf()) setTimeout(()=>toast2("應援色等你決定・手機的粉絲站"),2200); else if(b&&!b.done&&(S.day===b.day-2||S.day===b.day+1)) setTimeout(()=>toast2(`粉絲準備了${byId(b.id).n}的生日應援・手機的粉絲站`),2200) }catch(e){ window.logErr?.("粉絲文化",e) } };
+window.timelineOnDayStart=()=>{ _ds?.(); try{ if(!can()) return; roll(); const b=bdayNow(); if(S.day===day0()+1&&!colorOf()) window.toastDay("應援色等你決定・手機的粉絲站"); else if(b&&!b.done&&(S.day===b.day-2||S.day===b.day+1)) window.toastDay(`粉絲準備了${byId(b.id).n}的生日應援・手機的粉絲站`) }catch(e){ window.logErr?.("粉絲文化",e) } };
 window.FANC={X,roll,letNow,bdayNow,bdayWhy,goBday,spotTimes,titles,pickColor,chants,box,bday,paper};
 })();

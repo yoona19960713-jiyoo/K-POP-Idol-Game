@@ -147,6 +147,7 @@ const hourIn=sn=>{ const h=Array.isArray(sn.hour)?sn.hour:null, t=S.min/60; retu
 function annivNow(){ const out=[], r=RC(); if(r.n>=2) return out; const A=snips().filter(sn=>sn.type==="recall"&&sn.need?.anniv!=null); if(!A.length) return out;
   for(const m of M){ if(r.ids.includes(m.id)) continue; const sn=A.find(x=>recallOk(x,m.id,"",true)&&x.room&&PL[x.room]?.open.includes(S.slot)&&hourIn(x)&&!(x.room.startsWith("bed_")&&x.room!=="bed_"+m.id)); if(sn) out.push([m.id,sn]) } return out }
 window.recallWhere=()=>{ try{ for(const [id,sn] of annivNow()){ S.where[id]=sn.room; if(S.doing) S.doing[id]="等你" } }catch(e){ window.logErr?.("記得你・紀念日",e) } };
+window.recallBusy=id=>{ try{ return annivNow().some(([x])=>x===id) }catch(e){ return false } };   // 紀念日她在等你:粉絲信那晚先讓開(fanclub.js)
 window.recallKey=()=>{ try{ return annivNow().map(([id,sn])=>id+sn.code).join(",") }catch(e){ return "" } };
 /* ---------- 擬真第一階段 ④(2026-11-09):等你處理的狀況 walkin ----------
    代表走進那個房間、那個時間,她剛好在那裡、條件都對,就先演這段(怎麼處理由代表選;選項設的旗標記成記憶)。代表沒走進去就安靜過去,沒有任何後果。

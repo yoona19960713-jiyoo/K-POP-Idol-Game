@@ -215,6 +215,6 @@ window.fanPosts=()=>{ const L=_fp?.()||[], out=[]; for(const [i,e] of (S.tease?.
   return out.length?[...L,...out].sort((x,y)=>y.day-x.day):L };
 /* ---------- 每天:補人數;建議日提醒一次 ---------- */
 const _ds=window.timelineOnDayStart;
-window.timelineOnDayStart=()=>{ _ds?.(); try{ sync(); if(active()&&!REST[S.day]){ const u=upcoming()[0], K=u&&KIND[u.k]; if(u&&u.day===S.day) setTimeout(()=>toast2(`今天可以公開「${K.n}」${K.from?`(${hm(K.from)} 起)`:""}・手機最下面`),1500) } }catch(e){ window.logErr?.("出道預告",e) } };
+window.timelineOnDayStart=()=>{ _ds?.(); try{ sync(); if(active()&&!REST[S.day]){ const u=upcoming()[0], K=u&&KIND[u.k]; if(u&&u.day===S.day) window.toastDay(`今天可以公開「${K.n}」${K.from?`(${hm(K.from)} 起)`:""}・手機最下面`) } }catch(e){ window.logErr?.("出道預告",e) } };
 window.TEASE={A,Z,PLAN,KIND,why,upcoming,move,active,sync,choose,ui:{shell,closeCard,card:()=>EL,fill:F,scene:fillScene,md,wd}};   // ui:回歸預告(cbtease.js)共用決定卡片
 })();
