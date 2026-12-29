@@ -2171,6 +2171,28 @@ async def g_sameday(r):
     r.notes.append("信、生日應援、宣傳期、聊天、紀念日、提醒")
 
 
+async def g_pausetap(r):
+    """對話的停頓(2026-12-29):「@fx:pause」停頓中點畫面、按 Auto、換一段對話,都只會往下一次;以前會多推進一次,跳過一句,或選項還在畫面上對話就自己結束"""
+    await r.boot(); await r.start(); pg = r.pg
+    out = await pg.evaluate("""(async()=>{ const sleep=ms=>new Promise(k=>setTimeout(k,ms)), box=document.querySelector('#vbox'), txt=()=>document.querySelector('#vtext').textContent, ch=()=>[...document.querySelectorAll('#vopts .choice')], old=RD.speed, out={};
+      const P=['@','fx:pause'], C=[{t:'選一',s:'陪著',to:'ys',g:0,r:[['ys','選到了。']]}], go=(L,C=[],code='pt')=>{ let end=0; const o={get end(){ return end }}; if(!V) visitScene('practice',{sn:{code:code+Math.random(),type:'promo',who:['ys'],member:'ys',nodes:{start:{L,C}}},who:['ys'],n:'測',sub:'',done:()=>{ end++ }}); else play({code:code+Math.random(),type:'promo',who:['ys'],member:'ys',nodes:{start:{L,C}}},()=>{ end++ }); return o };
+      RD.speed='instant'; setPause('pt',true);
+      // 停頓後是選項:點掉停頓,選項要一直選得到
+      let o=go([['ys','甲。'],P],C); await sleep(60); box.click(); await sleep(100); const wait=ch().length; box.click(); await sleep(1500); out.choice=[wait,ch().length,o.end,!!D]; ch()[0]?.click(); await sleep(60); out.picked=txt(); box.click(); await sleep(60); out.reply=txt(); box.click(); await sleep(60); out.end=o.end;
+      // 停頓後是台詞:只往下一句
+      o=go([['ys','甲。'],P,['ys','乙。'],['ys','丙。']]); await sleep(60); box.click(); await sleep(80); box.click(); await sleep(1500); out.line=txt();
+      // 沒有點:時間到自己往下,而且只往下一次
+      o=go([['ys','甲。'],P,['ys','乙。'],['ys','丙。']]); await sleep(60); box.click(); await sleep(500); out.hold=txt(); await sleep(1600); out.self=txt();
+      // 停頓中按 Auto
+      o=go([['ys','甲。'],P,['ys','乙。'],['ys','丙。']]); await sleep(60); box.click(); await sleep(80); document.querySelector('#autoBtn').click(); await sleep(1450); out.auto=txt(); stopAuto();
+      // 停頓中換成另一段:上一段的計時器不能推進新的這段
+      go([['ys','甲。'],P,['ys','乙。']]); await sleep(60); box.click(); await sleep(80); go([['ys','新的一。'],['ys','新的二。']]); await sleep(1500); out.other=txt();
+      D=null; stepStop(); RD.speed=old; setPause('pt',false); return out })()""")
+    want = {"choice": [0, 1, 0, True], "picked": "選一", "reply": "選到了。", "end": 1, "line": "乙。", "hold": "甲。", "self": "乙。", "auto": "乙。", "other": "新的一。"}
+    r.bad_if(out != want, "對話停頓時多推進了一次 " + str({k: out.get(k) for k in want if out.get(k) != want[k]}))
+    r.notes.append("點畫面、Auto、換對話都只往下一次")
+
+
 async def g_smooth(r):
     """2026-12-25:A55 停頓的修正(圖一張一張備好再出現)還在:對話、演唱會、過場;底下的地圖不會在過場中重畫。"""
     await r.boot()
@@ -2662,6 +2684,7 @@ GROUPS = [
     ("個人活動", g_solo),
     ("粉絲文化", g_fanclub),
     ("同一天", g_sameday),
+    ("對話停頓", g_pausetap),
     ("平衡", g_balance),
     ("出道日", g_debut),
     ("年末頒獎", g_awards),
