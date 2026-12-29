@@ -480,7 +480,9 @@ async function hairOn(im,mid,e,hs,cw,ch,k){ const c=canvas(cw*k,ch*k), x=c.getCo
 /* 頭髮之間、手臂和腰之間圍起來的小空隙:顏色和旁邊的底色幾乎一樣、而且一整塊都很平,就是背景(2026-12-29,馬尾和披著的頭髮常有) */
 function gapHoles(rawD,Bf,W,H,pos,cw,ch,y0){ const R=Bf.row, N=cw*ch, T=Math.max(9,(Bf.tb||6)*1.3), o=new Uint8Array(N); if(!R) return o; const raw=p=>{ const X=p%cw+pos.x, Y=((p/cw)|0)+pos.y; return X<1||Y<1||X>=W-1||Y>=H-1?-1:Y*W+X };
   for(let p=y0*cw;p<N;p++){ const q=raw(p); if(q<0) continue; let r=0,g=0,b=0; for(const d of [0,1,-1,W,-W]){ r+=rawD[(q+d)*4]; g+=rawD[(q+d)*4+1]; b+=rawD[(q+d)*4+2] } const Y=(q/W|0)*3; if(Math.hypot(r/5-R[Y],g/5-R[Y+1],b/5-R[Y+2])<T) o[p]=1 }
-  const mo=morpher(cw,ch), c=mo(o,1,true), seen=new Uint8Array(N), out=new Uint8Array(N); for(let p0=0;p0<N;p0++){ if(!c[p0]||seen[p0]) continue; const L=[p0]; seen[p0]=1; for(let h=0;h<L.length;h++){ const p=L[h], x=p%cw; for(const n of [x?p-1:-1,x<cw-1?p+1:-1,p-cw,p+cw]) if(n>=0&&n<N&&c[n]&&!seen[n]){ seen[n]=1; L.push(n) } } if(L.length>=12) for(const p of L) out[p]=1 }
+  const mo=morpher(cw,ch), c=mo(o,1,true), seen=new Uint8Array(N), out=new Uint8Array(N); for(let p0=0;p0<N;p0++){ if(!c[p0]||seen[p0]) continue; const L=[p0]; seen[p0]=1; for(let h=0;h<L.length;h++){ const p=L[h], x=p%cw; for(const n of [x?p-1:-1,x<cw-1?p+1:-1,p-cw,p+cw]) if(n>=0&&n<N&&c[n]&&!seen[n]){ seen[n]=1; L.push(n) } } if(L.length<12) continue;
+    let ok=1; for(let k=0;k<3&&ok;k++){ let u=0,v=0; for(const p of L){ const q=raw(p), d=rawD[q*4+k]-R[(q/W|0)*3+k]; u+=d; v+=d*d } u/=L.length; if(v/L.length-u*u>9) ok=0 }   // 衣服也可能剛好是這個顏色,但是有布料的明暗
+    if(ok) for(const p of L) out[p]=1 }
   const g=mo(out,2,false); for(let p=0;p<N;p++) out[p]=g[p]&&(o[p]||out[p])?1:0; return out }
 async function makeSprites(mid,imgURL,pose,hs){ hs=hs&&hs!=="0"&&window.hairFull?hs:"";
   const m=byId(mid), f=m.f, [cw,ch]=CROP[f], face=FACE[f];
