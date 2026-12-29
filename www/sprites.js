@@ -473,6 +473,7 @@ function tipFit(rawD,Bf,W,H,m,pos,cw,ch,nD,face){
 
 /* ---- 主流程:一張造型圖 → 六張表情立繪 ---- */
 /* 造型圖本來就畫了新髮型的(成員資料 hs):底模的頭髮先換成同一個髮型再比對,不然舊髮型的輪廓會留在旁邊(2026-12-29) */
+let HON={}, HONT=0;   // 同一位成員連著做幾套時不用重算,三分鐘沒用就放掉
 async function hairPrior(P,mid,hs,cw,ch){ const c=canvas(cw,ch); c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(P),cw,ch),0,0); c.naturalWidth=cw; c.naturalHeight=ch; const q=await hairOn(c,mid,"neutral",hs,cw,ch,1); return q.getContext("2d").getImageData(0,0,cw,ch).data }
 async function hairOn(im,mid,e,hs,cw,ch,k){ const c=canvas(cw*k,ch*k), x=c.getContext("2d"); x.drawImage(im,0,0,cw*k,ch*k); const b=await new Promise(r=>c.toBlob(r,"image/png")), o=await window.hairFull(b,mid,e,"0",{s:hs,c:""}); if(!o) throw new Error("換髮型的底模做不出來");
   const u=URL.createObjectURL(o); try{ const n=await loadImg(u), q=canvas(cw*k,ch*k), w=n.naturalWidth*ch*k/n.naturalHeight, y=q.getContext("2d"); y.imageSmoothingQuality="high"; y.drawImage(n,(cw*k-w)/2,0,w,ch*k); q.naturalWidth=q.width; q.naturalHeight=q.height; return q }finally{ URL.revokeObjectURL(u) } }
@@ -485,7 +486,7 @@ async function makeSprites(mid,imgURL,pose,hs){ hs=hs&&hs!=="0"&&window.hairFull
     if(window.hqCutOn()){ try{ const src=canvas(W,H); src.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(rawD),W,H),0,0); const m=await hqMask(src,W,H); hqCompose(ox,W,H,rawD,Bf,m); hq=true; hqM=m }catch(e){ window.logErr?.("高品質去背",e) } } }
   let oD=ox.getImageData(0,0,W,H).data;
   // 表情組放大回原圖比例
-  const ex={}, exI={}; for(const e of EXS){ let im=await loadImg(`assets/chara/${f}_${e}.webp`); if(hs) im=await hairOn(im,mid,e,hs,cw,ch,Math.max(1,Math.min(2,Math.round(im.naturalHeight/ch)))); exI[e]=im; const c=canvas(cw,ch); c.getContext("2d").drawImage(im,0,0,cw,ch); ex[e]=c }
+  const ex={}, exI={}; for(const e of EXS){ let im=await loadImg(`assets/chara/${f}_${e}.webp`); if(hs){ if(HON.k!==mid+hs) HON={k:mid+hs}; im=HON[e]||(HON[e]=await hairOn(im,mid,e,hs,cw,ch,Math.max(1,Math.min(2,Math.round(im.naturalHeight/ch))))); clearTimeout(HONT); HONT=setTimeout(()=>{ HON={} },180000) } exI[e]=im; const c=canvas(cw,ch); c.getContext("2d").drawImage(im,0,0,cw,ch); ex[e]=c }
   const K=Math.max(1,Math.min(2,Math.round(exI.neutral.naturalHeight/ch)));   // 表情組是 2 倍高清時,換衣立繪也輸出 2 倍
   const nD=ex.neutral.getContext("2d",{willReadFrequently:true}).getImageData(0,0,cw,ch).data;
   const pos=locate(oD,W,H,nD,cw,ch,face,keyed?rawD:null), TF=hqM?tipFit(rawD,Bf,W,H,hqM,pos,cw,ch,nD,face):null; let RS=hqM?rescueHead(rawD,Bf,W,H,hqM,pos,cw,ch,nD,face):null; if(RS||TF){ if(!RS) RS=TF.R; else if(TF) for(let p=0;p<W*H;p++) if(TF.R[p]>RS[p]) RS[p]=TF.R[p]; hqCompose(ox,W,H,rawD,Bf,hqM); oD=ox.getImageData(0,0,W,H).data }
