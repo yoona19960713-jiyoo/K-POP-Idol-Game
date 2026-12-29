@@ -76,10 +76,10 @@ window.seasonDayText=day=>{ try{ const p=phaseOf(day); if(!p||hol(day)) return n
   if(wd===0) return null;
   if(p.k==="rest") return wd===6?"休息週・放假":"休息週・上午補眠、下午看舞台影片";
   if(p.k==="camp") return "<em>編舞集訓</em>・下午練到晚上八點";
-  if(p.k==="final") return `上午 個人行程・下午 <em>${p.d<=2?"總彩排":"回歸舞台練習"}</em>`;
+  if(p.k==="final") return `<em>${p.d<=2?"總彩排":"回歸舞台練習"}</em>・下午在練習室`;
   if(wd===6&&SAT_OFF) return "上午 個人行程・下午起放假";
-  if(p.k==="rec") return "上午 個人行程・下午 <em>錄音</em>";
-  if(p.k==="pick"&&(wd===1||wd===3)) return "上午 個人行程・下午 <em>選歌會議</em>";
+  if(p.k==="rec") return "<em>錄音</em>・下午在錄音室和聲樂室";
+  if(p.k==="pick"&&(wd===1||wd===3)) return "<em>選歌會議</em>・下午在錄音室";
   return `上午 個人行程・下午 ${AFT[wd]}` }catch(e){ return null } };
 const NEXT={pick:cb=>`回歸前 21 天(${md(cb-21)})開始錄音`,rec:cb=>`回歸前 14 天(${md(cb-14)})開始編舞集訓`,camp:cb=>`回歸前 7 天(${md(cb-7)})進入最後一週,${md(cb-5)}、${md(cb-4)} 拍 MV`,
   final:(cb,d)=>d>5?`${md(cb-5)}、${md(cb-4)} 拍 MV,${md(cb-2)}、${md(cb-1)} 總彩排`:d>2?`${md(cb-2)}、${md(cb-1)} 總彩排`:`${md(cb)} 回歸`};
