@@ -158,7 +158,7 @@ function render(){ if(!TV) return; const P=PH(); if(!P){ close(); return }
   const rows=P.list.filter(x=>x.k!=="after").map(x=>{ const nx=P.list[P.list.indexOf(x)+1], end=nx?nx.at:P.leave, st=now>=end?"done":now>=x.at?"now":""; return `<div class="r ${st}"><b>${hm2(x.at)}</b><i></i><span>${x.n}</span></div>` }).join("");
   const B=[];   // 這個階段能做的事
   if(p?.k==="lunch"&&ppl.length&&!done("lunch")) B.push(["lunch","一起吃午餐","約 30 分"]);
-  if(p?.k==="ready"&&ppl.length&&!done("huddle")) B.push(["huddle","上台前打氣","全員心情 +5"]);
+  if(p?.k==="ready"&&ppl.length&&!done("huddle")) B.push(["huddle","上台前打氣",window.realMode?.()?"讓大家打起精神":"全員心情 +5"]);
   if(p?.k==="live"&&!d.shown) B.push(["live","看轉播","生放送開始了",1]);
   if(p?.k==="after"&&ppl.length){ if(d.res&&!done("after")&&!IDS.some(i=>window.promoDownOf?.(i))) B.push(["after","跟大家說說話","下台後"]);
     if(P.ex&&!done("van_next")) B.push(["van:next","跟她們上車",`${P.ex.n} ${hm2(P.ex.at)}`]);

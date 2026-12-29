@@ -160,8 +160,8 @@ function next(){ if(!MT||MT.mode!=="play") return; const l=MT.q.shift();
   const [w,t,e]=l; if(!w||w==="narr") say(t,null,true); else if(w===MT.id) say(t,e||"neutral"); else say(`${byId(w)?.n||""}:${t}`,null,true) }
 function finish(){ const id=MT.id, ca=MT.ca;
   if(ca==="hello"){ (S.greet=S.greet||{})[id]=S.day }
-  const before=S.m[id].xp||0; window.applyGain?.(id,{s:"陪著",g:ca==="pat"?2:1,to:id},()=>{}); const d=(S.m[id].xp||0)-before;
-  if(d>0) chip(`好感 +${d}`,"g"); const ru=window.missTake?.(id); if(ru){ say(ru[0],ru[1]); chip("心情回升","g") }   // 冷落後重逢
+  const before=S.m[id].xp||0; window.applyGain?.(id,{s:"陪著",g:ca==="pat"?2:1,to:id,mul:window.sameDay?.(id,ca)??1},()=>{}); const d=(S.m[id].xp||0)-before;
+  if(d>0&&!window.realMode?.()) chip(`好感 +${d}`,"g"); const ru=window.missTake?.(id); if(ru){ say(ru[0],ru[1]); chip("心情回升","g") }   // 冷落後重逢
   const used=window.spendTime?.(5,"隨口互動")||0; if(used) chip(`+${used} 分`);
   save(true); MT.mode="home"; setTimeout(()=>{ if(MT){ render() } },350) }
 /* ---------- 打開、關閉 ---------- */
