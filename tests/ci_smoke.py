@@ -2661,7 +2661,7 @@ async def g_hair(r):
       for(let i=0;i<ks.length;i+=12) await Promise.all(ks.slice(i,i+12).map(async k=>{ if(!(await fetch('assets/hair/bare/'+k+'.webp',{method:'HEAD'})).ok) o.push('補圖不見 '+k) }));
       const mm={img:'blob:'+ks[0]+'00'}, b=await hairBareGet(mm); if(!b||hairBare({img:'blob:zzzzzz00'})) o.push('補圖對錯套');
       for(const s of ['1','2']){ const n=await HAIR.preview('ys',{s,c:''},src,'0',{bare:b,pose:'heart'}); if(!n||n.size<9000) o.push('藝瑟'+s) }
-      if(hairPlain('ys',{s:'1',c:'berry'},'0',null).s!==null||hairPlain('ys',{s:'0',c:''},'1',b).s!==null||hairPlain('hy',{s:'2',c:''},'1').s!==null||hairPlain('tr',{s:'2',c:''},'1').s!=='2') o.push('該不該換髮型判斷錯'); return o }""")
+      if(hairPlain('ys',{s:'1',c:'berry'},'0',null).s!==null||hairPlain('ys',{s:'0',c:''},'1',b).s!==null||hairPlain('hy',{s:'2',c:''},'1').s!==null||hairPlain('hy',{s:'2',c:''},'1',b).s!=='2'||hairPlain('he',{s:'2',c:''},'1',b).s!=='2'||hairPlain('tr',{s:'2',c:''},'1').s!=='2') o.push('該不該換髮型判斷錯'); return o }""")
     r.bad_if(bad, f"藝瑟的髮型有問題:{bad}")
     r.notes.append("選髮型、髮色、換上、存檔、換衣服、變回原本都正常")
 

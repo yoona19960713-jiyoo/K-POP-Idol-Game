@@ -1,9 +1,9 @@
-# 藝瑟的補圖(頭髮盤起來)→ 去背、對到表情組的框,存成 1 倍、左右各多 120、高 720 的透明圖
+# 藝瑟的補圖(日和、夏恩的舞台服 C-01~06 用 WHO=hiyori、WHO=haeun)(頭髮盤起來)→ 去背、對到表情組的框,存成 1 倍、左右各多 120、高 720 的透明圖
 import sys,glob,os,cv2,numpy as np; sys.path.insert(0,'/tmp/b'); cv2.setNumThreads(1)
 from PIL import Image
 from hs import CROP,base; from layer import bgfit; import hm
 import onnxruntime as o
-n='yeseul'; cw,ch=CROP[n]; fx,fy=hm.FACE[n]; n1=cv2.resize(base(n),(cw,ch),interpolation=cv2.INTER_AREA); T=cv2.cvtColor(n1[fy-45:fy+50,fx-50:fx+50,:3],cv2.COLOR_RGB2GRAY)
+n=os.environ.get('WHO','yeseul'); cw,ch=CROP[n]; fx,fy=hm.FACE[n]; n1=cv2.resize(base(n),(cw,ch),interpolation=cv2.INTER_AREA); T=cv2.cvtColor(n1[fy-45:fy+50,fx-50:fx+50,:3],cv2.COLOR_RGB2GRAY)
 so=o.SessionOptions(); so.intra_op_num_threads=1; S=None
 def seg(im):
     global S
