@@ -32,7 +32,7 @@ const SRC=()=>{ /* 這個函式的內容整段放進 Worker */
   const FT=new Float32Array(4097); for(let i=0;i<=4096;i++){ const t=i/4096; FT[i]=t>.008856?Math.cbrt(t):7.787*t+16/116 }
   const LAB=[0,0,0]; const lab=(r,g,b)=>{ const R=LIN[r],G=LIN[g],B=LIN[b], X=FT[Math.min(4096,(R*.412453+G*.35758+B*.180423)/.950456*4096|0)], Y=FT[(R*.212671+G*.71516+B*.072169)*4096|0], Z=FT[Math.min(4096,(R*.019334+G*.119193+B*.950227)/1.088754*4096|0)]; LAB[0]=116*Y-16; LAB[1]=500*(X-Y); LAB[2]=200*(Y-Z) };
   const cl=v=>v<0?0:v>1?1:v;
-  const dark=n=>{ const L=LAB[0],A=LAB[1],B=LAB[2]; if(n==="taeri") return cl(cl((A-20)/12)*cl((80-L)/10)+(L<24?1:0)); if(n==="yeseul") return Math.max(cl((58-L)/14),cl((-5-B)/7)*cl((84-L)/10)); return cl((72-L)/14) };
+  const dark=n=>{ const L=LAB[0],A=LAB[1],B=LAB[2]; if(n==="taeri") return cl(cl((A-20)/12)*cl((80-L)/10)+(L<24?1:0)); if(n==="yeseul") return Math.max(cl((58-L)/14),cl((-5-B)/7)*cl((84-L)/10)*cl((A-1)/4)); return cl((72-L)/14) };
   /* 染色:照明暗換成新的顏色,m 是要染的程度(沒給就整張) */
   const lut=(n,c)=>{ const q=COLOR[c].slice(1), xs=[0,.45,1,1.25], [lo,hi]=SRCL[n], T=new Uint8ClampedArray(101*3); for(let L=0;L<=100;L++){ const t=Math.max(0,Math.min(1.25,(L-lo)/(hi-lo))); let k=0; while(k<2&&t>xs[k+1]) k++; const f=(t-xs[k])/(xs[k+1]-xs[k]); for(let j=0;j<3;j++) T[L*3+j]=q[k][j]+(q[k+1][j]-q[k][j])*f } return T };
   const YL=new Uint8Array(4097); for(let i=0;i<=4096;i++) YL[i]=Math.max(0,Math.min(100,Math.round(116*FT[i]-16)));
@@ -67,10 +67,21 @@ const SRC=()=>{ /* 這個函式的內容整段放進 Worker */
     const w=W/2,h=HH/2, s1=cv(w,h), s1x=cx(s1); s1x.imageSmoothingQuality="high"; s1x.drawImage(src,0,0,w,h);
     const D=s1x.getImageData(0,0,w,h).data, {B,M:mo}=await ref(n,from), N=w*h, same=new Float32Array(N), dk=new Float32Array(N), Lb=new Float32Array(N), ab=new Uint8Array(N), old=new Float32Array(N), hue=n==="yeseul"&&from==="0"?new Uint8Array(N):null, [ha,hb]=HAB[n], low=(from==="0"?M.low:1200)/2;
     for(let p=0;p<N;p++){ const i=p*4, a=D[i+3]/255; if(!a) continue; const df=(Math.abs(D[i]-B[i])+Math.abs(D[i+1]-B[i+1])+Math.abs(D[i+2]-B[i+2]))*a+Math.abs(D[i+3]-B[i+3])/255*120; same[p]=cl((100-df)/50); lab(D[i],D[i+1],D[i+2]); const L=LAB[0]; Lb[p]=L; dk[p]=dark(n); ab[p]=Math.hypot(LAB[1]-ha,LAB[2]-hb)>20?1:0;
-      if(hue){ const A=LAB[1],b=LAB[2]; hue[p]=(A>1&&b<-6&&L<64&&b<-.55*A)||(L<32&&Math.abs(A)<14&&b<4&&b>-22)?1:0 }
+      if(hue){ const A=LAB[1],b=LAB[2]; hue[p]=((A>1&&b<-6&&L<64&&b<-.55*A)||(L<32&&Math.abs(A)<14&&b<4&&b>-22)?1:0)|(A>5&&b<-5&&b>-1.6*A?4:0)|(A>5&&b<-10&&L>22&&L<92&&b<-.6*A&&b>-1.75*A?2:0) }
       let o=mo[p]*same[p]; if(mo[p]>.05&&(p/w|0)<low+30){ lab(B[i],B[i+1],B[i+2]); if(Math.abs(L-LAB[0])<22) o=Math.max(o,dk[p]*Math.min(1,mo[p]*2)) } old[p]=o }
-    if(hue){ const near=morph(Uint8Array.from(mo,v=>v>.25?1:0),w,h,22,1), core=poly(w,h,[[330,560],[660,560],[700,1130],[290,1130]]); let hit=0,all=0; for(let p=0;p<N;p++) if(core[p]&&mo[p]<.05&&D[p*4+3]>230){ all++; hit+=hue[p] } const sameCol=hit/Math.max(1,all)>.12;
-      for(let y=220;y<h;y++) for(let x=0;x<w;x++){ const p=y*w+x; if(!hue[p]||!near[p]) continue; if(sameCol?mo[p]>.3&&same[p]>.25:B[p*4+3]<40||mo[p]>.03) old[p]=1 } }
+    if(hue){ const near=morph(Uint8Array.from(mo,v=>v>.25?1:0),w,h,22,1), core=poly(w,h,[[330,560],[660,560],[700,1130],[290,1130]]); let hit=0,all=0,viv=0; for(let p=0;p<N;p++) if(core[p]&&mo[p]<.05&&D[p*4+3]>230){ all++; hit+=hue[p]&1; viv+=hue[p]>>1&1 } const sameCol=hit/Math.max(1,all)>.12;
+      for(let p=220*w;p<N;p++) if((hue[p]&1)&&near[p]&&mo[p]>.03&&same[p]>(sameCol?.45:.12)&&(!sameCol||mo[p]>.3)) old[p]=1;
+      if(sameCol){ // 衣服和頭髮的顏色很像(黑、深藍、紫):頭髮有一絲一絲的明暗,布是平的,平的地方不染
+        const R=5, I=new Float64Array((w+1)*(h+1)), I2=new Float64Array((w+1)*(h+1)); for(let y=0;y<h;y++){ let a=0,b=0; for(let x=0;x<w;x++){ const v=Lb[y*w+x]; a+=v; b+=v*v; I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+a; I2[(y+1)*(w+1)+x+1]=I2[y*(w+1)+x+1]+b } }
+        const flat=new Uint8Array(N); for(let y=236;y<h-R-1;y++) for(let x=R;x<w-R-1;x++){ const p=y*w+x; if(old[p]<.05) continue; const q=(J,X,Y)=>J[Y*(w+1)+X], bx=J=>q(J,x+R+1,y+R+1)-q(J,x-R,y+R+1)-q(J,x+R+1,y-R)+q(J,x-R,y-R), n=(2*R+1)**2, m=bx(I)/n, sd=Math.sqrt(Math.max(0,bx(I2)/n-m*m)); if(sd<3.2) flat[p]=1 }
+        const lock=poly(w,h,[[245,430],[480,430],[480,640],[425,810],[310,810],[245,640]]), big=new Uint8Array(N); for(let p=0;p<N;p++) if(lock[p]||(hue[p]&2)) flat[p]=0;   // 胸前那一束一定是頭髮
+        comps(morph(flat,w,h,4,0),w,h,q=>{ if(q.length>60) for(const p of q) big[p]=1 }); const F=morph(big,w,h,8,1); for(let p=236*w;p<N;p++) if(!lock[p]&&!(hue[p]&2)&&(F[p]||(p>=280*w&&!(hue[p]&4)))) old[p]=0;
+        const isl=new Uint8Array(N), air=morph(Uint8Array.from(mo,(v,p)=>D[p*4+3]<60?1:0),w,h,7,1); for(let p=250*w;p<N;p++) if(old[p]>.05&&!lock[p]&&!(hue[p]&2)) isl[p]=1;   // 袖子、衣身中間一塊一塊的、旁邊沒有背景的,是布的亮面
+        comps(isl,w,h,q=>{ let t=0; for(const p of q) t+=air[p]; if(t<q.length*.3) for(const p of q) old[p]=0 }) }
+      /* 髮尾的亮紫色每張飄的位置都不一樣:找一塊一塊的亮紫色,旁邊大多是透明的背景才算髮尾(袖口、口袋上的紫色四周是衣服,不會染到) */
+      { const wide=morph(near,w,h,26,1), cand=new Uint8Array(N); for(let p=220*w;p<N;p++) if((hue[p]&2)&&wide[p]&&old[p]<.5) cand[p]=1;
+        comps(cand,w,h,q=>{ if(q.length<6) return; let air=0,hair=0,edge=0; for(const p of q){ let e=0,a=0,t=0; for(const r of [p-1,p+1,p-w,p+w,p-3,p+3]){ if(r<0||r>=N||cand[r]) continue; e=1; if(D[r*4+3]<90) a=1; if(old[r]>.4) t=1 } edge+=e; air+=a; hair+=t } edge=Math.max(1,edge); if(air/edge>.28||(hair/edge>.5&&viv/Math.max(1,all)<.03)) for(const p of q) old[p]=1 });
+        const soft=morph(Uint8Array.from(old,v=>v>.6?1:0),w,h,2,1); for(let p=220*w;p<N;p++) if(soft[p]&&old[p]<.6&&(hue[p]&2||(D[p*4+3]<200&&B[p*4+3]<40))) old[p]=1 } }
     const out=cv(W0,H0), g=out.getContext("2d");
     const to=s===null||s===undefined?from:s;
     if(to===from){ // 只換髮色:把頭髮那塊染好疊回去
@@ -86,6 +97,8 @@ const SRC=()=>{ /* 這個函式的內容整段放進 Worker */
     const grow=morph(acc,w,h,2,1); for(let p=0;p<N;p++) if(grow[p]&&(same[p]>.5||D[p*4+3]<60||inn[p])) grow[p]=0;
     comps(grow,w,h,q=>{ let bot=0,on=0; for(const p of q){ const y=p/w|0; if(y>bot) bot=y; if(HA[p*4+3]>120||SA[p*4+3]>120||face[p]) on++ } if(q.length<14) return; if(bot>=SH-14) return; if(on>q.length*.8) for(const p of q) keep[p]=1; else for(const p of q) ne[p]=1 });
     for(let p=0;p<N;p++) if(inn[p]||keep[p]) ne[p]=0;
+    /* 頭旁邊只剩一小塊飄著的(髮簪露在外面的那頭):一起拿掉 */
+    const left=new Uint8Array(N); for(let p=0;p<(SH-14|0)*w;p++) if(!ne[p]&&!inn[p]&&!keep[p]&&D[p*4+3]>20) left[p]=1; comps(left,w,h,q=>{ let bot=0,on=0; for(const p of q){ const y=p/w|0; if(y>bot) bot=y; if(HA[p*4+3]>120||SA[p*4+3]>60||face[p]) on++ } if(bot<SH-16&&on<q.length*.35) for(const p of q) ne[p]=1 });
     /* 被舊頭髮蓋住的衣服:四周還有衣服的才用旁邊的顏色補 */
     const al=new Uint8Array(N); for(let p=0;p<N;p++) al[p]=!ne[p]&&D[p*4+3]>127?1:0; const cz=morph(morph(al,w,h,10,1),w,h,10,0), need=new Uint8Array(N); let any=0; for(let p=Math.floor(SH-15)*w;p<N;p++) if(ne[p]&&cz[p]&&SA[p*4+3]<128){ need[p]=1; any++ }
     const body=cv(W,HH), b=cx(body); b.imageSmoothingQuality="high"; b.drawImage(src,0,0); b.globalCompositeOperation="destination-out"; b.drawImage(maskCv(ne,w,h),0,0,W,HH);
