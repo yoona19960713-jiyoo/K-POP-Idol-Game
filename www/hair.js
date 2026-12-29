@@ -1,0 +1,150 @@
+"use strict";
+/* =====================================================================
+   髮型與髮色(2026-12-29,使用者:「衣櫃要新增髮型、髮色讓我可以選擇變換,不要跟衣服綁死」)
+   衣服是連頭髮一起畫的,所以換的時候在背景(Worker)把舊頭髮拿掉、疊上另外做好的頭髮層;髮色只改頭髮那一塊。
+   衣服資料、雲端的圖都不動,選回「原本」就是原來的樣子。
+   素材 assets/hair/成員_*.webp(都是表情組座標的 2 倍):
+     _m 原本頭髮的範圍(1 倍)、_x 12 種表情臉部那塊的頭髮範圍、_1 _2 髮型的頭髮、_1s _2s 那個髮型露出來的耳朵和脖子、o 不染色的髮飾
+   做素材的工具在 tools/髮型層/。存檔:S.hair[成員]={s:髮型, c:髮色};沒有就是照衣服畫的
+   ===================================================================== */
+(()=>{
+const META={"yeseul":{"1":{"h":[-25,0],"s":[337,106],"f":[[255,-9],[1300,-9],[1300,700],[360,700],[330,420],[275,330]]},"2":{"h":[247,7],"s":[338,108]},"x":[372,134],"skin":[[450,100],[500,83],[575,166],[596,250],[575,316],[541,375],[575,458],[700,516],[416,541],[425,433],[450,358],[400,341],[338,325],[338,271],[391,250],[425,150]],"inner":[[410,208],[482,194],[485,225],[512,195],[570,164],[582,200],[592,230],[590,290],[562,350],[530,379],[430,344],[410,290],[402,250]],"sh":480,"low":1330},"taeri":{"1":{"h":[232,0],"s":[307,138]},"2":{"h":[179,0],"s":[307,137]},"x":[272,184],"skin":[[300,150],[400,110],[520,160],[560,205],[592,212],[592,280],[567,315],[535,330],[530,420],[590,500],[330,500],[400,470],[410,405],[345,370],[310,330]],"inner":[[315,280],[385,275],[440,255],[512,232],[515,290],[518,340],[500,410],[450,437],[400,412],[340,352]],"sh":480,"low":500},"hiyori":{"1":{"h":[40,3],"s":[281,111],"f":[[-240,-9],[1100,-9],[1100,330],[720,480],[640,560],[640,1000],[560,1000],[520,560],[330,500],[330,1000],[160,1000],[200,520],[-240,330]]},"2":{"o":[495,55],"h":[71,3],"s":[281,111],"f":[[-240,-9],[1300,-9],[1300,440],[-240,440]]},"x":[288,148],"skin":[[395,110],[430,130],[520,190],[545,198],[572,196],[572,240],[552,288],[530,292],[508,350],[513,430],[590,500],[310,500],[390,440],[388,370],[330,333],[290,305],[280,262],[310,258],[330,200],[380,130]],"inner":[[335,222],[392,198],[400,235],[430,240],[438,190],[505,174],[525,215],[532,260],[530,300],[507,350],[455,397],[393,372],[340,325],[325,268],[322,250]],"sh":480,"low":590},"haeun":{"1":{"h":[224,3],"s":[308,140]},"2":{"h":[191,4],"s":[308,140]},"x":[326,170],"skin":[[405,140],[440,145],[480,165],[560,225],[588,278],[588,312],[560,330],[543,380],[550,480],[590,560],[600,620],[390,620],[400,560],[410,400],[370,374],[308,335],[308,300],[340,290],[350,220]],"inner":[[360,248],[425,230],[432,262],[480,255],[484,215],[535,198],[545,235],[568,262],[566,300],[547,365],[514,428],[408,399],[368,350],[350,300],[356,285]],"sh":500,"low":640},"haram":{"1":{"h":[157,8],"s":[314,159]},"2":{"h":[153,8],"s":[311,159]},"x":[256,204],"skin":[[400,160],[430,160],[470,200],[540,255],[578,257],[580,300],[562,325],[530,332],[525,420],[590,520],[590,580],[360,580],[380,490],[410,440],[390,410],[325,385],[316,330],[310,280],[350,200]],"inner":[[316,272],[368,248],[375,268],[410,262],[415,238],[484,208],[512,243],[524,280],[524,345],[497,403],[463,438],[405,418],[355,385],[335,330]],"sh":500,"low":505}};
+const CROP={yeseul:[480,1472],taeri:[450,1478],hiyori:[433,1461],haeun:[466,1486],haram:[460,1477]};
+const EXS=["neutral","smile","laugh","sad","angry","shy","tired","surprise","pout","moved","serious","wink"];
+/* 每人的髮型;藝瑟的長髮蓋住衣服,要先補圖才能換 */
+const STYLE={ys:[["0","原本長直髮"]],tr:[["0","原本短髮"],["1","半束丸子"],["2","外翹短髮"]],hy:[["0","原本低盤髮"],["1","長捲髮"],["2","公主頭緞帶"]],
+  he:[["0","原本中長捲"],["1","低雙馬尾"],["2","內彎軟捲"]],hr:[["0","原本短髮"],["1","小揪揪"],["2","雙短辮"]]};
+/* 髮色:暗部、中間、亮部、反光四個顏色 */
+const COLOR={
+  ashbrown:["冷棕",[34,28,32],[92,80,82],[160,146,144],[226,216,212]], berry:["紅紫",[48,10,34],[124,34,84],[206,104,148],[250,206,224]], lavender:["銀紫",[74,66,96],[160,150,184],[226,220,240],[250,248,255]],
+  black:["黑棕",[16,13,18],[48,42,50],[112,102,112],[186,176,184]], wine:["酒紅",[34,6,14],[98,18,34],[168,56,70],[240,170,170]], silver:["銀灰",[56,56,70],[140,142,156],[218,220,228],[250,250,255]],
+  mocha:["摩卡",[44,28,24],[104,74,62],[176,138,118],[238,214,198]], milktea:["奶茶",[92,66,54],[182,146,122],[236,212,190],[255,246,236]], rosegold:["粉金",[126,70,74],[222,160,156],[250,216,206],[255,244,238]],
+  hazel:["榛果",[60,36,22],[138,92,60],[208,162,118],[250,230,204]], peach:["蜜桃",[92,40,26],[190,104,74],[246,176,140],[255,232,214]], coral:["珊瑚",[116,36,42],[224,106,102],[252,178,166],[255,232,226]],
+  caramel:["焦糖",[70,38,18],[160,98,48],[226,170,104],[255,234,196]], blonde:["米金",[104,80,58],[204,172,132],[246,228,194],[255,250,236]], orange:["橘色",[104,34,8],[222,104,32],[254,180,96],[255,232,190]]};
+const PICKS={ys:["ashbrown","berry","lavender"],tr:["black","wine","silver"],hy:["mocha","milktea","rosegold"],he:["hazel","peach","coral"],hr:["caramel","blonde","orange"]};
+
+/* ---------- 背景處理 ---------- */
+const SRC=()=>{ /* 這個函式的內容整段放進 Worker */
+  let META,CROP,EXS,COLOR,URLB; const IM=new Map(), P=240, SRCL={yeseul:[18,72],taeri:[14,66],hiyori:[16,70],haeun:[18,76],haram:[20,82]}, HAB={yeseul:[8,-12],taeri:[38,18],hiyori:[7,5],haeun:[12,14],haram:[8,12]};
+  const cv=(w,h)=>new OffscreenCanvas(w,h), cx=c=>c.getContext("2d",{willReadFrequently:true});
+  const load=u=>{ if(!IM.has(u)) IM.set(u,fetch(URLB+u).then(r=>{ if(!r.ok) throw new Error(u); return r.blob() }).then(b=>createImageBitmap(b)).catch(e=>{ IM.delete(u); throw e })); return IM.get(u) };
+  const LIN=new Float32Array(256); for(let i=0;i<256;i++){ const v=i/255; LIN[i]=v<=.04045?v/12.92:((v+.055)/1.055)**2.4 }
+  const FT=new Float32Array(4097); for(let i=0;i<=4096;i++){ const t=i/4096; FT[i]=t>.008856?Math.cbrt(t):7.787*t+16/116 }
+  const LAB=[0,0,0]; const lab=(r,g,b)=>{ const R=LIN[r],G=LIN[g],B=LIN[b], X=FT[Math.min(4096,(R*.412453+G*.35758+B*.180423)/.950456*4096|0)], Y=FT[(R*.212671+G*.71516+B*.072169)*4096|0], Z=FT[Math.min(4096,(R*.019334+G*.119193+B*.950227)/1.088754*4096|0)]; LAB[0]=116*Y-16; LAB[1]=500*(X-Y); LAB[2]=200*(Y-Z) };
+  const cl=v=>v<0?0:v>1?1:v;
+  const dark=n=>{ const L=LAB[0],A=LAB[1],B=LAB[2]; if(n==="taeri") return cl(cl((A-20)/12)*cl((80-L)/10)+(L<24?1:0)); if(n==="yeseul") return Math.max(cl((58-L)/14),cl((-5-B)/7)*cl((84-L)/10)); return cl((72-L)/14) };
+  /* 染色:照明暗換成新的顏色,m 是要染的程度(沒給就整張) */
+  const lut=(n,c)=>{ const q=COLOR[c].slice(1), xs=[0,.45,1,1.25], [lo,hi]=SRCL[n], T=new Uint8ClampedArray(101*3); for(let L=0;L<=100;L++){ const t=Math.max(0,Math.min(1.25,(L-lo)/(hi-lo))); let k=0; while(k<2&&t>xs[k+1]) k++; const f=(t-xs[k])/(xs[k+1]-xs[k]); for(let j=0;j<3;j++) T[L*3+j]=q[k][j]+(q[k+1][j]-q[k][j])*f } return T };
+  const YL=new Uint8Array(4097); for(let i=0;i<=4096;i++) YL[i]=Math.max(0,Math.min(100,Math.round(116*FT[i]-16)));
+  const dye=(x,w,h,n,c)=>{ const im=x.getImageData(0,0,w,h), D=im.data, T=lut(n,c); for(let i=0;i<D.length;i+=4){ if(!D[i+3]) continue; const k=YL[(LIN[D[i]]*.212671+LIN[D[i+1]]*.71516+LIN[D[i+2]]*.072169)*4096|0]*3; D[i]=T[k]; D[i+1]=T[k+1]; D[i+2]=T[k+2] } x.putImageData(im,0,0) };
+  const path=(x,pts,ox)=>{ x.beginPath(); pts.forEach(([a,b],i)=>i?x.lineTo(a+ox,b):x.moveTo(a+ox,b)); x.closePath() };
+  const toAlpha=bm=>{ const c=cv(bm.width,bm.height), x=cx(c); x.drawImage(bm,0,0); const im=x.getImageData(0,0,c.width,c.height), D=im.data; for(let i=0;i<D.length;i+=4){ D[i+3]=D[i]; D[i]=D[i+1]=D[i+2]=0 } x.putImageData(im,0,0); return c };
+  const memo=new Map(), once=(k,f)=>{ if(!memo.has(k)) memo.set(k,f().catch(e=>{ memo.delete(k); throw e })); return memo.get(k) };
+  const maskOf=n=>once("m"+n,async()=>toAlpha(await load(`assets/hair/${n}_m.webp`)));            // 原本頭髮(1 倍)
+  const maskX=n=>once("x"+n,async()=>toAlpha(await load(`assets/hair/${n}_x.webp`)));
+  const baseOf=n=>load(`assets/chara/${n}_neutral.webp`);
+  /* 頭髮層:{h:頭髮(整個框,2 倍、左右多 P), s:露出來的皮膚, o:髮飾, f:哪一塊在衣服前面} */
+  const HH=1440;
+  const layer=(n,s)=>once(`l${n}${s}`,async()=>{ const W=CROP[n][0]*2+2*P, h=cv(W,HH), sk=cv(W,HH), x=cx(h), y=cx(sk), M=META[n];
+    if(s==="0"){ const b=await baseOf(n), m=await maskOf(n); x.drawImage(b,P,0); x.globalCompositeOperation="destination-in"; x.imageSmoothingQuality="high"; x.drawImage(m,P,0,m.width*2,m.height*2); path(y,M.skin,P); y.fill(); y.globalCompositeOperation="source-in"; y.drawImage(b,P,0); y.globalCompositeOperation="destination-out"; path(y,M.inner,P); y.fill(); y.drawImage(m,P,0,m.width*2,m.height*2); return {h,s:sk,o:null,f:null} }
+    const q=M[s]; x.drawImage(await load(`assets/hair/${n}_${s}.webp`),q.h[0]+P,q.h[1]); y.drawImage(await load(`assets/hair/${n}_${s}s.webp`),q.s[0]+P,q.s[1]);
+    return {h,s:sk,o:q.o?{im:await load(`assets/hair/${n}_${s}o.webp`),at:q.o}:null,f:q.f||null} });
+  const dyed=(n,s,c)=>c?once(`d${n}${s}`+c,async()=>{ for(const k of [...memo.keys()]) if(k.startsWith(`d${n}`)) memo.delete(k); const L=await layer(n,s), h=cv(L.h.width,HH), x=cx(h); x.drawImage(L.h,0,0); dye(x,h.width,HH,n,c); if(L.o) x.drawImage(L.o.im,L.o.at[0]+P,L.o.at[1]); return {...L,h} }):layer(n,s);
+  /* 這張圖原本是哪個髮型畫的(from),那個髮型的白 T 圖和頭髮範圍(1 倍) */
+  const ref=(n,from)=>once(`r${n}${from}`,async()=>{ const w=CROP[n][0]+P, h=HH/2, b=cv(w,h), m=cv(w,h), x=cx(b), y=cx(m); x.imageSmoothingQuality=y.imageSmoothingQuality="high"; const N=await baseOf(n), mm=await maskOf(n);
+    x.drawImage(N,P/2,0,N.width/2,N.height/2); y.drawImage(mm,P/2,0);
+    if(from!=="0"){ const L=await layer(n,from); y.clearRect(0,0,w,h); x.globalCompositeOperation="destination-out"; x.drawImage(mm,P/2,0); x.globalCompositeOperation="source-over"; x.drawImage(L.s,0,0,w,h); x.drawImage(L.h,0,0,w,h); y.drawImage(L.h,0,0,w,h) }
+    const B=x.getImageData(0,0,w,h).data, a=y.getImageData(0,0,w,h).data, M=new Float32Array(w*h); for(let i=0;i<M.length;i++) M[i]=a[i*4+3]/255; return {B,M,w,h} });
+  const poly=(w,h,pts)=>{ const c=cv(w,h), x=cx(c); x.scale(.5,.5); path(x,pts,P); x.fill(); const D=x.getImageData(0,0,w,h).data, o=new Uint8Array(w*h); for(let i=0;i<o.length;i++) o[i]=D[i*4+3]>127?1:0; return o };
+  const morph=(A,w,h,r,mx)=>{ const T=new Uint8Array(w*h), O=new Uint8Array(w*h); for(let y=0;y<h;y++){ let c=0; for(let x=-r;x<w;x++){ if(x+r<w) c+=A[y*w+x+r]; if(x-r-1>=0) c-=A[y*w+x-r-1]; if(x>=0) T[y*w+x]=mx?(c>0?1:0):(c===Math.min(w-1,x+r)-Math.max(0,x-r)+1?1:0) } }
+    for(let x=0;x<w;x++){ let c=0; for(let y=-r;y<h;y++){ if(y+r<h) c+=T[(y+r)*w+x]; if(y-r-1>=0) c-=T[(y-r-1)*w+x]; if(y>=0) O[y*w+x]=mx?(c>0?1:0):(c===Math.min(h-1,y+r)-Math.max(0,y-r)+1?1:0) } } return O };
+  const comps=(A,w,h,f)=>{ const seen=new Uint8Array(w*h), q=new Int32Array(w*h); for(let p0=0;p0<w*h;p0++){ if(!A[p0]||seen[p0]) continue; let a=0,b=0; q[b++]=p0; seen[p0]=1; while(a<b){ const p=q[a++], x=p%w; for(const t of [x?p-1:-1,x<w-1?p+1:-1,p-w,p+w]) if(t>=0&&t<w*h&&A[t]&&!seen[t]){ seen[t]=1; q[b++]=t } } f(q.subarray(0,b)) } };
+  const maskCv=(A,w,h,k=255)=>{ const c=cv(w,h), x=cx(c), im=x.createImageData(w,h); for(let i=0;i<w*h;i++) im.data[i*4+3]=A[i]*k; x.putImageData(im,0,0); return c };
+  /* 整張立繪換髮型、髮色。n 成員、e 表情、s 髮型(null=照圖上的)、c 髮色、from 圖上的髮型 */
+  async function full(blob,{n,e,s,c,from}){
+    const S0=await createImageBitmap(blob), [cw,ch]=CROP[n], K=S0.height/ch, k2=2/K, W0=Math.round(S0.width*k2), H0=Math.round(S0.height*k2), pad=Math.round((W0-cw*2)/2), M=META[n], W=cw*2+2*P, ox=P-pad;   // ox:立繪左邊在框裡的位置
+    const src=cv(W,HH), sx=cx(src); sx.imageSmoothingQuality="high"; sx.drawImage(S0,ox,0,W0,H0);
+    const w=W/2,h=HH/2, s1=cv(w,h), s1x=cx(s1); s1x.imageSmoothingQuality="high"; s1x.drawImage(src,0,0,w,h);
+    const D=s1x.getImageData(0,0,w,h).data, {B,M:mo}=await ref(n,from), N=w*h, same=new Float32Array(N), dk=new Float32Array(N), Lb=new Float32Array(N), ab=new Uint8Array(N), old=new Float32Array(N), hue=n==="yeseul"&&from==="0"?new Uint8Array(N):null, [ha,hb]=HAB[n], low=(from==="0"?M.low:1200)/2;
+    for(let p=0;p<N;p++){ const i=p*4, a=D[i+3]/255; if(!a) continue; const df=(Math.abs(D[i]-B[i])+Math.abs(D[i+1]-B[i+1])+Math.abs(D[i+2]-B[i+2]))*a+Math.abs(D[i+3]-B[i+3])/255*120; same[p]=cl((100-df)/50); lab(D[i],D[i+1],D[i+2]); const L=LAB[0]; Lb[p]=L; dk[p]=dark(n); ab[p]=Math.hypot(LAB[1]-ha,LAB[2]-hb)>20?1:0;
+      if(hue){ const A=LAB[1],b=LAB[2]; hue[p]=(A>1&&b<-6&&L<64&&b<-.55*A)||(L<32&&Math.abs(A)<14&&b<4&&b>-22)?1:0 }
+      let o=mo[p]*same[p]; if(mo[p]>.05&&(p/w|0)<low+30){ lab(B[i],B[i+1],B[i+2]); if(Math.abs(L-LAB[0])<22) o=Math.max(o,dk[p]*Math.min(1,mo[p]*2)) } old[p]=o }
+    if(hue){ const near=morph(Uint8Array.from(mo,v=>v>.25?1:0),w,h,22,1), core=poly(w,h,[[330,560],[660,560],[700,1130],[290,1130]]); let hit=0,all=0; for(let p=0;p<N;p++) if(core[p]&&mo[p]<.05&&D[p*4+3]>230){ all++; hit+=hue[p] } const sameCol=hit/Math.max(1,all)>.12;
+      for(let y=220;y<h;y++) for(let x=0;x<w;x++){ const p=y*w+x; if(!hue[p]||!near[p]) continue; if(sameCol?mo[p]>.3&&same[p]>.25:B[p*4+3]<40||mo[p]>.03) old[p]=1 } }
+    const out=cv(W0,H0), g=out.getContext("2d");
+    const to=s===null||s===undefined?from:s;
+    if(to===from){ // 只換髮色:把頭髮那塊染好疊回去
+      g.imageSmoothingQuality="high"; g.drawImage(S0,0,0,W0,H0); if(c){ const t=cv(W,HH), x=cx(t); const mc=maskCv(old,w,h);
+        if(from==="0"){ const X=await maskX(n), i=Math.max(0,EXS.indexOf(e)), mx=cx(mc), [x0,y0]=M.x; mx.clearRect((x0+P)/2,y0/2,144,132); mx.imageSmoothingQuality="high"; mx.drawImage(X,(i%4)*288,(i>>2)*264,288,264,(x0+P)/2,y0/2,144,132) }
+        x.imageSmoothingQuality="high"; x.drawImage(mc,0,0,W,HH); x.globalCompositeOperation="source-in"; x.drawImage(src,0,0); dye(x,W,HH,n,c); g.drawImage(t,-ox,0) }
+      return out.convertToBlob({type:"image/webp",quality:.9}) }
+    const L=await dyed(n,to,c), SH=M.sh/2, face=poly(w,h,M.skin), inn=poly(w,h,M.inner), zone=morph(Uint8Array.from(mo,v=>v>.3?1:0),w,h,6,1);
+    const tx=cv(w,h), txx=cx(tx); txx.drawImage(L.h,0,0,w,h); const HA=txx.getImageData(0,0,w,h).data; txx.clearRect(0,0,w,h); txx.drawImage(L.s,0,0,w,h); const SA=txx.getImageData(0,0,w,h).data;
+    let ne=new Uint8Array(N); for(let p=0;p<N;p++) if(old[p]>.1||(zone[p]&&D[p*4+3]>0&&D[p*4+3]<247)) ne[p]=1; ne=morph(ne,w,h,1,1);
+    /* 髮飾、帽子:頭髮範圍裡跟底圖差很多、又不像頭髮的東西。整個落在新頭髮上的留著;會變成半截或浮在空中的拿掉 */
+    const acc=new Uint8Array(N), keep=new Uint8Array(N); for(let y=0;y<SH-8;y++) for(let x=0;x<w;x++){ const p=y*w+x; if((zone[p]||face[p])&&!inn[p]&&same[p]<.3&&D[p*4+3]>120&&(dk[p]<.35||ab[p])) acc[p]=1 }
+    const grow=morph(acc,w,h,2,1); for(let p=0;p<N;p++) if(grow[p]&&(same[p]>.5||D[p*4+3]<60||inn[p])) grow[p]=0;
+    comps(grow,w,h,q=>{ let bot=0,on=0; for(const p of q){ const y=p/w|0; if(y>bot) bot=y; if(HA[p*4+3]>120||SA[p*4+3]>120||face[p]) on++ } if(q.length<14) return; if(bot>=SH-14) return; if(on>q.length*.8) for(const p of q) keep[p]=1; else for(const p of q) ne[p]=1 });
+    for(let p=0;p<N;p++) if(inn[p]||keep[p]) ne[p]=0;
+    /* 被舊頭髮蓋住的衣服:四周還有衣服的才用旁邊的顏色補 */
+    const al=new Uint8Array(N); for(let p=0;p<N;p++) al[p]=!ne[p]&&D[p*4+3]>127?1:0; const cz=morph(morph(al,w,h,10,1),w,h,10,0), need=new Uint8Array(N); let any=0; for(let p=Math.floor(SH-15)*w;p<N;p++) if(ne[p]&&cz[p]&&SA[p*4+3]<128){ need[p]=1; any++ }
+    const body=cv(W,HH), b=cx(body); b.imageSmoothingQuality="high"; b.drawImage(src,0,0); b.globalCompositeOperation="destination-out"; b.drawImage(maskCv(ne,w,h),0,0,W,HH);
+    if(any){ const F=new Float32Array(N*3), ok=al.slice(), wide=morph(need,w,h,2,1); let q=[]; for(let p=0;p<N;p++) if(ok[p]) for(let j=0;j<3;j++) F[p*3+j]=D[p*4+j]; const inner=morph(al,w,h,1,0); for(let p=0;p<N;p++) if(wide[p]&&!inner[p]) ok[p]=0;   // 邊緣沾到頭髮顏色的一圈不拿來補
+      for(let it=0;it<60;it++){ q=[]; for(let p=w;p<N-w;p++){ if(ok[p]||!wide[p]) continue; let c0=0,r=0,gg=0,bb=0; for(const t of [p-1,p+1,p-w,p+w,p-w-1,p-w+1,p+w-1,p+w+1]) if(ok[t]){ c0++; r+=F[t*3]; gg+=F[t*3+1]; bb+=F[t*3+2] } if(c0>1){ F[p*3]=r/c0; F[p*3+1]=gg/c0; F[p*3+2]=bb/c0; q.push(p) } } if(!q.length) break; for(const p of q) ok[p]=1 }
+      const fc=cv(w,h), fx=cx(fc), im=fx.createImageData(w,h); for(let p=0;p<N;p++) if(ok[p]&&wide[p]&&(need[p]||al[p])){ im.data[p*4]=F[p*3]; im.data[p*4+1]=F[p*3+1]; im.data[p*4+2]=F[p*3+2]; im.data[p*4+3]=255 } fx.putImageData(im,0,0); b.globalCompositeOperation="destination-over"; b.drawImage(fc,0,0,W,HH) }
+    /* 新髮型露出來的耳朵、脖子、臉的外圈 */
+    const sm=new Uint8Array(N); for(let p=0;p<N;p++) if((ne[p]&&!need[p])||(same[p]>.5&&face[p])) sm[p]=1; const sk=cv(W,HH), k=cx(sk); k.imageSmoothingQuality="high"; k.drawImage(maskCv(sm,w,h),0,0,W,HH); k.globalCompositeOperation="source-in"; k.drawImage(L.s,0,0); b.globalCompositeOperation="source-over"; b.drawImage(sk,0,0);
+    const fr=cv(W,HH), f=cx(fr); if(L.f){ path(f,L.f,P); f.fill(); f.globalCompositeOperation="source-in" } f.drawImage(L.h,0,0); f.globalCompositeOperation="destination-out"; f.imageSmoothingQuality="high"; f.drawImage(maskCv(keep,w,h),0,0,W,HH);
+    /* 疊回去:HH 以下照原圖;頭髮比立繪寬的話把框放寬(左右一樣多) */
+    const wide=L.f||["yeseul","hiyori","haeun"].includes(n)?Math.max(pad,130):pad, OW=cw*2+2*wide, o2=cv(OW,H0), z=o2.getContext("2d"), dx=wide-P; z.imageSmoothingQuality="high";
+    z.save(); z.beginPath(); z.rect(0,HH,OW,H0); z.clip(); z.drawImage(S0,wide-pad,0,W0,H0); z.restore();
+    if(L.f) z.drawImage(L.h,dx,0); z.drawImage(body,dx,0); z.drawImage(fr,dx,0);
+    return o2.convertToBlob({type:"image/webp",quality:.9}) }
+  /* 在換好的立繪上疊一個表情(臉部小圖) */
+  async function face(base,patch,at,{n,e,s,c,from,w0,h0}){
+    const b=await createImageBitmap(base), p=await createImageBitmap(patch), [cw,ch]=CROP[n], K=h0/ch, k=2/K, pad0=(w0*k-cw*2)/2, X=at[0]*k-pad0, Y=at[1]*k, pw=Math.round(p.width*k), ph=Math.round(p.height*k), M=META[n], to=s===null||s===undefined?from:s;   // X、Y:小圖在表情組座標(2 倍)的位置
+    const t=cv(pw,ph), x=cx(t); x.imageSmoothingQuality="high"; x.drawImage(p,0,0,pw,ph);
+    if(c){ const X2=await maskX(n), i=Math.max(0,EXS.indexOf(e)), q=cv(pw,ph), y=cx(q); y.drawImage(X2,(i%4)*288,(i>>2)*264,288,264,M.x[0]-X,M.x[1]-Y,288,264); y.globalCompositeOperation="source-in"; y.drawImage(t,0,0); dye(y,pw,ph,n,c); x.globalCompositeOperation="source-atop"; x.drawImage(q,0,0) }
+    if(to!==from){ x.globalCompositeOperation="destination-in"; x.save(); x.translate(-X,-Y); x.filter="blur(2px)"; path(x,M.skin,0); x.fill(); x.restore() }
+    const o=cv(b.width,b.height), g=o.getContext("2d"); g.drawImage(b,0,0); g.drawImage(t,X+(b.width-cw*2)/2,Y); return o.convertToBlob({type:"image/webp",quality:.9}) }
+  const Q=[]; let busy=false;   // 一次做一張;整張的先做(先看到人),表情排後面
+  const run=async()=>{ if(busy) return; busy=true; while(Q.length){ const i=Math.max(0,Q.findIndex(m=>!m.face)), m=Q.splice(i,1)[0]; try{ self.postMessage({id:m.id,blob:m.face?await face(m.base,m.patch,m.at,m.o):await full(m.blob,m.o)}) }catch(e){ self.postMessage({id:m.id,err:String(e&&e.message||e)}) } } busy=false };
+  self.onmessage=ev=>{ const m=ev.data; if(m.init){ ({META,CROP,EXS,COLOR,URLB}=m.init); return } Q.push(m); run() };
+};
+let WK=null; const wait=new Map(); let wid=0;
+function worker(){ if(WK!==null) return WK; try{ if(typeof OffscreenCanvas==="undefined") throw 0; const s=SRC.toString(); WK=new Worker(URL.createObjectURL(new Blob([s.slice(s.indexOf("{")+1,s.lastIndexOf("}"))],{type:"text/javascript"})));
+    WK.postMessage({init:{META,CROP,EXS,COLOR,URLB:new URL("./",location.href).href}}); WK.onmessage=e=>{ const f=wait.get(e.data.id); wait.delete(e.data.id); if(e.data.err) window.logErr?.("換髮型",new Error(e.data.err)); f?.(e.data.blob||null) }; WK.onerror=e=>{ window.logErr?.("換髮型",new Error(e.message||"worker")); for(const f of wait.values()) f(null); wait.clear() } }catch(e){ WK=false } return WK }
+const ask=m=>{ const w=worker(); if(!w) return Promise.resolve(null); return new Promise(r=>{ const id=++wid; wait.set(id,r); w.postMessage({id,...m}) }) };
+
+/* ---------- 現在的髮型、髮色 ---------- */
+const st=()=>window.gameState?.()||null, fOf=mid=>byId(mid).f;
+const okS=(mid,s)=>STYLE[mid]?.some(x=>x[0]===s), get=mid=>{ const h=st()?.hair?.[mid]; if(!h) return null; const s=okS(mid,h.s)?h.s:null, c=COLOR[h.c]?h.c:""; return s===null&&!c?null:{s,c} };
+/* 這張圖要不要處理:from 是圖上畫的髮型(大部分衣服是原本的 "0") */
+const need=(mid,from="0")=>{ const h=get(mid); return h&&(h.c||(h.s!==null&&h.s!==from))?h:null };
+const sig=mid=>{ const h=get(mid); return h?`${h.s??""}|${h.c}`:"" };
+const opt=(mid,e,from,h)=>({n:fOf(mid),e:e||"neutral",s:h.s,c:h.c,from});
+window.hairSig=sig; window.hairNeed=need;
+/* 做好的圖存在這台裝置(CacheStorage),下次直接用;只留最近 240 張(換回用過的髮型不用重做) */
+const CN="kpop-hair-1", ckey=k=>new URL("hair-cache/"+encodeURIComponent(k),location.href).href;
+const cGet=async k=>{ try{ const r=await (await caches.open(CN)).match(ckey(k)); return r?await r.blob():null }catch(e){ return null } };
+const cPut=async(k,b)=>{ try{ const c=await caches.open(CN); await c.put(ckey(k),new Response(b)); const ks=await c.keys(); if(ks.length>240) for(const q of ks.slice(0,ks.length-200)) await c.delete(q) }catch(e){} };
+window.hairCached=async(key,mid,make)=>{ const k=`${mid}|${sig(mid)}|${key}`, c=await cGet(k); if(c) return c; const b=await make(); if(b) cPut(k,b); return b };
+window.hairPeek=(key,mid)=>cGet(`${mid}|${sig(mid)}|${key}`);
+window.hairSeed=(key,mid,b)=>cPut(`${mid}|${sig(mid)}|${key}`,b);   // 衣櫃裡預覽時已經做好的,換上後直接用
+/* 畫面上這張是不是已經換掉的(過場裡出場後才做好髮型的,用來判斷可以換過去) */
+const WAS=new Set(); window.hairWas=u=>WAS.has(u)||[...BASE.values()].includes(u); window.hairGone=u=>{ WAS.add(u); if(WAS.size>200) WAS.delete(WAS.values().next().value) };
+window.hairFull=(blob,mid,e,from="0",h=need(mid,from))=>h?ask({blob,o:opt(mid,e,from,h)}):Promise.resolve(blob);
+window.hairFace=(base,patch,at,mid,e,from,size,h=need(mid,from))=>ask({face:1,base,patch,at,o:{...opt(mid,e,from,h),w0:size[0],h0:size[1]}});
+
+/* 沒有換衣服的基本立繪(assets/chara):需要時才做,做好把畫面上同一張換掉 */
+const BASE=new Map(), BUSY=new Set();
+window.hairBase=(mid,ex)=>{ const h=need(mid); if(!h) return null; const k=mid+"|"+ex+"|"+sig(mid), u=BASE.get(k); if(u) return u; if(!BUSY.has(k)){ BUSY.add(k); const url=`assets/chara/${fOf(mid)}_${ex}.webp`;
+    window.hairCached("base_"+ex,mid,()=>fetch(url).then(r=>r.blob()).then(b=>window.hairFull(b,mid,ex,"0",h))).then(b=>{ if(!b||!k.endsWith("|"+sig(mid))) return; const nu=URL.createObjectURL(b); BASE.set(k,nu); swap(url,nu) }).catch(e=>window.logErr?.("換髮型",e)).finally(()=>BUSY.delete(k)) } return null };
+function swap(a,b){ for(const im of document.querySelectorAll("img")) if(im.getAttribute("src")===a) im.src=b; for(const el of document.querySelectorAll(`[style*="${a}"]`)) el.setAttribute("style",el.getAttribute("style").split(a).join(b)) }
+/* 換了髮型或髮色:這個人的立繪全部重新做 */
+function refresh(mid){ const old=[]; for(const [k,u] of [...BASE]) if(k.startsWith(mid+"|")){ BASE.delete(k); old.push(u); swap(u,`assets/chara/${fOf(mid)}_${k.split("|")[1]}.webp`) }
+  window.dynDrop?.(mid); if(old.length) setTimeout(()=>old.forEach(u=>URL.revokeObjectURL(u)),60000);
+  if(need(mid)) for(const e of ["neutral","smile"]) window.hairBase(mid,e); try{ window.renderAll?.() }catch(e){ window.logErr?.("換髮型",e) } }
+window.setHair=async(mid,v,seed)=>{ const S=st(); if(!S) return; const H=S.hair=S.hair||{}, n={...(H[mid]||{}),...v}; if(n.s===null||n.s===undefined) delete n.s; if(!n.c) delete n.c; if(Object.keys(n).length) H[mid]=n; else delete H[mid]; if(typeof save==="function") save(true); if(seed&&need(mid)) await window.hairSeed(seed.key,mid,seed.b); refresh(mid) };
+window.HAIR={STYLE,COLOR,PICKS,META,get,refresh,preview:async(mid,h,blob,from="0")=>window.hairFull(blob,mid,"neutral",from,h)};
+})();

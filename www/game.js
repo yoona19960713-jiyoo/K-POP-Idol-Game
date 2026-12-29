@@ -610,7 +610,7 @@ function spr(mid,outfit,e){const f=byId(mid).f, ex=EXPR.includes(e)?e:"neutral";
   if(outfit){ // 造型室處理好的換衣立繪(DYN);還沒載入好時先穿白 T
     const d=window.DYN?.[outfit+"@"+mid]; if(d){ window.dynUse?.(outfit+"@"+mid); if(ex!=="neutral"&&!d[ex]) window.needDyn?.(outfit,mid,true); return d[ex]||(EXPR_FB[ex]||[]).map(k=>d[k]).find(Boolean)||d.neutral }   // 要某個表情而還沒合成:這時才合成(合成好會自動換上)
     window.needDyn&&needDyn(outfit,mid,ex!=="neutral") }
-  return `assets/chara/${f}_${ex}.webp`}
+  return window.hairBase?.(mid,ex)||`assets/chara/${f}_${ex}.webp`}   // 換過髮型、髮色的先問 hair.js
 /* 立繪預載(2.0 第七個大腦):排隊一次一張。以前一進場景就同時要 5 人 × 12 張(60 張),第一天五人打招呼的開頭會卡 */
 const SPR_Q=[], SPR_HAD=new Set(); let sprQBusy=false;
 function sprQRun(){ if(sprQBusy) return; const s=SPR_Q.shift(); if(!s) return; sprQBusy=true; const i=new Image(); i.decoding="async";

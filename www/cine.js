@@ -50,17 +50,17 @@ function animShot(L,sh){ const D=sh.dur, A=[], rm=RM.matches;
 /* 準備鏡頭:做出元素、照順序一個一個解碼(h.P[i] = {L, ready}) */
 /* 2.0 第七個大腦:鏡頭裡的成員,等她那套衣服的立繪讀好再做這個鏡頭(以前讀好前就做,會穿白 T 出場),最多等 2.5 秒 */
 async function dynReady(sh){ const ks=[]; for(const f of sh.figs||[]){ let of=null; try{ of=figOf(f) }catch(e){} if(of){ const ex=f.e&&f.e!=="neutral"?f.e:null; window.needDyn?.(of,f.id,!!ex); ks.push([of+"@"+f.id,ex]) } }
-  for(let t=0;t<25&&ks.some(([k,ex])=>(!window.DYN?.[k]||(ex&&!window.DYN[k][ex]))&&window.dynBusy?.(k));t++) await wait(100) }   // 鏡頭要的表情也等合成好
+  for(let t=0;t<25&&ks.some(([k,ex])=>(!window.DYN?.[k]||window.DYN[k]._t||(ex&&!window.DYN[k][ex]))&&window.dynBusy?.(k));t++) await wait(100) }   // 鏡頭要的表情也等合成好
 /* 2026-12-27(使用者回報:第一天的過場,夏恩和河嵐只穿白 T):她們在廚房、漢江穿的衣服,以前輪到那個鏡頭才開始下載,第一次看的衣服還沒下載完就用白 T 做好鏡頭,之後也不換。
    現在:① 過場一準備,整段每個人的衣服就全部開始讀 ② 出場前衣服還沒到,上一個鏡頭多停一下(最多 4 秒;讀不到的不等) ③ 還是晚到的,讀好了在畫面上淡入換過來 */
 const dressAll=script=>{ for(const sh of script.shots) for(const f of sh.figs||[]) try{ const of=figOf(f); if(of) window.needDyn?.(of,f.id) }catch(e){ window.logErr?.("過場",e) } };
-const lateFig=sh=>(sh.figs||[]).some(f=>{ const of=figOf(f), k=of+"@"+f.id; return of&&!window.DYN?.[k]&&window.dynBusy?.(k) });
+const lateFig=sh=>(sh.figs||[]).some(f=>{ const of=figOf(f), k=of+"@"+f.id; return of&&(!window.DYN?.[k]||window.DYN[k]._t)&&window.dynBusy?.(k) });
 const dressWait=async sh=>{ for(let t=0;t<40&&lateFig(sh);t++) await wait(100) };
 /* 已經做好的鏡頭:還沒上場的直接用現在該穿的;上場了的只把白 T 換掉(表情不中途換) */
 const LIVE=new Set();
 function dressShot(L){ for(const [w,f,im] of L._figs||[]){ const now=im.getAttribute("src"), want=figSrc(f); if(want===now) continue;
     if(!L._on){ im.src=want; continue }
-    if(!now.startsWith("assets/chara/")||!want.startsWith("blob:")||im._to===want) continue;
+    if(!(now.startsWith("assets/chara/")||window.hairWas?.(now))||!want.startsWith("blob:")||im._to===want) continue;
     im._to=want; decode(want).then(i=>{ if(!i||!w.isConnected||im._to!==want) return; const g=im.cloneNode(); g.className="cn-was"; w.appendChild(g); im.src=want;
       g.animate([{opacity:1},{opacity:0}],{duration:RM.matches?1:450,fill:"forwards"}).finished.then(()=>g.remove(),()=>g.remove()) }) } }
 window.cineArrived=mid=>{ for(const L of LIVE) if(L._figs?.some(([,f])=>f.id===mid)) dressShot(L) };   // 立繪讀好時(game.js 的 dynArrived)

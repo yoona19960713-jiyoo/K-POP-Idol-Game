@@ -2585,6 +2585,58 @@ async def g_dress(r):
     r.bad_if(await r.pausers(), f"關掉衣櫃以後時間還是暫停的({await r.pausers()})")
 
 
+async def g_hair(r):
+    """2026-12-29 使用者:「衣櫃要新增髮型、髮色讓我可以選擇變換,不要跟衣服綁死」。換了以後,換什麼衣服、什麼表情都是新的頭髮;
+    臉和衣服不能變;換回原本要跟原來一樣;其他人不受影響。"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    # 兩套衣服(用底圖,上衣塗成不同顏色)
+    await pg.evaluate("""async()=>{ if(!Object.keys(WMEM||{}).length) WMEM=Object.fromEntries(M.map((m,i)=>['m'+(i+1),m.id])); const slot=Object.keys(WMEM).find(k=>WMEM[k]==='tr');
+      const im=new Image(); im.src='assets/chara/taeri_neutral.webp'; await im.decode(); const B={};
+      for(const [i,col] of [[0,'#3a6ea5'],[1,'#d8c04a']]){ const c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight; const x=c.getContext('2d'); x.drawImage(im,0,0); x.globalCompositeOperation='source-atop'; x.fillStyle=col; x.fillRect(0,900,c.width,700); B['blob:cihair'+i]=c.toDataURL('image/webp');
+        ITEMS['CIH'+i]={kind:'look',type:'solo',code:'CIH'+i,name:'頭髮'+i,occasion:'練習',seasons:[],tags:[],updatedAt:1,members:{[slot]:{outfit:'x',img:'blob:cihair'+i,sprites:Object.fromEntries(EXPR.map(e=>[e,'blob:cihair'+i])),fat:[0,0],spriteV:12}}} }
+      const old=getBlob; getBlob=async(k,z)=>B[k]||old(k,z);
+      window.ciHair=async(url)=>{ const q=new Image(); q.src=url; await q.decode(); const c=document.createElement('canvas'); c.width=900; c.height=2956; const k=c.height/q.naturalHeight; const x=c.getContext('2d'); x.drawImage(q,450-q.naturalWidth*k/2,0,q.naturalWidth*k,c.height);
+        const at=(a,b)=>[...x.getImageData(a-4,b-4,9,9).data].reduce((o,v,i)=>(o[i%4]+=v/81,o),[0,0,0,0]).map(Math.round); return {hair:at(450,60),face:at(430,380),top:at(450,1100)} };
+      window.ciWait=async(k)=>{ for(let i=0;i<150&&(!DYN[k]||DYN[k]._t||dynBusy(k));i++) await new Promise(z=>setTimeout(z,100)) } }""")
+    await pg.evaluate("openFacility('facility')")
+    await pg.wait_for_timeout(700)
+    await pg.evaluate("document.querySelector('#facility [data-ft=hair]').click()")
+    await pg.evaluate("document.querySelector('[data-hm=tr]').click()")
+    await pg.wait_for_function("document.querySelector('#hrPv')&&!document.querySelector('#hrPv.busy')", timeout=20000)
+    await r.audit("髮型・髮色", "#facility")
+    before = await pg.evaluate("(async()=>{ needDyn('CIH0','tr'); await ciWait('CIH0@tr'); return ciHair(spr('tr','CIH0','neutral')) })()")
+    r.bad_if(not await pg.evaluate("document.querySelector('#hrOk').disabled"), "還沒選就可以按「換上」")
+    await pg.evaluate("document.querySelector('[data-hs]:nth-of-type(2)').click(); document.querySelector('[data-hc=silver]').click()")
+    r.bad_if(await pg.evaluate("!!S.hair?.tr"), "還沒按「換上」就換了")
+    await pg.evaluate("document.querySelector('#hrOk').click()")
+    await pg.wait_for_timeout(300)
+    r.bad_if(await pg.evaluate("JSON.stringify(JSON.parse(localStorage.getItem(KEY)).hair?.tr)") != '{"s":"1","c":"silver"}', "換好的髮型、髮色沒有存檔")
+    near = lambda a, b, t=14: max(abs(x - y) for x, y in zip(a, b)) <= t
+    for i in (0, 1):
+        o = await pg.evaluate("async i=>{ const c='CIH'+i; needDyn(c,'tr'); await ciWait(c+'@tr'); return ciHair(spr('tr',c,'neutral')) }", i)
+        h = o["hair"]
+        r.bad_if(h[3] < 200 or max(h[:3]) - min(h[:3]) > 40, f"第 {i + 1} 套衣服的頭髮沒有變銀灰({h})")
+        r.bad_if(not near(o["face"], before["face"]), f"換頭髮把臉也改了({before['face']}→{o['face']})")
+        r.bad_if(i == 0 and not near(o["top"], before["top"]), f"換頭髮把衣服也改了({before['top']}→{o['top']})")
+    # 白 T 的基本立繪也要換;別人不變
+    await pg.evaluate("spr('tr',null,'neutral')")
+    await pg.wait_for_function("spr('tr',null,'neutral').startsWith('blob:')", timeout=20000)
+    r.bad_if(await pg.evaluate("spr('hy',null,'neutral')") != "assets/chara/hiyori_neutral.webp", "別的成員也被換掉了")
+    # 每個人每個髮型都做得出來
+    bad = await pg.evaluate("""async()=>{ const bad=[]; for(const m of M) for(const [s] of HAIR.STYLE[m.id]){ const b=await (await fetch(`assets/chara/${m.f}_neutral.webp`)).blob(), o=await HAIR.preview(m.id,{s,c:HAIR.PICKS[m.id][0]},b,'0'); if(!o||o.size<20000) bad.push(m.id+s); if(!(await fetch(`assets/hair/t_${m.f}_${s}.webp`)).ok) bad.push('縮圖'+m.id+s) } return bad }""")
+    r.bad_if(bad, f"這些髮型做不出來:{bad}")
+    await r.shot("髮型")
+    # 變回原本
+    await pg.evaluate("document.querySelector('#hrOrig').click(); document.querySelector('#hrOk').click()")
+    await pg.wait_for_timeout(300)
+    o = await pg.evaluate("(async()=>{ needDyn('CIH0','tr'); await ciWait('CIH0@tr'); return [await ciHair(spr('tr','CIH0','neutral')), spr('tr',null,'neutral'), !!S.hair?.tr] })()")
+    r.bad_if(o != [before, "assets/chara/taeri_neutral.webp", False], f"變回原本後跟原來不一樣({o})")
+    await pg.evaluate("document.querySelector('#facility [data-ft=closet]').click(); closeFacility()")
+    r.notes.append("選髮型、髮色、換上、存檔、換衣服、變回原本都正常")
+
+
 GROUPS = [
     ("停頓", g_smooth),
     ("開機", g_boot),
@@ -2596,6 +2648,7 @@ GROUPS = [
     ("衣櫃搜尋", g_closetfind),
     ("換衣服", g_dress),
     ("過場衣服", g_cinewear),
+    ("髮型髮色", g_hair),
     ("拜訪", g_visit),
     ("四季背景", g_season),
     ("手機", g_phone),
