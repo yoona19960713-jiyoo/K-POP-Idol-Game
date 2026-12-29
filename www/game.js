@@ -893,9 +893,9 @@ function renderDrawer(){
       ${S.skill?`<div class="skl">${Object.entries(SKILL_NAMES).filter(([k])=>!(k==="kor"&&S.skill[m.id].kor>=100)).map(([k,n])=>`<span>${n}<b>${Math.round(S.skill[m.id][k])}</b></span>`).join("")}</div>`:""}
       ${S.bond?`<div class="bond">${M.filter(o=>o.id!==m.id).map(o=>({o,v:bondOf(m.id,o.id)})).sort((a,b)=>b.v-a.v).slice(0,2).map(({o,v})=>`<span style="--c:${o.c}">和${o.n}默契 ${Math.round(v)}</span>`).join("")}</div>`:""}
       <div class="mrow"><button class="mlink" data-diary="${m.id}">${m.n}的日記</button>${V?"":`<button class="mlink" data-dress="${m.id}">換衣服</button>`}</div></div></div>`}).join("")
-    +`<button class="mlink album" id="albumBtn">我們的相簿</button>`
+    +`<div class="drow2"><button class="mlink album" id="albumBtn">我們的相簿</button><button class="mlink album${window.duoBadge?.()?" nw":""}" id="bondBtn">五個人的默契</button></div>`
     +`<h4>你不在場時</h4>${S.absent.length?S.absent.map(a=>`<p class="ab">${a}</p>`).join(""):`<p class="ab" style="opacity:.7">上個時段沒有特別的事。</p>`}`}
-$("#drawerBody").addEventListener("click",e=>{ const d=e.target.closest("[data-diary]"); if(d){ e.stopPropagation(); window.diaryOpen?.(d.dataset.diary); return } const w=e.target.closest("[data-dress]"); if(w){ e.stopPropagation(); $("#drawerX").click(); window.openDress?.(w.dataset.dress); return } if(e.target.closest("#albumBtn")){ e.stopPropagation(); window.albumOpen?.() } },true);   // 擬真 ⑥:日記、相簿
+$("#drawerBody").addEventListener("click",e=>{ const d=e.target.closest("[data-diary]"); if(d){ e.stopPropagation(); window.diaryOpen?.(d.dataset.diary); return } const w=e.target.closest("[data-dress]"); if(w){ e.stopPropagation(); $("#drawerX").click(); window.openDress?.(w.dataset.dress); return } if(e.target.closest("#albumBtn")){ e.stopPropagation(); window.albumOpen?.() } if(e.target.closest("#bondBtn")){ e.stopPropagation(); window.bondOpen?.() } },true);   // 擬真 ⑥:日記、相簿
 $("#memBtn").onclick=()=>{renderDrawer();$("#drawer").classList.add("on");setPause("drawer",true)};
 $("#drawerX").onclick=()=>{$("#drawer").classList.remove("on");setPause("drawer",false)};
 function renderAll(){$("#stage").dataset.time=L(); ensureWear(); renderHud(); renderWorld(); renderInside(); FIG_FADE=false; renderWhere(); renderNews(); wxUpdate(); window.tvRoomRender?.();

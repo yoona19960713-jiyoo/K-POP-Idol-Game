@@ -128,7 +128,7 @@ function getD(T){ const D=T?.dance; if(!D||!Array.isArray(D.secs)) return null; 
 
 /* ---------- 評分(2.0:依時間加權,半拍一格;舊的一段一個動作算出來跟以前一樣) ---------- */
 function evalDance(T){ const D=T?.dance?getD(T):null; if(!D) return {has:false};
-  const SI=secInfo(T), mood=T.mood, tot=SI.reduce((x,s)=>x+s.dur,0)||1, focT={}, cenT={}, dT={}, focTot={}; IDS.forEach(i=>{focT[i]=0;cenT[i]=0;dT[i]=0});
+  const SI=secInfo(T), mood=T.mood, tot=SI.reduce((x,s)=>x+s.dur,0)||1, focT={}, cenT={}, dT={}, focTot={}, adjT={}; IDS.forEach(i=>{focT[i]=0;cenT[i]=0;dT[i]=0});
   let fit=0,con=0,eAvg=0,dAvg=0,imp=0; const chE=[],veE=[], drive=(T.g||[]).some(g=>DRIVE.has(g));
   SI.forEach((si,i)=>{ const s=D.secs[i], nb=Math.max(.5,si.beats), C=cuesOf(s,nb), E=expectE(si,T), k=kindOf(si), step=.5, n=Math.max(1,Math.round(nb/step)), w=si.dur/tot/n;
     for(let q=0;q<n;q++){ const b=q*step+step/2, {o,foc,ez}=movesAt(C,b,s.mv||"groove"), ms=IDS.map(id=>effMv(MV[o[id]]||MV.groove,ez[id]));
@@ -138,7 +138,10 @@ function evalDance(T){ const D=T?.dance?getD(T):null; if(!D) return {has:false};
       IDS.forEach((id,z)=>dT[id]+=w*ms[z].d);
       if(k==="chorus"||k==="final") chE.push(e); if(k==="verse") veE.push(e);
       const f=foc!==null&&foc!==undefined?foc:s.focus; if(f) focT[f]+=si.dur/n;
-      const P=posAt(s,b), c=IDS.slice().sort((a,b2)=>prom(P[a])-prom(P[b2]))[0]; cenT[c]+=si.dur/n } });
+      const P=posAt(s,b), c=IDS.slice().sort((a,b2)=>prom(P[a])-prom(P[b2]))[0]; cenT[c]+=si.dur/n;
+      /* 誰站在誰旁邊(每個人最近的那一位):打歌時,站在一起的兩人默契高,走位比較穩(stage.js) */
+      const near=new Set(); IDS.forEach(a=>{ if(!P[a]) return; let bt=null, bd=9; IDS.forEach(z=>{ if(z===a||!P[z]) return; const d=Math.hypot(P[a][0]-P[z][0],P[a][1]-P[z][1]); if(d<bd){ bd=d; bt=z } }); if(bt) near.add([a,bt].sort().join("-")) });
+      near.forEach(k=>adjT[k]=(adjT[k]||0)+si.dur/n) } });
   const ch=SI.filter(s=>s.chorus), kp=kpOf(T,D,SI);
   const hm=kp?MV[kp.mv]:MV[D.secs[ch[0]?.i]?.mv], named=(kp?.name||D.hook?.name||"").trim();
   let hook=0; if(ch.length){ if(hm?.hook) hook+=45;
@@ -174,7 +177,7 @@ function evalDance(T){ const D=T?.dance?getD(T):null; if(!D) return {has:false};
   const weak=IDS.filter(i=>gaps[i]>8); if(weak.length) N.push(["b",`${weak.map(nm).join("、")}的舞蹈實力撐不住這份編舞,要多練或換簡單一點的動作。`]);
   const brk=SI.find(s=>kindOf(s)==="brk"), bd=bestDancer(); if(brk&&D.secs[brk.i].focus!==bd&&!cuesOf(D.secs[brk.i],brk.beats).some(c=>c.focus===bd)) N.push(["w",`${brk.n}可以交給${nm(bd)}領舞,她最擅長。`]);
   if(score>=80) N.push(["g","這份編舞很完整,上打歌會很有看頭。"]); if(hook>=80) N.push(["g","副歌舞步很好記,有機會變成挑戰。"]);
-  return {has:true,score,fit,concept:con,hook,form,fair,exec,energy:eAvg,diff:dAvg,impact:cl((imp-1)/4*100,0,100),share,gaps,avgProf,prof:{...D.prof},hookName:named,hookMove:hm?.n||"",notes:N,walks,kp} }
+  return {has:true,score,fit,concept:con,hook,form,fair,exec,energy:eAvg,diff:dAvg,impact:cl((imp-1)/4*100,0,100),share,gaps,avgProf,prof:{...D.prof},hookName:named,hookMove:hm?.n||"",notes:N,walks,kp,adj:Object.entries(adjT).map(([k,v])=>[k,+(v/tot).toFixed(3)]).filter(x=>x[1]>=.15).sort((x,y)=>y[1]-x[1])} }
 /* KEY POINT:第一次出現的段落與拍子;每次副歌同一拍有同一個動作就算「每次都有」 */
 function kpOf(T,D,SI){ const k=D.kp; if(!k||!k.name&&k.b==null) return null; const i=cl(+k.sec||0,0,SI.length-1), s=D.secs[i], C=cuesOf(s,SI[i].beats);
   const pos=kpPos(k), at=C.filter(c=>c.b<=k.b+1e-6&&(k.lead==="all"||!k.lead||whoIds(c.who).includes(k.lead))).pop()||C[0], mv=at?.mv||s.mv;
@@ -210,7 +213,7 @@ window.choreoStage=T=>{ const D=getD(T), SI=secInfo(T), L=window.songTimeline(T)
   return {...base,has:true,secs:secs.map(x=>({i:x.i,n:x.n,t0:x.t0,t1:x.t1,nb:x.nb,chorus:x.chorus})),at,next,
     kp:k?{name:k.name||"",steps:k.steps||[],lead:k.lead||"all",len:k.len,mv:k.mv,final:k.final||null}:null,kpw,hl,prof:{...D.prof},kpm:{...(D.kpm||{})}} };
 window.choreoSections=T=>{ const D=getD(T); return D?D.secs.map(s=>({move:MV[s.mv]?.n||"",energy:MV[s.mv]?.e||0,focus:s.focus,f:s.f,pos:s.pos})):null };
-window.choreoSummary=T=>{ const e=evalDance(T); return e.has?{has:true,score:e.score,impact:e.impact,diff:e.diff,energy:e.energy,hook:e.hook,hookName:e.hookName||e.hookMove,prof:e.prof,kp:e.kp?{name:e.kp.name||"",lead:e.kp.lead||"all",len:e.kp.len}:null,kpm:(()=>{ const D=getD(T), m=D?.kpm||{}; return Math.round(IDS.reduce((x,i)=>x+(+m[i]||0),0)/5) })()}:{has:false} };
+window.choreoSummary=T=>{ const e=evalDance(T); return e.has?{has:true,score:e.score,impact:e.impact,diff:e.diff,energy:e.energy,hook:e.hook,hookName:e.hookName||e.hookMove,prof:e.prof,adj:e.adj,kp:e.kp?{name:e.kp.name||"",lead:e.kp.lead||"all",len:e.kp.len}:null,kpm:(()=>{ const D=getD(T), m=D?.kpm||{}; return Math.round(IDS.reduce((x,i)=>x+(+m[i]||0),0)/5) })()}:{has:false} };
 /* ---------- 2.0 編舞的匯入、匯出(2026-11-01;格式見《編舞室_專用對話說明》第 6 節,ver 1;ver 0 會自動轉) ---------- */
 const MVN=Object.fromEntries(MOVES.map(m=>[m.n,m.id]));
 const mvCode=x=>MV[x]?x:MVN[String(x||"").trim()]||null;

@@ -149,6 +149,13 @@ function outfitScore(p){
   const ids=new Set(parts.map(o=>o.L.id)); if(ids.size===1&&parts[0].L.g) s+=5; else if(ids.size>2) s-=4;
   return {s:Math.max(0,Math.min(100,s)),parts};
 }
+/* 站在一起的兩人默契高,走位比較穩:編舞裡站在一起的每一組(choreo.js 照隊形算,adj=[[組,佔整首的比例]…])照比例平均,
+   平均默契 60 以上每 10 分 +1,最多 +4;不到 60 不扣。top 是加得夠多時,其中默契最高的那一組(結果裡會提到她們) */
+function adjPlus(adj,rest){ const no={plus:0,top:null}; if(!adj?.length||!window.bondOf) return no;
+  const A=adj.filter(([k])=>k.split("-").every(id=>byId(id)&&!rest?.[id])), w=A.reduce((x,a)=>x+a[1],0); if(!(w>0)) return no;
+  const bo=k=>bondOf(...k.split("-")), plus=Math.max(0,Math.min(4,(A.reduce((x,[k,sh])=>x+bo(k)*sh,0)/w-60)*.1));
+  return {plus,top:plus>=1.5?A.slice().sort((x,y)=>bo(y[0])-bo(x[0]))[0][0]:null} }
+window.stageAdjPlus=adjPlus;
 function perform(){ syncSkill();
   const p=S.plan, i=S.idx, wk=weekOf(i), sh=showOf(i); seed=(i+1)*7919+(+S.year);
   const on=M.filter(m=>!p.rest[m.id]); const log=[]; const V=VERS[p.ver];
@@ -162,6 +169,7 @@ function perform(){ syncSkill();
   const DN=SONG.dance, dmiss=[]; let avgPr=0;
   if(DN?.has){ avgPr=on.reduce((a,m)=>a+(DN.prof?.[m.id]||0),0)/Math.max(1,on.length); stage+=(DN.score-60)*.15+(avgPr-60)*.06+(DN.impact-50)*.06*(avgPr/100);
     for(const m of on){ const pr=DN.prof?.[m.id]||0, gap=35+DN.diff*11-(m.dance*.65+pr*.35); if(rnd()<Math.max(0,gap)/110+(pr<40?.12:pr<60?.05:0)){ dmiss.push(m); stage-=5 } } }
+  const AJ=DN?.has?adjPlus(DN.adj,p.rest):{plus:0,top:null}, adjTop=AJ.top; stage+=AJ.plus;
   let mistakes=[], caught=false;
   for(const m of on){const st=S.m[m.id]; const tired=(100-st.stamina)/100;
     stage-=tired*6; if(st.cond==="sick") stage-=3; if(st.cond==="hurt") stage-=4;
@@ -208,6 +216,7 @@ function perform(){ syncSkill();
   for(const m of on) if(S.m[m.id].cond==="hurt") say(m.id,"腳踝我會自己注意,不要因為我改隊形。");
   mistakes.forEach(m=>log.push(["bad",`${m.n}在高音段破音了,網路上開始出現剪輯。`]));
   dmiss.forEach(m=>log.push(["bad",`${m.n}有一段動作慢了半拍,被眼尖的粉絲剪成影片。`]));
+  if(adjTop&&!dmiss.length){ const [a,b]=adjTop.split("-").map(byId); log.push(["good",`${a.n}和${b.n}站在一起的那幾段,不用看對方也對得上。`]) }
   if(DN?.has&&!dmiss.length&&avgPr>=85&&DN.score>=75) log.push(["good","整齊度被稱讚是「刀群舞」,練習室的努力看得出來。"]);
   if(kpRes){ const k=DN.kp, ln=k.lead&&k.lead!=="all"?byId(k.lead)?.n:"全員";
     log.push(kpRes>0?["good",`KEY POINT「${k.name}」的特寫:${ln}領的那一下被剪成短影音,留言都在學。`]:["bad",`KEY POINT「${k.name}」有人慢了半拍,特寫鏡頭沒抓到最整齊的那一下。`]) }
@@ -308,6 +317,7 @@ window.stagePlanOk=()=>{ try{ loadLinked() }catch(e){} return S.okIdx!=null&&S.o
 window.stageGoConfirm=()=>{ open(); if(TODAY.state!=="ready") return; const G=window.promoLiveGate?.(); if(G&&!G.open) return;
   if(!S.plan?.end&&+S.year>=2017){ toast2("先選 Ending 鏡頭,再按「確認上台」"); return } confirmSheet() };
 window.STAGE_SHOWS=SHOWS.map(s=>s.n);
+window.stageAdj=()=>{ try{ loadLinked() }catch(e){} return SONG.dance?.has?(SONG.dance.adj||[]):[] };   // 這首主打裡誰站在誰旁邊(duo.js 的關係圖)
 window.stageRivalList=()=>RIVALS;   // 榜單上的女團(chart.js)
 /* 從某一天開始的四週宣傳期,每週同期的對手(企劃室選回歸日時先看得到;和實際打歌用的是同一個算法) */
 window.stageRivalsAt=base=>{ const keep=S.year; S.year=Math.min(2022,Math.max(2016,dateOf(base).getFullYear()));
