@@ -49,7 +49,7 @@ function talkTo(id){ const P=PH(), p=P&&curPhase(P); if(!p||V||!present(P).some(
   if(dn){ if(dn.day===S.day){ window.promoComfortNow?.(); return }   // 今天台上失誤的她:安慰(promo.js)
     const cs=window.promoTalk?.(id,"tvroom"); if(cs){ roomScene({...cs,who:[id]},[id],`${p.n}・${hm2(S.min)}`,15); return } }   /* 昨天沒在場的那場:今天在待機室找她,也是安慰 */
   const d=day(), key=p.k+":"+id, m=byId(id), sub=`${p.n}・${hm2(S.min)}`;
-  let sn=window.barThreeAtTv?.(id,p.k)||null, cost=15;   // 夏恩的第三小節:下台後她追上來問(barthree.js)
+  let sn=window.weekStoryAtTv?.(id,p.k)||null, cost=15;   // 一週支線:下台後她來找你(weekstory.js)
   const tk=txKey(P,p);
   if(!sn&&!d.talk[key]){ const lib=fromLib("wait_"+tk,id); sn=lib?{...lib,who:[id]}:pickOf(TX.WAIT?.[tk]?.[id],`pd-${tk}-${id}`,id) }
   if(!sn){ const t=TX.SHORT?.[tk]?.[id]||`(${m.n}正忙著,對你點了點頭。)`; sn={code:`pd-short-${tk}-${id}`,type:"promo",who:[id],member:id,demoLine:1,nodes:{start:{L:[N(t)],C:[]}}}; cost=5 }
@@ -146,13 +146,13 @@ function render(){ if(!TV) return; const P=PH(); if(!P){ close(); return }
   const el=TV.el, p=curPhase(P), ppl=present(P), d=day(), now=S.min, ok=!!window.stagePlanOk?.();
   const DO=TX.DOING?.[txKey(P,p)]||{}, isDown=id=>!!window.promoDownOf?.(id);
   const src=Object.fromEntries(ppl.map(m=>[m.id,spr(m.id,outfitAt(m.id,"tvroom",S.slot),isDown(m.id)?"sad":DO[m.id]?.[1]||"neutral")]));   // 造型立繪讀好以後網址會變,要跟著重畫
-  const sig=[S.day,p?.k||"",light(),window.barThreeAtTv?.("he",p?.k)?1:0,d.shown,d.res?1:0,ok?1:0,done("lunch"),done("huddle"),done("after"),done("van_next"),done("van_back"),now<P.arrive?0:now>=P.leave?2:1,now>=vanWin(P,"back")[0]?1:0,IDS.map(i=>isDown(i)?1:0).join(""),ppl.map(m=>src[m.id]).join(",")].join("|");
+  const sig=[S.day,p?.k||"",light(),IDS.map(i=>window.weekStoryAtTv?.(i,p?.k)?1:0).join(""),d.shown,d.res?1:0,ok?1:0,done("lunch"),done("huddle"),done("after"),done("van_next"),done("van_back"),now<P.arrive?0:now>=P.leave?2:1,now>=vanWin(P,"back")[0]?1:0,IDS.map(i=>isDown(i)?1:0).join(""),ppl.map(m=>src[m.id]).join(",")].join("|");
   if(sig===SIG&&el.dataset.ok) return; SIG=sig; el.dataset.ok="1";
   el.querySelector("#tvRoomArt").style.backgroundImage=`url(assets/bg/backstage_${light()}.webp)`;
   el.querySelector(".pd-figs").innerHTML=ppl.map(m=>{ const i=IDS.indexOf(m.id), h=61*m.cm/168, b=11+(i%2?3:0), down=isDown(m.id);
     return `<img class="pd-f" alt="" src="${src[m.id]}" style="left:${XS[i]}%;bottom:${b}%;height:${h}%">
       <button class="pd-hit" data-m="${m.id}" style="left:${XS[i]}%;bottom:${b}%;height:${h}%" aria-label="${m.n}"></button>
-      <span class="pd-nm${down?" down":""}" style="left:${XS[i]}%;bottom:${i%2?17:9}%;--c:${m.c}"><b>${m.n}</b><small>${esc(down?"低著頭":window.barThreeAtTv?.(m.id,p?.k)?"在找你":DO[m.id]?.[0]||p?.n||"")}</small></span>` }).join("");
+      <span class="pd-nm${down?" down":""}" style="left:${XS[i]}%;bottom:${i%2?17:9}%;--c:${m.c}"><b>${m.n}</b><small>${esc(down?"低著頭":window.weekStoryAtTv?.(m.id,p?.k)?"在找你":DO[m.id]?.[0]||p?.n||"")}</small></span>` }).join("");
   const note=now<P.arrive?`她們還在路上,${hm2(P.arrive)} 才會進待機室。`:now>=P.leave?"今天的錄影結束了,待機室的燈關了一半。":p?.k==="live"?(d.shown?"台上還在進行後半段的節目,她們等一下就回來。":"五個人都上台了。牆上的螢幕正在播現場。"):!ppl.length?"待機室裡沒有人。":"";
   const ne=el.querySelector(".pd-note"); ne.textContent=note; ne.hidden=!note;
   const rows=P.list.filter(x=>x.k!=="after").map(x=>{ const nx=P.list[P.list.indexOf(x)+1], end=nx?nx.at:P.leave, st=now>=end?"done":now>=x.at?"now":""; return `<div class="r ${st}"><b>${hm2(x.at)}</b><i></i><span>${x.n}</span></div>` }).join("");

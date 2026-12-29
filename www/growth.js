@@ -449,7 +449,7 @@ function weeklyCheck(){ try{ if(paused()||(typeof V!=="undefined"&&V)||(typeof D
   const X=Object.entries(S.memx||{}).filter(([k,m])=>S.day-m.day>=0&&S.day-m.day<7).sort((a,b)=>(b[1].w||1)-(a[1].w||1)||b[1].day-a[1].day), best=X[0];
   const work=[...new Set((S.evLog||[]).filter(e=>S.day-e.day>=0&&S.day-e.day<7).map(e=>({win:"拿下一位",concert:"演唱會",promo:"打歌"}[e.k])).filter(Boolean))].join("、")||(S.debuted?"練習與行程":"練習");
   const bm=best?byId(best[1].who?.[0]):null, mm=M[Math.floor(rng(seedOf(S.day,"weeklym"))()*M.length)];
-  const lead=[wline("open",{}),best?wline("best",{member:bm?.n},best[0]):"",esc(window.barThreeWeek?.()||""),wline("work",{work}),wline("member",{member:mm.n}),wline("close",{})].filter(Boolean).join("<br>");
+  const lead=[wline("open",{}),best?wline("best",{member:bm?.n},best[0]):"",window.weekStoryWeek?.()||"",wline("work",{work}),wline("member",{member:mm.n}),wline("close",{})].filter(Boolean).join("<br>");
   const gname=typeof STORY_VARS!=="undefined"&&STORY_VARS["團名"]?.()||"我們";
   window.showCard?.({tag:"WEEKLY",title:`這週的${/^[A-Za-z0-9]/.test(String(gname))?" ":""}${esc(String(gname))}`,lead}) }catch(e){ window.logErr?.("每週整理",e) } }
 window.weeklyCheck=weeklyCheck;
