@@ -1005,7 +1005,7 @@ function hairTab(body){ const mid=hMem=hMem||(fMem!=="all"?fMem:M[0].id), m=byId
   const pick=v=>{ HPICK[mid]={...hairPick(mid),...v}; mark(); hairPreview() };
   body.querySelectorAll("[data-hm]").forEach(b=>b.onclick=()=>{ hMem=b.dataset.hm; hairTab(body) }); body.querySelectorAll("[data-hs]").forEach(b=>b.onclick=()=>pick({s:b.dataset.hs})); body.querySelectorAll("[data-hc]").forEach(b=>b.onclick=()=>pick({c:b.dataset.hc}));
   $("#hrOrig").onclick=()=>pick({s:"0",c:""});
-  $("#hrOk").onclick=async()=>{ const h=hairPick(mid); delete HPICK[mid]; const src=[...HPV.src.values()][0], b=src&&HPV.out.get([src.k,h.s,h.c].join("|")); await window.setHair(mid,h.s==="0"&&!h.c?{s:null,c:""}:{s:h.s,c:h.c},b&&src.k.startsWith(mid+"|")?{key:src.key,b}:null); toast2(`${m.n}換成${hairName(mid,h)}了`); if(body.isConnected&&fTab==="hair"&&hMem===mid) mark() };
+  $("#hrOk").onclick=async()=>{ const h=hairPick(mid); delete HPICK[mid]; const src=[...HPV.src.values()][0], b=src&&HPV.out.get([src.k,h.s,h.c].join("|")); await window.setHair(mid,h.s==="0"&&!h.c?{s:null,c:""}:{s:h.s,c:h.c},b&&src.k.startsWith(mid+"|")?{key:src.key+(src.x?.bare&&h.s&&src.key!=="base_neutral"?"b":""),b}:null); toast2(`${m.n}換成${hairName(mid,h)}了`); if(body.isConnected&&fTab==="hair"&&hMem===mid) mark() };
   mark(); body.scrollTop=0; hairPreview() }
 /* 重新生圖(2026-10-28):選品質(預設高)、可以寫一句修改附註(接在提示詞後面)、團體服可以全員一起重生 */
 function regenPanel(code,slot,btn){ const lk=ITEMS[code]; if(!lk) return; const box=btn.closest(".dsp"); if(!box||box.querySelector(".rgp")) return;
