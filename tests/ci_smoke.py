@@ -26,6 +26,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   宣傳期    試玩存檔跳到「宣傳期第 2 週」→ 待機室打一場歌 → 看結果 → 結束試玩回到正式存檔
   榜單      出道後手機主畫面最下面變成名次 → 榜單三頁(音源、專輯、MV)、新聞與粉絲站的句子、獎盃牆的紀錄、企劃室的同期對手
   好感計算  說重話不加好感、同一天重複同一種互動遞減、短句的好感重開還在、擬真模式不跳數字、演唱會第幾場、〈LETTER〉數拍(2026-12-29)
+  第三小節  夏恩的一週支線:兩條路線各走一次、中途離開、錯過第 7 天、沒分 Rap 給她就不演(2026-12-29)
   平衡      每場打歌漲多少粉絲、年末頒獎的門檻(growth.js 的 BALANCE)
   出道日    試玩存檔跳到出道日:出道、宣傳期開始,地圖與手機,一路過時段到晚上
   年末頒獎  跳到 2017/12/1 再過一天:大賞門檻剛好過時拿 4 個獎、頒獎卡片的版面
@@ -2244,6 +2245,43 @@ async def g_gain(r):
     r.notes.append(f"遞飲料連四次 {out['drink']};〈LETTER〉數拍 {out['letter']} 秒")
 
 
+async def g_barthree(r):
+    """夏恩的第三小節(2026-12-29):兩條路線各走一次(第 1、3、7 天、登台後),中途離開會再來、錯過第 7 天時每週整理寫到、沒分 Rap 給她就不演"""
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("""()=>{ RD.speed='instant'; setPause('b3',true); window.showCard=o=>{ window.__card=o };
+      window.b3={sleep:ms=>new Promise(k=>setTimeout(k,ms)),
+        day(d,min=900){ S.day=d; S.min=min; S.slot=2; S.sick=null; for(const m of M) S.where[m.id]='practice' },
+        ready(room='practice'){ return recallReady('he',room)?.code||null },
+        async open(){ visitTalk('practice','he'); for(let i=0;i<40&&!D;i++) await this.sleep(50) },
+        async run(pick){ const out=[]; for(let i=0;i<60&&D;i++){ const c=[...document.querySelectorAll('#vopts .choice')]; if(c.length){ c[Math.min(pick,c.length-1)].click() } else { out.push(document.querySelector('#vtext').textContent); document.querySelector('#vbox').click() } await this.sleep(25) } return out.join('|') },
+        async quit(){ D=null; stepStop(); document.querySelector('#leave')?.click(); if(V) backOut(); await this.sleep(700) } } }""")
+    for pick, name, flags, third, last in ((0, "背過去", ["heBarThreeBack", "heBarThreeTurn"], "bar3-back", "背對著我那天"), (1, "找泰梨", ["heBarThreeTaeri", "heBarThreeBeat"], "bar3-beat", "泰梨那四拍")):
+        o = await pg.evaluate("""async([pick,third])=>{ const o={}; S.flags={}; S.flagAt={}; S.memx={}; S.recall=null; S.bar3=null; S.weekly=null; S.debuted=false; S.promo=null;
+          b3.day(2); o.d2=b3.ready(); b3.day(20); o.start=b3.ready();
+          await b3.open(); o.first=D?.sn.code; await b3.sleep(60); await b3.quit(); o.again=[b3.ready()]; b3.day(21); o.again.push(b3.ready());   // 還沒選就離開:隔天再來
+          await b3.open(); await b3.sleep(60); o.t1=await b3.run(pick); return o }""", [pick, third])
+        r.bad_if(o["d2"] or o["start"] != "bar3-start" or o["first"] != "bar3-start" or o["again"] != [None, "bar3-start"], f"{name}:開頭那段不對 {o}")
+        await r.audit(f"第三小節 {name} 第 1 天", "#visit")
+        o = await pg.evaluate("""async pick=>{ const o={}; await b3.quit(); b3.day(22); o.d1=b3.ready(); b3.day(23); if(pick){ S.where.tr='studio'; o.noTr=b3.ready(); S.where.tr='practice' } o.d3=b3.ready(); await b3.open(); await b3.sleep(60); return o }""", pick)
+        r.bad_if(o["d1"] or o.get("noTr") or o["d3"] != third, f"{name}:第 3 天不對 {o}")
+        await r.audit(f"第三小節 {name} 第 3 天", "#visit")
+        o = await pg.evaluate("""async pick=>{ const o={}; o.t=await b3.run(pick); await b3.quit(); b3.day(26); o.d6=b3.ready(); b3.day(27); o.d7=b3.ready(); const keep=JSON.stringify([S.recall,S.flags,S.flagAt]);
+          b3.day(29); o.wk0=barThreeWeek(); b3.day(30); o.miss=barThreeWeek(); o.gone=b3.ready(); o.twice=barThreeWeek(); S.bar3=null; [S.recall,S.flags,S.flagAt]=JSON.parse(keep);   // 錯過的走法看完,倒回來到現場
+          b3.day(27); await b3.open(); o.t7=await b3.run(pick); await b3.quit(); o.wk=barThreeWeek(); o.flags=Object.keys(S.flags).filter(k=>k.startsWith('heBarThree')).sort(); return o }""", pick)
+        r.bad_if(o["d6"] or o["d7"] != "bar3-wrap" or last not in o["t7"] or "放下了那支筆" not in o["wk"], f"{name}:第 7 天不對 {o}")
+        r.bad_if(o["wk0"] or "一次念完整段" not in o["miss"] or o["gone"] or o["twice"], f"{name}:錯過第 7 天時的每週整理不對 {o}")
+        r.bad_if(o["flags"] != sorted(flags + ["heBarThreeDone"]), f"{name}:記住的選擇不對 {o['flags']}")
+        o = await pg.evaluate("""async pick=>{ const o={}, R=SONGS_API.R, T=R.tracks.find(x=>x.id===R.title)||R.tracks[0], old=window.promoActive; R.title=T.id; const ls=T.secs.flatMap(s=>s.lines); ls.forEach(l=>l.who=['tr']); window.promoActive=()=>true; S.debuted=true; S.day=DEBUT_DAY+1; const pa=R.archive; R.archive=[];
+          const res={win:false,views:10,auto:true,sh:{n:'T'},i:0}; S.promo={start:S.day,title:'x',n:1,shows:0}; onShowResult(res); o.no=[S.bar3?.stage??null,!!barThreeAtTv('he','after')];
+          const rap=ls.find(l=>l.t==='rap')||ls[0]; rap.t='rap'; rap.who=['tr','he']; onShowResult(res); o.yes=!!barThreeAtTv('he','after'); o.phase=!!barThreeAtTv('he','ready'); o.other=!!barThreeAtTv('ys','after');
+          const sn=barThreeAtTv('he','after'); S.day++; S.min=1200; S.where.he='living'; o.home=b3.ready('living'); visitScene('tvroom',{sn,who:['he'],n:'電視台・待機室',sub:'下台後',bg:'assets/bg/backstage_day.webp',done:()=>{}}); for(let i=0;i<40&&!D;i++) await b3.sleep(50); await b3.sleep(60); window.__pa=[old,pa]; return o }""", pick)
+        r.bad_if(o != {"no": [None, False], "yes": True, "phase": False, "other": False, "home": "bar3-stage"}, f"{name}:登台後的條件不對 {o}")
+        await r.audit(f"第三小節 {name} 登台後", "#visit")
+        o = await pg.evaluate("""async pick=>{ const o={t:await b3.run(pick)}; await b3.quit(); o.after=[!!barThreeAtTv('he','after'),b3.ready('living')]; window.promoActive=__pa[0]; SONGS_API.R.archive=__pa[1]; return o }""", pick)
+        r.bad_if("聽清楚了吧" not in o["t"] or ("敲了四下" in o["t"]) != bool(pick) or o["after"] != [False, None], f"{name}:登台後那段不對 {o}")
+    r.notes.append("背過去、找泰梨兩條都走完")
+
+
 async def g_smooth(r):
     """2026-12-25:A55 停頓的修正(圖一張一張備好再出現)還在:對話、演唱會、過場;底下的地圖不會在過場中重畫。"""
     await r.boot()
@@ -2748,6 +2786,7 @@ GROUPS = [
     ("同一天", g_sameday),
     ("對話停頓", g_pausetap),
     ("好感計算", g_gain),
+    ("第三小節", g_barthree),
     ("平衡", g_balance),
     ("出道日", g_debut),
     ("年末頒獎", g_awards),
