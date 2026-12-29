@@ -1,9 +1,9 @@
-/* 下一批新造型 60 張:在遊戲標題畫面的分頁執行。
-   先確認:wLooks().length>300、已匯入 LOOK-B261227A~B(60 套)、選單的金鑰有設好。
+/* 每批改 PRE 和 RE 兩個代號就能用(現在是 12/29 的 60 套居家、外出):在遊戲標題畫面的分頁執行。
+   先確認:wLooks().length>300、已匯入 LOOK-B261229A~B(60 套)、選單的金鑰有設好。
    __gstart(清單) 例:__gstart(["A-01","B-07"]);不給清單 = 全部還沒有圖的。__gstat() 看進度;__gstop() 停。
    費用保護:一次分頁最多排 GMAX 張(含重畫),超過要先算過花費再把 GMAX 調高。 */
 (()=>{
-const PRE="LOOK-B261227", RE=/^LOOK-B261227[AB]-\d\d$/;
+const PRE="LOOK-B261229", RE=/^LOOK-B261229[AB]-\d\d$/;
 const BG="Background: only the plain light gray studio backdrop, with no lamps, light spots, sparkles, furniture or scenery. No letters, numbers, logos or readable text anywhere on the clothes or props. All fabric is opaque.";
 const CLASP="Hands: one hand rests flat on top of the other in front of her waist, fingers not interlaced, five clearly separated natural fingers on each hand.";
 const HEART_HR="Hands: a tiny finger heart made with the thumb and index finger of one hand only; exactly two hands in the whole image.";
