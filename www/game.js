@@ -964,7 +964,7 @@ function slotEnd(){
 /* =====================================================================
    拜訪與對話
    ===================================================================== */
-let V=null, D=null, typing=null, auto=false, autoT=0, logLines=[];
+let V=null, D=null, typing=null, auto=false, autoT=0, waitT=0, logLines=[];
 /* 聊天扣多少遊戲時間:依這段對話裡實際做了幾次選擇(長對話 40~60 分;進房間時撞見的小片段 5~10 分) */
 function costMin(sn,cp,kind){ if(sn?.demoLine) return 5; if(sn?.type==="long"||sn?.type==="pairlong") return Math.min(60,40+2*cp);
   if(kind==="entry"&&cp<=2) return cp?10:5; return cp===0?5:cp<=2?15:cp<=5?20:30 }
@@ -1141,7 +1141,7 @@ function setBack(){ let b=$("#vback"); if(!b){ b=document.createElement("button"
   const free=V&&!V.test&&V.talked.size===0; b.hidden=!V||!!V.test||!!V.event; b.innerHTML=free?`<span>‹ 返回</span><small>不花時間</small>`:`<span>‹ 離開</span>` }
 function backOut(){ if(!V||V.test||V.event) return; const free=V.talked.size===0;
   if(free){ const o=JSON.parse(V.snap); for(const k of Object.keys(S)) if(!(k in o)) delete S[k]; Object.assign(S,o) }
-  D=null; clearInterval(typing); typing=null; stopAuto(); stopSkip(); $("#vopts").innerHTML="";
+  D=null; stepStop(); clearInterval(typing); typing=null; stopAuto(); stopSkip(); $("#vopts").innerHTML="";
   stageReset(); $("#visit").classList.remove("on"); $("#vlog").classList.remove("on"); setPause("visit",false); V=null; save(true);
   if(free){ toast2("已返回,這次沒有花時間"); TFX=null }
   window.occQuit?.();   // 機場、典禮的場景中途離開(occasion.js)
@@ -1158,7 +1158,7 @@ window.testPlay=function(sn,onDone){
   $("#vbg").style.backgroundImage=`url(${seasonArt("bg",room,SLOTS[S.slot].light)})`; $("#vtitle").textContent="試玩"; $("#vsub").textContent="不花時間,也不會影響存檔";
   drawPeople(); visitIn(bgOf($("#vbg"))); setPause("visit",true); $("#vopts").innerHTML="";
   const undo=()=>{ const o=JSON.parse(backup); S.m=o.m; S.flags=o.flags; S.seen=o.seen; S.memx=o.memx; S.flagAt=o.flagAt; S.diaryPick=o.diaryPick; save() },
-    end=()=>{ D=null; clearTimeout(typing); typing=null; $("#vopts").innerHTML=""; stageReset(); $("#visit").classList.remove("on"); $("#vlog").classList.remove("on"); setPause("visit",false); V=null; stopAuto(); stopSkip(); onDone&&onDone() };
+    end=()=>{ D=null; stepStop(); clearTimeout(typing); typing=null; $("#vopts").innerHTML=""; stageReset(); $("#visit").classList.remove("on"); $("#vlog").classList.remove("on"); setPause("visit",false); V=null; stopAuto(); stopSkip(); onDone&&onDone() };
   V.testQuit=()=>{ undo(); end() };   // 返回鍵:中途結束試玩(以前會去關底下的製作者模式,試玩還留在畫面上)
   play({...sn,code:"test"},()=>{ undo();
     $("#vopts").innerHTML=`<button class="vopt" id="testEnd">試玩結束<small>回到製作者模式</small></button>`; $("#testEnd").onclick=end });
@@ -1170,18 +1170,22 @@ function play(sn,onEnd,cost){
   if(window.addBond&&!V?.test&&(sn.who||[]).length>1) addBond(sn.who,sn.type==="friction"?2.5:1.5);
   if(!sn.demoLine&&!String(sn.code).startsWith("demo-line")) S.seen[sn.code]=S.day;
   stageReset();
-  D={sn,onEnd,q:[],main:sn.member||sn.who?.[0],opener:window.__opener||null,cost:cost||"",cp:0}; window.__opener=null;
+  D={sn,onEnd,q:[],main:sn.member||sn.who?.[0],opener:window.__opener||null,cost:cost||"",cp:0}; window.__opener=null; clearTimeout(typing); typing=null;
   $("#vopts").innerHTML=""; $("#vbox").classList.remove("locked");
   if(sn.sc) D.q.push({k:"line",id:"",text:sn.sc});
   D.q.push({k:"node",key:"start"}); step()}
-function step(){
+/* 等一下自動往下(演出的停頓、快轉):只留一個計時器,而且只推進排它的那一段對話。
+   玩家先點了、選了、離開了,step 和 stepStop 都會取消它;以前停頓中點一下,時間到還會再推進一次,跳過一句,或讓選項失效 */
+function stepStop(){ clearTimeout(waitT); waitT=0; clearTimeout(autoT) }
+function stepIn(ms,ok){ stepStop(); const d=D; waitT=setTimeout(()=>{ waitT=0; if(D===d&&(!ok||ok())) step() },ms) }
+function step(){ stepStop();
   if(!D) return; const it=D.q.shift();
   if(!it){const f=D.onEnd, c=D.cost, cp=D.cp, s0=D.sn; D=null; setExpr(null); if(CAM) camReset(false); moodSet("off"); if(c&&V&&!V.test) window.spendTime(costMin(s0,cp,c)); f&&f(); return}
   if(it.k==="node"){const n=D.sn.nodes[it.key]; if(!n){step();return}
     let LL=n.L||[]; if(it.key==="start"&&D.opener){ const o=D.opener; D.opener=null; let k=LL.findIndex(l=>l[0]===D.main); if(k<0) k=LL.length; LL=[...LL.slice(0,k),[D.main,o.t,o.e],...LL.slice(k)] }   // 開場句放在她第一句之前
     for(const l of LL) D.q.push({k:"line",id:l[0]||"",text:l[1],e:l[2]});
     if((n.C||[]).length) D.q.push({k:"choices",C:n.C}); step(); return}
-  if(it.k==="line"){ if(it.id==="@"){ const w=stageDir(it.text); if(w) setTimeout(()=>{ if(D) step() },w); else step(); return } showText(it.id,it.text,false,it.e);return}
+  if(it.k==="line"){ if(it.id==="@"){ const w=stageDir(it.text); if(w) stepIn(w); else step(); return } showText(it.id,it.text,false,it.e);return}
   if(it.k==="choices"){showChoices(it.C);return}}
 /* 閱讀設定(參考 visual-novel 技能):文字速度、Auto 速度;Skip 只快轉看過的台詞(看過的記在這台裝置) */
 const RD=(()=>{ try{ return {speed:"normal",auto:"normal",...JSON.parse(localStorage.getItem("kpopGame.read")||"{}")} }catch(e){ return {speed:"normal",auto:"normal"} } })();
@@ -1202,7 +1206,7 @@ function showText(id,text,still,e){
   if(still){el.textContent=text; typing=null; return}
   const rk=readKey(id,text), seen=readL().has(rk); markRead(rk); if(skip&&!seen) stopSkip();
   if(RD.speed==="instant"||(skip&&seen)){ el.textContent=text; typing=null; $("#vbox").classList.add("wait");
-    if(skip) setTimeout(()=>{ if(skip&&D&&!typing&&!$("#vopts .choice")) step() },90); else queueAuto(); return }
+    if(skip) stepIn(90,()=>skip&&!typing&&!$("#vopts .choice")); else queueAuto(); return }
   let i=0; const chars=[...String(text)]; el.textContent=""; const slowMul=slowNext?2.6:1; slowNext=false;
   let tk=0;
   const PAUSE=ch=>/[。!?!?]/.test(ch)?300:/[,、;:,;:]/.test(ch)?150:ch==="…"?110:/[—~~]/.test(ch)?120:0;
@@ -1219,7 +1223,7 @@ function fitText(el,text){ // 長台詞:先放完整文字量,放不下就逐步
   el.textContent=""}
 function advance(){if(!D||$("#vopts .choice")) return;
   if(typing){clearTimeout(typing);typing=null;const it=logLines[logLines.length-1];$("#vtext").textContent=it?it[1]:"";$("#vbox").classList.add("wait");queueAuto();return}
-  clearTimeout(autoT); step()}
+  step()}
 $("#vbox").onclick=e=>{if(e.target.closest(".dia")) return; advance()};
 document.addEventListener("keydown",e=>{if(!V) return; if(e.key===" "||e.key==="Enter"){if(document.activeElement?.closest?.("#vopts")) return; e.preventDefault(); advance()}
   if(e.key==="Escape"){if($("#vlog").classList.contains("on")) $("#vlog").classList.remove("on"); else if(!D) leave()}});
@@ -1242,7 +1246,7 @@ function applyChoice(c){
 window.realMode=()=>{ try{ return localStorage.getItem("kpopGame.real")!=="off" }catch(e){ return true } };
 function fx(id,t){ if(window.realMode()&&/[+\-]\s*\d/.test(t)) return; const m=byId(id),e=document.createElement("span");e.style.setProperty("--c",m?.c||"#E85C8A");e.textContent=`${m?.n||""} ${t}`;$("#fx").appendChild(e);setTimeout(()=>e.remove(),2700)}
 /* Auto 與 Log */
-function queueAuto(){if(!auto||!D) return; clearTimeout(autoT); const n=($("#vtext").textContent||"").length; autoT=setTimeout(()=>{if(auto&&D&&!$("#vopts .choice")) step()},(1100+n*45)*(RD_AU[RD.auto]||1))}
+function queueAuto(){if(!auto||!D||waitT) return; clearTimeout(autoT); const d=D, n=($("#vtext").textContent||"").length; autoT=setTimeout(()=>{if(auto&&D===d&&!$("#vopts .choice")) step()},(1100+n*45)*(RD_AU[RD.auto]||1))}
 function stopAutoTimer(){clearTimeout(autoT)}
 function stopAuto(){auto=false;$("#autoBtn").setAttribute("aria-pressed","false");clearTimeout(autoT)}
 $("#autoBtn").onclick=()=>{auto=!auto;$("#autoBtn").setAttribute("aria-pressed",String(auto)); if(auto&&!typing&&D) queueAuto()};
