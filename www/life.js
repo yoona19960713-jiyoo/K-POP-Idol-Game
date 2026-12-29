@@ -106,6 +106,7 @@ function needDay(sn){ const nd=sn.need||{}, id=sn.member||sn.who?.[0];
     if(nd.anniv==="bday"&&!isBd(id)) return null;
     return m.day }
   if(nd.anniv==="bday") return isBd(id)?S.day:null;
+  if(typeof nd.when==="function") return nd.when();   // 內建支線(barthree.js):自己算是哪一天成立的
   if(nd.flag) return flagAt()[nd.flag]??null;
   if(nd.act){ const e=(S.actLog||[]).find(x=>x.k===nd.act&&(!x.id||x.id===id)); return e?e.d:null }
   if(nd.anniv!=null){ const d=annivDay(nd.anniv); return d!=null&&S.day>=d?d:null }
@@ -118,7 +119,7 @@ function recallOk(sn,id,room,any){ if(sn.type!=="recall"||(sn.member||sn.who?.[0
   if(sn.turn){ const t=S.stageAt?.[id+":"+sn.turn]; if(t==null||stageOf(id)!==sn.turn||S.day-t>14) return false; if(!sn.need||!Object.keys(sn.need).length) return true }   // 關係轉折:剛升到這個階段的 14 天內
   const d0=needDay(sn); if(d0==null) return false; const an=sn.need?.anniv, w=Array.isArray(sn.wait)?sn.wait:an==="memyear"?[362,1e9]:an==="bday"?[0,1e9]:[2,10], dd=S.day-d0; return dd>=+w[0]&&dd<=+w[1] }
 /* 準備好的那一則(快過期的先);room 是代表現在所在的房間 */
-window.recallReady=(id,room)=>{ try{ const r=RC(); if(!byId(id)||r.n>=2||r.ids.includes(id)||window.sickIs?.(id)) return null; /* 生病那天先不提 */ room=room||S.where[id];
+window.recallReady=(id,room)=>{ try{ window.barThreeSync?.(); const r=RC(); if(!byId(id)||r.n>=2||r.ids.includes(id)||window.sickIs?.(id)) return null; /* 生病那天先不提 */ room=room||S.where[id];
   const L=snips().filter(sn=>recallOk(sn,id,room)); if(!L.length) return null;
   const end=sn=>needDay(sn)+(Array.isArray(sn.wait)?+sn.wait[1]:10); L.sort((a,b)=>end(a)-end(b)); return L[0] }catch(e){ window.logErr?.("記得你",e); return null } };
 window.recallTake=(id,room)=>{ const sn=window.recallReady(id,room); if(!sn) return null; const r=RC(); r.done[sn.code]=S.day; r.n++; r.ids.push(id);
