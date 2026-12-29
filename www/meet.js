@@ -122,8 +122,8 @@ function actList(id){ if(MT?.acts&&MT.actsAt===S.min&&MT.actsId===id) return MT.
 function actHTML(id){ const L=actList(id), pages=Math.max(1,Math.ceil(L.length/PER)); MT.pg=Math.max(0,Math.min(MT.pg||0,pages-1));
   const P=L.slice(MT.pg*PER,MT.pg*PER+PER);
   return `<div class="mt-opts acts">${P.map(it=>{ const {k,a,room}=it, pn=PL[room]?.n||"", go=it.all||room===S.where[id]||a.menu.includes(pn.replace(/邊$/,""))?"":`・<span class="nw">去${esc(pn)}</span>`;
-    const name=it.all?(ALL_MENU[k]||"大家一起"+a.n):a.menu, cls=it.all?" all":a.who?" own":" gen";
-    return `<button class="mt-opt act${cls}" data-act="${k}"${it.all?' data-all="1"':""} aria-label="${esc(name)}">${ic(ACT_IC[k]||"act")}<span><b>${esc(name)}</b><small>${fmtA(a.min)}${go}${it.all?DOTS():""}</small></span>${it.fresh&&a.who?'<em class="mt-new" title="還沒一起做過">✦</em>':""}</button>` }).join("")}</div>` }
+    const wish=!it.all&&window.wishOf?.(id)===k, name=it.all?(ALL_MENU[k]||"大家一起"+a.n):a.menu, cls=(it.all?" all":a.who?" own":" gen")+(wish?" wish":"");   // 2026-12-29:她這週想做的事(todo.js)用粉紅框和星星標出來
+    return `<button class="mt-opt act${cls}" data-act="${k}"${it.all?' data-all="1"':""} aria-label="${esc(name)}">${ic(ACT_IC[k]||"act")}<span><b>${esc(name)}</b><small>${fmtA(a.min)}${go}${it.all?DOTS():""}</small></span>${wish?'<em class="mt-new mt-wish" title="她這週想做的事">★</em>':it.fresh&&a.who?'<em class="mt-new" title="還沒一起做過">✦</em>':""}</button>` }).join("")}</div>` }
 function actNav(id){ const n=Math.ceil(actList(id).length/PER), pg=MT.pg||0;
   return `<button class="mt-nb" data-mt="home">${ic("back")}<span>返回</span></button>${n>1?`<span class="mt-dots" aria-label="第 ${pg+1} 頁,共 ${n} 頁">${Array.from({length:n},(_,i)=>`<i class="${i===pg?"on":""}"></i>`).join("")}</span><button class="mt-nb nx" data-pg="${(pg+1)%n}">${pg+1<n?"下一頁":"第一頁"}${ic("next")}</button>`:""}` }
 function actPage(d){ if(!MT||MT.mode!=="act") return; const n=Math.ceil(actList(MT.id).length/PER); if(n<2) return; MT.pg=((MT.pg||0)+d+n)%n; MT.dir=d; render() }

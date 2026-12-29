@@ -473,6 +473,8 @@ function finish(k,id,sn,all){ const a=DY.ACTS[k], e=a.eff||"", ids=all?M.map(m=>
   if(PL[S.where[id]]?.dest) S.whereKey="";   // 活動目的地(咖啡廳、市場…)不在地圖上:結束後下一次時鐘走時回到作息表的位置
   const used=window.spendTime?.(a.min,"活動")||0; if(used) toast2(`「${all?"全員・":""}${a.n}」・花了 ${fmtMin(used)}`); save(true) }
 window.actWindows=windows;
+/* 她現在的關係做得到、而且有內容可演的活動(不看時間地點;生病專用的不算)。todo.js「她這週想做的事」用 */
+window.actCanEver=(k,id)=>{ const a=DY.ACTS[k]; return !!a&&!a.later&&!a.sick&&(!a.who||a.who===id)&&rank(stageOf(id))>=rank(a.gate)&&(!!a.first||hasBuiltin(k)||hasLib(k,id)) };
 /* 從互動面板開始:她跟你一起過去(作息表的位置先蓋掉,到下一段才回作息) */
 window.actStart=(id,k,all)=>{ const it=window.actsFor(id).find(x=>x.k===k&&!!x.all===!!all); if(!it){ toast2("現在不能做這件事了"); return }
   if(all){ for(const m of M){ S.where[m.id]=it.room; if(S.doing) S.doing[m.id]=it.a.n } window.visitAct(it.room,id,k,1); return }
