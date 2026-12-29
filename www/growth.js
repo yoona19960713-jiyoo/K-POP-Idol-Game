@@ -28,8 +28,13 @@ function migrate(){ for(const m of M){ const s=S.m[m.id]; if(s.xp==null) s.xp=Ma
     for(const [id,b] of Object.entries(START2)) S.skill[id]=Object.fromEntries(Object.entries(b).map(([k,v])=>[k,Math.min(capOf(id,k),v+Math.max(0,(prev?.[id]?.[k]??OLD[id][k])-OLD[id][k]))]));   // 保留已經練出來的進步
     S.skillVer=2; S.evalSnap=JSON.parse(JSON.stringify(S.skill)) }
   if(!S.evalSnap) S.evalSnap=JSON.parse(JSON.stringify(S.skill)) }
-function baseStage(id){ const s=S.m[id]; if(!s) return "戒備"; let st="戒備";
-  for(const [n,v] of XP_STAGE){ if(s.xp>=v){ if(n==="心動"&&(s.heart||0)<30) break; if(n==="戀人"&&((s.heart||0)<70||!debuted())) break; if(n==="親密"&&(s.heart||0)<90) break; st=n } } return st }
+/* 2026-12-29:戀人要她親口說過才算(confess.js 的場景設 <成員>Confess)。以前好感和心動夠了、出道日一到就自己變成戀人,沒有場景也不跳提示,五個人可能同一天一起變。
+   舊存檔裡照舊規則已經是戀人、親密的,第一次讀到時記在 S.confessOld,不倒退。戀人滿 14 天才會到親密(舊存檔的不受限) */
+const confessOld=()=>{ if(!S.confessOld){ const o={}; for(const m of M){ const s=S.m[m.id]; if(s&&(s.xp||0)>=20000&&(s.heart||0)>=70&&debuted()) o[m.id]=1 } S.confessOld=o } return S.confessOld };
+const confessed=id=>!!confessOld()[id]||!!S.flags?.[id+"Confess"];
+const loverDays=id=>confessOld()[id]?1e9:S.day-(S.flagAt?.[id+"Confess"]??S.day);
+function baseStage(id){ const s=S.m[id]; if(!s) return "戒備"; let st="戒備"; confessOld();   // 先定下來:還沒出道的存檔這時候算出來是空的,出道那天才不會被當成「舊存檔本來就是戀人」
+  for(const [n,v] of XP_STAGE){ if(s.xp>=v){ if(n==="心動"&&(s.heart||0)<30) break; if(n==="戀人"&&((s.heart||0)<70||!debuted()||!confessed(id))) break; if(n==="親密"&&((s.heart||0)<90||loverDays(id)<14)) break; st=n } } return st }
 /* 多人親密:自己在親密階段,而且另一位也在親密階段的成員和她默契 80 以上 */
 const multiPartners=id=>M.filter(o=>o.id!==id&&baseStage(o.id)==="親密"&&bondOf(id,o.id)>=80).map(o=>o.id);
 window.multiPartners=multiPartners;
@@ -39,7 +44,7 @@ window.nextStageInfo=id=>{ const s=S.m[id], cur=stageOfXp(id);
   if(cur==="親密") return {name:"多人親密",p:Math.min(1,Math.max(...M.filter(o=>o.id!==id).map(o=>bondOf(id,o.id)))/80),extra:"需要另一位成員也到「親密」,而且和她默契 80 以上"};
   const i=XP_STAGE.findIndex(x=>x[0]===cur), nx=XP_STAGE[i+1]; if(!nx) return null;
   const from=XP_STAGE[i][1], need=nx[1], p=Math.max(0,Math.min(1,(s.xp-from)/(need-from)));
-  const extra=nx[0]==="心動"&&(s.heart||0)<30?"還需要更多心動的時刻":nx[0]==="戀人"&&!debuted()?"出道之後":(nx[0]==="戀人"&&(s.heart||0)<70)||(nx[0]==="親密"&&(s.heart||0)<90)?"還需要更多心動的時刻":"";
+  const extra=nx[0]==="心動"&&(s.heart||0)<30?"還需要更多心動的時刻":nx[0]==="戀人"&&!debuted()?"出道之後":(nx[0]==="戀人"&&(s.heart||0)<70)||(nx[0]==="親密"&&(s.heart||0)<90)?"還需要更多心動的時刻":nx[0]==="戀人"&&s.xp>=need&&!confessed(id)?"她好像有話想對你說":nx[0]==="親密"&&s.xp>=need&&loverDays(id)<14?"再多相處一些日子":"";
   return {name:nx[0],p,extra} };
 /* 選擇的效果:回錯方式不扣分;她最喜歡的回應方式額外加分 */
 const bestStyle=id=>Object.entries(PREF[id]||{}).sort((a,b)=>b[1]-a[1])[0]?.[0];
@@ -60,7 +65,7 @@ window.applyGain=(id,c,show)=>{ const s=S.m[id]; if(!s) return 0; window.missSee
   s.xp=(s.xp||0)+xp; s.heart=Math.min(100,(s.heart||0)+heart); s.trust=Math.round(xpToTrust(s.xp));
   if(c.mood>0) s.mood=clamp(s.mood+(+c.mood),0,100); if(c.stress<0) s.stress=clamp(s.stress+(+c.stress),0,100);   // 只套用好的方向
   if(c.set){ S.flags[c.set]=(S.flags[c.set]||0)+1; const fa=S.flagAt=S.flagAt||{}; if(fa[c.set]==null) fa[c.set]=S.day; window.memRecord?.(c.set,id,c) }   // 1.1 第 2 輪:記得你要知道是哪一天設的
-  const after=stageOfXp(id); if(after!==before){ (S.stageAt=S.stageAt||{})[id+":"+after]=S.day }   // 擬真 ②:關係轉折的回想要知道哪天升上來的
+  const after=stageOfXp(id); (S.stageNow=S.stageNow||{})[id]=after; if(after!==before){ (S.stageAt=S.stageAt||{})[id+":"+after]=S.day }   // 擬真 ②:關係轉折的回想要知道哪天升上來的
   if(show){ if(xp) show(id,`好感 +${xp}`); if(heart) show(id,`心動 +${heart}`); if(after!==before) show(id,`關係進展:${after}`) }
   if(after!==before){ toast2(`${byId(id).n}和你的關係變成「${after}」了`); window.feedback?.("m") }
   return xp };
@@ -119,7 +124,10 @@ function monthlyEval(){
   $("#stage").appendChild(el); setPause("eval",true); $("#evOk").onclick=()=>{el.remove();setPause("eval",false)};
 }
 /* ---------- 掛進時段流程 ---------- */
-window.growthOnSlotEnd=()=>{ migrate(); slotGrowth();
+/* 不是因為好感增加、而是日子到了才升上去的階段(戀人滿 14 天 → 親密):一樣記下哪一天、跳一次提示 */
+function stageWatch(){ const now=S.stageNow=S.stageNow||{}; for(const m of M){ const cur=stageOfXp(m.id), prev=now[m.id]; now[m.id]=cur;
+  if(prev&&prev!==cur&&STAGE_RANK.indexOf(cur)>STAGE_RANK.indexOf(prev)){ const SA=S.stageAt=S.stageAt||{}; if(SA[m.id+":"+cur]==null) SA[m.id+":"+cur]=S.day; toast2(`${m.n}和你的關係變成「${cur}」了`); window.feedback?.("m") } } }
+window.growthOnSlotEnd=()=>{ migrate(); slotGrowth(); stageWatch();
   if(S.slot===4) setTimeout(()=>{ window.timelineOnDayEnd?.(S.day-1); window.timelineOnDayStart?.() },50);   // 深夜結束 → 新的一天
   // 下午結束(進入晚上)時,如果是月評日就舉行月評
   if(S.slot===2&&window.evalOn(S.day)&&S.lastEval!==S.day){ S.lastEval=S.day; setTimeout(monthlyEval,400) } };

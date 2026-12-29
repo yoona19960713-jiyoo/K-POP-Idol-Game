@@ -2312,6 +2312,53 @@ async def g_smooth(r):
     await pg.wait_for_timeout(1000)
     r.bad_if(await pg.evaluate("!!document.querySelector('.cine')"), "過場略過以後沒有關掉")
 
+async def g_confess(r):
+    """說出口(2026-12-29):心動變戀人要她親口說過。出道前和出道頭兩天不演 → 一次一個人、好感高的先、隔七天 → 中途離開會再來 → 答應當下變戀人、「讓我想一想」什麼都不少而且三十天後再問 → 戀人滿十四天才到親密(有提示)→ 舊存檔不倒退"""
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("""()=>{ RD.speed='instant'; setPause('cf',true); window.__toast=[]; const t0=window.toast2; window.toast2=t=>{ __toast.push(String(t)); };
+      window.cf={sleep:ms=>new Promise(k=>setTimeout(k,ms)), D:DEBUT_DAY,
+        set(xp,heart){ M.forEach((m,i)=>{ const s=S.m[m.id]; s.xp=xp[i]; s.heart=heart; s.trust=80 }) },
+        day(d){ S.day=d; S.min=900; S.slot=2; S.sick=null; S.promo=null; S.debuted=d>=DEBUT_DAY; for(const m of M) S.where[m.id]='practice' },
+        st(){ return M.map(m=>stageOfXp(m.id)).join(',') },
+        ready(id){ return recallReady(id,'practice')?.code||null },
+        async open(id){ visitTalk('practice',id); for(let i=0;i<40&&!D;i++) await this.sleep(50) },
+        async run(pick){ const out=[]; for(let i=0;i<80&&D;i++){ const c=[...document.querySelectorAll('#vopts .choice')]; if(c.length){ c[Math.min(pick,c.length-1)].click() } else { out.push(document.querySelector('#vtext').textContent); document.querySelector('#vbox').click() } await this.sleep(25) } return out.join('|') },
+        async quit(){ D=null; stepStop(); document.querySelector('#leave')?.click(); if(V) backOut(); await this.sleep(700) } } }""")
+    o = await pg.evaluate("""()=>{ const o={}; S.flags={}; S.flagAt={}; S.memx={}; S.recall=null; S.confess=null; S.confessOld={}; S.stageNow=null; cf.set([21000,22000,23000,24000,25000],75);
+      cf.day(cf.D-5); o.pre=[cf.st(),confessTurn(),nextStageInfo('hr').extra]; cf.day(cf.D); o.d0=[cf.st(),confessTurn()]; cf.day(cf.D+1); o.d1=confessTurn();
+      cf.day(cf.D+2); o.d2=[cf.st(),confessTurn(),M.map(m=>cf.ready(m.id)),nextStageInfo('hr').extra]; return o }""")
+    five = "心動,心動,心動,心動,心動"
+    r.bad_if(o["pre"] != [five, None, "出道之後"] or o["d0"] != [five, None] or o["d1"] is not None or o["d2"] != [five, "hr", [None, None, None, None, "confess-hr"], "她好像有話想對你說"], f"出道前後的條件不對 {o}")
+    # 河嵐:開頭就離開 → 隔天再來;答應 → 戀人
+    o = await pg.evaluate("""async()=>{ const o={}; await cf.open('hr'); o.code=D?.sn.code; await cf.sleep(60); await cf.quit(); cf.day(cf.D+3); o.again=cf.ready('hr'); await cf.open('hr'); await cf.sleep(80); o.cast=[...document.querySelectorAll('#vppl img[data-id]')].map(i=>i.dataset.id); return o }""")
+    r.bad_if(o != {"code": "confess-hr", "again": "confess-hr", "cast": ["hr"]}, f"還沒回應就離開,應該隔天再來;畫面上只留她一個人 {o}")
+    await r.audit("說出口 河嵐 開頭", "#visit")
+    o = await pg.evaluate("""async()=>{ const o={}; __toast.length=0; o.t=await cf.run(0); await cf.quit(); o.st=cf.st(); o.f=[S.flags.hrConfess,S.stageAt['hr:戀人'],S.memx.hrConfess?.tone,S.memx.hrConfess?.w]; o.who=S.memx.hrConfess?.who; o.back=V?null:0; o.toast=__toast.filter(t=>/戀人/.test(t)).length; o.turn=confessTurn(); o.ready=cf.ready('hr');
+      cf.day(cf.D+9); o.gap=confessTurn(); cf.day(cf.D+10); o.next=confessTurn(); return o }""")
+    r.bad_if("我喜歡代表" not in o["t"] or "不可以反悔" not in o["t"] or o["st"] != "心動,心動,心動,心動,戀人" or o["f"] != [1, await pg.evaluate("cf.D+3"), "心動", 3] or o["toast"] != 1 or o["turn"] or o["ready"] or o["gap"] or o["next"] != "he" or o["who"] != ["hr"], f"河嵐答應之後不對 {o}")
+    # 夏恩:「讓我想一想」→ 什麼都不少、輪到下一位;三十天後再問(短的版本)
+    o = await pg.evaluate("""async()=>{ const o={}; const x0=S.m.he.xp, m0=S.m.he.mood, h0=S.m.he.heart; await cf.open('he'); o.t=await cf.run(2); await cf.quit(); o.st=cf.st(); o.keep=[S.m.he.xp>=x0,S.m.he.mood>=m0,S.m.he.heart>=h0,!!S.flags.heConfessWait,!S.flags.heConfess];
+      o.turn=confessTurn(); cf.day(cf.D+11); o.turn2=[confessTurn(),cf.ready('he')]; await cf.open('hy'); o.hy=await cf.run(1); await cf.quit(); o.st2=cf.st();
+      cf.day(cf.D+39); o.early=cf.ready('he'); cf.day(cf.D+40); o.late=cf.ready('he'); await cf.open('he'); await cf.sleep(80); o.first=document.querySelector('#vtext').textContent; return o }""")
+    r.bad_if("我喜歡你啦" not in o["t"] or "照樣每天去煩你" not in o["t"] or o["st"] != "心動,心動,心動,心動,戀人" or o["keep"] != [True] * 5 or o["turn"] != "hy" or o["turn2"] != ["hy", None]
+             or "沒有查字典" not in o["hy"] or o["st2"] != "心動,心動,戀人,心動,戀人" or o["early"] or o["late"] != "confess-he", f"讓我想一想之後不對 {o}")
+    await r.audit("說出口 夏恩 再問一次", "#visit")
+    o = await pg.evaluate("""async()=>{ const o={}; o.t=await cf.run(1); await cf.quit(); o.st=cf.st(); cf.day(cf.D+47); await cf.open('tr'); await cf.sleep(80); return o }""")
+    r.bad_if("上次的事" not in o["t"] or "我喜歡你啦" in o["t"] or "不准放水" not in o["t"] or o["st"] != "心動,心動,戀人,戀人,戀人", f"再問一次那段不對 {o}")
+    await r.audit("說出口 泰梨", "#visit")
+    o = await pg.evaluate("""async()=>{ const o={}; o.tr=await cf.run(1); await cf.quit(); cf.day(cf.D+54); await cf.open('ys'); await cf.sleep(80); o.ys0=document.querySelector('#vscene')?.textContent||''; o.ys=await cf.run(0); await cf.quit(); o.st=cf.st(); return o }""")
+    r.bad_if("I like you" not in o["tr"] or "發音好爛" not in o["tr"] or "不是隊長對代表的那一種" not in o["ys"] or "可是現在很好" not in o["ys"] or o["st"] != "戀人,戀人,戀人,戀人,戀人", f"泰梨、藝瑟那段不對 {o}")
+    # 戀人滿十四天才到親密;日子到了升上去也有提示
+    o = await pg.evaluate("""async()=>{ const o={}; cf.set([31000,31000,31000,31000,31000],95); const d=S.flagAt.ysConfess; cf.day(d+13); o.a=cf.st(); o.extra=nextStageInfo('ys').extra; S.stageNow=null; S.slot=1; growthOnSlotEnd(); __toast.length=0;
+      cf.day(d+14); o.b=stageOfXp('ys'); S.slot=1; growthOnSlotEnd(); await cf.sleep(100); o.toast=__toast.filter(t=>/藝瑟和你的關係變成「(親密|多人親密)」/.test(t)).length; o.at=S.stageAt['ys:'+o.b]===d+14; return o }""")
+    r.bad_if("親密" in o["a"].split(",")[0] or o["extra"] != "再多相處一些日子" or "親密" not in o["b"] or o["toast"] != 1 or not o["at"], f"戀人到親密的間隔不對 {o}")
+    # 舊存檔:照舊規則已經是戀人、親密的不倒退;還沒出道的不算
+    o = await pg.evaluate("""()=>{ const o={}; S.flags={}; S.flagAt={}; S.confess=null; S.recall=null; delete S.confessOld; cf.set([31000,21000,13000,21000,31000],95); S.m.he.heart=60; cf.day(cf.D+100); o.old=cf.st(); o.turn=confessTurn();
+      delete S.confessOld; cf.day(cf.D-3); o.pre=cf.st(); cf.day(cf.D+2); o.post=[cf.st(),confessTurn()]; return o }""")
+    r.bad_if(o["old"] != "親密,戀人,心動,心動,親密" or o["turn"] or "戀人" in o["pre"] or "親密" in o["pre"] or o["post"][1] not in ("ys", "hr") or "戀人" in o["post"][0], f"舊存檔的關係不對 {o}")
+    r.notes.append("五個人的場景、想一想、再問一次、十四天、舊存檔")
+
+
 async def g_cgv(r):
     """2026-12-26:會動的 CG 從 2 支變 39 支。清單裡每一支都有影片和同名的 CG 圖;每一種相簿照片打開後影片都有播起來、關掉就拿掉。"""
     d = os.path.join(WWW, "assets")
@@ -2786,6 +2833,7 @@ GROUPS = [
     ("同一天", g_sameday),
     ("對話停頓", g_pausetap),
     ("好感計算", g_gain),
+    ("說出口", g_confess),
     ("第三小節", g_barthree),
     ("平衡", g_balance),
     ("出道日", g_debut),

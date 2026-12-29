@@ -1097,7 +1097,8 @@ function talk(id){V.talked.add(id); setBack(); const p=PL[V.pid]; S.lastTalk={id
   if(!inv&&!rc&&!sk&&!pc) window.__opener=window.lifeOpener?.(id,sn)||null;   // 真人化:近況、回憶、身體狀態、紀念日的第一句
   window.missSeen?.(id);   // 冷落的心情:有來找她了
   if(sn.demoLine){ const s=S.m[id]; s.mood=clamp(s.mood+2,0,100); smallGain(id) }
-  play(sn,()=>{ window.lifeAfterTalk?.(id); menu() },"talk")}
+  const aside=rc?.aside&&V.present.length>1?[...V.present]:null; if(aside){ V.present=[id]; drawPeople() }   // 2026-12-29:她把代表帶到旁邊說的話(confess.js):畫面上只留她,其他人不在場、也不會知道
+  play(sn,()=>{ if(aside&&V){ V.present=aside; drawPeople() } window.lifeAfterTalk?.(id); menu() },"talk")}
 function summon(id){V.summoned=id; V.talked.add(id); setBack(); drawPeople(); S.lastTalk={id,day:S.day};
   const sn=pickW(pool({sp:"office",room:"office",slot:S.slot,present:[id],types:OFFICE,member:id}))||pickW(pool({sp:"office",room:"office",slot:S.slot,present:[id],types:OFFICE,member:id,back:true}))||demoSnip(id);
   if(sn.demoLine) smallGain(id);
