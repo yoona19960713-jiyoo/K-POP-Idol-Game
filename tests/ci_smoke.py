@@ -2488,6 +2488,47 @@ async def g_cgv(r):
     r.bad_if(seen != len(L), f"相簿裡會動的照片 {seen} 張,影片有 {len(L)} 支")
     r.notes.append(f"會動的照片 {seen} 張,7 種各開一張都有播")
 
+async def g_todo(r):
+    """代表的待辦(2026-12-29):手機行程最上面最多三條 → 出道前藝瑟在群組提醒歌名、分配、編舞(一個時間點一次)→ 出道那天主打歌還缺的由公司補上(分好的不動)、不再用〈未命名〉出道 → 她這週想做的事,陪她做了多一點、沒做不會少"""
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("""()=>{ setPause('td',true); window.__say=[]; window.__day=[]; const ps=window.phoneSay; window.phoneSay=(k,L)=>{ __say.push(k+':'+L.map(x=>x[1]).join('/')); return ps(k,L) }; const td=window.toastDay; window.toastDay=t=>{ __day.push(t) };
+      window.tq={D:DEBUT_DAY, T(){ const R=SONGS_API.R; return R.tracks.find(x=>x.id===R.title)||R.tracks[0] },
+        blank(){ const T=this.T(); T.name=''; T.secs.forEach(s=>s.lines.forEach(l=>l.who=[])); return T },
+        mile(k){ const m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(DAILY.MILESTONES[k].date); return Math.round((new Date(+m[1],+m[2]-1,+m[3])-dateOf(0))/864e5) },
+        list(){ return todoList().map(x=>x.t) } } }""")
+    o = await pg.evaluate("""()=>{ const o={}; tq.blank(); S.todo=null; S.wish=null; S.focus=null; const p=prodStatus(); o.p=[p.named,p.empty>0,p.dance];
+      S.day=10; o.early=tq.list(); S.day=tq.D-200; o.mid=tq.list(); S.day=tq.D-100; o.late=tq.list(); S.focus={k:'dance',who:null,day:S.day}; S.focusN=null; o.focus=tq.list(); S.focus=null;
+      o.wish=M.map(m=>{ const k=wishOf(m.id), a=DAILY.ACTS[k]; return !!a&&(!a.who||a.who===m.id)&&!a.sick&&STAGE_RANK.indexOf(stageOf(m.id))>=STAGE_RANK.indexOf(a.gate) }); return o }""")
+    r.bad_if(o["p"] != [False, True, False] or len(o["early"]) != 3 or not all("這週想" in t for t in o["early"]) or o["mid"][0] != "出道曲還沒取名" or len(o["mid"]) != 3
+             or o["late"][:2] != ["出道曲還沒取名", "出道曲還沒有編舞"] or len(o["late"]) != 3 or "這個月的重點「舞蹈」:已經陪練習 0/8 次" not in o["focus"] or len(o["focus"]) != 3 or not all(o["wish"]), f"待辦的內容不對 {o}")
+    await pg.evaluate("openPhone(); document.querySelector('[data-app=sched]')?.click()"); await pg.wait_for_timeout(600)
+    n = await pg.evaluate("document.querySelectorAll('#phone .ptodo .ptd').length")
+    r.bad_if(n != 3, f"手機行程的待辦不是三條({n})")
+    await r.audit("手機行程的待辦", "#phone"); await pg.evaluate("closePhone()"); await pg.wait_for_timeout(300)
+    # 提醒:錄出道曲前一天、拍 MV 前一天、出道前 14 天;同一個時間點只說一次;都做好了就不說
+    o = await pg.evaluate("""()=>{ const o={}; const run=d=>{ __say.length=0; __day.length=0; S.day=d; S.debuted=false; timelineOnDayStart(); return [__say.filter(x=>x.startsWith('group:')).join('|'),__day.join('|')] };
+      o.song=run(tq.mile('debut_song')-1); o.song2=run(tq.mile('debut_song')-1); o.plain=run(tq.mile('debut_song')-5); o.mv=run(tq.mile('concept_shoot')-1); o.d14=run(tq.D-14);
+      const T=tq.T(); T.name='First Light'; SONGS_API.suggest(T); o.left=tq.list()[0]; o.d7=run(tq.D-7); S.day=tq.D-150; o.t2=tq.list(); return o }""")
+    r.bad_if("明天要錄出道曲" not in o["song"][0] or "歌名和每個人唱哪一句" not in o["song"][0] or "歌名" not in o["song"][1] or o["song2"] != ["", ""] or o["plain"] != ["", ""]
+             or "還沒有編舞" not in o["mv"][0] or "離出道剩 14 天。出道曲的歌名、歌詞的分配、編舞" not in o["d14"][0] or "出道曲的編舞還沒定下來" not in o["d7"][0] or o["t2"][0] != "出道曲還沒有編舞", f"出道前的提醒不對 {o}")
+    # 保底:出道那天一早,沒取名、沒分配的由公司補上;代表分好的句子不動;做好的歌完全不動
+    o = await pg.evaluate("""()=>{ const o={}; const T=tq.blank(), L=T.secs.flatMap(s=>s.lines); L[1].who=['tr']; o.s0=Math.round(SONGS_API.computeTrack(T).score); S.todo=null; __say.length=0; __day.length=0;
+      S.day=tq.D; S.debuted=false; S.promo=null; S.promoHist=[]; timelineOnDayStart(); o.name=T.name; o.rel=SONGS_API.R.name; o.empty=prodStatus().empty; o.keep=L[1].who.join(); o.s1=Math.round(SONGS_API.computeTrack(T).score);
+      o.promo=S.promo?.title; o.say=__say.join('|'); o.day=__day.join('|'); o.fb=S.todo.fallback?.did;
+      const snap=JSON.stringify(T); S.debuted=false; S.promo=null; o.again=todoFallback('debut'); o.same=JSON.stringify(T)===snap; return o }""")
+    r.bad_if(not o["name"] or o["name"] in ("未命名", "") or o["empty"] or o["keep"] != "tr" or o["s1"] <= o["s0"] + 20 or o["promo"] != o["name"] or "製作團隊" not in o["say"] or "代為完成" not in o["day"]
+             or o["fb"] != ["歌名", "歌詞的分配"] or o["again"] is not None or not o["same"], f"出道曲的保底不對 {o}")
+    r.notes.append(f"保底前後的歌曲分數 {o['s0']} → {o['s1']}")
+    # 她這週想做的事:陪她做了多一點;沒做、換週都不會少
+    o = await pg.evaluate("""()=>{ const o={}; S.day=tq.D+40; S.wish=null; const k=wishOf('tr'), s=S.m.tr; s.mood=50; const x0=s.xp; o.k=!!k; S.actLog=[]; spendTime(1,'活動'); o.none=[wishOf('tr')===k,s.mood];
+      S.actLog.push({d:S.day,k,id:'tr'}); spendTime(1,'活動'); o.done=[wishOf('tr'),s.mood,s.xp>x0,S.wish.n,tq.list().some(t=>t.startsWith('泰梨這週想'))]; spendTime(1,'活動'); o.once=[s.mood,S.wish.n];
+      const keep=[s.mood,s.xp]; S.day+=7; o.next=[!!wishOf('tr'),s.mood===keep[0],s.xp===keep[1],!!wishOf('ys')]; return o }""")
+    r.bad_if(not o["k"] or o["none"] != [True, 50] or o["done"] != [None, 55, True, 1, False] or o["once"] != [55, 1] or o["next"] != [True, True, True, True], f"她這週想做的事不對 {o}")
+    # 出道後的待辦:今天的打歌、還沒排回歸日
+    o = await pg.evaluate("""()=>{ const o={}; S.day=tq.D+60; S.promo=null; S.comeback=null; o.blank=tq.list()[0]; S.comeback=S.day+30; tq.blank(); o.cb=tq.list()[0]; return o }""")
+    r.bad_if(o["blank"] != "還沒決定下一次回歸日" or "回歸還有 30 天:主打歌的歌名、歌詞的分配、編舞還沒定" not in o["cb"], f"出道後的待辦不對 {o}")
+
+
 async def g_dynmem(r):
     """2026-12-26:以前看過的衣服整場都留在記憶體(一位一套約 5 MB),衣服越多越佔。"""
     await r.boot()
@@ -2931,6 +2972,7 @@ GROUPS = [
     ("個人活動", g_solo),
     ("粉絲文化", g_fanclub),
     ("同一天", g_sameday),
+    ("代表的待辦", g_todo),
     ("對話停頓", g_pausetap),
     ("好感計算", g_gain),
     ("說出口", g_confess),

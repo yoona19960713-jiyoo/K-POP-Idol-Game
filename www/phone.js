@@ -152,7 +152,8 @@ function sched(){ const d=dateOf(S.day);
   const {nx}=blockAt(), wd=dateOf(S.day).getDay();   // 作息表(改版 1.0):現在在哪、在做什麼;下一段幾點做什麼
   const IT=window.promoItin?.();   // 1.2 第 2 包:宣傳期的今天的行程(跟去)
   const itin=IT?`<h4>今天的行程 <small>${esc(IT.head)}</small></h4><div class="pit">${IT.rows.map(r=>`<div class="r ${r.st||""}"><span class="t">${r.t||""}</span><span class="d"></span><span class="x"><b>${esc(r.n)}</b><small>${r.sub||""}</small></span>${r.btn?`<button class="go${r.btn.off?" off":""}" ${r.btn.off?"disabled":`data-promo-go="${r.go}"`}>${esc(r.btn.t)}</button>`:"<span></span>"}</div>`).join("")}</div>`:"";
-  return head("行程")+`<div class="pscroll">${itin}<h4>今天的成員動向 <small>現在 ${hm()}</small></h4>
+  const TD=window.todoList?.()||[], todo=TD.length?`<h4>代表的待辦</h4><div class="ptodo">${TD.map(x=>`<div class="ptd"><b>${esc(x.t)}</b><small>${esc(x.go||"")}</small></div>`).join("")}</div>`:"";   // 2026-12-29:代表該做的事(todo.js),最多三條
+  return head("行程")+`<div class="pscroll">${todo}${itin}<h4>今天的成員動向 <small>現在 ${hm()}</small></h4>
     <div class="pnow">${M.map(m=>`<div class="pnr">${face(m.id,"sm")}<span class="pn1"><b>${esc(m.n)}</b><em>${esc(placeName(S.where[m.id]))}・${esc(S.doing?.[m.id]||"")}</em></span><span class="pn2">${nx?`${hm(nx.at)} ${esc(window.sickIs?.(m.id)?"在房間休息":doingOf(nx,m.id,"",wd))}`:""}</span></div>`).join("")}</div>
     <h4>這一週</h4><div class="pweek">${days}</div>
     <h4>公司公告</h4><div class="pnote">${notice}${fansLine}</div></div>`}
