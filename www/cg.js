@@ -110,7 +110,14 @@ function scan(){
   if(first){ S.cgInit=true; if(n) setTimeout(()=>toast2(`手機「相簿」收進了 ${n} 張戀愛紀念照`),1500); save?.(true) }
 }
 /* 沒有任何畫面開著時才顯示(對話、手機、設施、事件卡都會暫停時間) */
-every(1200,()=>{ try{ scan(); if(QUEUE.length&&!paused()&&!document.querySelector(".bigev:not(.out),#cgView,.bigev")){ const q=QUEUE.shift(); q[0]==="duo"?showDuo(q[1],true):q[0]==="extra"?showExtra(q[1],true):show(q[0],q[1],true) } }catch(e){window.logErr?.("cg",e)} });
+const free=()=>!paused()&&!document.querySelector(".bigev:not(.out),#cgView,.bigev");
+const next=()=>{ const q=QUEUE.shift(); if(q[0]==="duo") return showDuo(q[1],true); if(q[0]==="extra") return showExtra(q[1],true);
+  const cg=()=>show(q[0],q[1],true); if(q[1]!=="戀人"||!window.loverFilm?.(q[0],cg)) cg() };   // 成為戀人:先播短動畫(loverfilm.js),播完接 CG
+every(1200,()=>{ try{ scan(); if(QUEUE.length&&free()) next() }catch(e){window.logErr?.("cg",e)} });
+/* 2026-12-29:她說出口、代表答應的那段對話一結束,人還在房間裡就接著播,不用等離開房間(只有「待在房間、沒有在講話」這一種暫停時) */
+const talkEnd=window.lifeAfterTalk;
+window.lifeAfterTalk=id=>{ talkEnd?.(id); setTimeout(()=>{ try{ if(!window.loverFilmHas?.(id)||D||!V||V.test||V.event||V.mile||pausers.size!==1||!pausers.has("visit")||document.hidden||document.querySelector(".bigev,#cgView")) return;
+  scan(); const i=QUEUE.findIndex(q=>q[0]===id&&q[1]==="戀人"); if(i<0) return; QUEUE.unshift(...QUEUE.splice(i,1)); next() }catch(e){window.logErr?.("cg",e)} },60) };
 
 /* ---------- 全螢幕顯示 ---------- */
 /* 會動的 CG(2026-10-30):Hugging Face 的 Wan 2.2 圖轉影片(免費額度)做的短片,正放+倒放接成無縫循環,放在 assets/cgv/(GitHub,不佔 Firebase)。
@@ -129,17 +136,18 @@ function view(o,fresh,onClose){ o={...o,video:o.video||vidOf(o.img)};
     <div class="cgcap"><small>${fresh?"NEW MEMORY":"MEMORY"} ・ ${esc(o.kind)}</small>
       <div class="cgwho">${o.who}</div><h2>「${esc(o.t)}」</h2>${o.line}
       ${fresh?`<span class="cgsaved">已收進手機「相簿」,隨時可以重看</span>`:""}</div>
-    <div class="cgbtns"><button class="cgb" data-hide>只看圖</button><button class="cgb" data-dl>下載・設桌布</button><button class="cgb pri" data-close>${fresh?"收進相簿":"關閉"}</button></div>`;
+    <div class="cgbtns">${o.film?`<button class="cgb" data-film>短動畫</button>`:""}<button class="cgb" data-hide>只看圖</button><button class="cgb" data-dl>下載・設桌布</button><button class="cgb pri" data-close>${fresh?"收進相簿":"關閉"}</button></div>`;
   $("#stage").appendChild(el); setPause("cg",true); if(fresh) setTimeout(()=>window.feedback?.("l"),300);
   const vd=el.querySelector(".cgvid"); if(vd){ vd.addEventListener("playing",()=>vd.classList.add("on"),{once:true}); vd.play?.().catch(()=>{}) }
   const cap=()=>el.classList.toggle("bare");
   el.querySelector("[data-hide]").onclick=e=>{e.stopPropagation();cap(); if(!S.flags.cgBareTip){S.flags.cgBareTip=1; toast2("點一下畫面,按鈕和文字就會回來")}};
+  const fb=el.querySelector("[data-film]"); if(fb) fb.onclick=e=>{ e.stopPropagation(); vd?.pause(); o.film(()=>vd?.play?.().catch(()=>{})) };   // 重看成為戀人的短動畫,看完回到這張 CG
   el.querySelector("[data-dl]").onclick=e=>{e.stopPropagation(); window.saveImage?.(o.img,o.dl,true)};
   el.querySelector(".cgimg").onclick=()=>{ if(el.classList.contains("bare")) cap() };
   el.querySelector("[data-close]").onclick=e=>{ e.stopPropagation(); el.classList.add("out"); setTimeout(()=>el.remove(),500); setPause("cg",false); save?.(true); onClose?.() };
 }
 function show(id,st,fresh,onClose){ const m=byId(id), [t,line]=CG[id][st];
-  view({img:src(id,st),c:m.c,kind:"戀愛紀念",who:`<b>${esc(m.n)}</b><i>${esc(st)}</i>`,t,line:`<p>${esc(line)}</p>`,dl:`完美女團_${m.n}_${st}`},fresh,onClose) }
+  view({img:src(id,st),c:m.c,kind:"戀愛紀念",who:`<b>${esc(m.n)}</b><i>${esc(st)}</i>`,t,line:`<p>${esc(line)}</p>`,dl:`完美女團_${m.n}_${st}`,film:!fresh&&st==="戀人"&&window.loverFilmHas?.(id)?done=>window.loverFilm(id,done):null},fresh,onClose) }
 function showDuo(k,fresh,onClose){ const [a,b]=k.split("-").map(byId), [t,L]=DUO[k];
   view({img:duoSrc(k),c:a.c,kind:"戀愛紀念",who:`<b>${esc(a.n)} × ${esc(b.n)}</b><i>多人親密</i>`,t,dl:`完美女團_${a.n}x${b.n}_多人親密`,
     line:`<p class="cgduo">${L.map(([w,x])=>{ const m=byId(w); return `<span style="--q:${m.c}"><em>${esc(m.n)}</em>${esc(x)}</span>` }).join("")}</p>`},fresh,onClose) }

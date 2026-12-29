@@ -1572,6 +1572,7 @@ function titleReady(){
     ()=>window.meetBack?.(),   // 互動面板
     ()=>window.actPickBack?.(),   // 1.1 第 3 輪:幫她挑衣服(返回 = 讓她自己決定)
     ()=>window.choreoBack?.(),   // 練習室:排舞模式、匯入編舞(2026-11-01)
+    ()=>{ if(document.querySelector(".cine.lf")){ window.cineStop?.(); return true } },   // 成為戀人的短動畫:返回 = 略過(底下的房間或相簿不動)
     ()=>{const e=document.querySelector("#cgView"); if(e){e.click(); return true}},
     ()=>{const d=document.querySelector("#facDetail"); if(d&&!d.classList.contains("hide")){(d.querySelector("#dClose")||d).click(); d.classList.add("hide"); return true}},
     ()=>window.teaseBack?.(),   // 出道預告日程、預告照、換日期(tease.js)
