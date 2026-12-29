@@ -2656,8 +2656,9 @@ async def g_hair(r):
     o = await pg.evaluate("(async()=>{ needDyn('CIH0','tr'); await ciWait('CIH0@tr'); return [await ciHair(spr('tr','CIH0','neutral')), spr('tr',null,'neutral'), !!S.hair?.tr] })()")
     r.bad_if(o != [before, "assets/chara/taeri_neutral.webp", False], f"變回原本後跟原來不一樣({o})")
     await pg.evaluate("document.querySelector('#facility [data-ft=closet]').click(); closeFacility()")
+    # (打包時程式會先壓縮,變數名字會變,所以清單用內容的樣子找)
     # 藝瑟:每套衣服的補圖都在;有補圖的才換髮型,沒有的(新衣服)只換髮色;舞台服選「原本」就照衣服上畫的
-    bad = await pg.evaluate("""async()=>{ const o=[], src=await (await fetch('assets/chara/yeseul_neutral.webp')).blob(), ks=(await (await fetch('hair.js')).text()).match(/BARE=new Set\\("([^"]+)"/)[1].split(' ');
+    bad = await pg.evaluate("""async()=>{ const o=[], src=await (await fetch('assets/chara/yeseul_neutral.webp')).blob(), ks=(await (await fetch('hair.js')).text()).match(/["'`]((?:[0-9a-f]{6} ){50,}[0-9a-f]{6})["'`]/)[1].split(' ');
       for(let i=0;i<ks.length;i+=12) await Promise.all(ks.slice(i,i+12).map(async k=>{ if(!(await fetch('assets/hair/bare/'+k+'.webp',{method:'HEAD'})).ok) o.push('補圖不見 '+k) }));
       const mm={img:'blob:'+ks[0]+'00'}, b=await hairBareGet(mm); if(!b||hairBare({img:'blob:zzzzzz00'})) o.push('補圖對錯套');
       for(const s of ['1','2']){ const n=await HAIR.preview('ys',{s,c:''},src,'0',{bare:b,pose:'heart'}); if(!n||n.size<9000) o.push('藝瑟'+s) }
