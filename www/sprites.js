@@ -607,7 +607,7 @@ window.needDyn=(code,mid,full)=>{ const k=code+"@"+mid; dynUse(k);
     if(W) W.postMessage({free:bid}) })().finally(()=>{ LOADING.delete(k); if(DYN[k]&&WANTFULL.has(k)&&!DYNFULL.has(k)) window.needDyn(code,mid,true); else WANTFULL.delete(k) }) };   // 每一套各自一個 bid,同時載好幾套也不會拿錯底圖;圖讀不到(沒網路)時不馬上重讀,以前會一直重試,過場跟著白等
 /* 換過髮型或髮色的立繪:平常那張整張處理,其他表情把臉部小圖染好疊上去 */
 const bareOf=async(mm,h)=>{ if(!mm.bare||!h) return null; const u=await getBlob(mm.bare,true).catch(()=>null); return u?dataBlob(u):null };
-async function hairLoad(code,mid,mm,k,full){ const sp=mm.sprites, from=mm.hs||"0", need=window.hairNeed(mid,from,!!mm.bare), sg=window.hairSig(mid), ok=()=>window.hairSig(mid)===sg, id=String(sp.neutral).slice(-24), url=b=>URL.createObjectURL(b); let nu=null; const orig=async()=>nu||(nu=dataBlob(await getBlob(sp.neutral,true)));
+async function hairLoad(code,mid,mm,k,full){ const sp=mm.sprites, from=mm.hs||"0", need=window.hairNeed(mid,from,!!mm.bare), sg=window.hairSig(mid), ok=()=>window.hairSig(mid)===sg, id=String(sp.neutral).slice(-24)+(need&&need.s&&mm.bare?"b":""), url=b=>URL.createObjectURL(b); let nu=null; const orig=async()=>nu||(nu=dataBlob(await getBlob(sp.neutral,true)));
   let o=DYN[k]; const put=(e,b)=>{ if(!ok()||DYN[k]!==o) return; const was=o[e]; o[e]=url(b); if(was){ window.hairGone?.(was); setTimeout(()=>URL.revokeObjectURL(was),60000) } };
   if(!o||!o._h){ let b=await window.hairPeek(id,mid); if(!ok()) return;
     if(!b&&!o){ const n=await orig(); if(!n) return; o={neutral:url(n)}; hide(o,"_t"); DYN[k]=o; rerender(); window.dynArrived?.(code,mid) }

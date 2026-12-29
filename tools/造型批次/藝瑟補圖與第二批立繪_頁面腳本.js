@@ -1,0 +1,20 @@
+/* 在遊戲標題畫面的分頁執行(2026-12-29)。先設 window.__RAW=這個分支 www/ 的 raw 網址(用 commit 編號,不要用分支名)。
+   __inj() 換上新版 hair.js / sprites.js(只影響這個分頁)→ __runC() 把 C-01~06 收下、做立繪(頭髮是第二個髮型,hs:"1")
+   → __pgo(4,上限) 把藝瑟每套衣服畫成「頭髮盤起來」的補圖,放 CacheStorage「claude-plate」。每張約 US$0.055;餘額不夠會自己停,不會重畫已經有的。
+   看進度 __cs()。 */
+(()=>{
+const sl=t=>new Promise(r=>setTimeout(r,t)), PC=()=>caches.open("claude-plate");
+window.__log=[]; window.__perr=[]; window.__pn=0; window.__prun=new Set(); window.__pstop=false; window.__cstop=false; window.__busy=false;
+window.__inj=async()=>{ let h=await (await fetch(__RAW+"hair.js")).text(), s=await (await fetch(__RAW+"sprites.js")).text(); h=h.split('new URL("./",location.href).href').join(JSON.stringify(__RAW)); (0,eval)(h); (0,eval)("(()=>{"+s+"\n})()"); window.__ok=1; return h.length+" "+s.length };
+window.needDynOff=()=>{ window.needDyn=()=>{} };
+const CS=["LOOK-B261229C-01","LOOK-B261229C-02","LOOK-B261229C-03","LOOK-B261229C-04","LOOK-B261229C-05","LOOK-B261229C-06"];
+window.__ctodo=()=>{ const L=[]; for(const s of ["m1","m2","m3","m4","m5"]) for(const c of CS) if(!ITEMS[c].members[s].sprites) L.push([c,s]); return L };
+window.__runC=async()=>{ if(__busy) return; __busy=true; try{ for(const [c,s] of __ctodo()){ if(__cstop) break; const t=Date.now(); let r="ok"; try{ ITEMS[c].members[s].hs="1"; const id=c+"@"+s; if(PENDING[id]) await approve(id,true); if(!ITEMS[c].members[s].sprites) await processSprites(c,s); const m=ITEMS[c].members[s]; if(!m.sprites||m.hs!=="1") r="沒有立繪" }catch(e){ r="err "+String(e).slice(0,120) }
+    __log.push(c.slice(-4)+"@"+s+" "+r+" "+Math.round((Date.now()-t)/1000)); try{ BLOBMEM.clear() }catch(e){} if(__log.slice(-2).filter(x=>!/ ok /.test(x)).length>1) break; await sl(500) } }finally{ __busy=false } };
+const PP="Edit this image of an adult anime-style character. Change ONLY her hair: gather ALL of the long hair up into one neat compact bun at the top back of her head, so that no hair at all hangs below the jaw. Keep the bangs (fringe), front hairline, hair color, and every hair accessory on the head exactly the same. Wherever long hair used to cover the clothes, shoulders, neck, arms or background, paint what is behind it: continue the same garment with the same fabric, color, pattern, seams, collar and folds, and the plain light gray background. Keep the face, eyes, expression, ears, skin, head size and position, body, pose, hands, held objects, clothes, shoes, line art, shading, framing and image size exactly identical to the input image. Do not redesign the outfit and do not add anything. No text.";
+const HAVE=new Set(["LOOK-B261227A-01","LOOK-B261227B-01","LOOK-B261030-01","LOOK-B261227A-03"]);
+window.__ptodo=async()=>{ const h=new Set((await (await PC()).keys()).map(r=>decodeURIComponent(new URL(r.url).pathname.split("/").pop()))), L=[]; if(!h.has("BASE")) L.push("BASE"); for(const l of Object.values(ITEMS)) if(l&&!l.deleted&&l.members?.m1?.img&&l.members.m1.sprites&&!h.has(l.code)&&!HAVE.has(l.code)) L.push(l.code); return L };
+const draw=async c=>{ const src=c==="BASE"?await getBlob(WMETA.find(x=>x.id==="m1").gen):await getBlob(ITEMS[c].members.m1.img); if(!src) throw {code:"noimg"}; const u=await oaiEdit(PP,src,"gpt-image-2.6-sunburst","medium"); await (await PC()).put("/claude-plate/"+c,new Response(u)) };
+window.__pgo=async(n,max)=>{ if(__prun.size) return "還在跑"; const Q=(await __ptodo()).slice(0,max); const w=async()=>{ while(Q.length&&!__pstop){ const c=Q.shift(); __prun.add(c); try{ await draw(c); __pn++ }catch(e){ __perr.push(c+" "+String(e.code||e)+" "+String(e.msg||"").slice(0,80)); if(e.code==="rate") await sl(20000); if(["quota","bad_key","no_key","verify","bad_model"].includes(e.code)||__perr.length>6) __pstop=true } __prun.delete(c) } }; const N=Q.length; for(let i=0;i<n;i++) w(); return N };
+window.__cs=async()=>[__log.slice(-4).join(" / "),"C剩"+__ctodo().length,"busy "+__busy,"畫好"+__pn,"跑"+__prun.size,"還缺"+(await __ptodo()).length,"錯 "+__perr.slice(-3).join(";"),new Date().toTimeString().slice(0,8)].join(" | ");
+return "ok" })()
