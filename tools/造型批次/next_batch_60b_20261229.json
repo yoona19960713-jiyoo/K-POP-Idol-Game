@@ -109,7 +109,7 @@
    "members": {
     "ys": {
      "outfit": "A deep grape-purple linen sleeveless tunic with wide shoulder straps, a high rounded neckline and a softly gathered hip-length hem, fully lined. White washed-linen wide-leg trousers with a flat drawstring waist and turned hems grazing the ankles. Flat woven straw slides with a purple band. A slim silver cuff at one wrist. Hidden touch: five tiny grapes embroidered in different purples near the hem, all still joined to one green stem.",
-     "twist": "下襬繡著五顆葡萄，一人一顆，梗還連在一起。"
+     "twist": "下襬繡著三顆葡萄，她說另外兩顆先被偷吃了。"
     }
    }
   },
@@ -706,7 +706,7 @@
    "members": {
     "tr": {
      "outfit": "A boxy short-sleeved bowling shirt in black with two broad cream panels down the front, a flat camp collar lying over a plain white tee that sits at the collarbones, and round wooden buttons left open. Roomy khaki cotton work shorts to the knee with a hammer loop and double stitching. White tube socks and gray suede skate shoes. A chunky steel ring. Hidden touch: a half-worn red skateboard wheel embroidered near the back hem.",
-     "twist": "背後下襬繡了一個小輪子，已經磨掉一半。"
+     "twist": "褲腳繡了半個小輪子，另一半已經磨掉了。"
     }
    }
   },
@@ -1192,7 +1192,7 @@
     "咖啡"
    ],
    "rarity": "R",
-   "pose": "drink",
+   "pose": "stand",
    "notes": "Claude 批次設計",
    "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
    "members": {
@@ -1274,7 +1274,7 @@
    "members": {
     "hy": {
      "outfit": "A dusty-mauve boiled-wool short jacket with a rounded collar, three large fabric-covered buttons and a slightly nipped waist, over an ivory ribbed crew-neck knit. High-waisted wide trousers in a soft brown and gray windowpane check with pressed front pleats. Dark plum leather loafers and cream socks. A small vintage-style brown handbag on the forearm. Pearl drop earrings. Hidden touch: a fabric train ticket with a crescent-moon punch hole peeks from the pocket.",
-     "twist": "外套口袋露出一張小車票，剪票口剪了一個月亮。"
+     "twist": "褲子口袋露出一張小車票，剪票口剪了一個月亮。"
     }
    }
   },
