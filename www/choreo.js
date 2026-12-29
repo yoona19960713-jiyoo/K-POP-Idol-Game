@@ -339,9 +339,9 @@ function render(body,rerender){ const A=API(), R=A.R; if(A.cur().inst){ const v=
   if(done) $("#dPlay").onclick=()=>{ stopPrev(); window.openStagePlay?.(T) };
   const n=Object.keys(T.sync?.bars||{}).length, ls=T.sync?.lines?Object.values(T.sync.lines).reduce((x,a)=>x+a.filter(v=>v!=null).length,0):0;
   $("#dMore").onclick=()=>{ stopPrev(); A.sfMenu([
-    {n:"匯出編舞單",s:"給編舞室對話用",f:()=>exportChoreo(T)},{n:"匯入編舞",s:"貼上對話回傳的內容",f:()=>importChoreoUI(T,rerender)},
+    {n:"匯出編舞單",s:"給編舞室對話用",mk:1,f:()=>exportChoreo(T)},{n:"匯入編舞",s:"貼上 Claude 寫好的編舞",f:()=>importChoreoUI(T,rerender)},
     ...(T.danceBak?[{n:"還原匯入前",s:"回到上一次匯入前的編舞",f:()=>restoreChoreo(T,rerender)}]:[]),
-    ...(window.songHasAudio?.(T)?[{n:"逐句對拍",s:n?`已對拍 ${n} 段${ls?`・${ls} 句`:""}`:"跟著歌一句一句點",f:()=>tapOpen(T,rerender)}]:[]),
+    ...(window.songHasAudio?.(T)?[{n:"逐句對拍",s:n?`已對拍 ${n} 段${ls?`・${ls} 句`:""}`:"跟著歌一句一句點",mk:1,f:()=>tapOpen(T,rerender)}]:[]),
     {n:"歌曲速度",s:bpmOf(T)?`BPM ${bpmOf(T)}`:"還沒填 BPM",f:()=>bpmUI(T,rerender)},
     ...(done?[{n:"整首換成建議版",s:"隊形、動作、焦點都會被取代",warn:1,f:()=>{ if(!confirm("整首換成建議版?目前這首的隊形、動作、焦點都會被取代(熟練度保留一部分)。")) return; const pr=T.dance.prof, nm=T.dance.hook; T.dance=suggest(T); T.dance.prof=pr; T.dance.hook=nm; commit(T,true,rerender) }}]:[])]) };
   if(!T.dance){ body.innerHTML=`<div class="dr-card dr-start"><h3>《${esc(T.name||"未命名")}》還沒有編舞</h3>

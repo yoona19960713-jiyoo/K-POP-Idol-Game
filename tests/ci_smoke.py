@@ -296,6 +296,9 @@ SCREENS = [
     ("大廳・獎盃牆", "openFac('records')", "#recRoom", "#recRoom .fac-close", None),
     ("攝影棚・MV 試映", "openFac('mv')", "#mvRoom", "#mvRoom .fac-close", None),
     ("電視台・待機室(練習模式)", "openStageRoom()", "#stageFac", "#tvClose", None),
+    # 下面是製作工具打開時(選單的版本號連點 7 下;setTools)才看得到的
+    ("設計工作室・製作工具", "setTools(true); openFac('design')", "#facility", "#facClose", "[data-ft]"),
+    ("攝影棚・製作工具", "openFac('mv')", "#mvRoom", "#mvRoom .fac-close", None),
     ("製作者模式", "openMaker()", "#makerFac", "#mkClose", "[data-mt]"),
 ]
 SHOWN = "s=>{ const e=document.querySelector(s); if(!e||e.classList.contains('hide')) return false; const c=getComputedStyle(e), q=e.getBoundingClientRect(); return c.display!=='none'&&c.visibility!=='hidden'&&+c.opacity>.9&&q.width>100 }"
@@ -471,6 +474,26 @@ async def g_menu(r):
     r.bad_if(not await pg.evaluate("document.querySelector('#setDlg').open"), "選單打不開")
     n = await pg.evaluate("document.querySelectorAll('#setDlg select, #setDlg button, #setDlg input').length")
     r.bad_if(n < 10, f"選單裡的項目只有 {n} 個")
+    # 2026-12-29:製作工具平常不顯示,連點版本號 7 下才打開,關掉再開遊戲還記得;玩家的項目都還在
+    SEEN = "[...document.querySelectorAll('#setDlg button,#setDlg select,#setDlg input')].filter(e=>e.offsetParent).map(e=>e.id)"
+    see = await pg.evaluate(SEEN)
+    miss = {"signIn", "useBtn", "volMaster", "blipOn", "ambOn", "rdSpeed", "realOn", "hapOn", "bakNow", "mkImport", "errCopy", "resetBtn", "updCheck"} - set(see)
+    r.bad_if(miss, f"選單少了玩家用得到的項目:{miss}")
+    r.bad_if({"makerBtn", "oaiKey", "benchBtn", "hqcutSel", "errClear"} & set(see), "製作工具沒有收起來")
+    await r.audit("選單", "#setDlg")
+    await pg.evaluate("for(let i=0;i<6;i++) $('#verNote').click()")
+    r.bad_if(await pg.evaluate("toolsOn()"), "版本號點 6 下就打開製作工具了")
+    await pg.evaluate("$('#verNote').click()")
+    see = await pg.evaluate(SEEN)
+    r.bad_if({"makerBtn", "oaiKey", "benchBtn", "hqcutSel", "errClear", "brainExpBtn"} - set(see), "連點版本號 7 下,製作工具沒有出現")
+    await pg.evaluate("$('#mkTools').scrollIntoView()")
+    await r.audit("選單的製作工具", "#setDlg")
+    r.bad_if(await pg.evaluate("localStorage.getItem('kpopGame.tools')") != "1", "製作工具沒有記住")
+    await pg.evaluate("$('#toolsOff').click()")
+    r.bad_if(await pg.evaluate("toolsOn()||!!localStorage.getItem('kpopGame.tools')||!!$('#makerBtn').offsetParent"), "製作工具收不起來")
+    for i, k in (("ambOn", "amb"), ("realOn", "real")):
+        v = await pg.evaluate("([i,k])=>{ const e=$('#'+i), a=e.checked; e.click(); const b=localStorage.getItem('kpopGame.'+k); e.click(); return [a,b,localStorage.getItem('kpopGame.'+k)] }", [i, k])
+        r.bad_if(v != [True, "off", "on"], f"{k} 的開關沒有作用({v})")
     await pg.evaluate("document.querySelector('#setClose')?.click(); const d=document.querySelector('#setDlg'); if(d.open) d.close()")
     await pg.wait_for_timeout(400)
     r.bad_if("menu" in await r.pausers(), "選單關不掉")
@@ -1545,7 +1568,7 @@ async def g_olddev(r):
 
 
 async def g_import(r):
-    """2026-12-23:製作者模式一次匯入幾百個片段(分批修訂檔):要快、遊戲裡馬上看得到;沒登入時全部留在待上傳區,登入後全部上傳。"""
+    """2026-12-23:選單「匯入劇情更新」一次匯入幾百個片段(分批修訂檔):要快、遊戲裡馬上看得到;沒登入時全部留在待上傳區,登入後全部上傳。"""
     M, sec, fs, other, cloud_day = _fs_mock()
     await r.ctx.route("https://securetoken.googleapis.com/**", sec)
     await r.ctx.route("https://firestore.googleapis.com/**", fs)
@@ -1555,9 +1578,9 @@ async def g_import(r):
     f = [{"code": f"ci-imp-{i}", "type": "chat", "k": "閒聊", "member": "ys", "stage": "信任", "at": "practice", "sl": [2], "who": ["ys"], "status": "ok",
           "nodes": {"start": {"l": [["ys", "smile", f"測試第 {i} 段。" + "練習" * 60]], "end": True}}} for i in range(n)]
     await pg.evaluate("window.confirm=()=>true; localStorage.setItem('kpopGame.sp.mode','packs'); openMaker()"); await pg.wait_for_timeout(500)
-    tab = await pg.evaluate("(()=>{ for(const b of document.querySelectorAll('#mkTabs button')){ b.click(); if(document.querySelector('#mkImportF')) return b.textContent } return '' })()")
-    if not tab:
-        raise Fail("製作者模式找不到「匯入修訂後的片段」")
+    if not await pg.evaluate("!!document.querySelector('#setDlg #mkImport')&&!!document.querySelector('#mkImportF')"):
+        raise Fail("選單找不到「匯入劇情更新」")
+    await pg.evaluate("document.querySelector('[data-mt=lib]').click()")
     r.bad_if(not await pg.evaluate("!!document.querySelector('#mkExport')"), "製作者模式找不到「匯出全部片段」")
     r.bad_if(await pg.evaluate("/請 Gemini|AI 修訂|自動生產|手動產生/.test(document.querySelector('#makerFac').textContent)"), "製作者模式還看得到已經拿掉的 Gemini 寫稿功能")
     up = {"name": "a.json", "mimeType": "application/json", "buffer": json.dumps({"app": "kpop-scripts", "items": f}, ensure_ascii=False).encode()}
@@ -2624,6 +2647,9 @@ async def g_hair(r):
       window.ciWait=async(k)=>{ for(let i=0;i<150&&(!DYN[k]||DYN[k]._t||dynBusy(k));i++) await new Promise(z=>setTimeout(z,100)) } }""")
     await pg.evaluate("openFacility('facility')")
     await pg.wait_for_timeout(700)
+    # 2026-12-29:搜尋框曾經把分頁擠到寬度 0,手機上看不到、點不到(用按鈕的位置點,不用 .click())
+    hit = await pg.evaluate("""[...document.querySelectorAll('#facility [data-ft]:not([hidden])')].filter(b=>{ const q=b.getBoundingClientRect(); return [q.left+3,q.right-3].some(x=>!b.contains(document.elementFromPoint(x,q.top+q.height/2))) }).map(b=>b.textContent)""")
+    r.bad_if(hit, f"造型室的分頁被擋住,點不到:{hit}")
     await pg.evaluate("document.querySelector('#facility [data-ft=hair]').click()")
     await pg.evaluate("document.querySelector('[data-hm=tr]').click()")
     await pg.wait_for_function("document.querySelector('#hrPv')&&!document.querySelector('#hrPv.busy')", timeout=20000)

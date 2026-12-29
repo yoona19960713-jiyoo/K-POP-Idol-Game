@@ -287,7 +287,7 @@ function songTabs(pick){ const n=$("#sfSongs"); n.innerHTML=R.tracks.map((x,i)=>
   n.querySelectorAll("[data-tk]").forEach(b=>b.onclick=()=>{ R.cur=b.dataset.tk; save(false); pick?.(); render() });
   const on=n.querySelector(".on"); if(on) n.scrollLeft=on.offsetLeft-(n.clientWidth-on.offsetWidth)/2 }
 function headActs(html){ $("#sfActs").innerHTML=html||"" }
-function sfMenu(items){ if($("#sfMenu")){ $("#sfMenu").remove(); return }
+function sfMenu(items){ items=items.filter(x=>!x.mk||toolsOn()); if($("#sfMenu")){ $("#sfMenu").remove(); return }
   const m=document.createElement("div"); m.id="sfMenu"; m.className="sf-menu"; m.innerHTML=`<div class="sf-pop" role="menu">${items.map((x,i)=>`<button role="menuitem" data-i="${i}" class="${x.warn?"warn":""}"><b>${x.n}</b><small>${x.s}</small></button>`).join("")}</div>`;
   $("#songFac").appendChild(m); m.onclick=e=>{ const b=e.target.closest("[data-i]"); if(!b&&e.target!==m) return; m.remove(); if(b) items[+b.dataset.i].f() } }
 window.sfMenuBack=()=>{ const m=$("#sfMenu")||$("#songFac .sfmodal"); if(m){ m.remove(); return true } return false };
@@ -349,7 +349,7 @@ function renderPlan(){
     <h4>製作團隊</h4>
     <div class="prods">${Object.entries(PRODS).map(([k,p])=>{const fit=T.g.filter(Boolean).every(g=>p.g.includes(g));return `<button class="prod${T.prod===k?" on":""}" data-prod="${k}">
       <b>${p.n}</b><span class="star" aria-label="${p.lv} 顆星">${"★".repeat(p.lv)}${"☆".repeat(5-p.lv)}</span><small>${p.s}</small>${fit?`<i class="fit">擅長這個曲風</i>`:""}</button>`}).join("")}</div>
-    ${T.inst?`<div class="pl-next"><button class="pl-go" id="pInstExp"><small>音樂生成用</small><b>${isNative?"複製製作單":"匯出製作單"}</b></button></div>`
+    ${T.inst?`<div class="pl-next mkonly"><button class="pl-go" id="pInstExp"><small>音樂生成用</small><b>${isNative?"複製製作單":"匯出製作單"}</b></button></div>`
     :`${DN?.has?"":`<h4>編舞強度 <span class="num">${T.choreo}</span></h4><input type="range" min="1" max="5" step="1" value="${T.choreo}" id="pChoreo" aria-label="編舞強度">`}`}
   </div>
   <div class="pcol pl-res sf-scroll">
@@ -462,9 +462,9 @@ function renderRec(){
   $("#rSug").onclick=()=>{ if(some()&&!confirm("用建議分配蓋掉這首現在的分配?")) return; suggest(T); commit() };
   $("#rPlay").onclick=()=>window.openStagePlay?.(T);
   $("#rMore").onclick=()=>sfMenu([
-    {n:isNative?"複製製作單":"匯出製作單",s:"給錄音室對話、音樂生成對話用",f:()=>exportSheet(T)},
-    {n:"匯入歌詞與分配",s:"貼上對話回傳的內容",f:()=>importLyricsUI(T)},
-    ...(T.secsBak?[{n:"還原匯入前",s:"回到上一次匯入前的分配",f:()=>{ if(!confirm("把這首的分配還原成匯入前的樣子?")) return; T.secs=T.secsBak; delete T.secsBak; LOPEN=""; commit(); toast2("已還原匯入前的分配") }}]:[]),
+    {n:isNative?"複製製作單":"匯出製作單",s:"給錄音室對話、音樂生成對話用",mk:1,f:()=>exportSheet(T)},
+    {n:"匯入歌詞與分配",s:"貼上對話回傳的內容",mk:1,f:()=>importLyricsUI(T)},
+    ...(T.secsBak?[{n:"還原匯入前",s:"回到上一次匯入前的分配",mk:1,f:()=>{ if(!confirm("把這首的分配還原成匯入前的樣子?")) return; T.secs=T.secsBak; delete T.secsBak; LOPEN=""; commit(); toast2("已還原匯入前的分配") }}]:[]),
     {n:"清空分配",s:"歌詞留著,每一句都改成沒有人唱",warn:1,f:()=>{ if(some()&&!confirm("清空這首的分配?歌詞會留著。")) return; T.secs.forEach(s=>s.lines.forEach(l=>l.who=[])); commit() }},
     {n:"依主曲風重設結構",s:"段落、歌詞和分配都換成新的",warn:1,f:()=>{ if(!confirm("依主曲風重設結構,現在的歌詞和分配都會清掉,確定?")) return; T.secs=template(T.g[0]); LOPEN=""; commit() }}]);
   B.querySelectorAll("[data-t]").forEach(e=>e.onchange=()=>{at(e.dataset.t).t=e.value;commit()});

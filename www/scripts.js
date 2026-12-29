@@ -58,9 +58,7 @@ const TYPES={
  away:{n:"你不在場時",kind:"pair",len:"一段兩三句的旁白,描述代表不在時發生的事,沒有選項",places:["practice","dorm","studio","styling"],target:30,batch:6}};
 const PAIRS=[];for(let i=0;i<MB.length;i++)for(let j=i+1;j<MB.length;j++)PAIRS.push(MB[i].id+"-"+MB[j].id);PAIRS.push("all");
 const pairName=p=>p==="all"?"全團":p.split("-").map(x=>mb(x).n).join("×");
-const SINGLE_TYPES=Object.keys(TYPES).filter(k=>TYPES[k].kind==="single"), PAIR_TYPES=Object.keys(TYPES).filter(k=>TYPES[k].kind==="pair");
 /* 2026-11-25(⑦ K-25):「雙人長對話」沒有全團版(全團的長篇是事件與長對話),進度表和缺口摘要不列這一格(以前顯示 0/100,把整體進度拉低) */
-const noCell=(k,p)=>k==="pairlong"&&p==="all";
 /* ---------- 劇本工坊 v3(2026-10-26):近況片段(出場條件 req)與事件劇本(ev);台詞裡的 {變數} 在遊戲裡換成真正的名稱 ---------- */
 TYPES.situ={n:"近況",kind:"situ",len:"1~3 個來回,她跟代表聊最近發生的事",places:["practice","dorm","office","studio","out","styling"],target:3,batch:3};
 TYPES.event={n:"事件",kind:"event",len:"依事件說明",places:["practice","dorm","office","studio"],target:6,batch:3};
@@ -139,10 +137,8 @@ TYPES.weekly={n:"每週整理",kind:"later",len:"",places:[],target:0,batch:0};
 TYPES.fan={n:"粉絲站貼文",kind:"later",len:"",places:[],target:0,batch:0};   // 擬真第二批(⑦ 寫):手機粉絲站、新聞的句型
 TYPES.news={n:"新聞",kind:"later",len:"",places:[],target:0,batch:0};   // 2.0 第六個大腦:宣傳期劇情(⑦ 寫,不自動生產)
 const PROMO_EV={fansign:"簽售會",radio:"深夜廣播",magazine:"雜誌拍攝",variety:"綜藝錄影",comfort_crack:"安慰・高音破了",comfort_slip:"安慰・跳錯"};
-const bandTop=b=>DY.rank((DY.BANDS[b]||["戒備"]).slice(-1)[0]);
 const hourTxt=h=>Array.isArray(h)?h.map(x=>{ const v=+x, hh=Math.floor(v)%24, mm=Math.round((v-Math.floor(v))*60); return `${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}` }).join("~"):"";
 const actOf=sn=>DY.ACTS[sn?.act];
-const OPAIRS=DY.PAIRS||PAIRS.filter(p=>p!=="all");
 const opairOf=sn=>{ const w=(sn?.pair&&sn.pair!=="all"?String(sn.pair).split("-"):sn?.who||[]).filter(id=>mb(id)); return w.length===2?[...w].sort().join("-"):"" };   // 成員之間:兩人的代號(照字母排)
 const kindName10=sn=>sn.type==="act"?(actOf(sn)?.n||sn.act):sn.type==="casual"?(DY.CA[sn.ca]?.n||sn.ca):sn.type==="night"?(DY.NK[sn.nk]?.n||sn.nk):sn.type==="event"&&DY.MILESTONES[sn.ev]?DY.MILESTONES[sn.ev].n:"";
 /* 每條路的(選擇點數, 句數):句數含節點台詞與選了之後的反應,不含舞台指示 */
@@ -205,18 +201,15 @@ function analyse10(sn,w){ const N=sn.nodes||{}, ps=paths10(N), dc=dirCount(N), s
 const AK="kpopScripts.auto";
 let A={rpm:4,day:200,autoAccept:true,fallback:true}; try{A={...A,...JSON.parse(localStorage.getItem(AK)||"{}")}}catch(e){window.logErr?.("scripts",e)}
 /* 各關係階段在各時期的比例(戒備多在早期,戀人多在後期) */
-const PW={戒備:[.6,.3,.1,0],信任:[.4,.35,.15,.1],夥伴:[.2,.3,.3,.2],心動:[.1,.3,.35,.25],戀人:[0,.25,.4,.35],親密:[0,.15,.35,.35],多人親密:[0,.05,.25,.3],pair:[.3,.25,.25,.2]};
 /* 下一個要補的格子(2026-10-27 改):以前照時期順序,練習生期全部補完才輪到出道後,而且同一時期先補低的關係階段,
    結果內容庫幾乎都是練習生期的戒備與信任。現在每一格算「缺多少(缺的比例)× 急迫度」,挑分數最高的:
    急迫度看玩家進度——目前的時期 1、下一個時期 0.8、更後面 0.45、已經過去 0.1;成員目前的關係階段 1、下一階段 0.9、再後面 0.35、已經過去 0.15。
    所以會先補玩家很快會用到的(下一個關係階段、出道後),同時其他格子也會輪到。事件仍然最優先。 */
-const textOf=sn=>[...(sn.hear||[]),...Object.values(sn.nodes||{}).flatMap(n=>[...(n.L||[]),...(n.C||[]).flatMap(c=>[[0,c.t],...(c.r||[])])])].filter(l=>l[0]!=="@").map(l=>l[1]).join("").replace(/[\s,。!?、…「」『』~—,.!?]/g,"");
 
 /* ---------- 在遊戲裡的資料:所有片段(含待審),與雲端 users/{uid}/scripts 同步 ---------- */
 let items=[];
 const lib=()=>items.filter(x=>x.status==="ok"||x.status==="auto");
 const reviewQ_=()=>items.filter(x=>x.status==="review");
-function cellKey(sn){return sn.type+"|"+(TYPES[sn.type]?.kind==="pair"?sn.pair:sn.member)+"|"+(TYPES[sn.type]?.kind==="pair"?"":sn.stage)}
 const EXPRS=["neutral","smile","laugh","sad","angry","shy","tired","surprise","pout","moved","serious","wink"];
 function cleanExpr(nodes){ for(const n of Object.values(nodes||{})){ for(const l of n.L||[]) if(l.length>2&&!EXPRS.includes(l[2])) l.length=2;
   for(const c of n.C||[]) for(const l of c.r||[]) if(l.length>2&&!EXPRS.includes(l[2])) l.length=2 } return nodes }
@@ -425,12 +418,12 @@ async function open(){ shell(); await itemsReady; OPEN=true; setPause("maker",tr
   window.facShow?facShow($("#makerFac"),"assets/bg/office_night.webp"):$("#makerFac").classList.remove("hide") }   // 內容排好、背景解好才淡入
 function close(){ $("#makerFac").classList.add("hide"); setPause("maker",false); OPEN=false }
 window.openMaker=open;
-const TABS=[["review","待審"],["lib","內容庫"],["cover","覆蓋率"],["key","金鑰"],["try","試玩存檔"]];
+const TABS=[["review","待審"],["lib","內容庫"],["key","金鑰"],["try","試玩存檔"]];
 function renderAll(){ if(!OPEN) return;
   $("#mkTabs").innerHTML=TABS.map(([k,n])=>`<button data-mt="${k}" aria-selected="${k===tab}">${n}${k==="review"&&reviewQ_().length?`<i>${reviewQ_().length}</i>`:""}</button>`).join("");
   $("#mkTabs").querySelectorAll("[data-mt]").forEach(b=>b.onclick=()=>{tab=b.dataset.mt;renderAll()});
   const L=lib(); const stats=`<div class="mstats"><span><b>${L.length}</b>內容庫</span><span><b>${L.filter(x=>x.status==="auto").length}</b>未審</span><span><b>${reviewQ_().length}</b>待審</span><span><b>${L.filter(x=>x.type==="long"||x.type==="pairlong").length}</b>長對話</span>${apiKey()?"":`<span class="warn">還沒設定 Gemini 金鑰(造型的委託設計要用)</span>`}</div>`;
-  const B=$("#mkBody"); B.innerHTML=stats+(tab==="review"?reviewHTML():tab==="lib"?libHTML():tab==="cover"?coverHTML():tab==="try"?tryHTML():keyHTML());
+  const B=$("#mkBody"); B.innerHTML=stats+(tab==="review"?reviewHTML():tab==="lib"?libHTML():tab==="try"?tryHTML():keyHTML());
   bind(B);
 }
 /* 手動產生 */
@@ -453,7 +446,7 @@ function reviewHTML(){ const Q=reviewQ_(), pass=Q.filter(x=>!analyse(x).warn.len
     ${Q.length?Q.slice(0,30).map(sn=>cardHTML(sn,"review")).join("")+(Q.length>30?`<p class="mnote">還有 ${Q.length-30} 個,先處理上面的。</p>`:""):`<p class="mempty">還沒有待審的片段。</p>`}` }
 let LIBLIST=[];
 
-function libIO(){ return `<div class="mrow"><button class="mbtn" id="mkExport">匯出全部片段(JSON)</button><button class="mbtn" id="mkImport">匯入修訂後的片段</button><input type="file" id="mkImportF" accept=".json,application/json" hidden><span class="mnote">匯出請用電腦版;修訂好的檔案匯入後會覆蓋同代號的片段並同步到雲端。</span></div>` }
+function libIO(){ return `<div class="mrow"><button class="mbtn" id="mkExport">匯出全部片段(JSON)</button><button class="mbtn" onclick="document.getElementById('mkImportF').click()">匯入劇情更新</button><span class="mnote">匯出請用電腦版;修訂好的檔案匯入後會覆蓋同代號的片段並同步到雲端。</span></div>` }
 /* 全庫檢查(參考 dialogue-systems 技能「走過每一條分支」):格式檢查之外,再找走不到的節點、繞不出去的節點、缺段的連續劇情 */
 function walkIssues(sn){ const N=sn.nodes||{}, keys=Object.keys(N), out=[]; if(!N.start) return ["沒有 start 節點"];
   const seen=new Set(), q=["start"]; while(q.length){ const k=q.shift(); if(seen.has(k)||!N[k]) continue; seen.add(k); for(const c of N[k].C||[]) if(c.next) q.push(c.next) }
@@ -462,23 +455,7 @@ function walkIssues(sn){ const N=sn.nodes||{}, keys=Object.keys(N), out=[]; if(!
   while(ch){ ch=false; for(const k of keys) if(!ok.has(k)&&(N[k].C||[]).some(c=>ok.has(c.next))){ ok.add(k); ch=true } }
   const loop=[...seen].filter(k=>!ok.has(k)); if(loop.length) out.push(`繞不出去的節點(永遠走不到結尾):${loop.join("、")}`);
   return out }
-let CHK=null, TLC=null;
-/* 時間線檢查(2026-10-29 改版):故事改成 2016/01/13 上任、2017/01/13 出道;列出寫到舊時間線的片段,可以先停用(移回待審) */
-const TL_RE=[[/2015/,"2015 年"],[/七月出道|7 ?月 ?(13 ?[日號] ?)?出道|夏天出道|明年夏天|七月十三/,"七月/夏天出道"],[/兩年(多)?的?練習|練(了)?兩年|當了?兩年(的)?練習生|兩年的?練習生/,"練習兩年"],[/一年半/,"一年半"],[/中東呼吸|MERS/,"中東呼吸症候群"],[/2017 ?年 ?7 ?月|2017\.07|2017\/7/,"2017 年 7 月"]];
-function tlCheck(){ const rows=[]; for(const sn of [...lib(),...reviewQ_()]){ if(NEWK.has(sn.type)) continue; const s=String(sn.sc||"")+textOf(sn);
-    const hit=TL_RE.filter(([re])=>re.test(s)).map(([,n])=>n); if(hit.length) rows.push([sn,hit]) } return {rows,at:Date.now()} }
-function tlHTML(){ if(!TLC) return ""; const {rows}=TLC, inLib=rows.filter(([sn])=>sn.status==="ok"||sn.status==="auto");
-  return `<div class="mcard chk"><div class="mrow" style="justify-content:space-between"><b>時間線檢查:${rows.length} 個片段寫到舊時間線</b><button class="mbtn" id="tlX">收起</button></div>
-    ${rows.length?`<p class="mnote">故事改成 2016/01/13 上任、2017/01/13 出道。「停用」會先移回待審,遊戲不會抽到;之後匯入修訂好的檔案,或在待審按「編輯」改好再收入。</p>
-    <div class="mrow"><button class="mbtn" id="tlHoldAll" ${inLib.length?"":"disabled"}>全部停用(${inLib.length})</button></div>
-    <ul class="chkl">${rows.slice(0,60).map(([sn,hit])=>`<li><button class="mbtn ghost" data-tlhold="${esc(sn.code)}">停用</button><b>${esc(TYPES[sn.type]?.n||sn.type)}・${esc(mb(sn.member)?.n||pairName(sn.pair||"all"))}${sn.status==="review"?"(待審)":""}</b> ${esc(String(sn.sc||"").slice(0,24))}<br><small>${hit.map(esc).join("、")}</small></li>`).join("")}</ul>
-    ${rows.length>60?`<p class="mnote">只列出前 60 個。</p>`:""}`:`<p class="mnote">沒有寫到舊時間線的片段。</p>`}</div>` }
-async function tlHold(list){ if(BULK||!list.length) return; BULK=true; const now=Date.now(), idx=new Map(items.map((x,i)=>[x.code,i])), done=[];
-  for(const sn of list){ const i=idx.get(sn.code); if(i==null) continue; const body={...items[i],status:"review",holdWhy:"舊時間線",updatedAt:now};
-    items[i]=body; toGame(body); done.push(body) }
-  await persist(); await IDB.set("scripts",SCRIPTS); BULK=false; TLC=tlCheck(); renderAll();
-  toast2(`已停用 ${done.length} 個(移回待審)`);
-  for(const b of done){ try{ await spPut(b) }catch(e){} } }
+let CHK=null;
 function libCheck(){ const L=lib(), rows=[], arcs={};
   for(const sn of L){ const w=[...analyse(sn).warn.filter(x=>!/超過 60 字/.test(x)),...walkIssues(sn)]; if(sn.arc) (arcs[sn.arc]=arcs[sn.arc]||[]).push(sn); if(w.length) rows.push([sn,w]) }
   for(const ps of Object.values(arcs)){ const n=Math.max(...ps.map(x=>+x.parts||0)), have=new Set(ps.map(x=>+x.part)); for(let i=1;i<=n;i++) if(!have.has(i)){ rows.push([ps[0],[`連續劇情缺第 ${i} 段(被刪掉或還在待審)`]]); break } }
@@ -490,70 +467,12 @@ function chkHTML(){ if(!CHK) return ""; const {rows,by,total}=CHK;
     <ul class="chkl">${rows.slice(0,60).map(([sn,w])=>`<li><button class="mbtn" data-chk="${esc(sn.code)}">看這段</button><b>${esc(TYPES[sn.type]?.n||sn.type)}・${esc(mb(sn.member)?.n||pairName(sn.pair||"all"))}</b> ${esc(String(sn.sc||"").slice(0,24))}<br><small>${w.map(esc).join(";")}</small></li>`).join("")}</ul>
     ${rows.length>60?`<p class="mnote">只列出前 60 個。</p>`:""}`:`<p class="mnote">全部沒問題。</p>`}</div>` }
 function libHTML(){ const list=LIBLIST=lib().filter(x=>(!fM||x.member===fM||(x.pair||"").includes(fM))&&(!fT||x.type===fT)&&(!fS||(fS==="__auto"?x.status==="auto":x.stage===fS))&&(!fQ||JSON.stringify(x.nodes).includes(fQ)||String(x.sc).includes(fQ))).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-  return libIO()+`<div class="mrow"><button class="mbtn" id="mkCheck">全庫檢查</button><span class="mnote">匯入一批片段之後,掃一遍整個內容庫的格式與分支。</span></div>${chkHTML()}<div class="mrow"><button class="mbtn" id="mkTl">時間線檢查</button><span class="mnote">找出寫到舊時間線(2015 年開始、2017 年 7 月出道)的片段。</span></div>${tlHTML()}<div class="mrow"><select id="fM"><option value="">全部成員</option>${MB.map(m=>`<option value="${m.id}" ${fM===m.id?"selected":""}>${m.n}</option>`).join("")}</select>
+  return libIO()+`<div class="mrow"><button class="mbtn" id="mkCheck">全庫檢查</button><span class="mnote">匯入一批片段之後,掃一遍整個內容庫的格式與分支。</span></div>${chkHTML()}<div class="mrow"><select id="fM"><option value="">全部成員</option>${MB.map(m=>`<option value="${m.id}" ${fM===m.id?"selected":""}>${m.n}</option>`).join("")}</select>
     <select id="fT"><option value="">全部種類</option>${Object.entries(TYPES).map(([k,t])=>`<option value="${k}" ${fT===k?"selected":""}>${t.n}</option>`).join("")}</select>
     <select id="fS"><option value="">全部階段</option>${STAGES.map(s=>`<option ${fS===s?"selected":""}>${s}</option>`).join("")}<option value="__auto" ${fS==="__auto"?"selected":""}>只看未審</option></select>
     <input type="text" id="fQ" value="${esc(fQ)}" placeholder="搜尋台詞" class="grow"></div>
     <div class="mrow" style="justify-content:space-between"><p class="mnote">內容庫共 ${lib().length} 個,符合條件 ${list.length} 個${list.length>40?",只顯示最新 40 個":""}。</p>${(()=>{const u=list.filter(x=>x.status==="auto").length; return u?`<button class="mbtn pri" id="okAuto" ${BULK?"disabled":""}>一鍵通過:${fM||fT||fS&&fS!=="__auto"||fQ?"符合條件的":""}未審 ${u} 個全部標為審過</button>`:""})()}</div>
     ${list.slice(0,40).map(sn=>cardHTML(sn,"lib")).join("")||`<p class="mempty">還沒有內容。</p>`}` }
-function heat(n,t){const r=Math.min(1,n/t);return `--h:${Math.round(r*100)}%`}
-let CP="";   // 覆蓋率看哪個時期("" = 全部)
-const tgtOf=(k,st,pal)=>{ if(!CP) return pal?TYPES[k].target*(pal==="all"?5:1):TYPES[k].target; const pi=PERIODS.indexOf(CP); return Math.round(TYPES[k].target*(pal?(pal==="all"?5:1)*PW.pair[pi]:PW[st][pi])) };
-/* 覆蓋率:改版 1.0 的新種類(活動、隨口、深夜、里程碑) */
-function cover10(L){ let h="", tot=0, done=0; const add=(n,tg)=>{ tot+=tg; done+=Math.min(n,tg) };
-  const by={}; for(const x of L){ const k=x.type==="overhear"?`o|${opairOf(x)}|${DY.ovhGrp(x.room)}`:x.type==="act"?`a|${x.act}|${x.member}|${x.band||""}`:x.type==="casual"?`c|${x.member}|${x.ca}|${x.band}`:x.type==="night"?`n|${x.member}|${x.nk}|${x.band}`:x.type==="event"?`e|${x.ev}`:""; if(k) by[k]=(by[k]||0)+1 }
-  const cell=(n,tg)=>`<td><span class="cell" style="${heat(n,tg)}">${n}/${tg}</span></td>`, na=`<td class="na">—</td>`;
-  h+=`<h3>日常活動(活動 × 成員 × 關係段落;★ 1.0 第一批,灰色要等 1.1 的背景)</h3><p class="mnote">專屬活動每格 4 版、由長對話劇本對話寫;通用活動每格 2 版;全員版另外算。</p><div class="mtbl"><table class="t10"><thead><tr><th rowspan="2">活動</th>${MB.map(m=>`<th colspan="3" style="color:${m.c}">${m.n}</th>`).join("")}<th rowspan="2">全員</th></tr><tr>${MB.map(()=>"<th>A</th><th>B</th><th>C</th>").join("")}</tr></thead><tbody>`;
-  for(const [ak,a] of Object.entries(DY.ACTS)){ h+=`<tr class="${a.later?"later":""}"><td class="nm">${a.first?"★ ":""}${esc(a.n)}${a.who?`<small>${mb(a.who).n}專屬</small>`:""}</td>`;
-    for(const m of MB) for(const b of ["A","B","C"]){ if((a.who&&a.who!==m.id)||!DY.actBands(ak).includes(b)){ h+=na; continue } const n=by[`a|${ak}|${m.id}|${b}`]||0, tg=a.who?4:TYPES.act.target; add(n,tg); h+=cell(n,tg) }
-    if(a.who||!a.allv) h+=na; else { const n=by[`a|${ak}|all|`]||0; add(n,a.allv); h+=cell(n,a.allv) }
-    h+="</tr>" }
-  h+=`</tbody></table></div><h3>隨口互動(成員 × 動作 × 關係段落;公司、宿舍、外面合計)</h3><div class="mtbl"><table><thead><tr><th>成員</th><th>動作</th><th>A</th><th>B</th><th>C</th></tr></thead><tbody>`;
-  for(const m of MB) for(const ca of DY.CA_NOW){ h+=`<tr><td style="color:${m.c}">${m.n}</td><td>${DY.CA[ca].n}</td>`+["A","B","C"].map(b=>{ if(bandTop(b)<DY.rank(DY.CA[ca].gate)) return na;
-      const n=by[`c|${m.id}|${ca}|${b}`]||0, tg=TYPES.casual.target*3; add(n,tg); return cell(n,tg) }).join("")+"</tr>" }
-  h+=`</tbody></table></div><h3>深夜(成員 × 種類 × 關係段落)</h3><div class="mtbl"><table><thead><tr><th>成員</th><th>種類</th><th>A</th><th>B</th><th>C</th></tr></thead><tbody>`;
-  for(const m of MB) for(const nk of Object.keys(DY.NK)){ h+=`<tr><td style="color:${m.c}">${m.n}</td><td>${DY.NK[nk].n}</td>`+["A","B","C"].map(b=>{ const n=by[`n|${m.id}|${nk}|${b}`]||0, tg=TYPES.night.target; add(n,tg); return cell(n,tg) }).join("")+"</tr>" }
-  h+=`</tbody></table></div><h3>成員之間(旁聽;兩人 × 地點)</h3><p class="mnote">內容庫還沒有的組合,遊戲會先用內建的版本。</p><div class="mtbl"><table><thead><tr><th>組合</th>${Object.values(DY.OVH_GRP).map(g=>`<th>${g.n}</th>`).join("")}</tr></thead><tbody>`;
-  for(const pr of OPAIRS){ h+=`<tr><td>${pairName(pr)}</td>`+Object.keys(DY.OVH_GRP).map(g=>{ const n=by[`o|${pr}|${g}`]||0, tg=DY.OVH_T[g]; add(n,tg); return cell(n,tg) }).join("")+"</tr>" }
-  h+=`</tbody></table></div><h3>里程碑事件(長對話劇本對話寫)</h3><div class="mtbl"><table><thead><tr><th>事件</th><th>時間</th><th>版本</th></tr></thead><tbody>`
-    +Object.entries(DY.MILESTONES).map(([k,x])=>{ const n=by[`e|${k}`]||0; add(n,1); return `<tr><td>${esc(x.n)}</td><td>${x.date}</td><td><span class="cell" style="${heat(n,1)}">${n}/1</span></td></tr>` }).join("")+`</tbody></table></div>`;
-  return {h,tot,done} }
-function coverHTML(){ const L=lib().filter(x=>!CP||x.period===CP), cnt={}; for(const x of L){const k=cellKey(x); cnt[k]=(cnt[k]||0)+1} let total=0,done=0;
-  let h=`<div class="mchips">${["",...PERIODS].map(p=>`<button class="mchip${CP===p?" on":""}" data-cp="${p}">${p||"全部時期"}</button>`).join("")}</div><h3>單人片段(成員 × 關係階段 × 種類${CP?"・"+CP:""})</h3><div class="mtbl"><table><thead><tr><th>成員</th><th>階段</th>${SINGLE_TYPES.map(k=>`<th>${TYPES[k].n}</th>`).join("")}</tr></thead><tbody>`;
-  for(const m of MB) for(const s of STAGES){ h+=`<tr><td style="color:${m.c}">${m.n}</td><td>${s}</td>`+SINGLE_TYPES.map(k=>{const n=cnt[k+"|"+m.id+"|"+s]||0,t=tgtOf(k,s); total+=t; done+=Math.min(n,t);
-      return `<td><span class="cell" style="${heat(n,t)}">${n}/${t}</span></td>`}).join("")+`</tr>` }
-  h+=`</tbody></table></div><h3>雙人與全團</h3><div class="mtbl"><table><thead><tr><th>組合</th>${PAIR_TYPES.map(k=>`<th>${TYPES[k].n}</th>`).join("")}</tr></thead><tbody>`;
-  for(const p of PAIRS){ h+=`<tr><td>${pairName(p)}</td>`+PAIR_TYPES.map(k=>{ if(noCell(k,p)) return `<td>—</td>`; const n=cnt[k+"|"+p+"|"]||0,t=tgtOf(k,"",p); total+=t; done+=Math.min(n,t);
-      return `<td><span class="cell" style="${heat(n,t)}">${n}/${t}</span></td>`}).join("")+`</tr>` }
-  h+=`</tbody></table></div><h3>事件劇本(各事件的版本數)</h3><div class="mtbl"><table><thead><tr><th>事件</th><th>版本</th></tr></thead><tbody>`
-    +Object.keys(EVENTS).map(k=>{ const n=L.filter(x=>x.type==="event"&&x.ev===k).length,t=TYPES.event.target; total+=t; done+=Math.min(n,t);
-      return `<tr><td>${EVENTS[k].n}</td><td><span class="cell" style="${heat(n,t)}">${n}/${t}</span></td></tr>` }).join("")
-    +`</tbody></table></div><h3>連續劇情(成員 × 關係階段,以第 1 段計)</h3><div class="mtbl"><table><thead><tr><th>階段</th>${MB.map(m=>`<th style="color:${m.c}">${m.n}</th>`).join("")}</tr></thead><tbody>`
-    +STAGES.map(st=>`<tr><td>${st}</td>`+MB.map(m=>{ const n=L.filter(x=>x.type==="arc"&&x.member===m.id&&x.stage===st&&+x.part===1).length; return `<td>${n}</td>` }).join("")+`</tr>`).join("")
-    +`</tbody></table></div><h3>近況(情境 × 成員,各時期合計)</h3><div class="mtbl"><table><thead><tr><th>情境</th>${MB.map(m=>`<th style="color:${m.c}">${m.n}</th>`).join("")}</tr></thead><tbody>`
-    +Object.keys(SITU).map(k=>`<tr><td>${SITU[k].n}</td>`+MB.map(m=>{ const n=L.filter(x=>x.type==="situ"&&x.req===k&&x.member===m.id).length,t=TYPES.situ.target*SITU[k].per.length; total+=t; done+=Math.min(n,t);
-      return `<td><span class="cell" style="${heat(n,t)}">${n}/${t}</span></td>` }).join("")+`</tr>`).join("");
-  const c10=cover10(lib()); total+=c10.tot; done+=c10.done;
-  return `<div class="mgap"><p class="mnote">整體進度 ${done}/${total}(${Math.round(done/total*100)}%)。改版 1.0 的新種類在最上面。</p><button class="mbtn pri" onclick="window.mkGapCopy?.()">複製缺口摘要</button></div>`+c10.h+`<h3 class="msep">原本的片段</h3>`+h+`</tbody></table></div>` }
-/* 缺口摘要(2026-10-28):給長對話劇本對話看「最缺哪些格」,不用每次匯出整份內容庫 JSON */
-window.mkGapCopy=async()=>{ const L=lib(), cnt={}; for(const x of L){const k=cellKey(x); cnt[k]=(cnt[k]||0)+1}
-  const cells=[]; let total=0,done=0; const add=(label,n,t)=>{ total+=t; done+=Math.min(n,t); if(n<t) cells.push({label,n,t,gap:t-n,r:(t-n)/t}) };
-  for(const m of MB) for(const st of STAGES) for(const k of SINGLE_TYPES) add(`單人・${TYPES[k].n}・${m.n}・${st}`,cnt[k+"|"+m.id+"|"+st]||0,tgtOf(k,st));
-  for(const p of PAIRS) for(const k of PAIR_TYPES) if(!noCell(k,p)) add(p==="all"?`全團・${TYPES[k].n}`:`雙人・${TYPES[k].n}・${pairName(p)}`,cnt[k+"|"+p+"|"]||0,tgtOf(k,"",p));
-  for(const k of Object.keys(EVENTS)) add(`事件・${EVENTS[k].n}`,L.filter(x=>x.type==="event"&&x.ev===k).length,TYPES.event.target);
-  for(const k of Object.keys(SITU)) for(const m of MB) add(`近況・${SITU[k].n}・${m.n}`,L.filter(x=>x.type==="situ"&&x.req===k&&x.member===m.id).length,TYPES.situ.target*SITU[k].per.length);
-  cells.sort((a,b)=>b.r-a.r||b.gap-a.gap);
-  // 改版 1.0:專屬活動與里程碑(長對話負責)、新種類的進度
-  const ex=[]; for(const [ak,a] of Object.entries(DY.ACTS)){ if(!a.who) continue; for(const b of DY.actBands(ak)){ const n=L.filter(x=>x.type==="act"&&x.act===ak&&x.band===b).length; if(n<4) ex.push({label:`${a.first?"★ ":""}${a.n}・${mb(a.who).n}・${b} 段`,n,o:(b==="C"?4:0)+(a.first?0:2)+(a.later?1:0)}) } }
-  ex.sort((a,b)=>a.o-b.o);
-  const ms=Object.entries(DY.MILESTONES).map(([k,x])=>`${x.n} ${L.filter(y=>y.type==="event"&&y.ev===k).length}/1`).join("、");
-  const g10=k=>L.filter(x=>x.type===k).length;
-  const arcs=MB.map(m=>`${m.n}:`+STAGES.map(st=>`${st} ${L.filter(x=>x.type==="arc"&&x.member===m.id&&x.stage===st&&+x.part===1).length}`).join("、")).join("\n");
-  const d=new Date(), txt=`完美女團 內容庫缺口摘要(${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()})\n內容庫 ${L.length} 個片段;整體進度 ${done}/${total}(${Math.round(done/total*100)}%)\n\n最缺的 30 格(現有/目標):\n`
-    +cells.slice(0,30).map(c=>`- ${c.label}:${c.n}/${c.t}`).join("\n")+`\n\n連續劇情(各成員 × 關係階段的第 1 段數量):\n${arcs}\n`
-    +`\n【改版 1.0】專屬活動還缺的格子(每格 4 版;★ 是 1.0 第一批):\n${ex.length?ex.map(c=>`- ${c.label}:${c.n}/4`).join("\n"):"全部完成"}\n里程碑事件:${ms}\n新種類目前數量:隨口互動 ${g10("casual")}、深夜 ${g10("night")}、成員之間 ${g10("overhear")}、日常活動 ${L.filter(x=>x.type==="act"&&!DY.ACTS[x.act]?.who).length}(通用)\n`;
-  const ok=await (window.copyText?copyText(txt):navigator.clipboard?.writeText(txt).then(()=>true,()=>false));
-  toast2(ok?"已複製缺口摘要,可以直接貼給長對話劇本對話":"複製失敗") };
 /* 1.2 第 5 包(2026-11-04):試玩存檔(sandbox.js)——複製一份存檔跳到某一天,正式存檔與雲端都不動 */
 const isoOf=d=>{ const x=dateOf(d); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}` };
 function tryHTML(){ const DD=window.DEBUT_DAY??366, dd=d=>{ const x=dateOf(d), w="日一二三四五六"[x.getDay()]; return `${x.getFullYear()}/${x.getMonth()+1}/${x.getDate()}(${w})` };
@@ -575,14 +494,7 @@ function bind(B){
   const q=s=>B.querySelector(s);
   if(q("#mkExport")){ q("#mkExport").onclick=()=>{ const d=new Date(), name=`完美女團_劇本內容庫_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.json`;
       const blob=new Blob([JSON.stringify({app:"kpop-scripts",version:2,exportedAt:Date.now(),items},null,1)],{type:"application/json"}), u=URL.createObjectURL(blob), a=document.createElement("a");
-      a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); toast2(`已匯出 ${items.length} 個片段`) };
-    q("#mkImport").onclick=()=>q("#mkImportF").click();
-    q("#mkImportF").onchange=async e=>{ const f=e.target.files?.[0]; if(!f) return; let o; try{ o=JSON.parse(await f.text()) }catch(_){ toast2("檔案不是正確的 JSON"); return }
-      const list=(Array.isArray(o)?o:o.items||[]).filter(x=>x?.code&&x?.nodes?.start); if(!list.length){ toast2("檔案裡沒有可用的片段"); return }
-      if(!confirm(`匯入 ${list.length} 個片段?同代號的會被覆蓋。`)) return; 
-      const old=new Map(items.map(x=>[x.code,x])), n=await bulkIn(list.map(it=>{ const o=old.get(it.code); return {...(o||{}),...it,status:it.status||o?.status||"ok"} }));
-      toast2(`已匯入 ${n} 個片段,遊戲裡馬上看得到`+(syAuth()?",正在背景同步到雲端…":"(登入雲端後會自動上傳)"));
-      if(syAuth()) spFlush().then(left=>toast2(left?`還有 ${left} 個片段沒同步,之後會自動再傳`:`${n} 個片段都同步到雲端了`)).catch(e=>window.logErr?.("劇情上傳",e)) } }
+      a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); toast2(`已匯出 ${items.length} 個片段`) }; }
   if(q("#okAll")) q("#okAll").onclick=()=>okMany(reviewQ_().filter(x=>!analyse(x).warn.length),"已收入內容庫");
   if(q("#okAuto")) q("#okAuto").onclick=()=>{ const u=LIBLIST.filter(x=>x.status==="auto"); if(u.length>20&&!confirm(`把 ${u.length} 個未審片段全部標為審過?`)) return; okMany(u,"已標為審過") };
   B.querySelectorAll(".mcardx").forEach(card=>{ const code=card.dataset.code, get=()=>items.find(x=>x.code===code);
@@ -594,13 +506,7 @@ function bind(B){
   if(q("#fQ")){ q("#fQ").onchange=e=>{fQ=e.target.value.trim();renderAll()} }
   if(q("#mkCheck")) q("#mkCheck").onclick=()=>{ CHK=libCheck(); renderAll() };
   if(q("#chkX")) q("#chkX").onclick=()=>{ CHK=null; renderAll() };
-  if(q("#mkTl")) q("#mkTl").onclick=()=>{ TLC=tlCheck(); renderAll() };
-  if(q("#tlX")) q("#tlX").onclick=()=>{ TLC=null; renderAll() };
-  const tlLib=()=>(TLC?.rows||[]).map(([sn])=>sn).filter(sn=>sn.status==="ok"||sn.status==="auto");
-  if(q("#tlHoldAll")) q("#tlHoldAll").onclick=()=>{ if(confirm(`停用 ${tlLib().length} 個片段(移回待審)?`)) tlHold(tlLib()) };
-  B.querySelectorAll("[data-tlhold]").forEach(b=>b.onclick=()=>{ const sn=items.find(x=>x.code===b.dataset.tlhold); if(sn) tlHold([sn]) });
   B.querySelectorAll("[data-chk]").forEach(b=>b.onclick=()=>{ const sn=lib().find(x=>x.code===b.dataset.chk); if(!sn) return; fM="";fT="";fS=""; fQ=String(sn.sc||"").slice(0,14); renderAll() });
-  B.querySelectorAll("[data-cp]").forEach(b=>b.onclick=()=>{CP=b.dataset.cp;renderAll()});
   B.querySelectorAll("[data-sbx]").forEach(b=>b.onclick=()=>{ const n=b.dataset.sbxn; if(!confirm(`用試玩存檔跳到「${n}」?正式存檔不會被動到。`)) return; const r=window.sandboxEnter?.(+b.dataset.sbx,n); if(r&&!r.ok) toast2(r.msg) });
   if(q("#sbxGo")) q("#sbxGo").onclick=()=>{ const v=q("#sbxDate").value; if(!v) return; const [y,m,d]=v.split("-").map(Number), day=Math.round((new Date(y,m-1,d)-dateOf(0))/864e5); if(day<0){ toast2("要選 2016/1/13 以後"); return }
     if(!confirm(`用試玩存檔跳到 ${v}?正式存檔不會被動到。`)) return; const r=window.sandboxEnter?.(day,v); if(r&&!r.ok) toast2(r.msg) };
@@ -612,6 +518,14 @@ function bind(B){
     q("#keyDel").onclick=()=>{localStorage.removeItem(KEY_K);renderAll();toast2("金鑰已清除")};
     q("#keyTest").onclick=async()=>{saveK(); const st=q("#keyStatus"); st.textContent="測試中…"; try{ st.textContent=`連線成功,使用 ${await testKey()}。` }catch(e){st.textContent=ERR[e?.code]||"測試失敗。"}} }
 }
+/* 匯入劇情更新(2026-12-29:從製作者模式搬到選單):同代號的會被覆蓋,遊戲裡馬上看得到,登入時背景同步到雲端 */
+(()=>{ const inp=$("#mkImportF"), btn=$("#mkImport"); if(!inp) return; if(btn) btn.onclick=()=>inp.click();
+  inp.onchange=async e=>{ const f=e.target.files?.[0]; if(!f) return; let o; try{ o=JSON.parse(await f.text()) }catch(_){ toast2("檔案不是正確的 JSON"); return } finally{ inp.value="" }
+    const list=(Array.isArray(o)?o:o.items||[]).filter(x=>x?.code&&x?.nodes?.start); if(!list.length){ toast2("檔案裡沒有可用的片段"); return }
+    if(!confirm(`匯入 ${list.length} 個片段?同代號的會被覆蓋。`)) return; await itemsReady;
+    const old=new Map(items.map(x=>[x.code,x])), n=await bulkIn(list.map(it=>{ const o=old.get(it.code); return {...(o||{}),...it,status:it.status||o?.status||"ok"} }));
+    toast2(`已匯入 ${n} 個片段,遊戲裡馬上看得到`+(syAuth()?",正在背景同步到雲端…":"(登入雲端後會自動上傳)"));
+    if(syAuth()) spFlush().then(left=>toast2(left?`還有 ${left} 個片段沒同步,之後會自動再傳`:`${n} 個片段都同步到雲端了`)).catch(e=>window.logErr?.("劇情上傳",e)) } })();
 function edit(sn){ const {nodes,sc,at,sl,who,w,cd}=sn; const d=$("#mkDlg");
   d.innerHTML=`<div class="mdlg"><h3>編輯片段</h3><p class="mnote">直接修改台詞、選項或節點,存檔前會檢查格式。台詞格式是 [說話者, 台詞, 表情]。</p>
     <textarea id="ej">${esc(JSON.stringify({sc,at,sl,who,w,cd,nodes},null,2))}</textarea>

@@ -150,3 +150,19 @@
 .rpf p{margin:0;font:500 max(calc(.95*var(--u)),11px)/1.6 var(--sans);opacity:.8}
 .rcmp-foot .frow{flex:none}
 .rcmp-foot>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* 製作工具(2026-12-29):內容改由 Claude 製作,這些按鈕平常不顯示;連點選單的版本號 7 下打開(game.js 的 setTools)。只是不顯示,頁面腳本照樣能按 */
+html:not(.tools) .mkonly{display:none!important}
+.pst-k i{font-style:normal}
+#verNote{-webkit-user-select:none;user-select:none}
+/* 造型室標題列(2026-12-29 修):手機上搜尋框和離開鍵把「衣櫃、髮型・髮色」擠到寬度 0,看不到也點不到。
+   分頁要完整留著,省掉英文小標,剩下的才給搜尋框 */
+@container (max-width:899px){
+  #facility .fac-head:has([data-ft="closet"]:not([hidden])){gap:calc(1.2*var(--u))}
+  #facility .fac-head:has([data-ft="closet"]:not([hidden])) .fac-title small{display:none}
+  #facility .fac-head:has([data-ft="closet"]:not([hidden])) .fac-title b{letter-spacing:.06em;white-space:nowrap;font-size:calc(2.3*var(--u))}
+  #facility .fac-tabs:has([data-ft="closet"]:not([hidden])){flex:none;overflow:visible;-webkit-mask-image:none;mask-image:none}
+  #facility .fac-tabs [data-ft="closet"],#facility .fac-tabs [data-ft="hair"]{min-height:40px}
+  #facility .wfind{flex:1 1 0}
+  #facility .wfind input{padding-left:calc(1.2*var(--u))}
+}
