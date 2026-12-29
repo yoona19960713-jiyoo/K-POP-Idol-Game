@@ -1,0 +1,503 @@
+{
+ "app": "kpop-clothes",
+ "items": [
+  {
+   "kind": "look",
+   "code": "LOOK-B261229C-01",
+   "type": "group",
+   "target": "",
+   "occasion": "頒獎典禮",
+   "seasons": [],
+   "name": "銀線與黑珠",
+   "concept": "最後一個音停下來以後，還有珠子在輕輕地響。黑色和銀色，五個人身上都有一條會晃的線。",
+   "base": "A black and silver couture awards-night set: matte black satin and velvet, strands of small black beads that sway, fine silver chains that follow the lines of the body, no lettering.",
+   "attrs": {
+    "sweet": 2,
+    "pure": 0,
+    "lively": 1,
+    "fancy": -2,
+    "retro": 0
+   },
+   "tags": [
+    "頒獎典禮",
+    "黑銀",
+    "珠串",
+    "金屬鍊",
+    "高級訂製"
+   ],
+   "rarity": "R",
+   "pose": "hipone",
+   "notes": "Claude 批次設計;髮型是第一組新髮型",
+   "source": "使用者 12/29 決定卡:40 張全部畫",
+   "members": {
+    "ys": {
+     "outfit": "A floor-length matte black satin gown with a high neck, long fitted sleeves and a clean column skirt that opens into soft fluid folds below the knee, fully lined. Five fine silver chains fall from the left shoulder across the bodice to the right hip at different lengths, each holding a few tiny black beads like notes on a staff. A narrow silver belt. Black pointed heels. Long silver needle earrings. Hidden touch: one bead among the black ones is violet glass.",
+     "twist": "肩膀垂下五條長短不一的銀鍊，拉開來看是一行五線譜。"
+    },
+    "tr": {
+     "outfit": "A cropped black wool-satin tailored jacket with sharp shoulders and a single silver clasp, over a black high-neck fitted top tucked into high-waisted black wide trousers with a satin side stripe. The right shoulder alone is covered in a heavy epaulette of black bead strands that hang to the elbow. Black leather boots with silver heels. A thick silver chain bracelet and silver ear cuffs. Hidden touch: a thin line of dark-red beads runs hidden among the black strands.",
+     "twist": "只有右邊肩膀掛滿黑珠，她說左邊要留給麥克風。"
+    },
+    "hy": {
+     "outfit": "A silver-gray gown with a high rounded neckline, softly draped short sleeves and a long layered chiffon skirt over a solid opaque silver satin lining that reaches the ankles. Hundreds of tiny clear and black beads gather at the hem and thin out upward like raindrops on a window. A slim black velvet ribbon marks the waist. Silver satin heels with an ankle strap. Small crystal drop earrings. Hidden touch: the lowest bead at the center front is champagne gold.",
+     "twist": "裙襬的珠子像剛下完雨，走一步掉一滴。"
+    },
+    "he": {
+     "outfit": "A black velvet knee-length dress with a rounded high neckline, short puffed sleeves, a fitted fully lined bodice and a full skirt held out by a black tulle underskirt. A double row of round silver beads circles the neckline like a necklace sewn in place, and one short silver chain with a black bead hangs at the back waist. Opaque black tights and black satin heels with silver buckles. Pearl and silver earrings. Hidden touch: a single coral bead is hidden among the silver ones.",
+     "twist": "領口的銀珠一共十九顆，她每次緊張就從頭數。"
+    },
+    "hr": {
+     "outfit": "A black satin tailored waistcoat with a high V neckline over a black sleeveless mock-neck top, and matching black tailored shorts to mid-thigh with sharp pleats. Three silver chains of different thickness hang around the waist like loose belts, with small black beads at the ends. A long black satin tailcoat panel falls from the back of the waist to the calf. Opaque black tights and black patent lace-up boots. Silver hoops. Hidden touch: one chain ends in a tiny green bead.",
+     "twist": "腰上的銀鍊是她自己扣的，扣錯一格，結果比較好看。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229C-02",
+   "type": "group",
+   "target": "",
+   "occasion": "打歌舞台",
+   "seasons": [],
+   "name": "月下的衣帶",
+   "concept": "衣帶打了一個只有自己解得開的結。月亮升到舞台上面，雲從裙襬慢慢走過去。",
+   "base": "A modern stage reinterpretation of hanbok in ink black, ivory and vermilion: crossed white-edged collars, long tied ribbons, tassel pendants, and pale moon and cloud embroidery, no lettering.",
+   "attrs": {
+    "sweet": 1,
+    "pure": 0,
+    "lively": 0,
+    "fancy": -2,
+    "retro": -1
+   },
+   "tags": [
+    "韓服",
+    "月亮",
+    "衣帶",
+    "墨黑",
+    "朱紅",
+    "傳統"
+   ],
+   "rarity": "R",
+   "pose": "stand",
+   "notes": "Claude 批次設計;髮型是第一組新髮型",
+   "source": "使用者 12/29 決定卡:40 張全部畫",
+   "members": {
+    "ys": {
+     "outfit": "An ink-black short jeogori-style jacket with a crossed collar edged in crisp white and gently curved sleeves, tied at the front with one very long violet ribbon that falls to the knee. A high-waisted ink-black long skirt with deep soft pleats, fully lined, ends at the ankles with one tall pale-silver cloud embroidered at the hem. Ivory pointed flat boots. A silver tassel pendant at the waist. Silver earrings. Hidden touch: phases of the moon run along the violet ribbon.",
+     "twist": "後面的長衣帶是夜空的紫色，繡著從新月到滿月。"
+    },
+    "tr": {
+     "outfit": "A vermilion red cropped jeogori-style jacket with a crossed black collar with a thin white edge, structured shoulders and straight sleeves cuffed in black, tied with a short flat black ribbon. High-waisted ink-black wide trousers in heavy satin with sharp front pleats. A broad black sash with a long black tassel pendant hanging at one hip. Black leather boots. A silver ear cuff. Hidden touch: a thin crescent moon is stitched in black thread on the black sash.",
+     "twist": "掛飾的流蘇是黑色的，轉身的時候會慢半拍。"
+    },
+    "hy": {
+     "outfit": "An ivory silk short jeogori-style jacket with a crossed white collar, softly rounded sleeves and a pale champagne ribbon tied in a long loop. A full high-waisted skirt of layered ivory organza over a solid opaque ivory lining falls to the ankles, with faint gray clouds embroidered on an inner layer. Ivory satin flat shoes with curved toes. A small pearl tassel pendant at the waist. Pearl earrings. Hidden touch: a tiny crane in gold thread flies between two clouds.",
+     "twist": "裙子一共四層，雲只繡在第三層。"
+    },
+    "he": {
+     "outfit": "An apricot-red short jeogori-style jacket with a crossed white-edged collar and softly full sleeves gathered at the cuffs, tied at the chest with a wide ivory ribbon in a large rounded bow. A high-waisted ivory long skirt with fine pleats, fully lined, reaches the ankles with a band of small vermilion flowers near the hem. Ivory flat shoes with red edging. A coral tassel pendant at the waist. Small gold earrings. Hidden touch: a round full moon in gold thread sits at the center of the bow.",
+     "twist": "胸前的結打成月亮的形狀，她練了一個下午。"
+    },
+    "hr": {
+     "outfit": "An ivory sleeveless long vest in the style of a jeonbok, open at the sides, with ink-black edging, over an ivory crossed-collar top with sleeves bound at the wrists by black wrist wraps. Ink-black roomy trousers gathered into black ankle boots. A long vermilion cloth sash is wound twice around the waist with the ends hanging to the knee. A green tassel pendant. Small silver hoops. Hidden touch: a rabbit from the moon is embroidered in white on the back hem of the vest.",
+     "twist": "腰上的紅布帶是從大家的衣帶剪下來接的，一共五段。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229C-03",
+   "type": "group",
+   "target": "",
+   "occasion": "打歌舞台",
+   "seasons": [],
+   "name": "第一節課遲到",
+   "concept": "五個人一起遲到，在走廊上排成一排。白襯衫和墨綠領帶是一樣的，穿錯的地方每個人都不一樣。",
+   "base": "An adult K-pop group's preppy stage set: crisp white shirts, bottle-green ties with a thin cream stripe, gray wool and cream knit, each member styling it a little wrong, no crests or lettering.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -1,
+    "lively": -2,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "學院",
+    "校園",
+    "領帶",
+    "墨綠",
+    "百褶",
+    "清爽"
+   ],
+   "rarity": "R",
+   "pose": "peace",
+   "notes": "Claude 批次設計;髮型是第一組新髮型",
+   "source": "使用者 12/29 決定卡:40 張全部畫",
+   "members": {
+    "ys": {
+     "outfit": "A crisp white poplin shirt buttoned to the collar with a neatly tied bottle-green tie with one thin cream stripe, under a fitted charcoal waist-length jacket with four silver buttons. A long bottle-green pleated skirt falls to mid-calf, fully lined. Black opaque tights and polished black oxford shoes. A slim silver watch. Small silver studs. Hidden touch: a blank little brass name plate is pinned upside down on the jacket pocket with a violet thread.",
+     "twist": "名牌別反了，背面寫的是大家的早餐。"
+    },
+    "tr": {
+     "outfit": "An oversized gray wool blazer with sleeves pushed to the elbows, over a white cotton shirt with the collar open one button and a loosely knotted bottle-green tie, a solid white tee beneath at the collarbones. Straight dark-gray wool trousers sit on a black belt and break over heavy black derby shoes. A steel chain at the belt loop. Silver ear cuffs. Hidden touch: a red guitar-pick-shaped patch is sewn on the inside of the tie's tail.",
+     "twist": "領帶鬆到第三顆釦子，她說這樣才唱得上去。"
+    },
+    "hy": {
+     "outfit": "A cream cable-knit sweater vest with a bottle-green stripe at the V neck, over a white shirt with softly puffed long sleeves and a narrow bottle-green ribbon tie. A light-gray pleated skirt to just below the knee, fully lined. One white knee-high sock and one pale-blue knee-high sock with brown leather penny loafers. A slim leather bracelet. Pearl studs. Hidden touch: a tiny swan is embroidered in cream near the vest hem.",
+     "twist": "兩隻襪子不是同一雙，她到第三節課才發現。"
+    },
+    "he": {
+     "outfit": "A butter-cream fine-wool cardigan buttoned one hole off so the hem sits slightly uneven, over a white round-collar shirt with a short bottle-green tie. A green and cream plaid A-line skirt ends just above the knee over built-in shorts, fully lined. Cream opaque tights and dark brown T-strap shoes. A thin gold bracelet. Small gold heart earrings. Hidden touch: a coral cookie-shaped button replaces the last one on the cardigan.",
+     "twist": "開衫的釦子從第一顆就扣錯，最後多一個洞。"
+    },
+    "hr": {
+     "outfit": "A short-sleeved white shirt worn untucked and open over a solid white tee that covers the waist, bottle-green tie wound around one wrist like a bracelet. A charcoal blazer is tied around the hips by its sleeves over gray wool tailored shorts to just above the knee. White crew socks with two green stripes and green canvas sneakers. A lime cord bracelet. Tiny silver hoops. Hidden touch: a bandage-shaped patch with a smiling orange is sewn on the shorts.",
+     "twist": "外套綁在腰上，領帶纏在手腕，書包忘在公車上。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229C-04",
+   "type": "group",
+   "target": "",
+   "occasion": "打歌舞台",
+   "seasons": [],
+   "name": "山頂集合",
+   "concept": "說好山頂見，結果五個人從五條路上來。防風外套的顏色一人一個，遠遠就認得出來。",
+   "base": "A mountain-gear stage set: oversized technical windbreakers and fleece in one bold color per member, black and gray bases, climbing-cord details, webbing belts and chunky trail shoes, no logos.",
+   "attrs": {
+    "sweet": 1,
+    "pure": 1,
+    "lively": -2,
+    "fancy": 1,
+    "retro": 1
+   },
+   "tags": [
+    "機能",
+    "登山",
+    "防風外套",
+    "運動風",
+    "活力"
+   ],
+   "rarity": "R",
+   "pose": "hipone",
+   "notes": "Claude 批次設計;髮型是第一組新髮型",
+   "source": "使用者 12/29 決定卡:40 張全部畫",
+   "members": {
+    "ys": {
+     "outfit": "An oversized violet-gray technical windbreaker with a high collar, black taped seams and an adjustable cord hem, worn half zipped over a black fitted mock-neck top. A long straight black nylon skirt with a two-way side zip kept closed, fully lined, falls to the ankles with a webbing belt. Black chunky trail shoes with violet laces and gray wool socks. A silver carabiner at the belt. Small silver hoops. Hidden touch: contour lines of a mountain are printed faintly on the jacket lining.",
+     "twist": "路線圖縫在外套內側，紅點是她算好的休息站。"
+    },
+    "tr": {
+     "outfit": "A bold red oversized technical windbreaker with a black yoke, a stand collar left open and big chest pockets, over a black heavyweight tee. Black cargo climbing trousers with articulated knees, adjustable ankle straps and a gray webbing belt. Black and red chunky hiking boots. Black fingerless grip gloves. A length of red climbing cord clipped to the hip. Silver ear cuffs. Hidden touch: a winding mountain-road line in reflective silver tape runs across the back and one sleeve.",
+     "twist": "外套背後的反光條，燈一打就是一條山路。"
+    },
+    "hy": {
+     "outfit": "An ice-blue deep-pile fleece vest with a white nylon chest panel and a high collar, worn over a fitted white long-sleeved technical top with thumb loops. White pleated sporty culottes to just above the knee with built-in shorts and a pale-blue webbing belt. White ribbed knee socks and pale-gray trail shoes with ice-blue laces. A small white hip pack. Pearl studs. Hidden touch: a tiny white pebble-shaped button closes the fleece pocket.",
+     "twist": "抓絨背心的口袋裡，有一顆在山腳撿的白石頭。"
+    },
+    "he": {
+     "outfit": "A cropped coral deep-pile fleece jacket with cream nylon pockets and a cream zip, ending at the waist over a cream ribbed long top tucked in. Wide khaki utility trousers with deep pleats, four flap pockets and a coral webbing belt with a round buckle. Cream and brown hiking boots with coral laces and thick cream socks. A braided cord bracelet. Small gold studs. Hidden touch: a wrapped candy is embroidered peeking from one trouser pocket.",
+     "twist": "她的口袋最多，每一個都裝了別人的點心。"
+    },
+    "hr": {
+     "outfit": "An oversized lime-green technical windbreaker with a gray hem and hood lying flat on the back, open over a light-gray athletic tee. Dark-gray running shorts to mid-thigh over black opaque cycling tights that reach the knee. A bright orange webbing belt with a plastic clip. Long gray sports socks and chunky lime and white trail runners. A whistle-shaped orange zipper pull. A braided green bracelet. Hidden touch: five tiny flags in five colors are embroidered in a row on the chest.",
+     "twist": "她最先到，所以在外套上別了五根小旗子。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229C-05",
+   "type": "group",
+   "target": "",
+   "occasion": "打歌舞台",
+   "seasons": [],
+   "name": "謝幕以後",
+   "concept": "幕放下來以後，舞鞋換了一半，外套先披上。芭蕾的紗和運動服的拉鍊混在一起，掌聲還沒停。",
+   "base": "A ballet-meets-sportswear stage set: wrap knits, soft tulle over opaque linings, track jackets with side stripes, leg warmers and satin ribbons in black, gray, blush, cream and mint, no logos.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -1,
+    "lively": 0,
+    "fancy": 0,
+    "retro": 0
+   },
+   "tags": [
+    "芭蕾",
+    "運動風",
+    "紗裙",
+    "腿套",
+    "緞帶"
+   ],
+   "rarity": "R",
+   "pose": "clasp",
+   "notes": "Claude 批次設計;髮型是第一組新髮型",
+   "source": "使用者 12/29 決定卡:40 張全部畫",
+   "members": {
+    "ys": {
+     "outfit": "A black fine-knit ballet wrap top with long sleeves and a high V neckline over a black inner layer that covers the chest to the collarbones, tied at the side waist. A long black tulle skirt over a solid black satin lining falls to mid-calf. A charcoal track jacket with violet side stripes is draped over her shoulders. Black opaque tights and black satin ballet flats with long ribbons crossed at the ankles. Silver studs. Hidden touch: a single violet petal is embroidered on the cuff of the wrap top.",
+     "twist": "運動外套只披著，袖子裡塞著謝幕時收到的花籤。"
+    },
+    "tr": {
+     "outfit": "A cropped heather-gray sweatshirt with a cut wide neckline sitting at the collarbones, over a long black ribbed tank that covers the waist. Loose black satin track trousers with a white side stripe, with slouchy dark-red leg warmers pulled on over the trousers from the knee to the ankle. White split-color leather sneakers with satin laces. A black cord bracelet. Silver hoops. Hidden touch: a worn satin ribbon is braided through the drawcord.",
+     "twist": "腿套故意套在褲子外面，走路有風。"
+    },
+    "hy": {
+     "outfit": "A pale blush ballet wrap cardigan over a white leotard-style top with a high rounded neckline, tied with a thin ribbon at the waist. A white layered tulle skirt over an opaque white satin lining ends just below the knee. White opaque tights and blush satin sneakers shaped like ballet shoes, with satin ribbons wound seven times up to the calf. A light-gray zip jacket is tied around her hips. Pearl studs. Hidden touch: a small swan feather is embroidered at the wrap edge.",
+     "twist": "緞帶纏到第七圈，是她小時候老師教的圈數。"
+    },
+    "he": {
+     "outfit": "A cream ribbed knit dress with a rounded high neckline, long sleeves, a fitted waist and a softly flared skirt to the knee, fully lined. A coral satin ribbon belt ties at the back. Slouchy coral knit leg warmers over cream opaque tights, the left one slightly longer, with cream leather ballet sneakers. A cropped cream track top with coral piping is worn open over the dress. Pearl earrings. Hidden touch: a tiny knitting needle charm hangs from the belt.",
+     "twist": "腿套是她自己織的，左邊比右邊長兩公分。"
+    },
+    "hr": {
+     "outfit": "A white zip track jacket with mint stripes down the sleeves and a stand collar, zipped to the collarbones. A short mint tulle overskirt is worn over mint athletic shorts to mid-thigh, fully opaque and lined. Gray slouchy leg warmers and white running shoes laced with wide mint satin ribbons tied in bows. White opaque cycling tights reach the knee. An orange cord bracelet. Tiny silver hoops. Hidden touch: a small running figure in ballet pose is embroidered on the pocket.",
+     "twist": "球鞋綁緞帶，她說這樣跑比較快。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229C-06",
+   "type": "group",
+   "target": "",
+   "occasion": "打歌舞台",
+   "seasons": [],
+   "name": "鉚釘心跳",
+   "concept": "把耳朵貼在胸口，聽得到一整排金屬在跳。三條腰帶、一雙長靴，看起來很兇，其實圖案是愛心和星星。",
+   "base": "A studded leather stage set: supple black and wine leather, layered studded belts, eyelet-covered boots, with playful stud patterns such as a heartbeat line, stars and hearts, no lettering.",
+   "attrs": {
+    "sweet": 2,
+    "pure": 1,
+    "lively": -1,
+    "fancy": -1,
+    "retro": 1
+   },
+   "tags": [
+    "皮革",
+    "鉚釘",
+    "腰帶",
+    "長靴",
+    "帥氣"
+   ],
+   "rarity": "R",
+   "pose": "hipone",
+   "notes": "Claude 批次設計;髮型是第一組新髮型",
+   "source": "使用者 12/29 決定卡:40 張全部畫",
+   "members": {
+    "ys": {
+     "outfit": "A black smooth leather sleeveless top with a high neck and princess seams, fully lined, over a long black leather pencil skirt with a closed front seam that reaches mid-calf. Three studded black belts of different widths are layered at the hips, slightly crossed. Black knee boots covered in rows of silver eyelets. Black leather wrist cuffs. Long silver drop earrings. Hidden touch: one stud on the middle belt is a violet stone.",
+     "twist": "三條腰帶的鉚釘數是她的出道日。"
+    },
+    "tr": {
+     "outfit": "A wine-red leather biker jacket, waist length, with an open notched collar and silver zips, over a black ribbed high-neck top tucked in. Small silver studs across the left chest and down the sleeve form a heartbeat line. High-waisted black wide leather-look trousers with two layered studded belts. Black platform boots with silver eyelets. Silver chain necklace and ear cuffs. Hidden touch: the highest peak of the heartbeat is a single red stud.",
+     "twist": "左胸的鉚釘排成心電圖，副歌那一格跳得最高。"
+    },
+    "hy": {
+     "outfit": "A cropped white leather jacket with a small round collar and softly rounded shoulders, closed with silver buttons over a white ribbed top. A light-gray layered tulle skirt over a solid gray satin lining falls just below the knee. Tiny silver star-shaped studs scatter from one shoulder of the jacket to the opposite hem. A narrow white studded belt. White ankle boots with silver eyelets and pale-gray opaque tights. Silver star earrings. Hidden touch: one star stud is champagne gold.",
+     "twist": "鉚釘是小星星，在燈下看起來像流星雨。"
+    },
+    "he": {
+     "outfit": "A fitted black velvet long-sleeved top with a rounded neckline at the collarbones, tucked into a coral leather A-line skirt ending above the knee over built-in shorts, fully lined. A wide black belt with a row of heart-shaped silver studs and a second thin chain belt. Black opaque tights and black knee boots with silver eyelets down the front. A black leather bracelet with one pearl. Pearl earrings. Hidden touch: the center heart stud is rose gold.",
+     "twist": "腰帶上一整排愛心，中間那顆會轉。"
+    },
+    "hr": {
+     "outfit": "A dark-washed denim vest with raw edges and silver studs along the shoulders, buttoned over a black sleeveless athletic top with a high neckline that covers the waist. Black tailored leather-look shorts to mid-thigh with two crossed studded belts. Black opaque tights, slouchy gray socks and heavy black boots covered in silver eyelets. Black fingerless gloves. Silver hoops. Hidden touch: a round orange enamel stud with a tiny green leaf sits on the belt.",
+     "twist": "腰帶上有一顆橘子，是她自己敲上去的。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229D-01",
+   "type": "solo",
+   "target": "ys",
+   "occasion": "日常・外出",
+   "seasons": [
+    "冬"
+   ],
+   "name": "末班車的雨",
+   "concept": "末班車過站的時候，水花會照出整排路燈。深紫長版雨衣，裡面有鋪棉。",
+   "base": "A deep-violet long quilted-lined raincoat for the last bus on a winter night.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 0,
+    "retro": 0
+   },
+   "tags": [
+    "雨天",
+    "外出",
+    "深紫",
+    "長版",
+    "鋪棉",
+    "雨衣"
+   ],
+   "rarity": "R",
+   "pose": "clasp",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:40 張全部畫",
+   "members": {
+    "ys": {
+     "outfit": "A deep-violet matte waterproof raincoat falling to mid-calf, with a storm flap, a high collar standing open below the chin, hidden snaps and a tied belt; its padded gray lining shows at the collar and cuffs. Beneath it a charcoal turtleneck and black wool trousers tucked into tall black rubber boots with a fleece edge. Black knit gloves on both hands. Small silver studs. Hidden touch: the lining is quilted in raindrop shapes with one tiny umbrella among them.",
+     "twist": "內裡的鋪棉車成雨滴的形狀，只有一格是傘。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229D-02",
+   "type": "solo",
+   "target": "tr",
+   "occasion": "日常・外出",
+   "seasons": [
+    "冬"
+   ],
+   "name": "霓虹倒影",
+   "concept": "雨下在霓虹燈上，整條街都是倒過來的字。黑色亮面大衣，紅色雨靴。",
+   "base": "A glossy black rain coat and red rubber boots over a neon-lit wet street mood.",
+   "attrs": {
+    "sweet": 1,
+    "pure": 0,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "雨天",
+    "外出",
+    "黑色",
+    "亮面",
+    "大衣",
+    "紅雨靴"
+   ],
+   "rarity": "R",
+   "pose": "stand",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:40 張全部畫",
+   "members": {
+    "tr": {
+     "outfit": "A glossy black waterproof coat with a straight thigh-length cut, wide lapels, big flap pockets and a thick warm charcoal fleece lining, worn open over a chunky black and gray marled turtleneck sweater. Slim black trousers tucked into bright crimson rubber boots with a gray fleece cuff. Gray wool gloves on both hands. Silver ear cuffs. Hidden touch: a puddle-shaped patch at the back hem reflects light in red and blue.",
+     "twist": "背後下襬有一塊會反光，像踩到的水窪。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229D-03",
+   "type": "solo",
+   "target": "hy",
+   "occasion": "日常・外出",
+   "seasons": [
+    "冬"
+   ],
+   "name": "冬雨的暖簾",
+   "concept": "掀開暖簾，外面的雨聲就變小了。藏青雨斗篷，白色圍巾。",
+   "base": "A navy waterproof cape and a white scarf, like stepping out from under a shop curtain in winter rain.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -2,
+    "lively": 1,
+    "fancy": 0,
+    "retro": 0
+   },
+   "tags": [
+    "雨天",
+    "外出",
+    "藏青",
+    "斗篷",
+    "白圍巾",
+    "和風"
+   ],
+   "rarity": "R",
+   "pose": "clasp",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:40 張全部畫",
+   "members": {
+    "hy": {
+     "outfit": "A navy waterproof wool-blend cape to mid-thigh with a neat stand collar, two wooden toggles and arm slits bound in white; the front hem is split into three soft panels like a shop curtain. Beneath it, a cream thick-knit sweater and a long navy wool skirt to mid-calf over navy fleece-lined rubber boots. A white brushed scarf is looped once, low on the chest. White knit gloves. Pearl studs. Hidden touch: a small white wave crest is stitched on the middle panel.",
+     "twist": "斗篷下襬分成三片，像店門口的暖簾。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229D-04",
+   "type": "solo",
+   "target": "he",
+   "occasion": "日常・外出",
+   "seasons": [
+    "冬"
+   ],
+   "name": "紅豆湯外帶",
+   "concept": "雨太大，紅豆湯她用外套護著走回宿舍，一滴都沒灑。紅豆色雨衣，奶油色毛領。",
+   "base": "A red-bean colored raincoat with a cream plush collar, warm as a takeaway soup.",
+   "attrs": {
+    "sweet": -2,
+    "pure": -2,
+    "lively": 0,
+    "fancy": 0,
+    "retro": 0
+   },
+   "tags": [
+    "雨天",
+    "外出",
+    "紅豆色",
+    "毛領",
+    "雨衣",
+    "奶油色"
+   ],
+   "rarity": "R",
+   "pose": "hipone",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:40 張全部畫",
+   "members": {
+    "he": {
+     "outfit": "A red-bean colored waterproof coat with an A-line shape to the knee, round cream buttons, a detachable cream plush collar resting on the shoulders and a cream fleece lining. Beneath it, a cream high-neck sweater and a brown wool skirt with thick cream opaque tights. Cream rubber boots with a red-bean sole and a fleece cuff. Cream mittens on both hands. Small pearl earrings. Hidden touch: two little white rice-cake balls are embroidered above one pocket.",
+     "twist": "口袋內側有保溫布，剛好放得下一碗。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229D-05",
+   "type": "solo",
+   "target": "hr",
+   "occasion": "日常・外出",
+   "seasons": [
+    "冬"
+   ],
+   "name": "颱風預報員",
+   "concept": "濟州的冬天，雨是橫著下的。黃色漁夫雨衣，裡面是爺爺等級的厚毛衣。",
+   "base": "A yellow fisherman raincoat over a thick sweater for a Jeju winter storm.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -1,
+    "lively": -2,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "雨天",
+    "外出",
+    "黃色",
+    "漁夫雨衣",
+    "厚毛衣",
+    "濟州"
+   ],
+   "rarity": "R",
+   "pose": "point",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:40 張全部畫",
+   "members": {
+    "hr": {
+     "outfit": "A bright yellow waterproof fisherman raincoat, thigh length and boxy, with metal clasps, a wide collar, the hood lying flat on her back and a thick navy fleece lining, worn open over a chunky cream and navy patterned fisherman sweater. Dark-green waterproof trousers tucked into navy rubber boots with an orange sole. Orange wool gloves on both hands. Tiny silver hoops. Hidden touch: a wind-direction arrow patch is sewn on the back below the collar.",
+     "twist": "背後畫著風向箭頭，每次出門前她會自己轉方向。"
+    }
+   }
+  }
+ ]
+}
