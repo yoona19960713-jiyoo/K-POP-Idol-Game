@@ -187,8 +187,8 @@ const boxer=(cw,ch)=>(A,r)=>{ const T=new Float32Array(cw*ch), O=new Float32Arra
 function specks(B,cw,ch,face){ const seen=new Uint8Array(cw*ch), gone=[]; for(let p0=(face[1]+60)*cw;p0<cw*ch;p0++){ if(seen[p0]||B[p0*4+3]<8) continue; const c=[p0]; let side=false; seen[p0]=1;
     for(let h=0;h<c.length;h++){ const p=c[h], x=p%cw; if(x===0||x===cw-1) side=true; for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ const n=p+dy*cw+dx; if(x+dx<0||x+dx>=cw||n<0||n>=cw*ch||seen[n]||B[n*4+3]<8) continue; seen[n]=1; c.push(n) } }
     if(c.length<90&&!side) for(const p of c){ B[p*4+3]=0; gone.push(p) } } return gone }   // 碰到左右框邊的是伸出去的手指,不是碎點
-async function fuseWithPrior(B,rawD,Bf,W,H,pos,cw,ch,f,face,pose,nD,hqM){
-  const P=await priorOf(f,pose,nD,cw,ch,face);
+async function fuseWithPrior(B,rawD,Bf,W,H,pos,cw,ch,f,face,pose,nD,hqM,rehair){
+  let P=await priorOf(f,pose,nD,cw,ch,face); if(rehair&&P!==nD) P=await rehair(P);
   const BGT=Math.max(8,(Bf.tb||10)*1.1);
   /* 2.0 第七個大腦:底模身體裡面多深(離身體邊緣幾 px)。新造型露出底色只會在身體邊緣(衣服比白 T 窄的地方);
      身體深處的淺色衣服就算跟底色只差一點點(淺灰底上的白衣服陰影),也不當成底色,除非幾乎完全一樣、而且沒有顏色 */
@@ -472,7 +472,11 @@ function tipFit(rawD,Bf,W,H,m,pos,cw,ch,nD,face){
   return {ov,R} }
 
 /* ---- 主流程:一張造型圖 → 六張表情立繪 ---- */
-async function makeSprites(mid,imgURL,pose){
+/* 造型圖本來就畫了新髮型的(成員資料 hs):底模的頭髮先換成同一個髮型再比對,不然舊髮型的輪廓會留在旁邊(2026-12-29) */
+async function hairPrior(P,mid,hs,cw,ch){ const c=canvas(cw,ch); c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(P),cw,ch),0,0); c.naturalWidth=cw; c.naturalHeight=ch; const q=await hairOn(c,mid,"neutral",hs,cw,ch,1); return q.getContext("2d").getImageData(0,0,cw,ch).data }
+async function hairOn(im,mid,e,hs,cw,ch,k){ const c=canvas(cw*k,ch*k), x=c.getContext("2d"); x.drawImage(im,0,0,cw*k,ch*k); const b=await new Promise(r=>c.toBlob(r,"image/png")), o=await window.hairFull(b,mid,e,"0",{s:hs,c:""}); if(!o) throw new Error("換髮型的底模做不出來");
+  const u=URL.createObjectURL(o); try{ const n=await loadImg(u), q=canvas(cw*k,ch*k), w=n.naturalWidth*ch*k/n.naturalHeight, y=q.getContext("2d"); y.imageSmoothingQuality="high"; y.drawImage(n,(cw*k-w)/2,0,w,ch*k); q.naturalWidth=q.width; q.naturalHeight=q.height; return q }finally{ URL.revokeObjectURL(u) } }
+async function makeSprites(mid,imgURL,pose,hs){ hs=hs&&hs!=="0"&&window.hairFull?hs:"";
   const m=byId(mid), f=m.f, [cw,ch]=CROP[f], face=FACE[f];
   const oi=await loadImg(imgURL), W=oi.naturalWidth, H=oi.naturalHeight;
   const oc=canvas(W,H), ox=oc.getContext("2d",{willReadFrequently:true}); ox.drawImage(oi,0,0);
@@ -481,7 +485,7 @@ async function makeSprites(mid,imgURL,pose){
     if(window.hqCutOn()){ try{ const src=canvas(W,H); src.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(rawD),W,H),0,0); const m=await hqMask(src,W,H); hqCompose(ox,W,H,rawD,Bf,m); hq=true; hqM=m }catch(e){ window.logErr?.("高品質去背",e) } } }
   let oD=ox.getImageData(0,0,W,H).data;
   // 表情組放大回原圖比例
-  const ex={}, exI={}; for(const e of EXS){ const im=await loadImg(`assets/chara/${f}_${e}.webp`); exI[e]=im; const c=canvas(cw,ch); c.getContext("2d").drawImage(im,0,0,cw,ch); ex[e]=c }
+  const ex={}, exI={}; for(const e of EXS){ let im=await loadImg(`assets/chara/${f}_${e}.webp`); if(hs) im=await hairOn(im,mid,e,hs,cw,ch,Math.max(1,Math.min(2,Math.round(im.naturalHeight/ch)))); exI[e]=im; const c=canvas(cw,ch); c.getContext("2d").drawImage(im,0,0,cw,ch); ex[e]=c }
   const K=Math.max(1,Math.min(2,Math.round(exI.neutral.naturalHeight/ch)));   // 表情組是 2 倍高清時,換衣立繪也輸出 2 倍
   const nD=ex.neutral.getContext("2d",{willReadFrequently:true}).getImageData(0,0,cw,ch).data;
   const pos=locate(oD,W,H,nD,cw,ch,face,keyed?rawD:null), TF=hqM?tipFit(rawD,Bf,W,H,hqM,pos,cw,ch,nD,face):null; let RS=hqM?rescueHead(rawD,Bf,W,H,hqM,pos,cw,ch,nD,face):null; if(RS||TF){ if(!RS) RS=TF.R; else if(TF) for(let p=0;p<W*H;p++) if(TF.R[p]>RS[p]) RS[p]=TF.R[p]; hqCompose(ox,W,H,rawD,Bf,hqM); oD=ox.getImageData(0,0,W,H).data }
@@ -500,7 +504,7 @@ async function makeSprites(mid,imgURL,pose){
   // 造型圖裁成表情組的框
   const base=canvas(cw,ch), bx=base.getContext("2d",{willReadFrequently:true}); bx.drawImage(oc,-pos.x,-pos.y);
   const bD=bx.getImageData(0,0,cw,ch);
-  if(keyed) await fuseWithPrior(bD.data,rawD,Bf,W,H,pos,cw,ch,f,face,pose,nD,hqM);
+  if(keyed) await fuseWithPrior(bD.data,rawD,Bf,W,H,pos,cw,ch,f,face,pose,nD,hqM,hs&&(p=>hairPrior(p,mid,hs,cw,ch)));
   /* 2026-12-23(使用者回報日和領口有白塊):頭部以下(下巴往下)疊表情組時,表情組是白 T 站姿。白 T 和膚色只差一點點,會被當成「同一張畫」而疊上白領口;
      姿勢不同時,站姿的肩膀也會疊到旁邊的空白處。先比對一小塊的平均顏色,確定真的是同一張畫才疊 */
   const OW=keyed&&hqM?headOwn(bD.data,rawD,Bf,W,H,pos,cw,ch,nD,hqM,mask,face[1]+55,Math.min(ch,face[1]+115),morpher(cw,ch)(hairCore(nD,cw,ch,face),30,false),morpher(cw,ch)(hairCore(nD,cw,ch,face),10,false),RS):null;
@@ -605,10 +609,10 @@ async function hairLoad(code,mid,mm,k,full){ const sp=mm.sprites, from=mm.hs||"0
   let o=DYN[k]; const put=(e,b)=>{ if(!ok()||DYN[k]!==o) return; const was=o[e]; o[e]=url(b); if(was){ window.hairGone?.(was); setTimeout(()=>URL.revokeObjectURL(was),60000) } };
   if(!o||!o._h){ let b=await window.hairPeek(id,mid); if(!ok()) return;
     if(!b&&!o){ const n=await orig(); if(!n) return; o={neutral:url(n)}; hide(o,"_t"); DYN[k]=o; rerender(); window.dynArrived?.(code,mid) }
-    if(!b) b=await window.hairCached(id,mid,async()=>window.hairFull(await orig(),mid,"neutral",from)); if(!ok()) return; if(!b){ if(DYN[k]) delete DYN[k]._t; DYNFULL.add(k); return }
+    if(!b) b=await window.hairCached(id,mid,async()=>window.hairFull(await orig(),mid,"neutral",from,undefined,ITEMS[code]?.pose)); if(!ok()) return; if(!b){ if(DYN[k]) delete DYN[k]._t; DYNFULL.add(k); return }
     if(!DYN[k]) DYN[k]=o={}; hide(o,"_h",b); delete o._t; put("neutral",b); rerender(); window.dynArrived?.(code,mid) }
   if(!(full||WANTFULL.has(k))) return; DYNFULL.add(k); WANTFULL.delete(k); const bm=await createImageBitmap(await orig()), size=[bm.width,bm.height]; bm.close?.();
-  for(const e of ORDER_EX){ const ref=mm.faces?mm.faces[e]:sp[e]; if(!ref) continue; const b=await window.hairCached(id+e,mid,async()=>{ const pu=await getBlob(ref,true); return pu&&ok()?(mm.faces?window.hairFace(o._h,dataBlob(pu),mm.fat,mid,e,from,size):window.hairFull(dataBlob(pu),mid,e,from)):null }); if(!ok()) return; if(b) put(e,b) }
+  for(const e of ORDER_EX){ const ref=mm.faces?mm.faces[e]:sp[e]; if(!ref) continue; const b=await window.hairCached(id+e,mid,async()=>{ const pu=await getBlob(ref,true); return pu&&ok()?(mm.faces?window.hairFace(o._h,dataBlob(pu),mm.fat,mid,e,from,size):window.hairFull(dataBlob(pu),mid,e,from,undefined,ITEMS[code]?.pose)):null }); if(!ok()) return; if(b) put(e,b) }
   window.dynArrived?.(code,mid) }
 const hide=(o,k,v=1)=>Object.defineProperty(o,k,{value:v,enumerable:false,configurable:true});
 /* 換了髮型、髮色:放掉這個人做好的立繪,之後重新讀 */
@@ -683,7 +687,7 @@ window.processSprites=async(code,slot,opts={})=>{
   const lk=JSON.parse(JSON.stringify(ITEMS[code]||{})), mid=WMEM[slot]; if(!lk.code||!mid) throw new Error("找不到這套造型");
   const oldRefs=new Set((JSON.stringify([lk.members?.[slot]?.sprites||{},lk.members?.[slot]?.faces||{}]).match(/blob:[0-9a-f]{8,}/g)||[]).map(x=>x.slice(5)));   // 被換掉的舊立繪(存完後刪,雲端不會越積越多)
   const src=await getBlob(lk.members?.[slot]?.img); if(!src) throw new Error("這位成員還沒有圖");
-  const r=await makeSprites(mid,src,lk.pose);
+  const r=await makeSprites(mid,src,lk.pose,lk.members[slot].hs);
   lk.members[slot].sprites=r.sprites; lk.members[slot].faces=r.faces; lk.members[slot].fat=r.fat; lk.members[slot].spriteAt=Date.now(); lk.members[slot].spriteV=SPRITE_V; lk.updatedAt=Date.now();
   const k=code+"@"+mid; delete DYN[k]; DYNFULL.delete(k); window.needDyn(code,mid,true);
   const ok=await saveDoc("items",lk); ensureWear(true); rerender();
