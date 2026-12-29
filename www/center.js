@@ -99,9 +99,9 @@ window.openMVRoom=async()=>{ const B=room("mvRoom",{title:"攝影棚・MV 試映
       <span class="pst-art"></span><span class="pst-film"></span>
       <span class="pst-top"><span class="pst-no">${String(i+1).padStart(2,"0")}</span>${t.id===A.title?`<i class="pst-badge">TITLE TRACK</i>`:""}</span>
       <b class="pst-t">${esc(t.name||"未命名")}</b><span class="pst-g">PERFECT GIRL GROUP</span>
-      <small class="pst-k">代號 ${esc(t.id)}・<span data-kind="${esc(t.id)}">檢查中…</span></small><span class="pst-play">▶ 播放</span></button>` }).join("")}</div>`).join("")}
-    <div class="pst-pack"><b>MV 素材包</b><span>製作單+每人造型的全身照與半身照,打包成一個 ZIP 交給 MV 製作對話</span><button class="pbtn pri" id="mvPack">匯出素材包…</button></div>
-    <p class="rec-empty pst-note">AI 影片 MV 由 MV 製作對話剪好,檔名用上面的代號,放進 www/assets/mv/ 上傳 GitHub 就會播;沒有的歌播遊戲內的動態 MV。</p>`;
+      <small class="pst-k"><i class="mkonly">代號 ${esc(t.id)}・</i><span data-kind="${esc(t.id)}">檢查中…</span></small><span class="pst-play">▶ 播放</span></button>` }).join("")}</div>`).join("")}
+    <div class="pst-pack mkonly"><b>MV 素材包</b><span>製作單+每人造型的全身照與半身照,打包成一個 ZIP 交給 MV 製作對話</span><button class="pbtn pri" id="mvPack">匯出素材包…</button></div>
+    <p class="rec-empty pst-note mkonly">AI 影片 MV 由 MV 製作對話剪好,檔名用上面的代號,放進 www/assets/mv/ 上傳 GitHub 就會播;沒有的歌播遊戲內的動態 MV。</p>`;
   B.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>{ const T=window.SONGS_API.track(b.dataset.mv); window.openMV?.(T) });
   B.querySelector("#mvPack").onclick=()=>mvPackDialog(R);
   for(const t of ALBS.flatMap(A=>A.tracks).filter(t=>!t.inst)){ const u=await window.mvFileOf?.(t); const e=B.querySelector(`[data-kind="${CSS.escape(t.id)}"]`); if(e) e.textContent=u?"AI 影片 MV":"動態 MV";

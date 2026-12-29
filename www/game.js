@@ -377,7 +377,7 @@ const keepDoc=(k,js,why,t)=>docChain=docChain.then(async()=>{ if(window.SANDBOX)
 function schedulePush(){if(TAB_OLD||window.SANDBOX||!syAuth()) return; clearTimeout(pushT); pushT=setTimeout(pushSave,Math.max(3000,20000-(Date.now()-syLastPush)))}
 async function syncAll(manual,atStart){ if(TAB_OLD) return;
   if(window.SANDBOX){ if(manual) toast2("試玩存檔中,不會同步雲端"); return }
-  if(!syAuth()||!syCfg()){ if(manual) toast2("請先登入雲端同步"); renderSources(); return }
+  if(!syAuth()||!syCfg()){ if(manual) toast2("請先登入雲端同步"); return }
   if(syBusy) return; syBusy=true; syStatus("同步中…");
   try{ if(window.pushOutbox) await pushOutbox(); const n=await pullContent(); let adopted=false;
     for(const h of window.SYNC_HOOKS||[]){ try{ await h() }catch(e){window.logErr?.("game",e)} }
@@ -387,7 +387,7 @@ async function syncAll(manual,atStart){ if(TAB_OLD) return;
     if(adopted===true){ensureWear(); renderAll(); toast2("已讀取雲端存檔")} else if(n){ensureWear(true); renderAll()}
     if(manual) toast2(n?`同步完成,更新了 ${n} 筆資料`:"同步完成"); }
   catch(e){syStatus(syMsg(e),true); if(manual) toast2(syMsg(e))}
-  finally{syBusy=false; renderSources(); window.useWatch?.()}
+  finally{syBusy=false; window.useWatch?.()}
 }
 
 /* ---------- 劇本片段 ---------- */
@@ -848,7 +848,7 @@ function tvChooser(){
   el.onclick=e=>{if(e.target===el) el.classList.remove("on")};
 }
 /* 有設施又能拜訪的房間:先問要做什麼 */
-const FACN={concert:["演唱會企劃板","演唱會的日期、場館、歌單與造型"],design:["設計桌","委託設計、生圖、成員底模"],records:["獎盃牆","一位、得獎、粉絲、演唱會的紀錄"],mv:["MV 試映","每首歌的 MV(AI 影片或動態 MV)"],choreo:["編舞板","每首歌的隊形、動作、焦點與練習"],planning:["企劃桌","歌曲企劃、發行計畫"],recording:["錄音台","逐句分配、錄音評分"],wardrobe:["衣櫃","看每套造型、幫成員換衣服"]};
+const FACN={concert:["演唱會企劃板","演唱會的日期、場館、歌單與造型"],design:["設計桌","今天的衣服、髮型和髮色"],records:["獎盃牆","一位、得獎、粉絲、演唱會的紀錄"],mv:["MV 試映","每首歌的 MV(AI 影片或動態 MV)"],choreo:["編舞板","每首歌的隊形、動作、焦點與練習"],planning:["企劃桌","歌曲企劃、發行計畫"],recording:["錄音台","逐句分配、錄音評分"],wardrobe:["衣櫃","看每套造型、幫成員換衣服"]};
 /* 設施淡入(2026-10-28 速度優化):先把內容排好、背景大圖解好(最多等 0.3 秒),下一格才開始淡入。
    以前是先開始淡入,背景與內容在淡入途中才出來,手機上會頓一下 */
 window.facShow=(el,bgUrl)=>{ if(!el) return; const go=()=>requestAnimationFrame(()=>{ void el.offsetWidth; el.classList.remove("hide") });
@@ -1262,21 +1262,22 @@ $("#phoneBtn").onclick=()=>{ if(window.openPhone) openPhone() };
 
 /* ---------- 選單 ---------- */
 const setDlg=$("#setDlg");
+/* 製作工具(2026-12-29,使用者:「很多功能我已經移回來給妳自己做了,不需要的就拿掉」):
+   生圖、匯出匯入、審稿、去背這些按鈕都帶 .mkonly,平常不顯示(refine.css);連點選單的版本號 7 下打開,只記在這台裝置。
+   只是不顯示:按鈕和函式都還在,頁面腳本照樣可以呼叫。用滑鼠操作前先 setTools(true) */
+const TOOLSK="kpopGame.tools";
+window.toolsOn=()=>document.documentElement.classList.contains("tools");
+window.setTools=on=>{ document.documentElement.classList.toggle("tools",!!on); if(on) localStorage.setItem(TOOLSK,"1"); else localStorage.removeItem(TOOLSK); if(setDlg.open) renderSet() };
+if(localStorage.getItem(TOOLSK)==="1") document.documentElement.classList.add("tools");
+(()=>{ let n=0,t=0; $("#verNote").onclick=()=>{ const now=Date.now(); n=now-t<900?n+1:1; t=now; if(n<7) return; n=0; setTools(!toolsOn()); toast2(toolsOn()?"製作工具已打開(在選單最下面)":"製作工具已收起") } })();
+$("#toolsOff").onclick=()=>{ setTools(false); toast2("製作工具已收起") };
 $("#menuBtn").onclick=()=>{renderSet(); setPause("menu",true); setDlg.showModal()};
 $("#setClose").onclick=()=>setDlg.close();
 setDlg.addEventListener("close",()=>setPause("menu",false));
 function renderSet(){const c=syCfg(),a=syAuth();
-  $("#cfgInfo").textContent=c?`已設定專案:${c.projectId}`:""; $("#cfgBox").classList.toggle("hidden",!!a);
+  $("#cfgInfo").textContent=c?`已設定專案:${c.projectId}`:""; $("#cfgBox").classList.toggle("hidden",!!a||!!c&&!toolsOn());   // 設定過就不用再看到
   $("#inBox").classList.toggle("hidden",!!a); $("#outBox").classList.toggle("hidden",!a); $("#who").textContent=a?`已登入:${a.email}`:"";
-  $("#verNote").textContent="版本 "+(window.APP_VERSION||"開發版"); renderSources(); renderBak(); renderErr(); renderReproc()}
-function renderSources(){if(!$("#srcList")) return;
-  const sc=cloudSnips(), lib=sc.length, byType={}; sc.forEach(s=>byType[s.type]=(byType[s.type]||0)+1);
-  const items=Object.values(ITEMS), daily=items.filter(l=>l.occasion==="練習"||String(l.occasion).startsWith("日常"));
-  $("#srcList").innerHTML=(syAuth()?"":`<li>還沒登入雲端:目前只用這台裝置上的資料。</li>`)
-    +`<li>內容庫(劇情片段):${lib?`已收錄 ${lib} 個(${Object.entries(byType).map(([k,v])=>k+" "+v).join("、")})`:"還沒有片段,場景會先用簡短的旁白與台詞"}</li>`
-    +`<li>造型室:${items.length?`${items.length} 套造型,其中練習與日常類 ${daily.length} 套`:"還沒有造型"}</li>`;
-  const season=seasonOf(dateOf(S.day));
-  $("#wardList").innerHTML=M.map(m=>{const w=wardrobe(m.id);return `<li><b style="color:${m.c}">${m.n}</b>:${Object.entries(CAT).map(([k,occ])=>{const n=w.filter(o=>o.occ===occ).length,ns=w.filter(o=>o.occ===occ&&(!o.seasons.length||o.seasons.includes(season))).length;return `${k} ${n}${n?`(${season}天可穿 ${ns})`:""}`}).join("・")}</li>`}).join("")}
+  $("#verNote").textContent="版本 "+(window.APP_VERSION||"開發版"); renderBak(); renderErr(); renderReproc()}
 $("#cfgSave").onclick=()=>{const t=$("#cfgIn").value; const k=t.match(/apiKey["'\s:]+["']([^"']+)["']/),p=t.match(/projectId["'\s:]+["']([^"']+)["']/);
   if(!k||!p){toast2("找不到 apiKey 或 projectId,請貼上整段 firebaseConfig");return}
   localStorage.setItem(SY_CFG,JSON.stringify({apiKey:k[1],projectId:p[1]})); $("#cfgIn").value=""; renderSet(); toast2("Firebase 設定已儲存")};
@@ -1438,7 +1439,7 @@ let REPROC_BUSY=false;
 async function renderReproc(){ const row=$("#reprocRow"), note=$("#reprocNote"); if(!row||REPROC_BUSY) return;
   const jobs=await outdatedSprites(); row.hidden=note.hidden=!jobs.length;
   if(jobs.length){ $("#reprocAll").textContent=`更新 ${jobs.length} 張舊版立繪`; note.textContent=`立繪處理改版過(衣服邊緣不會再留灰邊、低領的衣服不會露出白色領口,淺色衣服和伸出去的手也會完整保留);這 ${jobs.length} 張還是舊的處理方式,按一次就會換成新版(更新過的不會再出現)。` } }
-/* ---- 流暢度檢測(2.0 第七個大腦):選單「製作者模式」裡的開關。畫面左下角的小字:現在每秒幾格、歸零後最低的一秒、
+/* ---- 流暢度檢測(2.0 第七個大腦):選單「製作工具」裡的開關。畫面左下角的小字:現在每秒幾格、歸零後最低的一秒、
    卡頓次數(一格超過 50 毫秒)、最長的一格、主執行緒長任務(超過 50 毫秒的工作)次數,和現在在哪個畫面。點一下歸零。
    用來在實機(A55)上量真實的流暢度;關掉時完全不跑 ---- */
 const FPSM={on:false,el:null,raf:0,last:0,ts:[],min:99,jank:0,max:0,lt:0,ltMs:0,obs:null,upd:0};
@@ -1455,9 +1456,8 @@ function fpsSet(on){ FPSM.on=on; cancelAnimationFrame(FPSM.raf); FPSM.obs?.disco
   e.onclick=ev=>{ ev.stopPropagation(); fpsReset(); toast2("流暢度檢測已歸零") }; document.body.appendChild(e); FPSM.el=e; fpsReset(); FPSM.last=0; FPSM.upd=0;
   try{ FPSM.obs=new PerformanceObserver(l=>{ for(const x of l.getEntries()){ FPSM.lt++; FPSM.ltMs+=x.duration } }); FPSM.obs.observe({entryTypes:["longtask"]}) }catch(e){}
   FPSM.raf=requestAnimationFrame(fpsFrame) }
-$("#ambSel")&&(()=>{ const s=$("#ambSel"); try{ s.value=localStorage.getItem("kpopGame.amb")==="off"?"off":"on" }catch(e){} s.onchange=()=>{ try{ localStorage.setItem("kpopGame.amb",s.value) }catch(e){} toast2(s.value==="on"?"環境音:開":"環境音:關") } })();
-$("#realSel")&&(()=>{ const s=$("#realSel"); s.value=window.realMode()?"on":"off";
-  s.onchange=()=>{ try{ localStorage.setItem("kpopGame.real",s.value) }catch(e){} toast2(s.value==="on"?"擬真模式:不再跳出好感、信任的數字":"擬真模式已關閉:會顯示好感、信任的變化") } })();
+$("#ambOn")&&(()=>{ const s=$("#ambOn"); s.checked=localStorage.getItem("kpopGame.amb")!=="off"; s.onchange=()=>localStorage.setItem("kpopGame.amb",s.checked?"on":"off") })();
+$("#realOn")&&(()=>{ const s=$("#realOn"); s.checked=window.realMode(); s.onchange=()=>localStorage.setItem("kpopGame.real",s.checked?"on":"off") })();
 $("#fpsSel")&&(()=>{ const s=$("#fpsSel"); let v="off"; try{ v=localStorage.getItem("kpopGame.fps")||"off" }catch(e){} s.value=v; if(v==="on") fpsSet(true);
   s.onchange=()=>{ try{ localStorage.setItem("kpopGame.fps",s.value) }catch(e){} fpsSet(s.value==="on"); toast2(s.value==="on"?"流暢度檢測已打開(畫面左下角)":"流暢度檢測已關閉") } })();
 $("#hqcutSel")&&(()=>{ const s=$("#hqcutSel"); try{ s.value=localStorage.getItem("kpopGame.hqcut")||"auto" }catch(e){} s.onchange=()=>{ try{ localStorage.setItem("kpopGame.hqcut",s.value) }catch(e){} toast2(s.value==="off"?"高品質去背已關閉":window.hqCutOn?.()?"之後處理立繪會用高品質去背":"這台裝置目前不會用(自動只在電腦上用)") } })();   // 高品質去背(sprites.js)

@@ -636,9 +636,6 @@ details summary{font-size:max(calc(1*var(--u)),10px);color:var(--gold);cursor:po
 .th-writer input[type=text],.th-writer input[type=password],.th-writer input[type=number],.th-writer select{font-size:max(calc(1.05*var(--u)),12px);padding:calc(.45*var(--u)) calc(.7*var(--u));border:calc(.1*var(--u)) solid rgba(176,71,63,.35);border-radius:calc(.3*var(--u));background:#fff;color:var(--ink)}
 .th-writer input[type=number]{width:calc(6*var(--u));margin:0 calc(.4*var(--u))}
 .mck{display:flex;gap:calc(.6*var(--u));align-items:flex-start;font-size:max(calc(1*var(--u)),10px);color:var(--ink);margin:calc(.5*var(--u)) 0;line-height:1.5}
-.mchips{display:flex;flex-wrap:wrap;gap:calc(.45*var(--u))}
-.mchip{font-size:max(calc(1*var(--u)),11px);padding:calc(.4*var(--u)) calc(1*var(--u));border-radius:calc(2*var(--u));border:calc(.1*var(--u)) solid rgba(176,71,63,.35);background:#fff;color:var(--ink)}
-.mchip.on{background:#B0473F;color:#fff;border-color:#B0473F}
 .mbtn{font:600 max(calc(1.02*var(--u)),11px)/1 var(--serif);letter-spacing:.12em;padding:calc(.65*var(--u)) calc(1.3*var(--u));border-radius:calc(.3*var(--u));border:calc(.1*var(--u)) solid #B0473F;color:#B0473F;background:#fff}
 .mbtn.pri{background:#B0473F;color:#fff}.mbtn.danger{background:#2B2522;color:#fff;border-color:#2B2522}.mbtn.ghost{border-color:transparent;color:var(--soft);background:transparent}
 .mbtn.big{margin-top:calc(1*var(--u));padding:calc(1*var(--u)) calc(2.4*var(--u));font-size:max(calc(1.25*var(--u)),13px)}
@@ -660,10 +657,6 @@ details summary{font-size:max(calc(1*var(--u)),10px);color:var(--gold);cursor:po
 .topt{font-size:max(calc(1*var(--u)),10px);margin:calc(.3*var(--u)) 0 calc(.3*var(--u)) calc(.8*var(--u));padding:calc(.3*var(--u)) calc(.6*var(--u));background:rgba(176,71,63,.06);border-radius:calc(.3*var(--u))}
 .sty{display:inline-block;font-size:max(calc(.8*var(--u)),9px);color:#fff;background:#8C6A5E;border-radius:calc(.2*var(--u));padding:0 calc(.4*var(--u));margin-right:calc(.5*var(--u))}
 .nx{color:#B0473F;margin-left:calc(.5*var(--u));font-size:max(calc(.85*var(--u)),9px)}
-.mtbl{overflow:auto;margin-bottom:calc(1.4*var(--u));background:#FBF8F1;border-radius:calc(.3*var(--u));padding:calc(.6*var(--u))}
-.mtbl table{border-collapse:collapse;font-size:max(calc(.85*var(--u)),9px);color:var(--ink)}
-.mtbl th,.mtbl td{padding:calc(.25*var(--u)) calc(.4*var(--u));border-bottom:calc(.06*var(--u)) solid #e6ddd3;white-space:nowrap;text-align:center}
-.cell{min-width:calc(3.6*var(--u));padding:calc(.2*var(--u)) calc(.3*var(--u));border-radius:calc(.2*var(--u));font:600 max(calc(.8*var(--u)),9px)/1.2 var(--num);background:linear-gradient(90deg,#9FD3A8 var(--h),#F1EAE2 var(--h));color:var(--ink)}
 .th-writer .fac-body h3{color:#FBF8F1;font:700 max(calc(1.3*var(--u)),12px)/1.2 var(--serif);letter-spacing:.2em}
 .th-writer .msheet h3{color:var(--ink)}
 .mk-dlg{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(0,0,0,.55)}
@@ -673,17 +666,6 @@ details summary{font-size:max(calc(1*var(--u)),10px);color:var(--gold);cursor:po
 .mdlg textarea{flex:1;min-height:calc(26*var(--u));font:max(calc(.95*var(--u)),11px)/1.5 ui-monospace,Menlo,monospace;border:calc(.1*var(--u)) solid #e0d5ca;border-radius:calc(.3*var(--u));padding:calc(.8*var(--u));color:var(--ink);background:#fff}
 .hidden{display:none!important}
 /* 改版 1.0 的新種類(2026-10-29):活動表、停用的格子、1.1 才有的活動、分隔標題 */
-.mtbl td.na{color:#c9bdb0;font-size:max(calc(.75*var(--u)),9px)}
-.mtbl tr.later td.nm,.mtbl tr.later .cell{opacity:.5}
-.mtbl .t10 td.nm{text-align:left;font-weight:600}
-.mtbl .t10 td.nm small{display:block;font-weight:400;font-size:max(calc(.7*var(--u)),9px);opacity:.7}
-.mtbl .t10 th[colspan]{border-bottom:calc(.12*var(--u)) solid currentColor}
-.mtbl span.cell{display:inline-block}
-.mchip.dim{opacity:.55}
-.mchip:disabled{opacity:.35;cursor:not-allowed}
-h3.msep{margin-top:calc(2.2*var(--u));padding-top:calc(1*var(--u));border-top:calc(.1*var(--u)) dashed rgba(176,71,63,.35)}
-/* 覆蓋率的表很多(2026-10-29 加了活動表):畫面外的表先不排版、不繪製(.mtbl 本來就 overflow:auto,不會有東西超出) */
-#makerFac .mtbl{content-visibility:auto;contain-intrinsic-size:auto 420px}
 
 /* 2026-11-30(第十個大腦):一鍵效能自測(bench.js) */
 #benchOv{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;background:rgba(8,6,14,.55)}
@@ -2662,6 +2644,22 @@ dialog.set.sqzd{width:min(820px,96vw);max-height:96vh}
 .rpf p{margin:0;font:500 max(calc(.95*var(--u)),11px)/1.6 var(--sans);opacity:.8}
 .rcmp-foot .frow{flex:none}
 .rcmp-foot>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* 製作工具(2026-12-29):內容改由 Claude 製作,這些按鈕平常不顯示;連點選單的版本號 7 下打開(game.js 的 setTools)。只是不顯示,頁面腳本照樣能按 */
+html:not(.tools) .mkonly{display:none!important}
+.pst-k i{font-style:normal}
+#verNote{-webkit-user-select:none;user-select:none}
+/* 造型室標題列(2026-12-29 修):手機上搜尋框和離開鍵把「衣櫃、髮型・髮色」擠到寬度 0,看不到也點不到。
+   分頁要完整留著,省掉英文小標,剩下的才給搜尋框 */
+@container (max-width:899px){
+  #facility .fac-head:has([data-ft="closet"]:not([hidden])){gap:calc(1.2*var(--u))}
+  #facility .fac-head:has([data-ft="closet"]:not([hidden])) .fac-title small{display:none}
+  #facility .fac-head:has([data-ft="closet"]:not([hidden])) .fac-title b{letter-spacing:.06em;white-space:nowrap;font-size:calc(2.3*var(--u))}
+  #facility .fac-tabs:has([data-ft="closet"]:not([hidden])){flex:none;overflow:visible;-webkit-mask-image:none;mask-image:none}
+  #facility .fac-tabs [data-ft="closet"],#facility .fac-tabs [data-ft="hair"]{min-height:40px}
+  #facility .wfind{flex:1 1 0}
+  #facility .wfind input{padding-left:calc(1.2*var(--u))}
+}
 /* ===== 1.2 第 1 包(2026-11-03):打歌轉播、Ending 鏡頭、一位發表、上台前確認、這首歌的打歌服(樣張 參考圖/樣張_1.2第1包) ===== */
 /* ---------- 打歌轉播:舞台預覽 2.0 的引擎加上電視台的畫面(.sp2.bc) ---------- */
 .sp2.bc .sp2-top,.sp2.bc .sp2-ctl,.sp2.bc .sp2-bar,.sp2.bc .sp2-hl,.sp2.bc .sp2-mk{display:none!important}
@@ -3416,74 +3414,58 @@ dialog.set.sqzd{width:min(820px,96vw);max-height:96vh}
     <div class="row" id="useRow"><button class="b" id="useBtn">雲端用量<span class="ubadge" id="useBadge"></span></button><span class="st">圖片、劇情、存檔各用了多少,離免費的 1 GiB 還有多遠</span></div>
     <div id="usePanel" class="usep hidden"></div>
 
-    <h3>資料來源</h3>
-    <ul id="srcList"></ul>
-
     <h3>聲音</h3>
-    <div class="vol"><label>總音量<input type="range" id="volMaster" min="0" max="100"></label><label>音樂<input type="range" id="volMusic" min="0" max="100"></label><label>音效<input type="range" id="volSfx" min="0" max="100"></label><label>語音<input type="range" id="volVoice" min="0" max="100"></label></div>
+    <div class="vol"><label>總音量<input type="range" id="volMaster" min="0" max="100"></label><label>音樂<input type="range" id="volMusic" min="0" max="100"></label><label>音效<input type="range" id="volSfx" min="0" max="100"></label></div>
     <label class="row chk"><input type="checkbox" id="blipOn" checked><span>說話時的提示音<small>每位成員音色不同</small></span></label>
+    <label class="row chk"><input type="checkbox" id="ambOn" checked><span>環境音<small>雨聲、風聲、夏夜的蟲鳴;音量跟「音效」一起調</small></span></label>
     <p class="hint" id="bgmNote"></p>
 
-    <h3>閱讀</h3>
+    <h3>對話</h3>
     <div class="row"><span>文字速度</span><select id="rdSpeed" class="b"><option value="slow">慢</option><option value="normal">普通</option><option value="fast">快</option><option value="instant">瞬間</option></select>
       <span>Auto 速度</span><select id="rdAuto" class="b"><option value="slow">慢</option><option value="normal">普通</option><option value="fast">快</option></select></div>
-
-    <h3>震動</h3>
-    <label class="row chk"><input type="checkbox" id="hapOn" checked><span>重要時刻手機輕輕震動<small>關係升階、拿下一位、解鎖 CG、出道與回歸、演唱會</small></span></label>
+    <label class="row chk"><input type="checkbox" id="realOn" checked><span>擬真模式<small>不跳「好感 +15」這類數字,從她的稱呼和口氣感覺;數字在成員檔案頁看得到</small></span></label>
+    <label class="row chk"><input type="checkbox" id="hapOn" checked><span>震動<small>關係升階、拿下一位、解鎖 CG、出道與回歸、演唱會時手機輕輕震動</small></span></label>
 
     <h3>存檔備份</h3>
-    <p class="hint">遊玩時每 30 分鐘自動備份一次,保留最近 6 份,再加上最近幾天每天一份,歌曲企劃和待機室也一起備份。存檔出問題時可以回到其中一份。</p>
+    <p class="hint">遊玩時每 30 分鐘自動備份一次,保留最近 6 份,再加上最近幾天每天一份,歌曲企劃和待機室也一起備份。</p>
     <ul id="bakList" class="bak"></ul>
     <div class="row"><button class="b" id="bakNow">立即備份</button><button class="b" id="v0Dl" hidden>下載改版前的存檔</button></div>
 
-    <h3>錯誤紀錄 <small id="errN"></small></h3>
-    <p class="hint">遊戲出錯時會記在這台裝置(最多 60 筆,同樣的錯誤只記一次並計次)。遇到怪事時按「複製」,貼給 Claude。</p>
-    <ul id="errList" class="bak"></ul>
-    <div class="row"><button class="b" id="errCopy">複製</button><button class="b" id="errClear">清除</button></div>
+    <h3>劇情更新</h3>
+    <p class="hint">收到新的對話檔時,在這裡選檔案。同一段對話會換成新版,並同步到雲端。</p>
+    <div class="row"><button class="b" id="mkImport">匯入劇情更新</button><input type="file" id="mkImportF" accept=".json,application/json" hidden></div>
 
-    <h3>日常衣櫃</h3>
-    <p class="hint">遊戲依地點換穿:練習室、錄音室、辦公室穿練習服;宿舍穿居家服(深夜有睡衣就穿睡衣);外面穿外出服。某一類還沒有衣服時穿白 T 立繪。</p>
-    <ul id="wardList"></ul>
+    <h3>遊戲</h3>
+    <div class="row"><button class="b" id="errCopy">複製錯誤紀錄<span id="errN"></span></button><span class="st">遇到怪事時按一下,貼給 Claude</span></div>
+    <div class="row"><button class="b warn" id="resetBtn">從第一天重新開始</button></div>
+    <div class="row"><span id="verNote"></span><button class="b" id="updCheck">檢查更新</button></div>
+
+    <!-- 製作工具(2026-12-29):內容由 Claude 製作,這些平常不顯示;連點版本號 7 下打開或收起(game.js 的 setTools) -->
+    <div class="mkonly" id="mkTools">
+    <h3>製作工具</h3>
+    <p class="hint">Claude 製作內容用的工具,只在這台裝置顯示。用完按「收起」。</p>
+    <div class="row"><button class="b pri" id="makerBtn">製作者模式</button><button class="b" id="benchBtn">一鍵效能自測</button><button class="b" id="brainExpBtn">一鍵匯出內容</button><button class="b" id="toolsOff">收起製作工具</button></div>
+    <p class="hint">效能自測約 1 分半,不影響存檔。匯出會把內容庫、衣櫃清單、製作單、編舞單、錯誤紀錄、存檔摘要打包成 ZIP(不含金鑰),請在網頁版按。</p>
+    <div class="row"><select id="fpsSel" class="b"><option value="off">流暢度檢測:關</option><option value="on">流暢度檢測:開(畫面左下角)</option></select></div>
+    <div class="row"><select id="hqcutSel" class="b"><option value="auto">高品質去背:自動(電腦用)</option><option value="on">高品質去背:一律使用</option><option value="off">高品質去背:不使用</option></select></div>
     <p class="hint" id="reprocNote" hidden></p>
     <div class="row" id="reprocRow" hidden><button class="b" id="reprocAll">更新舊版立繪</button></div>
-    <p class="hint">高品質去背:處理立繪時改用 Hugging Face 的動漫人物去背模型(anime-seg,免費、在這台裝置上跑,不傳到任何伺服器)。第一次會下載約 176 MB 的模型,之後存在瀏覽器裡。頭髮邊緣、淺色衣服的邊會更乾淨;每張多花幾秒。手機記憶體比較吃緊,「自動」只在電腦上用。</p>
-    <div class="row"><select id="hqcutSel"><option value="auto">高品質去背:自動(電腦用)</option><option value="on">高品質去背:一律使用</option><option value="off">高品質去背:不使用</option></select></div>
-
-    <h3>環境音</h3>
-    <p class="hint">下雨天的雨聲、下雪天的風聲、夏天夜晚的蟲鳴。在地圖上最清楚,進到房間和對話時會像隔著窗戶變小聲;音量跟「音效」一起調。</p>
-    <div class="row"><select id="ambSel"><option value="on">環境音:開(預設)</option><option value="off">環境音:關</option></select></div>
-
-    <h3>擬真模式</h3>
-    <p class="hint">打開時,對話中不再跳出「好感 +15」「信任 +1」這類數字,關係的變化從她的稱呼、口氣、回訊息的樣子、有沒有穿你挑的衣服感覺出來。數字還在,成員檔案頁隨時看得到。</p>
-    <div class="row"><select id="realSel"><option value="on">擬真模式:開(預設)</option><option value="off">擬真模式:關(顯示數字)</option></select></div>
-
-    <h3>製作者模式</h3>
-    <p class="hint">產生日常片段、審稿、試玩、收進內容庫。打開時遊戲時間暫停。</p>
-    <div class="row"><button class="b pri" id="makerBtn">進入製作者模式</button></div>
-    <p class="hint">流暢度檢測:在畫面左下角顯示每秒幾格(60 最順)、最低的一秒、卡頓次數(一格超過 0.05 秒)、最長的一格、長任務次數,和現在在哪個畫面。在手機上打歌、演唱會、下雨天時打開截圖,就知道實際哪裡卡;點那個小框可以歸零。開著會多一點點負擔,量完記得關。</p>
-    <div class="row"><select id="fpsSel"><option value="off">流暢度檢測:關</option><option value="on">流暢度檢測:開(畫面左下角)</option></select></div>
-    <p class="hint">一鍵效能自測:自動跑地圖、下雨、五人對話、打歌轉播、演唱會、過場,大約 1 分半,最後一張結果卡(截圖或複製給大腦)。不影響存檔。<br>一鍵匯出給大腦:內容庫、衣櫃清單、製作單、編舞單、錯誤紀錄、存檔摘要打包成一個 ZIP(不含金鑰)。手機 App 不能存 ZIP,請在網頁版按。</p>
-    <div class="row"><button class="b" id="benchBtn">一鍵效能自測</button><button class="b" id="brainExpBtn">一鍵匯出給大腦</button></div>
-
-    <h3>AI 生圖(造型室的設計工作台)</h3>
-    <p class="hint">用 OpenAI 的 GPT Image 自動替造型生圖,按張計費,費用從你的 OpenAI 帳戶扣。金鑰只存在這台裝置。</p>
+    <h3>錯誤紀錄</h3>
+    <ul id="errList" class="bak"></ul>
+    <div class="row"><button class="b" id="errClear">清除</button></div>
+    <h3>AI 生圖</h3>
+    <p class="hint">用 OpenAI 的 GPT Image 替造型生圖,按張計費。金鑰只存在這台裝置。</p>
     <div id="oaiBox">
       <div class="row"><input type="text" id="oaiKey" placeholder="OpenAI API 金鑰(sk-…)" autocomplete="off"></div>
       <div class="row qrow"><span class="qlbl">出圖品質</span><div class="seg" id="oaiQSeg" role="radiogroup" aria-label="出圖品質"><button class="b" data-q="low" role="radio">低<small>約 US$0.02/張</small></button><button class="b" data-q="medium" role="radio">中<small>約 US$0.06/張</small></button><button class="b" data-q="high" role="radio">高<small>約 US$0.22/張</small></button><button class="b" data-q="xhigh" role="radio" hidden>特高<small>只有 2.6,看帳單</small></button></div></div>
       <p class="hint">點了就生效,設計工作台裡也可以切換。高品質細節最好,但每張約貴 3~4 倍、生得比較慢。</p>
       <div class="row qrow"><span class="qlbl">生圖模型</span><div class="seg" id="oaiMSeg" role="radiogroup" aria-label="生圖模型"><button class="b" data-m="gpt-image-2" role="radio">gpt-image-2<small>2027/02/10 停用</small></button><button class="b" data-m="gpt-image-2.6-sunburst" role="radio">2.6 Sunburst<small>細節、一致性最好</small></button><button class="b" data-m="gpt-image-2.6-flare" role="radio">2.6 Flare<small>比較快</small></button></div></div>
       <p class="hint" id="oaiModelNote"></p>
-      <div class="row"><select id="oaiCxSel"><option value="">規劃程度:不指定(2.6 預設 high)</option><option value="low">規劃程度:low(只換衣服,改最少;試用)</option><option value="medium">規劃程度:medium(試用)</option><option value="high">規劃程度:high</option></select></div>
-      <div class="row"><select id="oaiBgSel"><option value="gray">背景:淺灰底,收下時由遊戲去背(照舊)</option><option value="transparent">背景:透明(只有 2.6 可選,試用)</option></select></div>
+      <div class="row"><select id="oaiCxSel" class="b"><option value="">規劃程度:不指定(2.6 預設 high)</option><option value="low">規劃程度:low(只換衣服,改最少;試用)</option><option value="medium">規劃程度:medium(試用)</option><option value="high">規劃程度:high</option></select></div>
+      <div class="row"><select id="oaiBgSel" class="b"><option value="gray">背景:淺灰底,收下時由遊戲去背(照舊)</option><option value="transparent">背景:透明(只有 2.6 可選,試用)</option></select></div>
       <div class="row"><button class="b pri" id="oaiSave">儲存</button><button class="b" id="oaiClear">清除金鑰</button></div>
     </div>
-
-    <h3>遊戲</h3>
-    <p class="hint">遊戲一天等於現實 36 分鐘(深夜走得比較快),開著才會走;讀對話、打開設施、手機、選單或事件時,時間會暫停,做完一件事會扣掉它花的遊戲時間。</p>
-    <div class="row"><button class="b warn" id="resetBtn">從第一天重新開始</button></div>
-
-    <h3>版本</h3>
-    <div class="row"><span id="verNote"></span><button class="b" id="updCheck">檢查更新</button></div>
+    </div>
   </div>
 </dialog>
 
