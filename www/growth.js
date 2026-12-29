@@ -159,6 +159,8 @@ function monthlyEval(){
   note.push(f.join?`這個月你陪了 <b>${f.join}</b> 次練習${f.watch?`,其中 ${f.watch} 次是下午的團體練習`:""}。${F&&!hit?`(陪滿 ${FOCUS_GOAL} 次,老師會看得出來。)`:""}`:"這個月你沒有到練習現場。");
   let bm=null; for(const m of M) for(const k of KS){ const v=dif(m.id,k); if(!bm||v>bm.v) bm={id:m.id,k,v} }
   if(bm&&bm.v>=.5){ const r=f.rep[bm.id]?.[bm.k]||0; note.push(`進步最多的是<b>${byId(bm.id).n}的${SK[bm.k]}</b>(+${one(bm.v)})${r>=.2?`,其中 ${one(Math.min(r,bm.v))} 是你這個月帶出來的`:""}。`) }
+  /* 老師點名:這個月進步最少的那一位(不扣任何東西)。當天晚上她會自己留下來,代表可以去陪(after.js) */
+  { const nm=window.afterEvalPick?.(dif); if(nm) note.push(`老師點了<b>${byId(nm.id).n}</b>的名:${nm.n}這個月進步得最少(+${one(nm.v)})。今天晚上,她大概會自己留下來。`) }
   const q=(F?TEACH[F.k][hit?0:1]:first?"這是第一次月評。接下來每個月,請代表替她們決定一個重點。":"從下個月開始,請代表替她們決定一個重點。")+(f.join?"":"代表有空的時候,來看一次下午的團體練習吧。有人看著,她們會不一樣。");
   note.push(`<span class="q">老師:「${q}」</span>`);
   const team={dance:avg(["dance"],(id,k)=>S.skill[id][k]),vocal:avg(["vocal","rap"],(id,k)=>S.skill[id][k]),expr:avg(["expr"],(id,k)=>S.skill[id][k])}, low=Object.entries(team).sort((x,y)=>x[1]-y[1])[0];
