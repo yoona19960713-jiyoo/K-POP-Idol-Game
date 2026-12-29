@@ -225,7 +225,9 @@ function perform(){ syncSkill();
   if(endViral) log.push(["good",`Ending 鏡頭停在${byId(p.end).n}身上的那一秒被瘋傳。`]);
   if(views>260) log.push(["good",`${camM.n}的直拍衝上影音熱門。`]);
   if(win) say("ys","我們……拿到一位了?大家,謝謝你們。");
-  return {i,wk,sh,O,stage,grade,views,social,us,rv,up,rp,win,mistakes,dmiss,viral,caught,endViral,log,kpRes,kp:DN?.kp||null,
+  /* 沒拿到一位:輸最多的是哪一項(差距 × 這個節目的比重最大的那一項)。結果畫面和當晚宿舍的對話(after.js)都用這個 */
+  const gap=win?null:Object.keys(sh.w).map(k=>({k,d:(rv[k]-us[k])*sh.w[k],us:Math.round(us[k]),rv:Math.round(rv[k]),w:sh.w[k]})).filter(x=>x.d>0).sort((a,b)=>b.d-a.d)[0]||null;
+  return {i,wk,sh,O,stage,grade,views,social,us,rv,up,rp,win,gap,mistakes,dmiss,viral,caught,endViral,log,kpRes,kp:DN?.kp||null,
     rival:{n:RV.n,song:RV.songName},looks:{...p.looks},bside:p.bside||"",end:p.end||(byId(SONG.center)?SONG.center:"he"),cam:p.cam,ver:p.ver,rest:{...p.rest}};
 }
 function applyResult(r){
@@ -466,9 +468,15 @@ function showRank(r){ $("#tvRank")?.remove(); const el=document.createElement("d
     <div class="say" style="--c:${lm?.c||"#fff"}"><i style="--c:${lm?.c||"#fff"};background-image:url(${spr(line[0],null,line[2]||"smile")})"></i><p><b>${lm?.n||""}</b>${esc(line[1])}</p></div>`;
   $("#stageFac").appendChild(el); requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add("go"))); setTimeout(()=>{ el.classList.add("done"); if(r.win) window.feedback?.("l") },2300);
   el.querySelector("#rkOk").onclick=()=>{ el.classList.add("out"); setTimeout(()=>el.remove(),260); showResult(r) } }
+/* 輸最多的那一項是什麼決定的(照 perform 的算法寫,不是泛泛的建議) */
+const GAP_N={digital:"音源",sales:"實體銷量",views:"播放",social:"社群熱度",stage:"舞台評價"};
+const GAP_H={digital:"音源看的是歌本身的分數、發行後第幾週,還有這次回歸累積的話題。",sales:"實體銷量看的是粉絲有多少,要靠一次次回歸慢慢累積。",views:"播放看的是直拍給誰、她的人氣,還有舞台分數。",
+  social:"社群熱度看的是舞台分數、記憶點舞步和 Ending 鏡頭。",stage:"舞台評價看的是歌、造型契合、成員的實力和默契、編舞熟練度,還有體力。"};
+window.STAGE_GAP={n:GAP_N,h:GAP_H};
 function showResult(r){ const el=$("#tvRes"), rows=[["digital","音源"],["sales","實體銷量"],["views","播放"],["social","社群熱度"],["stage","舞台評價"]];
   el.innerHTML=`<div class="tvbox${r.win?" won":""}"><div class="verd"><div class="grade">${r.grade}</div><div><div class="crown">${r.win?"一位!":"這場第二名"}</div>
       <small>${r.sh.d}《${r.sh.n}》・直拍觀看 ${r.views.toLocaleString()} 萬・造型契合 ${Math.round(r.O.s)}</small></div></div>
+    ${!r.win&&r.gap&&GAP_N[r.gap.k]?`<p class="tgap">差最多的是<b>${GAP_N[r.gap.k]}</b>:我們 ${r.gap.us},${esc(r.rival?.n||RIVAL.n)} ${r.gap.rv}(這個節目佔 ${Math.round(r.gap.w*100)}%)。${GAP_H[r.gap.k]}</p>`:""}
     ${r.first?`<div class="firstwin"><b>出道後的第一個一位</b>${r.first.map(([id,t,e])=>{const mm=byId(id);return `<p><span class="sface" style="--c:${mm.c};background-image:url(${spr(id,null,e)})"></span><b style="color:${mm.c}">${mm.n}</b>${esc(t)}</p>`}).join("")}</div>`:""}
     <ul class="tlog">${r.log.map(([k,t])=>`<li class="${k}">${t}</li>`).join("")||`<li>平穩完成的一場舞台。</li>`}</ul>
     <table><thead><tr><th>計分項目</th><th>比重</th><th>我們</th><th>${esc(r.rival?.n||RIVAL.n)}</th></tr></thead><tbody>
