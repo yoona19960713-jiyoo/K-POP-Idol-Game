@@ -674,7 +674,7 @@ function pickKey(w,r){const ks=Object.keys(w);let x=r()*ks.reduce((s,k)=>s+w[k],
    邀約的時間點由 life.js 的 lifeWhere 蓋上去(她會在約好的地方等你) */
 function blockAt(min=S.min,day=S.day){ const B0=window.promoBlocks?.(day)||(dateOf(day).getDay()===0||window.mileHoliday?.(day)?DAILY.SCHED.sun:DAILY.SCHED.wk), B=window.occBlocks?.(day,B0)||B0;   /* 出國、典禮、節日派對(occasion.js) */   /* 1.2 第 2 包:宣傳期的作息(promo.js) */   /* 中秋連假照週日 */ let b=B[0], nx=null;
   for(let i=0;i<B.length;i++) if(min>=B[i].at){ b=B[i]; nx=B[i+1]||null } return {b,nx} }
-function doingOf(b,id,place,wd){ if(place?.startsWith("外出:")) return b.pdo||place.slice(3); const base=b.wdn?.[wd]||b.n;
+function doingOf(b,id,place,wd){ if(place?.startsWith("外出:")) return b.pdo||place.slice(3); let base=b.wdn?.[wd]||b.n; if(base==="評估"&&S.day>=(window.DEBUT_DAY??1e9)) base="團體練習・舞蹈";   // 2026-12-29:出道後沒有評估了,週五下午照平常練舞
   if(b.n==="自主練習"&&/^(living|kitchen|bed_)/.test(place||"")) return b.doing?.[id]==="寫詞"?"寫詞":"休息"; return b.doing?.[id]||base }
 /* 2026-12-26:作息表裡偶爾才有的安排(DAILY.SCHED 的 rare):試裝、拍攝。用日期當種子,同一天重新整理也一樣;被叫到的人在同一個房間。
    以前造型室和攝影棚只有夏恩會去,寫給其他四位(和兩三個人一起)在那裡的片段一整年都演不到 */
@@ -1097,7 +1097,8 @@ function talk(id){V.talked.add(id); setBack(); const p=PL[V.pid]; S.lastTalk={id
   if(!inv&&!rc&&!sk&&!pc) window.__opener=window.lifeOpener?.(id,sn)||null;   // 真人化:近況、回憶、身體狀態、紀念日的第一句
   window.missSeen?.(id);   // 冷落的心情:有來找她了
   if(sn.demoLine){ const s=S.m[id]; s.mood=clamp(s.mood+2,0,100); smallGain(id) }
-  play(sn,()=>{ window.lifeAfterTalk?.(id); menu() },"talk")}
+  const aside=rc?.aside&&V.present.length>1?[...V.present]:null; if(aside){ V.present=[id]; drawPeople() }   // 2026-12-29:她把代表帶到旁邊說的話(confess.js):畫面上只留她,其他人不在場、也不會知道
+  play(sn,()=>{ if(aside&&V){ V.present=aside; drawPeople() } window.lifeAfterTalk?.(id); menu() },"talk")}
 function summon(id){V.summoned=id; V.talked.add(id); setBack(); drawPeople(); S.lastTalk={id,day:S.day};
   const sn=pickW(pool({sp:"office",room:"office",slot:S.slot,present:[id],types:OFFICE,member:id}))||pickW(pool({sp:"office",room:"office",slot:S.slot,present:[id],types:OFFICE,member:id,back:true}))||demoSnip(id);
   if(sn.demoLine) smallGain(id);

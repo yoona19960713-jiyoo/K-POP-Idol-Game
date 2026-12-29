@@ -43,12 +43,12 @@ const letter=(id,n)=>TX.letters[id][n], MILE=()=>Object.values(window.mileDays||
 const quiet=()=>!!window.occAway?.()||!!window.mileHoliday?.(S.day)||MILE().includes(S.day)||S.concertNext?.day===S.day||(window.festOn?.()||[]).length>0||[1201,1202,1203,1231].includes((dateOf(S.day).getMonth()+1)*100+dateOf(S.day).getDate());
 function roll(){ if(!can()) return; const t=X(), L=t.let; if(L.next==null) L.next=S.day+4+Math.floor(rng(seedOf(S.day,"fanlet"))()*4);
   if(L.cur||S.day<L.next) return; const cnt=id=>L.read.filter(x=>x.id===id).length, left=M.filter(m=>cnt(m.id)<TX.letters[m.id].length); if(!left.length) return;
-  const min=Math.min(...left.map(m=>cnt(m.id))), P=left.filter(m=>cnt(m.id)===min&&(left.length===1||m.id!==L.read.at(-1)?.id)), r=rng(seedOf(S.day,"fanlet2")), id=(P.length?P:left)[Math.floor(r()*(P.length||left.length))].id; L.cur={id,n:cnt(id)} }
+  const min=Math.min(...left.map(m=>cnt(m.id))), P=left.filter(m=>cnt(m.id)===min&&(left.length===1||m.id!==L.read.at(-1)?.id)), r=rng(seedOf(S.day,"fanlet2")), id=(P.length?P:left)[Math.floor(r()*(P.length||left.length))].id; L.cur={id,n:cnt(id),d:S.day} }
 const outNow=()=>!!blockAt().b.pdo;   // 大家一起在外面工作的時段(電視台、簽售會、保母車、典禮):她還沒回宿舍
 const letNow=()=>{ const c=S.fanc?.let?.cur; if(!c||!can()||S.min<LET[0]||S.min>=LET[1]||quiet()||outNow()||window.sickIs?.(c.id)||window.soloToday?.(c.id)||window.promoAtTv?.()||window.recallBusy?.(c.id)) return null; return window.lifeInvOn?.()&&S.life?.inv?.id===c.id?null:c };
 window.fancKey=()=>{ const c=letNow(); return c?"fl"+c.id+c.n:"" };
 let TOLD="";
-window.fancWhere=()=>{ const c=letNow(); if(!c) return; S.where[c.id]="living"; if(S.doing) S.doing[c.id]="看粉絲的信"; const k=S.day+c.id; if(TOLD!==k){ TOLD=k; setTimeout(()=>{ if(!V&&S.fanc?.let?.cur===c) toast2(`${byId(c.id).n}拿著一封信,坐在宿舍客廳`) },500) } };
+window.fancWhere=()=>{ const c=letNow(); if(!c) return; S.where[c.id]="living"; if(S.doing) S.doing[c.id]="看粉絲的信"; if(c.d==null) c.d=S.day; const k=S.day+c.id; if(TOLD!==k&&S.day-c.d<2){ TOLD=k;   /* 2026-12-29:只提醒信到的那天和隔天;她還是每天拿著信在客廳等 */ setTimeout(()=>{ if(!V&&S.fanc?.let?.cur===c) toast2(`${byId(c.id).n}拿著一封信,坐在宿舍客廳`) },500) } };
 const sceneOf=(code,id,L,C)=>fillScene({code,type:"promo",who:[id],member:id,nodes:{start:{L,C}}});
 /* 走進客廳(game.js 的 visit):她開口 → 信紙 → 她的反應、你的回應 */
 window.fancScene=pid=>{ const c=letNow(); if(pid!=="living"||!c||!V?.present?.includes(c.id)) return null; const x=letter(c.id,c.n);

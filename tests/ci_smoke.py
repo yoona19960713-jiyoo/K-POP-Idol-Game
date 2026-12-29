@@ -378,7 +378,7 @@ async def g_visit(r):
         if await pg.evaluate("!!document.querySelector('#visit.on')"):
             await pg.evaluate("try{ D=null }catch(e){}; try{ leave() }catch(e){}")
             await pg.wait_for_timeout(500)
-        await pg.evaluate("document.querySelectorAll('#evOk').forEach(b=>b.click()); document.querySelector('#cgView')?.remove(); document.querySelector('#chooser')?.classList.remove('on'); for(const k of [...pausers]) setPause(k,false)")
+        await pg.evaluate("document.querySelectorAll('#evOk').forEach(b=>b.click()); document.querySelectorAll('#fcOk').forEach(b=>b.click()); document.querySelector('#cgView')?.remove(); document.querySelector('#chooser')?.classList.remove('on'); for(const k of [...pausers]) setPause(k,false)")
         await pg.wait_for_timeout(300)
         done += 1
     r.notes.append(f"走了 {done} 個地點")
@@ -523,7 +523,7 @@ async def g_menu(r):
     r.bad_if("drawer" in await r.pausers(), "成員抽屜關不掉")
 
 
-PASS_SLOTS = """async(n)=>{ const seen={}; const close=()=>{ document.querySelector('#cgView')?.remove(); document.querySelectorAll('#evOk').forEach(b=>b.click());
+PASS_SLOTS = """async(n)=>{ const seen={}; const close=()=>{ document.querySelector('#cgView')?.remove(); document.querySelectorAll('#evOk').forEach(b=>b.click()); document.querySelectorAll('#fcOk').forEach(b=>b.click());
     for(let q=0;q<4;q++){ const bs=[...document.querySelectorAll('#stage button, dialog[open] button')].filter(b=>b.offsetParent&&/^(繼續|關閉|知道了|好|確定|收下|離開|略過|下一步|返回|稍後|之後再說|看完了|OK|開始|進入)/.test((b.textContent||'').trim()));
       const ov=bs.filter(b=>b.closest('.evbox,.bigcard,.news,.chbox,.cgb,.tv-res,.card,.bigev,.eventcard,.ovl,.modal,.sheet,.debut,.notice,dialog')); if(!ov.length) break; ov[0].click() }
     document.querySelectorAll('dialog[open]').forEach(d=>d.close()); document.querySelectorAll('.cine').forEach(e=>e.remove()); for(const k of [...pausers]) seen[k]=(seen[k]||0)+1; pausers.clear() };
@@ -646,7 +646,7 @@ async def g_promo(r):
     aft = await pg.evaluate("({min:Math.round(S.min),shown:S.pday?.shown,res:!!S.pday?.res})")
     r.bad_if(abs(aft["min"] - (live["live"] + 75)) > 3 or not aft["shown"] or not aft["res"], f"看完轉播以後時間應該是一位發表之後({live['live'] + 75}),今天這場要記下來({aft})")
     r.notes.append("打了一場歌")
-    await pg.evaluate("document.querySelectorAll('#evOk').forEach(b=>b.click()); document.querySelector('#cgView')?.remove()")
+    await pg.evaluate("document.querySelectorAll('#evOk').forEach(b=>b.click()); document.querySelectorAll('#fcOk').forEach(b=>b.click()); document.querySelector('#cgView')?.remove()")
     await pg.wait_for_timeout(400)
     # 結束試玩,回到正式存檔
     try:
@@ -1019,7 +1019,7 @@ async def g_awards(r):
     got = await pg.evaluate("(S.stats.awards||[]).map(a=>(a.got||[]).length)")
     r.bad_if(not got or got[-1] != 4, f"一位和粉絲都過大賞門檻應該拿 4 個獎,現在是 {got}")
     await r.audit("頒獎卡片")
-    await pg.evaluate(_CLEAN + "; document.querySelectorAll('#evOk,.cardOk').forEach(b=>b.click())")
+    await pg.evaluate(_CLEAN + "; document.querySelectorAll('#evOk,.cardOk').forEach(b=>b.click()); document.querySelectorAll('#fcOk').forEach(b=>b.click())")
     await pg.wait_for_timeout(500)
     await _leave(r)
 
@@ -1815,6 +1815,10 @@ async def g_simfix(r):
     r.bad_if("我們站上舞台了" not in await pg.evaluate("document.querySelector('.bigev').innerText"), "內容庫有出道的劇本,出道卡片卻沒有演")
     await r.audit("出道卡片", ".bigev")
     await pg.evaluate("document.querySelector('#bigOk').click()"); await pg.wait_for_timeout(1200)
+    t = await pg.evaluate("document.querySelector('.bigev:not(.out) .bigcard')?.innerText||''")   # 2026-12-29:出道卡片之後接「這一年」的回顧
+    r.bad_if("這一年" not in t or "全團默契" not in t, f"出道卡片之後沒有接這一年的回顧「{t[:60]}」")
+    await r.audit("這一年的回顧", ".bigev:not(.out)")
+    await pg.evaluate("document.querySelector('.bigev:not(.out) .cardOk').click()"); await pg.wait_for_timeout(1200)
     r.bad_if(await pg.evaluate("S.mile.debut_day") is None, "出道日演完沒有記下來")
     r.bad_if(await pg.evaluate("(()=>{ delete S.mile.debut_day; S.cgEx=S.cgEx||{}; S.cgEx.g_debut=S.day; mileTick(); return !!document.querySelector('.cine') })()"), "已經看過出道的舊存檔又播一次")
     r.notes.append("出道過場、事件挑選、房間描寫、不在場卡片都對")
@@ -2304,6 +2308,77 @@ async def g_week2(r):
     await _week_story(r, ["hr", "hy", "tr"])
 
 
+async def g_focus(r):
+    """每個月的重點(2026-12-29):月評後選重點和想多陪的成員 → 那一項成長比較快、陪她的成長加倍、看團體練習那一堂加成 → 月評寫出這個月做了什麼、做到時她們多說兩句、沒做到什麼都不少 → 出道那天的回顧換成話題度。出道後不再有;週五下午不寫「評估」;粉絲信只提醒兩天"""
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("""()=>{ setPause('fc',true); window.fc={sleep:ms=>new Promise(k=>setTimeout(k,ms)),
+      evalDay(from=20){ for(let d=from;d<DEBUT_DAY;d++) if(evalOn(d)) return d; return -1 },
+      async runEval(d){ document.querySelector('.evbox')?.remove(); S.day=d; S.slot=2; S.min=1070; S.lastEval=null; growthOnSlotEnd(); await this.sleep(700); return document.querySelector('.evbox .evcard')?.innerText||'' },
+      sk(){ return JSON.parse(JSON.stringify(S.skill)) },
+      up(fn){ const a=this.sk(); fn(); const b=this.sk(), o={}; for(const id in b) for(const k in b[id]) if(b[id][k]-a[id][k]>1e-9) (o[id]=o[id]||{})[k]=b[id][k]-a[id][k]; S.skill=a; return o } } }""")
+    # 第一次月評:還沒有重點 → 老師請代表決定;選舞蹈、多陪泰梨
+    o = await pg.evaluate("""async()=>{ const o={}; S.focus=null; S.focusLog=null; S.focusN=null; o.now0=focusNow(); o.d=fc.evalDay(); o.t=await fc.runEval(o.d); o.btn=document.querySelector('#evOk')?.textContent; return o }""")
+    r.bad_if(o["now0"] is not None or "請代表替她們決定一個重點" not in o["t"] or "你沒有到練習現場" not in o["t"] or "老師建議下一個重點" not in o["t"] or o["btn"] != "決定接下來的重點", f"第一次月評的卡片不對 {o}")
+    await r.audit("月評", ".evbox")
+    o = await pg.evaluate("""async()=>{ const o={}; document.querySelector('#evOk').click(); await fc.sleep(100); o.opts=[...document.querySelectorAll('.fc-opt')].map(b=>b.dataset.fk); o.sug=document.querySelectorAll('.fc-opt i').length; o.who=document.querySelectorAll('.fc-m').length;
+      document.querySelector('[data-fk=dance]').click(); document.querySelector('[data-fw=tr]').click(); await fc.sleep(60); o.on=[...document.querySelectorAll('.fc-opt.on,.fc-m.on')].map(b=>b.dataset.fk||b.dataset.fw); return o }""")
+    r.bad_if(o["opts"] != ["dance", "vocal", "expr", "rest"] or o["sug"] != 1 or o["who"] != 6 or o["on"] != ["dance", "tr"], f"選重點的畫面不對 {o}")
+    await r.audit("選重點", ".evbox")
+    o = await pg.evaluate("""async()=>{ const o={}; document.querySelector('#fcOk').click(); await fc.sleep(100); o.f=[S.focus?.k,S.focus?.who]; o.box=!!document.querySelector('.evbox'); o.pause=[...pausers].includes('eval'); o.now=focusNow(); o.log=S.focusLog.length; return o }""")
+    r.bad_if(o["f"] != ["dance", "tr"] or o["box"] or o["pause"] or o["now"]["join"] != 0 or o["now"]["goal"] != 8 or o["log"] != 1, f"選完重點之後不對 {o}")
+    # 成長:重點那一項 ×1.35、其他不變;多陪的人陪練 ×2;同一個時段陪幾次都算一次
+    o = await pg.evaluate("""()=>{ const o={}, F=S.focus; S.day=fc.evalDay()+2; S.slot=1;
+      const a=fc.up(()=>growthGrow('ys','dance',1)).ys.dance, e=fc.up(()=>growthGrow('ys','expr',1)).ys.expr; S.focus=null; const a0=fc.up(()=>growthGrow('ys','dance',1)).ys.dance, e0=fc.up(()=>growthGrow('ys','expr',1)).ys.expr; S.focus=F;
+      o.focus=[a/a0,e/e0]; S.focusN=null;
+      const t=fc.up(()=>coachGrowth('tr','practice')).tr.dance; S.focus={...F,who:null}; const t0=fc.up(()=>coachGrowth('tr','practice')).tr.dance; S.focus=F; o.who=t/t0;
+      coachGrowth('ys','studio'); S.slot=3; coachGrowth('ys','studio'); o.n=[S.focusN.join,S.focusN.c.tr,S.focusN.c.ys]; o.rep=S.focusN.rep.tr.dance>0; return o }""")
+    r.bad_if(abs(o["focus"][0] - 1.35) > .01 or abs(o["focus"][1] - 1) > .001 or abs(o["who"] - 2) > .05 or o["n"] != [2, 1, 2] or not o["rep"], f"重點和陪練的成長不對 {o}")
+    # 下午的團體練習:代表到場,那一堂 ×1.5,算一次;沒到場照舊
+    o = await pg.evaluate("""()=>{ const o={}; let d=fc.evalDay()+2; while(dateOf(d).getDay()!==1) d++; S.day=d; S.slot=2; S.focusN=null; for(const m of M) S.where[m.id]='practice';
+      const keep=JSON.stringify([S.m,S.bond]); const run=ent=>{ S.entered=ent; const u=fc.up(()=>growthOnSlotEnd()); [S.m,S.bond]=JSON.parse(keep); return u.he.dance };
+      const no=run([]); o.n0=S.focusN?.watch||0; const yes=run(['practice']); o.n1=[S.focusN.watch,S.focusN.join]; o.ratio=yes/no; S.entered=[]; return o }""")
+    r.bad_if(o["n0"] != 0 or o["n1"] != [1, 1] or abs(o["ratio"] - 1.364) > .03, f"看團體練習的加成不對 {o}")   # 那一堂課 ×1.5;人在練習室本來就有的那一點(.03)不變,合起來約 1.36 倍
+    # 手機行程寫出這個月的重點
+    await pg.evaluate("S.focusN.join=3; openPhone(); document.querySelector('[data-app=sched]')?.click()"); await pg.wait_for_timeout(600)
+    t = await pg.evaluate("document.querySelector('#phone .pfocus')?.innerText||''")
+    r.bad_if("這個月的重點:舞蹈" not in t or "多陪尹泰梨" not in t.replace(" ", "") and "泰梨" not in t or "3/8" not in t, f"手機行程沒有寫這個月的重點「{t}」")
+    await r.audit("手機行程的重點", "#phone"); await pg.evaluate("closePhone()"); await pg.wait_for_timeout(300)
+    # 沒做到:卡片照常、什麼都不少;做到:多一段她們的話
+    o = await pg.evaluate("""async()=>{ const o={}, d=fc.evalDay(fc.evalDay()+5); S.focusN.join=3; S.focusN.watch=1; const a=fc.sk(), mood=M.map(m=>S.m[m.id].mood);
+      o.t=await fc.runEval(d); o.hit=!!document.querySelector('.ev-hit'); const b=fc.sk(); o.down=Object.keys(a).some(id=>Object.keys(a[id]).some(k=>b[id][k]<a[id][k]-1e-9)); o.mood=M.every((m,i)=>S.m[m.id].mood>=mood[i]); o.log=S.focusLog.at(-1); return o }""")
+    r.bad_if(o["hit"] or o["down"] or not o["mood"] or "這個月的重點是舞蹈" not in o["t"] or "你陪了 3 次練習,其中 1 次是下午的團體練習" not in o["t"] or "陪滿 8 次" not in o["t"] or o["log"]["hit"] or o["log"]["join"] != 3, f"沒做到重點的月評不對 {o}")
+    await r.audit("月評 沒做到", ".evbox")
+    o = await pg.evaluate("""async()=>{ const o={}; document.querySelector('#evOk').click(); await fc.sleep(80); o.keep=[...document.querySelectorAll('.fc-opt.on,.fc-m.on')].map(b=>b.dataset.fk||b.dataset.fw); document.querySelector('[data-fk=vocal]').click(); await fc.sleep(40); document.querySelector('#fcOk').click(); await fc.sleep(80);
+      const d=fc.evalDay(S.day+5); S.focusN={join:9,watch:4,last:'',c:{tr:5,hr:2},cl:{},rep:{hr:{vocal:.6}}}; S.evalSnap.hr.vocal=S.skill.hr.vocal-1.2; const v0=S.skill.ys.vocal;
+      o.t=await fc.runEval(d); o.hit=!!document.querySelector('.ev-hit'); o.lines=document.querySelectorAll('.evbox .evl').length; o.first=document.querySelector('.evbox .evl b')?.textContent; o.tag=[...document.querySelectorAll('.ev-tag')].map(e=>e.textContent); o.up=S.skill.ys.vocal>v0; o.log=S.focusLog.at(-1); return o }""")
+    r.bad_if(o["keep"][1:] != ["tr"] or not o["hit"] or o["lines"] != 2 or o["first"] != "泰梨" or "你陪了 5 次" not in o["tag"] or "這個月多陪的人" not in o["tag"] or not o["up"] or not o["log"]["hit"] or "這個月的重點是聲樂" not in o["t"] or "河嵐的唱功" not in o["t"] or "是你這個月帶出來的" not in o["t"] or "合音站得住了" not in o["t"], f"做到重點的月評不對 {o}")
+    await r.audit("月評 做到", ".evbox")
+    # 休息調整:每天壓力多放一點、默契多一點
+    o = await pg.evaluate("""async()=>{ const o={}; document.querySelector('#evOk').click(); await fc.sleep(80); document.querySelector('[data-fk=rest]').click(); await fc.sleep(40); document.querySelector('[data-fw=""]').click(); await fc.sleep(40); document.querySelector('#fcOk').click(); await fc.sleep(80);
+      o.f=[S.focus.k,S.focus.who]; S.day+=2; S.slot=4; for(const m of M){ S.m[m.id].stress=40; S.where[m.id]='bed_'+m.id } const b0=teamBond(); const keep=JSON.stringify(S.m); growthOnSlotEnd(); await fc.sleep(120); o.rest=[S.m.ys.stress,Math.round((teamBond()-b0)*100)/100];
+      S.m=JSON.parse(keep); const F=S.focus; S.focus=null; const b1=teamBond(); growthOnSlotEnd(); await fc.sleep(120); o.plain=[S.m.ys.stress,Math.round((teamBond()-b1)*100)/100]; S.focus=F; return o }""")
+    r.bad_if(o["f"] != ["rest", None] or o["rest"] != [38, .1] or o["plain"] != [40, 0], f"休息調整的效果不對 {o}")
+    # 出道那天的回顧:換成話題度,只算一次;沒陪過也不會少
+    o = await pg.evaluate("""async()=>{ const o={}; document.querySelectorAll('.bigev').forEach(e=>e.remove()); S.day=DEBUT_DAY-1; S.yearRev=0; S.hype=10; let n=0; yearReview(()=>n++); o.early=[n,S.hype,S.yearRev];
+      S.day=DEBUT_DAY; S.focusLog=[{k:'dance',hit:true,join:20,watch:5},{k:'vocal',hit:true,join:20,watch:5},{k:'expr',hit:false,join:6,watch:0},{k:null,hit:false,join:0,watch:0}]; S.focusN={join:14,watch:2,last:'',c:{},cl:{},rep:{}};
+      yearReview(()=>n++); await fc.sleep(300); o.t=document.querySelector('.bigev .bigcard')?.innerText||''; o.hype=S.hype; return o }""")
+    r.bad_if(o["early"] != [1, 10, 0] or o["hype"] != 12.5 or "你陪了她們 60 次練習,其中 12 次是下午的團體練習" not in o["t"] or "3 個月的重點裡,做到了 2 個" not in o["t"] or "話題度 +2.5" not in o["t"], f"出道那天的回顧不對 {o}")
+    await r.audit("這一年", ".bigev")
+    o = await pg.evaluate("""async()=>{ const o={}; let n=0; document.querySelector('.bigev .cardOk').click(); await fc.sleep(750); yearReview(()=>n++); o.again=[n,S.hype,!!document.querySelector('.bigev')];
+      S.yearRev=0; S.focusLog=null; S.focusN=null; S.hype=10; yearReview(()=>{}); await fc.sleep(300); o.t=document.querySelector('.bigev .bigcard')?.innerText||''; o.hype=S.hype; document.querySelector('.bigev .cardOk').click(); await fc.sleep(750); return o }""")
+    r.bad_if(o["again"] != [1, 12.5, False] or o["hype"] != 10 or "把自己練到了今天" not in o["t"], f"回顧算了第二次,或沒陪過時不對 {o}")
+    # 出道後:沒有重點、成長不加成、週五下午不寫「評估」
+    o = await pg.evaluate("""()=>{ const o={}; S.focus={k:'dance',who:'tr',day:1}; let d=DEBUT_DAY+60; while(dateOf(d).getDay()!==5) d++; S.day=d; S.debuted=true; S.promo=null; S.min=840; S.slot=2; assign();
+      o.now=focusNow(); o.doing=[...new Set(Object.values(S.doing))]; const a=fc.up(()=>growthGrow('ys','dance',1)).ys.dance; S.focus=null; o.same=Math.abs(a-fc.up(()=>growthGrow('ys','dance',1)).ys.dance)<1e-9;
+      coachGrowth('tr','practice'); o.n=S.focusN?.join||0; S.day=100; while(dateOf(S.day).getDay()!==5) S.day++; assign(); o.before=[...new Set(Object.values(S.doing))]; return o }""")
+    r.bad_if(o["now"] is not None or "評估" in o["doing"] or "團體練習・舞蹈" not in o["doing"] or not o["same"] or o["n"] or "評估" not in o["before"], f"出道後不對 {o}")
+    # 粉絲信:只提醒信到的那天和隔天
+    o = await pg.evaluate("""async()=>{ const o=[], t0=window.toast2; let n=0; window.toast2=t=>{ if(/拿著一封信/.test(t)) n++ }; S.day=DEBUT_DAY+70; S.debuted=true; S.groupName=S.groupName||'測試'; S.fanName='星光'; S.fanc=S.fanc||{}; S.fanc.let={read:[],cur:{id:'hy',n:0,d:S.day},next:S.day};
+      for(const add of [0,1,2,3]){ n=0; S.day=DEBUT_DAY+70+add; S.min=1200; S.slot=3; V=null; assign(); await fc.sleep(650); o.push([n,S.where.hy,fancKey()]) } window.toast2=t0; return o }""")
+    r.bad_if([x[0] for x in o] != [1, 1, 0, 0] or any(x[1] != "living" for x in o), f"粉絲信的提醒不對(應該只有前兩天){o}")
+    r.notes.append("月評三種、選重點、成長倍率、出道回顧、出道後、粉絲信提醒")
+
+
 async def g_smooth(r):
     """2026-12-25:A55 停頓的修正(圖一張一張備好再出現)還在:對話、演唱會、過場;底下的地圖不會在過場中重畫。"""
     await r.boot()
@@ -2333,6 +2408,53 @@ async def g_smooth(r):
     await pg.evaluate("document.querySelector('.cine .cn-skip')?.click()")
     await pg.wait_for_timeout(1000)
     r.bad_if(await pg.evaluate("!!document.querySelector('.cine')"), "過場略過以後沒有關掉")
+
+async def g_confess(r):
+    """說出口(2026-12-29):心動變戀人要她親口說過。出道前和出道頭兩天不演 → 一次一個人、好感高的先、隔七天 → 中途離開會再來 → 答應當下變戀人、「讓我想一想」什麼都不少而且三十天後再問 → 戀人滿十四天才到親密(有提示)→ 舊存檔不倒退"""
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("""()=>{ RD.speed='instant'; setPause('cf',true); window.__toast=[]; const t0=window.toast2; window.toast2=t=>{ __toast.push(String(t)); };
+      window.cf={sleep:ms=>new Promise(k=>setTimeout(k,ms)), D:DEBUT_DAY,
+        set(xp,heart){ M.forEach((m,i)=>{ const s=S.m[m.id]; s.xp=xp[i]; s.heart=heart; s.trust=80 }) },
+        day(d){ S.day=d; S.min=900; S.slot=2; S.sick=null; S.promo=null; S.debuted=d>=DEBUT_DAY; for(const m of M) S.where[m.id]='practice' },
+        st(){ return M.map(m=>stageOfXp(m.id)).join(',') },
+        ready(id){ return recallReady(id,'practice')?.code||null },
+        async open(id){ visitTalk('practice',id); for(let i=0;i<40&&!D;i++) await this.sleep(50) },
+        async run(pick){ const out=[]; for(let i=0;i<80&&D;i++){ const c=[...document.querySelectorAll('#vopts .choice')]; if(c.length){ c[Math.min(pick,c.length-1)].click() } else { out.push(document.querySelector('#vtext').textContent); document.querySelector('#vbox').click() } await this.sleep(25) } return out.join('|') },
+        async quit(){ D=null; stepStop(); document.querySelector('#leave')?.click(); if(V) backOut(); await this.sleep(700) } } }""")
+    o = await pg.evaluate("""()=>{ const o={}; S.flags={}; S.flagAt={}; S.memx={}; S.recall=null; S.confess=null; S.confessOld={}; S.stageNow=null; cf.set([21000,22000,23000,24000,25000],75);
+      cf.day(cf.D-5); o.pre=[cf.st(),confessTurn(),nextStageInfo('hr').extra]; cf.day(cf.D); o.d0=[cf.st(),confessTurn()]; cf.day(cf.D+1); o.d1=confessTurn();
+      cf.day(cf.D+2); o.d2=[cf.st(),confessTurn(),M.map(m=>cf.ready(m.id)),nextStageInfo('hr').extra]; return o }""")
+    five = "心動,心動,心動,心動,心動"
+    r.bad_if(o["pre"] != [five, None, "出道之後"] or o["d0"] != [five, None] or o["d1"] is not None or o["d2"] != [five, "hr", [None, None, None, None, "confess-hr"], "她好像有話想對你說"], f"出道前後的條件不對 {o}")
+    # 河嵐:開頭就離開 → 隔天再來;答應 → 戀人
+    o = await pg.evaluate("""async()=>{ const o={}; await cf.open('hr'); o.code=D?.sn.code; await cf.sleep(60); await cf.quit(); cf.day(cf.D+3); o.again=cf.ready('hr'); await cf.open('hr'); await cf.sleep(80); o.cast=[...document.querySelectorAll('#vppl img[data-id]')].map(i=>i.dataset.id); return o }""")
+    r.bad_if(o != {"code": "confess-hr", "again": "confess-hr", "cast": ["hr"]}, f"還沒回應就離開,應該隔天再來;畫面上只留她一個人 {o}")
+    await r.audit("說出口 河嵐 開頭", "#visit")
+    o = await pg.evaluate("""async()=>{ const o={}; __toast.length=0; o.t=await cf.run(0); await cf.quit(); o.st=cf.st(); o.f=[S.flags.hrConfess,S.stageAt['hr:戀人'],S.memx.hrConfess?.tone,S.memx.hrConfess?.w]; o.who=S.memx.hrConfess?.who; o.back=V?null:0; o.toast=__toast.filter(t=>/戀人/.test(t)).length; o.turn=confessTurn(); o.ready=cf.ready('hr');
+      cf.day(cf.D+9); o.gap=confessTurn(); cf.day(cf.D+10); o.next=confessTurn(); return o }""")
+    r.bad_if("我喜歡代表" not in o["t"] or "不可以反悔" not in o["t"] or o["st"] != "心動,心動,心動,心動,戀人" or o["f"] != [1, await pg.evaluate("cf.D+3"), "心動", 3] or o["toast"] != 1 or o["turn"] or o["ready"] or o["gap"] or o["next"] != "he" or o["who"] != ["hr"], f"河嵐答應之後不對 {o}")
+    # 夏恩:「讓我想一想」→ 什麼都不少、輪到下一位;三十天後再問(短的版本)
+    o = await pg.evaluate("""async()=>{ const o={}; const x0=S.m.he.xp, m0=S.m.he.mood, h0=S.m.he.heart; await cf.open('he'); o.t=await cf.run(2); await cf.quit(); o.st=cf.st(); o.keep=[S.m.he.xp>=x0,S.m.he.mood>=m0,S.m.he.heart>=h0,!!S.flags.heConfessWait,!S.flags.heConfess];
+      o.turn=confessTurn(); cf.day(cf.D+11); o.turn2=[confessTurn(),cf.ready('he')]; await cf.open('hy'); o.hy=await cf.run(1); await cf.quit(); o.st2=cf.st();
+      cf.day(cf.D+39); o.early=cf.ready('he'); cf.day(cf.D+40); o.late=cf.ready('he'); await cf.open('he'); await cf.sleep(80); o.first=document.querySelector('#vtext').textContent; return o }""")
+    r.bad_if("我喜歡你啦" not in o["t"] or "照樣每天去煩你" not in o["t"] or o["st"] != "心動,心動,心動,心動,戀人" or o["keep"] != [True] * 5 or o["turn"] != "hy" or o["turn2"] != ["hy", None]
+             or "沒有查字典" not in o["hy"] or o["st2"] != "心動,心動,戀人,心動,戀人" or o["early"] or o["late"] != "confess-he", f"讓我想一想之後不對 {o}")
+    await r.audit("說出口 夏恩 再問一次", "#visit")
+    o = await pg.evaluate("""async()=>{ const o={}; o.t=await cf.run(1); await cf.quit(); o.st=cf.st(); cf.day(cf.D+47); await cf.open('tr'); await cf.sleep(80); return o }""")
+    r.bad_if("上次的事" not in o["t"] or "我喜歡你啦" in o["t"] or "不准放水" not in o["t"] or o["st"] != "心動,心動,戀人,戀人,戀人", f"再問一次那段不對 {o}")
+    await r.audit("說出口 泰梨", "#visit")
+    o = await pg.evaluate("""async()=>{ const o={}; o.tr=await cf.run(1); await cf.quit(); cf.day(cf.D+54); await cf.open('ys'); await cf.sleep(80); o.ys0=document.querySelector('#vscene')?.textContent||''; o.ys=await cf.run(0); await cf.quit(); o.st=cf.st(); return o }""")
+    r.bad_if("I like you" not in o["tr"] or "發音好爛" not in o["tr"] or "不是隊長對代表的那一種" not in o["ys"] or "可是現在很好" not in o["ys"] or o["st"] != "戀人,戀人,戀人,戀人,戀人", f"泰梨、藝瑟那段不對 {o}")
+    # 戀人滿十四天才到親密;日子到了升上去也有提示
+    o = await pg.evaluate("""async()=>{ const o={}; cf.set([31000,31000,31000,31000,31000],95); const d=S.flagAt.ysConfess; cf.day(d+13); o.a=cf.st(); o.extra=nextStageInfo('ys').extra; S.stageNow=null; S.slot=1; growthOnSlotEnd(); __toast.length=0;
+      cf.day(d+14); o.b=stageOfXp('ys'); S.slot=1; growthOnSlotEnd(); await cf.sleep(100); o.toast=__toast.filter(t=>/藝瑟和你的關係變成「(親密|多人親密)」/.test(t)).length; o.at=S.stageAt['ys:'+o.b]===d+14; return o }""")
+    r.bad_if("親密" in o["a"].split(",")[0] or o["extra"] != "再多相處一些日子" or "親密" not in o["b"] or o["toast"] != 1 or not o["at"], f"戀人到親密的間隔不對 {o}")
+    # 舊存檔:照舊規則已經是戀人、親密的不倒退;還沒出道的不算
+    o = await pg.evaluate("""()=>{ const o={}; S.flags={}; S.flagAt={}; S.confess=null; S.recall=null; delete S.confessOld; cf.set([31000,21000,13000,21000,31000],95); S.m.he.heart=60; cf.day(cf.D+100); o.old=cf.st(); o.turn=confessTurn();
+      delete S.confessOld; cf.day(cf.D-3); o.pre=cf.st(); cf.day(cf.D+2); o.post=[cf.st(),confessTurn()]; return o }""")
+    r.bad_if(o["old"] != "親密,戀人,心動,心動,親密" or o["turn"] or "戀人" in o["pre"] or "親密" in o["pre"] or o["post"][1] not in ("ys", "hr") or "戀人" in o["post"][0], f"舊存檔的關係不對 {o}")
+    r.notes.append("五個人的場景、想一想、再問一次、十四天、舊存檔")
+
 
 async def g_cgv(r):
     """2026-12-26:會動的 CG 從 2 支變 39 支。清單裡每一支都有影片和同名的 CG 圖;每一種相簿照片打開後影片都有播起來、關掉就拿掉。"""
@@ -2811,8 +2933,10 @@ GROUPS = [
     ("同一天", g_sameday),
     ("對話停頓", g_pausetap),
     ("好感計算", g_gain),
+    ("說出口", g_confess),
     ("一週支線・夏恩藝瑟", g_week1),
     ("一週支線・河嵐日和泰梨", g_week2),
+    ("每月重點", g_focus),
     ("平衡", g_balance),
     ("出道日", g_debut),
     ("年末頒獎", g_awards),

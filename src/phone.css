@@ -84,7 +84,7 @@
 .pcal{display:grid;grid-template-columns:4.6cqw 1fr;gap:.6cqw;align-items:center;background:#fff;border-radius:.9cqw;padding:.6cqw .8cqw;font-size:max(.85cqw,9px)}
 .pcal b{font:700 max(1cqw,11px)/1.1 var(--num)}.pcal b small{display:block;font:400 max(.7cqw,8px) "PGG Sans","PGG Serif","PGG Kai X","Iansui","LXGW WenKai TC","Noto Sans TC";color:#9A8FA0}
 .pcal.today{box-shadow:inset .25cqw 0 0 #E0457B}.pcal.rest span{color:#3E8B5A}.pcal em{font-style:normal;color:#fff;background:#E0457B;border-radius:.3cqw;padding:0 .4cqw}
-.pnote{background:#fff;border-radius:1cqw;padding:.9cqw 1.1cqw;font-size:max(.85cqw,9px);line-height:1.6}.pnote b{font-family:var(--serif)}.pnote p{margin:.3cqw 0 0;color:#6E6375}
+.pnote{background:#fff;border-radius:1cqw;padding:.9cqw 1.1cqw;font-size:max(.85cqw,9px);line-height:1.6}.pnote b{font-family:var(--serif)}.pnote p{margin:.3cqw 0 0;color:#6E6375}.pnote .pfocus{color:#4A3F50}.pnote .pfocus b{color:#B83A68}
 /* STARLOG */
 .feed{background:#F1ECF3}
 .ppost{background:#fff;border-radius:1.1cqw;padding:1cqw 1.1cqw;margin-bottom:.8cqw;font-size:max(.95cqw,10px);line-height:1.55;box-shadow:0 .1cqw .4cqw rgba(60,30,70,.06)}
