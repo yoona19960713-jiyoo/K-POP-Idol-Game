@@ -160,8 +160,10 @@ window.openStagePlay=async(T,opts={})=>{ if(!T) return; closeSP(); const A=API()
   const segs=BC?(BC.segs?.length?BC.segs.map(s=>s.slice()):[[0,total]]):null; let segDur=segs?segs.reduce((a,s)=>a+s[1]-s[0],0):0; me.si=0;
   const bcTime=t=>{ let a=0; for(let k=0;k<me.si;k++) a+=segs[k][1]-segs[k][0]; return cl(a+t-segs[me.si][0],0,segDur) };
   const KPT=BC?q("#bcKP"):null, BTM=BC?q("#bcTm"):null, DIP=BC?q("#bcDip"):null;
+  let titleOn=!!BC; q("#bcT")?.addEventListener("animationend",()=>{ titleOn=false });   // 開場歌名還在畫面上(和 KEY POINT 同在左下角)
   const bcKP=w=>{ if(!KPT) return; const k=CS.kp; if(!w||!k){ KPT.classList.remove("on"); return } const ld=w.lead&&w.lead!=="all"&&IDS.includes(w.lead)?w.lead:null;
-    KPT.innerHTML=`${ld?`<span class="f" style="--c:${memOf(ld).c};background-image:url(${faceURL(ld)})"></span>`:""}<span><small>✦ KEY POINT${w.final?" ・ 最後副歌":""}</small><b>${esc(k.name||"KEY POINT")}<em>${ld?memOf(ld).n+"領舞":"全員"}</em></b></span>`; KPT.classList.add("on") };
+    KPT.innerHTML=`${ld?`<span class="f" style="--c:${memOf(ld).c};background-image:url(${faceURL(ld)})"></span>`:""}<span><small>✦ KEY POINT${w.final?" ・ 最後副歌":""}</small><b>${esc(k.name||"KEY POINT")}<em>${ld?memOf(ld).n+"領舞":"全員"}</em></b></span>`;
+    KPT.style.bottom=titleOn?`${58+q("#bcT").offsetHeight+6}px`:""; KPT.classList.add("on") };   // 歌名還在就排在它上面,不要蓋住
   const endShot=()=>{ const E=q("#bcEnd"); if(!E||me.bcEnd) return; me.bcEnd=1; setPlay(false); const id=BC.end, nm=E.dataset.nm||"";
     if(BC.noEnd){ DIP.classList.add("on"); me.bcT=setTimeout(closeSP,450); return }   // 1.2 第 3 包:加演的收錄曲沒有 Ending 鏡頭,黑場後接主打
     if(!IDS.includes(id)||!endURL){ me.bcT=setTimeout(closeSP,900); return }

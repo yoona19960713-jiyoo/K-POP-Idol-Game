@@ -62,6 +62,8 @@ OUT = os.environ.get("REPORT_DIR", "test-report")
 ONLY = [x for x in os.environ.get("ONLY", "").split(",") if x]
 SIZES = [tuple(int(n) for n in s.split("x")) for s in os.environ.get("SIZES", "832x384,784x354").split(",")]
 DPR = 2.8125
+ZOOM = int(os.environ.get("ZOOM", "100"))   # 手機「字體大小」把字放大幾 %(使用者的 A55 大約 115)
+ZOOM_JS = "addEventListener('DOMContentLoaded',()=>{ const s=document.createElement('style'); s.textContent='html{-webkit-text-size-adjust:%d%%;text-size-adjust:%d%%}'; document.head.append(s) })" % (ZOOM, ZOOM)
 JOBS = int(os.environ.get("JOBS", "3"))   # 同時跑幾個項目
 
 # 文字與按鈕有沒有跑出畫面(從大腦平常用的 測試腳本/audit.js 改的:改成量文字本身的位置,
@@ -136,6 +138,8 @@ class Run:
         base = self.base
         await self.ctx.route(lambda u: not u.startswith(base), lambda r: r.abort())   # 不連外面(字型、雲端),和手機沒網路時一樣
         await self.ctx.add_init_script(AUDIT_JS)
+        if ZOOM != 100:
+            await self.ctx.add_init_script(ZOOM_JS)
         pg = self.pg = await self.ctx.new_page()
         pg.on("pageerror", lambda e: self.jserr.append(((getattr(e, "stack", None) or str(e)) or "")[:400]))
         pg.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
@@ -2276,6 +2280,18 @@ async def g_rooms(r):
     x = await js("""const o=[]; document.querySelectorAll('#songFac .prow,#songFac .pl-song,#songFac .pl-next').forEach(e=>{ if(getComputedStyle(e).backgroundColor!=='rgba(0, 0, 0, 0)') o.push('白底 '+e.className) });
       document.querySelectorAll('#songFac .prod').forEach(p=>{ const f=p.querySelector('.fit'); if(f&&f.getBoundingClientRect().top<p.querySelector('small').getBoundingClientRect().bottom-1) o.push('標籤壓到字') }); return o""")
     r.bad_if(x, f"企劃室:{x[:3]}")
+    # 選單卡(gpick.js):選項多到要捲動時,折成兩行的字不能掉出框外
+    GPK = """const o=[...document.querySelectorAll('.gpk-o')].filter(b=>{ const g=document.createRange(); g.selectNodeContents(b); const t=g.getBoundingClientRect(), q=b.getBoundingClientRect();
+      return t.top<q.top||t.bottom>q.bottom||t.left<q.left||t.right>q.right }).map(b=>b.textContent); const n=document.querySelectorAll('.gpk-o').length; gpkClose(); return [n,o]"""
+    await js("document.documentElement.style.textSizeAdjust='115%'")   # 手機字體調大時才會折行
+    for i in range(3):
+        await js(f"gpkOpen(document.querySelector('.pl-gen [data-g=\"{i}\"]'))")
+        n, x = await js(GPK)
+        r.bad_if(n < 20 or x, f"企劃室的曲風選單 {i}:{n} 個選項,字超出框 {x}")
+    await js("""const s=document.createElement('select'); s.id='ttSel'; for(let i=0;i<24;i++) s.add(new Option(i%3?'短':'很長很長很長很長的歌名 Long English Title 很長很長的版本名稱'+i)); document.querySelector('#stage').append(s); gpkOpen(s); s.remove()""")
+    n, x = await js(GPK)
+    await js("document.documentElement.style.textSizeAdjust=''")
+    r.bad_if(n != 24 or x, f"選單裡很長的名稱超出框:{x[:3]}")
     # 企劃室 → 錄音室 → 回企劃室
     await js("document.querySelector('#pGoRec').click()")
     r.bad_if(await js("return document.querySelector('#sfClose').textContent") != "回企劃室", "從企劃室到錄音室,右上角應該是「回企劃室」")
