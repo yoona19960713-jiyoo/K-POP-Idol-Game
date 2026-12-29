@@ -2409,6 +2409,65 @@ async def g_smooth(r):
     await pg.wait_for_timeout(1000)
     r.bad_if(await pg.evaluate("!!document.querySelector('.cine')"), "過場略過以後沒有關掉")
 
+async def g_duo(r):
+    """兩人默契(2026-12-29):自己待在一起只到 60、已經超過的不倒退、代表帶的不設限 → 十組各三段劇情的內容檢查 → 到了門檻,晚上有空的那一段兩人會待在一起聊,
+    走進去旁聽、加入;一天一段、看過不重排 → 搭檔每天 +1、到 100 自動結束 → 五人關係圖(點數字、重看、指定搭檔)→ 編舞算得出誰站誰旁邊。"""
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("""()=>{ RD.speed='instant'; setPause('duo',true); window.__toast=[]; window.toast2=t=>{ __toast.push(String(t)) };
+      window.du={sleep:ms=>new Promise(k=>setTimeout(k,ms)),
+        at(d,min){ S.day=d; while(dateOf(S.day).getDay()===0) S.day++; S.min=min; S.slot=slotOfMin(min); S.sick=null; S.ovh=null; assign(); return blockAt().b.n },
+        async run(pick){ const out=[]; for(let i=0;i<90;i++){ const j=document.querySelector('#vopts [data-ov]'); if(j) break; if(!D) break; const c=[...document.querySelectorAll('#vopts .choice')]; if(c.length) c[Math.min(pick,c.length-1)].click(); else { out.push(document.querySelector('#vtext').textContent); document.querySelector('#vbox').click() } await this.sleep(25) } return out.join('|') } } }""")
+    o = await pg.evaluate("""()=>{ const o={}; for(const k of Object.keys(S.bond)) S.bond[k]=40; S.seen={}; S.buddy=null;
+      addBond(['ys','tr'],100,true); o.cap=bondOf('ys','tr'); o.t1=__toast.length; S.bond['tr-ys']=70; addBond(['ys','tr'],5,true); o.keep=bondOf('ys','tr'); addBond(['ys','tr'],5); o.man=bondOf('ys','tr');
+      addBond(['ys','tr'],5); o.t80=__toast.filter(t=>/默契到 80/.test(t)).length; S.bond['he-hr']=59.99; addBond(M.map(m=>m.id),.04,true); o.grp=[bondOf('he','hr'),bondOf('ys','tr'),+bondOf('hy','he').toFixed(2)]; return o }""")
+    r.bad_if(o != {"cap": 60, "t1": 1, "keep": 70, "man": 75, "t80": 1, "grp": [60, 80, 40.04]}, f"自動只到 60、超過的不倒退、代表帶的照加 {o}")
+    o = await pg.evaluate("""()=>{ const bad=[], SC=DUO_SC, ids=M.map(m=>m.id), ban=/打歌|一位|主打歌|出道曲|宣傳服|粉絲|應援|頭髮|瀏海|馬尾|外套|圍巾|帽子|眼鏡|下雪|下雨|夏天|冬天|春天|秋天|製作人|經紀人|妳們代表|您/;
+      let n=0; for(const a of ids) for(const b of ids){ if(a>=b) continue; const k=a+'-'+b; for(const t of [60,80,100]){ const f=SC[k]?.[t]; if(!f){ bad.push(k+t+' 沒有'); continue } n++;
+        const two=[a,b], L=[...f.H,...f.J.start.L,...f.J.start.C.flatMap(c=>c.r)], txt=[f.t,f.sc,...L.map(l=>l[1]),...f.J.start.C.map(c=>c.t)].join('|');
+        if(f.H.filter(l=>l[0]).length<6) bad.push(k+t+' 旁聽太短'); if(L.some(l=>l[0]&&!two.includes(l[0]))) bad.push(k+t+' 出現別人');
+        if(!two.every(id=>f.H.some(l=>l[0]===id))) bad.push(k+t+' 有人沒開口'); if(L.some(l=>l[0]&&!EXPR.includes(l[2]))) bad.push(k+t+' 表情');
+        if(f.J.start.C.length<2||f.J.start.C.some(c=>!two.includes(c.to)||!c.r.length||!(c.g>0)||!(gainFromChoice(c.to,c).xp>0)||(c.bw&&!two.includes(c.bw)))) bad.push(k+t+' 選項(每個都要真的加得到好感)');
+        if(!f.rooms.length||f.rooms.some(x=>!PL[x]||!PL[x].open.some(s=>f.sl.includes(s)))) bad.push(k+t+' 房間');
+        if(ban.test(txt)) bad.push(k+t+' 用詞 '+txt.match(ban)[0]); if(/你/.test(f.J.start.C.map(c=>c.t).join(''))) bad.push(k+t+' 代表對成員要說妳');
+        if(L.some(l=>l[0]&&/妳/.test(l[1])&&/代表/.test(l[1])&&!/妳們|妳[^,。]*歐尼|歐尼|隊長|河嵐|泰梨|日和|夏恩|藝瑟/.test(l[1]))) bad.push(k+t+' 成員對代表要說你') } }
+      return {n,bad,titles:new Set(Object.values(SC).flatMap(x=>Object.values(x).map(f=>f.t))).size} }""")
+    r.bad_if(o["n"] != 30 or o["bad"] or o["titles"] != 30, f"十組各三段的內容不對 {o}")
+    # 泰梨和藝瑟到 60:晚上自主練習那一段兩人被帶到練習室,走進去先旁聽、再加入
+    o = await pg.evaluate("""async()=>{ const o={}; for(const k of Object.keys(S.bond)) S.bond[k]=40; S.seen={}; S.bond['tr-ys']=62; S.bond['he-hr']=100; S.entered=[];
+      o.pend=duoPending().map(x=>x.k+x.t); o.badge=duoBadge(); o.block=du.at(40,1140); const e=OVH.live(); o.live=e&&[e.code,e.room,S.where.ys,S.where.tr]; o.n=S.ovh.n;
+      const b0=bondOf('ys','tr'); visit('practice'); for(let i=0;i<40&&!D;i++) await du.sleep(50); o.tag=!!document.querySelector('#visit .vhear'); o.sc=document.querySelector('#vscene')?.textContent||'';
+      o.h=await du.run(0); o.join=[...document.querySelectorAll('#vopts [data-ov]')].map(b=>b.dataset.ov); return o }""")
+    r.bad_if(o["pend"] != ["he-hr60", "tr-ys60"] or not o["badge"] or o["block"] != "自主練習" or o["live"] != ["duo-tr-ys-60", "practice", "practice", "practice"] or o["n"] != 0 or not o["tag"]
+             or "幫我數" not in o["h"] or "寫小字一點" not in o["h"] or o["join"] != ["join", "stay"], f"到 60 的那一段沒有排進自主練習或旁聽不對 {o}")
+    await r.audit("兩人默契 旁聽完", "#visit")
+    o = await pg.evaluate("""async()=>{ const o={}; document.querySelector('#vopts [data-ov=join]').click(); await du.sleep(120); o.j=await du.run(0); await du.sleep(200); o.bond=bondOf('ys','tr'); o.seen=S.seen['duo-tr-ys-60']===S.day;
+      D=null; stepStop(); document.querySelector('#leave')?.click(); if(V) backOut(); await du.sleep(600);
+      o.pend=duoPending().map(x=>x.k+x.t); du.at(S.day,1320); o.same=OVH.live()?.code?.startsWith('duo-')||false;
+      o.block=du.at(S.day+1,1320); const e=OVH.live(); o.next=e&&[e.code,e.room,S.where.he===e.room,S.where.hr===e.room]; return o }""")
+    r.bad_if("取消資格" not in o["j"] or "不准偷看我" not in o["j"] or o["bond"] != 66 or not o["seen"] or o["pend"] != ["he-hr60"] or o["same"]
+             or o["block"] != "宿舍時間" or o["next"] != ["duo-he-hr-60", "living", True, True], f"加入之後、一天一段、隔天排下一組不對 {o}")
+    # 搭檔:每天晚上 +1,到 100 自動結束
+    o = await pg.evaluate("""()=>{ const o={}; S.buddy={k:'hy-tr',last:-1,n:0}; S.bond['hy-tr']=98.5; S.slot=4; S.absent=[]; growthOnSlotEnd(); o.a=[bondOf('hy','tr'),S.buddy?.n,S.absent.length]; growthOnSlotEnd(); o.same=bondOf('hy','tr');
+      S.day++; S.slot=3; growthOnSlotEnd(); o.eve=bondOf('hy','tr'); S.slot=4; growthOnSlotEnd(); o.b=[bondOf('hy','tr'),S.buddy]; return o }""")
+    r.bad_if(o != {"a": [99.5, 1, 1], "same": 99.5, "eve": 99.5, "b": [100, None]}, f"搭檔每天 +1、到 100 結束不對 {o}")
+    # 五人關係圖
+    o = await pg.evaluate("""async()=>{ const o={}; S.buddy=null; S.bond['tr-ys']=83; renderDrawer(); document.querySelector('#memBtn').click(); await du.sleep(300); o.dot=document.querySelector('#bondBtn').classList.contains('nw');
+      document.querySelector('#bondBtn').click(); await du.sleep(500); const q=s=>document.querySelector(s), qa=s=>[...document.querySelectorAll(s)];
+      o.n=[qa('.bd-n').length,qa('.bd-m').length,qa('.bd-map line').length]; const R=qa('.bd-n').map(b=>b.getBoundingClientRect()); o.hit=R.some((a,i)=>R.some((b,j)=>j>i&&a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom));
+      q('[data-bk="tr-ys"]').click(); await du.sleep(100); o.h=q('.bd-info h3').textContent.replace(/\\s+/g,''); o.rows=qa('.bd-sc').map(x=>x.className.replace('bd-sc','').trim()+':'+x.querySelector('b').textContent);
+      q('[data-bud]').click(); await du.sleep(100); o.bud=[S.buddy?.k,q('[data-bud]').textContent,q('[data-bk="tr-ys"]').classList.contains('bud')]; return o }""")
+    r.bad_if(not o["dot"] or o["n"] != [10, 5, 10] or o["hit"] or o["h"] != "泰梨和藝瑟默契83" or o["rows"] != ["seen:數拍子的人", "rdy:新的一段", ":還沒看"] or o["bud"] != ["tr-ys", "取消搭檔", True], f"五人關係圖不對 {o}")
+    await r.audit("五個人的默契", ".memcard")
+    o = await pg.evaluate("""async()=>{ const o={}; const q=s=>document.querySelector(s); q('[data-rd="60"]').click(); await du.sleep(100); o.read=q('.bd-read')?.textContent||''; q('[data-rd=""]').click(); await du.sleep(100); o.back=!!q('.bd-sc');
+      q('[data-bud]').click(); await du.sleep(100); o.off=S.buddy; q('.memcard .cardOk').click(); await du.sleep(700); o.closed=!q('.memcard.bondp');
+      /* 打歌:站在一起的兩人默契 60 以上才加,最多 +4,休息的人那一組不算 */
+      for(const k of Object.keys(S.bond)) S.bond[k]=50; const adj=[['tr-ys',.5],['he-hr',.25],['hy-tr',.25]]; o.low=stageAdjPlus(adj,{});
+      S.bond['tr-ys']=100; S.bond['he-hr']=80; S.bond['hy-tr']=60; o.mid=stageAdjPlus(adj,{}); o.rest=stageAdjPlus(adj,{ys:1}); for(const k of Object.keys(S.bond)) S.bond[k]=100; o.max=stageAdjPlus(adj,{}).plus; o.none=stageAdjPlus([],{}).plus;
+      return o }""")
+    r.bad_if("幫我數" not in o["read"] or not o["back"] or o["off"] is not None or not o["closed"], f"重看、取消搭檔、闔上不對 {o}")
+    r.bad_if(o["low"] != {"plus": 0, "top": None} or abs(o["mid"]["plus"] - 2.5) > 1e-9 or o["mid"]["top"] != "tr-ys" or abs(o["rest"]["plus"] - 1) > 1e-9 or o["rest"]["top"] or o["max"] != 4 or o["none"] != 0, f"站在一起的加分不對 {o}")
+
+
 async def g_confess(r):
     """說出口(2026-12-29):心動變戀人要她親口說過。出道前和出道頭兩天不演 → 一次一個人、好感高的先、隔七天 → 中途離開會再來 → 答應當下變戀人、「讓我想一想」什麼都不少而且三十天後再問 → 戀人滿十四天才到親密(有提示)→ 舊存檔不倒退"""
     await r.boot(); await r.start(); pg = r.pg
@@ -2656,6 +2715,8 @@ async def g_rooms(r):
     r.bad_if(a, f"練習室:舞台和按鈕要一個畫面看得完({a})")
     await js("document.querySelector('[data-form=circle]').click()")
     r.bad_if(await js("return SONGS_API.cur().dance.secs[3].f") != "circle", "換隊形沒有存到")
+    a = await js("const e=choreoEval(SONGS_API.cur()), u=choreoSummary(SONGS_API.cur()); return [e.adj.length>0, e.adj.every(x=>/^[a-z]+-[a-z]+$/.test(x[0])&&x[1]>=.15&&x[1]<=1), u.adj.length===e.adj.length]")
+    r.bad_if(a != [True, True, True], f"編舞算不出誰站在誰旁邊(打歌的默契加分要用) {a}")
     b0 = await js("const s=SONGS_API.cur().dance.secs[3].pos; document.querySelector('#dStage').scrollIntoView(); return [s.ys,s.hr]")
     pt = "const q=document.querySelector('#dStage [data-dot=%s]').getBoundingClientRect(); return [q.left+q.width/2,q.top+q.height/2]"
     for i in ["ys", "hr"]:
@@ -2968,6 +3029,7 @@ GROUPS = [
     ("跟一整天", g_promoday),
     ("榜單", g_chart),
     ("預熱", g_tease),
+    ("兩人默契", g_duo),
     ("回歸預告", g_cbtease),
     ("個人活動", g_solo),
     ("粉絲文化", g_fanclub),

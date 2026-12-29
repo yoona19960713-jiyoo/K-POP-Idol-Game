@@ -51,7 +51,10 @@ function pullTo(e){ const {b}=blockAt(), wd=dateOf(S.day).getDay(), two=e.pair.s
 const roomFor=(room,pair)=>{ const p=PL[room]; return !!p&&!p.facOnly&&room!=="office"&&p.open.includes(S.slot)&&(!p.owner||pair.split("-").includes(p.owner))&&!(room==="river"&&wxNow()!=="clear") };
 /* 作息換段時(game.js 的 assign 最後呼叫):決定這一段有沒有人在聊天 */
 window.ovhWhere=()=>{ try{ const o=O(), key=keyNow(); if(o.key===key){ if(o.e?.pull) pullTo(o.e); return } o.key=key; o.e=null;
-  const {b}=blockAt(); if(SKIP.has(b.n)||o.n>=CAP(S.day)) return;
+  const {b}=blockAt(); if(SKIP.has(b.n)) return;
+  /* 默契到 60、80、100 的兩人劇情(duo.js):兩人都有空就排在這一段,不算在一天的次數裡,沒去聽就留到之後 */
+  { const d=window.duoNext?.({block:b.n,free:FREE.has(b.n),isFree,roomFor}); if(d){ o.e={room:d.room,pair:d.pair,code:d.code,done:0,pull:1}; if(pullTo(o.e)){ (S.ovhLast=S.ovhLast||{})[d.pair]=S.day; return } o.e=null } }
+  if(o.n>=CAP(S.day)) return;
   const r=rng(seedOf(S.day,b.at,"ovh")); if(r()>=CH) return;
   const rooms={}; for(const m of M){ const w=S.where[m.id]; if(PL[w]&&!PL[w].facOnly&&w!=="office") (rooms[w]=rooms[w]||[]).push(m.id) }
   const cand=[]; for(const [room,ids] of Object.entries(rooms)) for(let i=0;i<ids.length;i++) for(let j=i+1;j<ids.length;j++){ const pair=pk(ids[i],ids[j]), c=pick(pair,room,r); if(c) cand.push({room,pair,...c}) }
@@ -67,6 +70,7 @@ const live=()=>{ const o=O(), e=o.e; if(!e||e.done||o.key!==keyNow()||(e.h&&(S.m
 window.ovhKey=()=>live()?1:0;   // 泡泡出現、收掉時重畫(game.js 的 whereKey)
 window.ovhAt=pid=>{ const e=live(); return e&&e.room===pid?e:null };
 function getSnip(e){ const [a,b]=e.pair.split("-");
+  if(e.code.startsWith("duo-")){ const f=window.duoScene?.(e.code); return f?{code:e.code,type:"overhear",pair:e.pair,who:[a,b],sc:f.sc,hear:f.H,nodes:f.J}:null }
   if(e.code.startsWith("ovfb-")){ const f=FB[e.pair]?.[+e.code.split("-").pop()]; return f?{code:e.code,type:"overhear",pair:e.pair,who:[a,b],sc:f.sc,hear:f.H,nodes:f.J}:null }
   const sn=snips().find(x=>x.code===e.code); return sn?.hear?.length?{...sn,who:[a,b]}:null }
 const firstOf=(L,d)=>(L||[]).find(l=>l[0]&&l[0]!=="@"&&byId(l[0]))?.[0]||d;
@@ -79,14 +83,17 @@ function hearTag(on){ const h=$("#visit .vhead"); if(!h) return; h.querySelector
 function run(e,sn){ const o=O(); if(o.e) o.e.done=1; save(true);
   const [a,b]=e.pair.split("-"), sc=sn.sc||`(${byId(a).n}和${byId(b).n}的聲音從裡面傳出來。)`;
   hearTag(true);
-  play({code:sn.code,type:"overhear",who:[a,b],member:firstOf(sn.hear,a),sc,nodes:{start:{L:sn.hear,C:[]}}},()=>{ hearTag(false); choose(sn,a,b) },"") }
-function choose(sn,a,b){ if(!V) return; const has=!!sn.nodes?.start;
+  /* 默契 60、80、100 的兩人劇情:畫面上只留她們兩個(同一個房間的其他人先不畫),聊完再放回來 */
+  const keep=e.code.startsWith("duo-")&&V&&V.present.length>2?[...V.present]:null; if(keep){ V.present=keep.filter(id=>id===a||id===b); drawPeople() }
+  const back=()=>{ if(keep&&V){ V.present=keep; drawPeople() } };
+  play({code:sn.code,type:"overhear",who:[a,b],member:firstOf(sn.hear,a),sc,nodes:{start:{L:sn.hear,C:[]}}},()=>{ hearTag(false); choose(sn,a,b,back) },"") }
+function choose(sn,a,b,back){ if(!V) return; const has=!!sn.nodes?.start;
   $("#vbox").classList.add("locked");
   $("#vopts").innerHTML=(has?`<button class="vopt ovj" data-ov="join">加入她們<small>約 ${DY.COST.overhear[1]} 分鐘</small></button>`:"")
     +`<button class="vopt" data-ov="stay">${has?"不打擾她們":"走進去"}<small>不花時間</small></button>`;
   $("#vopts").querySelectorAll("[data-ov]").forEach(bt=>bt.onclick=()=>{ $("#vopts").innerHTML=""; $("#vbox").classList.remove("locked");
-    if(bt.dataset.ov==="join") play({code:sn.code,type:"overhear",who:[a,b],member:firstOf(sn.nodes.start.L,a),nodes:sn.nodes},()=>{ window.spendTime?.(DY.COST.overhear[1],"加入聊天"); menu() },"");
-    else { narr(has?"(你沒有出聲打斷她們,在一旁待了一會兒。)":`(你走了進去。${byId(a).n}和${byId(b).n}朝你點了點頭。)`); menu() } });
+    if(bt.dataset.ov==="join") play({code:sn.code,type:"overhear",who:[a,b],member:firstOf(sn.nodes.start.L,a),nodes:sn.nodes},()=>{ window.spendTime?.(DY.COST.overhear[1],"加入聊天"); back?.(); menu() },"");
+    else { back?.(); narr(has?"(你沒有出聲打斷她們,在一旁待了一會兒。)":`(你走了進去。${byId(a).n}和${byId(b).n}朝你點了點頭。)`); menu() } });
   $("#vopts button")?.focus({preventScroll:true}) }
 /* 製作者模式試玩:旁聽+加入接成一段 */
 window.ovhMerge=sn=>{ if(!sn?.hear?.length) return sn; const N=sn.nodes||{}, st=N.start;

@@ -45,7 +45,7 @@ window.phoneIncoming=r=>{
       else { const pool=(MSG[m.id]||[]).filter(x=>x[1].includes(S.slot)); if(pool.length) pushLines(m.id,[[m.id,pool[Math.floor(r()*pool.length)][0]]]) } } }
   // 團體聊天室
   if(r()<.28&&!p.pend.group){ const cs=snips().filter(sn=>sn.type==="group"&&okSnip(sn)); const sn=pickW(cs,r);
-    if(sn){ S.seen[sn.code]=S.day; pushLines("group",sn.nodes.start.L); if(window.addBond) addBond([...new Set((sn.nodes.start.L||[]).map(l=>l[0]))],.8); if(sn.nodes.start.C?.length) p.pend.group={code:sn.code,node:"start"} } }
+    if(sn){ S.seen[sn.code]=S.day; pushLines("group",sn.nodes.start.L); if(window.addBond) addBond([...new Set((sn.nodes.start.L||[]).map(l=>l[0]))],.8,true); if(sn.nodes.start.C?.length) p.pend.group={code:sn.code,node:"start"} } }
   // 社群貼文
   if(r()<.3){ const cs=snips().filter(sn=>sn.type==="social"&&okSnip(sn)); const sn=pickW(cs,r);
     if(sn){ S.seen[sn.code]=S.day; const id=sn.member||sn.who?.[0]; const pop=Math.max(5,(S.m[id]?.trust||10));
