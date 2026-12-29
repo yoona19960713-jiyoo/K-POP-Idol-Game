@@ -25,6 +25,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   時間      連續過 3 天(每個時段),途中跳出的視窗都關得掉
   宣傳期    試玩存檔跳到「宣傳期第 2 週」→ 待機室打一場歌 → 看結果 → 結束試玩回到正式存檔
   榜單      出道後手機主畫面最下面變成名次 → 榜單三頁(音源、專輯、MV)、新聞與粉絲站的句子、獎盃牆的紀錄、企劃室的同期對手
+  好感計算  說重話不加好感、同一天重複同一種互動遞減、短句的好感重開還在、擬真模式不跳數字、演唱會第幾場、〈LETTER〉數拍(2026-12-29)
   平衡      每場打歌漲多少粉絲、年末頒獎的門檻(growth.js 的 BALANCE)
   出道日    試玩存檔跳到出道日:出道、宣傳期開始,地圖與手機,一路過時段到晚上
   年末頒獎  跳到 2017/12/1 再過一天:大賞門檻剛好過時拿 4 個獎、頒獎卡片的版面
@@ -2216,6 +2217,33 @@ async def g_pausetap(r):
     r.notes.append("點畫面、Auto、換對話都只往下一次")
 
 
+async def g_gain(r):
+    """好感怎麼算(2026-12-29,外部覆核):說重話不會加好感、同一天重複同一種互動遞減、短句加的好感重開還在、擬真模式不跳數字、演唱會後台分第一場和之後、〈LETTER〉數拍的時間"""
+    await r.boot(); await r.start(); pg = r.pg
+    out = await pg.evaluate("""(async()=>{ const sleep=ms=>new Promise(k=>setTimeout(k,ms)), o={}, snap=()=>JSON.stringify([S.m,S.gainN]), IDS=M.map(m=>m.id);
+      setPause('gn',true); S.day=20;
+      o.neg=IDS.flatMap(id=>['安慰','鼓勵','嚴厲','開玩笑','轉移話題','陪著','出手幫忙'].flatMap(s=>[-2,-1,0].map(g=>gainFromChoice(id,{s,g}).xp))).filter(x=>x!==0).length;
+      o.pos=[gainFromChoice('ys',{s:'陪著',g:1}).xp,gainFromChoice('hr',{s:'安慰',g:2}).xp,gainFromChoice('tr',{s:'陪著',g:1}).xp];
+      const seq=async(id,ca,n)=>{ const a=[]; for(let i=0;i<n;i++){ const x=S.m[id].xp; if(!document.querySelector('#meet')){ await meetOpen(id,S.where[id]); await sleep(120) } document.querySelector('#meet [data-mt=casual]').click(); document.querySelector(`#meet [data-ca=${ca}]`).click();
+          for(let k=0;k<30&&S.m[id].xp===x&&!document.querySelector('#meet .mt-opts');k++){ document.querySelector('#meet .mt-pan').click(); await sleep(30) } o.chips=(o.chips||'')+[...document.querySelectorAll('.mt-chip')].map(c=>c.textContent).join(); await sleep(420); a.push(S.m[id].xp-x) } return a };
+      o.drink=await seq('ys','drink',4); o.notice=await seq('ys','notice',1); o.other=[sameDay('tr','drink')];
+      S.gainN=JSON.parse(JSON.stringify(S.gainN)); o.reload=sameDay('ys','drink'); S.day=21; o.nextday=sameDay('ys','drink'); S.day=20;
+      const xb=S.m.hr.xp; applyGain('hr',{s:'陪著',g:1,mul:.3},()=>{}); o.part=S.m.hr.xp-xb;
+      document.querySelector('#meet .mt-x')?.click(); await sleep(700);
+      // 短句:加的是 xp,trust 和 xp 對得上
+      const x0=S.m.he.xp, keep=Object.keys(SCRIPTS).length; visitScene('practice',{sn:{code:'gn1',type:'promo',who:['he'],member:'he',nodes:{start:{L:[['he','甲。']],C:[]}}},who:['he'],n:'測',sub:'',done:()=>{}}); await sleep(80);
+      const old=Object.assign({},SCRIPTS); for(const k in SCRIPTS) delete SCRIPTS[k]; D=null; talk('he'); await sleep(60); o.small=[S.m.he.xp-x0>0, D?.sn?.demoLine===true||keep===0]; const tr=S.m.he.trust; Object.assign(SCRIPTS,old);
+      o.trust=tr===Math.round(S.m.he.xp<1000?S.m.he.xp/40:25+(S.m.he.xp-1000)/152); D=null;
+      document.querySelector('#fx').innerHTML=''; fx('ys','壓力 −12'); fx('ys','好感 +3'); fx('ys','唱功 ↑'); o.real=document.querySelector('#fx').textContent;
+      const evs=[]; for(const [n,nx] of [[0,{first:true}],[1,null],[1,{first:false}],[2,null]]){ S.concerts=Array.from({length:n},()=>({day:1})); S.concertNext=nx; SCRIPTS.gnA={code:'gnA',type:'event',ev:'concert_backstage',req:'first_concert',who:['ys'],nodes:{start:{L:[['ys','一']],C:[]}}}; SCRIPTS.gnB={...SCRIPTS.gnA,code:'gnB',req:'again_concert'}; evs.push(eventSnip('concert_backstage',null)?.code) } delete SCRIPTS.gnA; delete SCRIPTS.gnB; S.concerts=[]; S.concertNext=null; o.nth=evs;
+      const y=(await (await fetch('assets/song/list.json')).json()).tmvdsymiw1.sync; o.letter=+(y.downbeat+((y.sections[8].bar-1)*4+y.lines[8][5])*60/y.bpm).toFixed(1); setPause('gn',false); return o })()""")
+    want = {"neg": 0, "pos": [17, 16, 8], "drink": [17, 5, 0, 0], "notice": [17], "other": [1], "reload": 0, "nextday": 1, "part": 2, "small": [True, True], "trust": True, "nth": ["gnA", "gnA", "gnB", "gnB"], "letter": 193}
+    r.bad_if(any(out.get(k) != v for k, v in want.items()), "好感或場次算錯 " + str({k: (out.get(k), v) for k, v in want.items() if out.get(k) != v}))
+    r.bad_if("好感" in out["chips"], "擬真模式的互動面板還是跳好感數字")
+    r.bad_if("12" in out["real"] or "+3" in out["real"] or "唱功" not in out["real"], f"擬真模式飄出來的字不對:{out['real']}")
+    r.notes.append(f"遞飲料連四次 {out['drink']};〈LETTER〉數拍 {out['letter']} 秒")
+
+
 async def g_smooth(r):
     """2026-12-25:A55 停頓的修正(圖一張一張備好再出現)還在:對話、演唱會、過場;底下的地圖不會在過場中重畫。"""
     await r.boot()
@@ -2719,6 +2747,7 @@ GROUPS = [
     ("粉絲文化", g_fanclub),
     ("同一天", g_sameday),
     ("對話停頓", g_pausetap),
+    ("好感計算", g_gain),
     ("平衡", g_balance),
     ("出道日", g_debut),
     ("年末頒獎", g_awards),

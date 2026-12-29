@@ -51,20 +51,20 @@ async def g_songs(r):
       // 4) 製作單帶實際時間
       const sh=A.sheetOf(L); res.sheet={audioSec:sh.audioSec,timing:!!sh.timing,st8:sh.sections[8].startSec,l85:sh.sections[8].lines[5].start};
       return res }""")
-    r.bad_if(out["letterLine"] != 18.5, f"〈LETTER〉橋段第 6 句應該是 18.5 拍,現在 {out['letterLine']}")
+    r.bad_if(out["letterLine"] != 23.5, f"〈LETTER〉橋段第 6 句應該是 23.5 拍,現在 {out['letterLine']}")
     p = out["partial"]
     r.bad_if(p["re"] or not p["n"] or p["zh3"] != "留一點危險 換你來追我" or not p["zh7same"] or not p["sync"], f"只改歌詞的匯入不對 {p}")
     r.bad_if(abs(out["bpm"] - 131.25) > 1e-6, f"有定案音檔的歌不該收 bpm,現在 {out['bpm']}")
     r.bad_if(not out["keep"]["kept"] or out["keep"]["resync"], f"句數不變時應該保留對拍 {out['keep']}")
     r.bad_if(not out["drop"]["gone"] or out["drop"]["resync"] != ["副歌"], f"句數變了應該清掉那段對拍並回報 {out['drop']}")
     s = out["sheet"]
-    r.bad_if(not s["timing"] or abs(s["audioSec"] - 263.2) > 1 or abs(s["st8"] - 172.1) > .2 or abs(s["l85"] - 188.54) > .2, f"製作單的實際時間不對 {s}")
+    r.bad_if(not s["timing"] or abs(s["audioSec"] - 263.2) > 1 or abs(s["st8"] - 172.1) > .2 or abs(s["l85"] - 192.98) > .2, f"製作單的實際時間不對 {s}")
     # 重開遊戲:曲名改成 LETTER
     await pg.reload(); await pg.wait_for_function(ci.READY, timeout=90000)
     await pg.wait_for_timeout(2500)
     nm = await pg.evaluate("window.SONGS_API.R.tracks.find(t=>t.id==='tmvdsymiw1')?.name")
     r.bad_if(nm != "LETTER", f"曲名應該自動改成 LETTER,現在 {nm}")
-    r.notes.append(f"LETTER 橋段 18.5 拍、製作單 {s['l85']} 秒")
+    r.notes.append(f"LETTER 橋段 23.5 拍、製作單 {s['l85']} 秒")
 
 
 async def g_choreo(r):

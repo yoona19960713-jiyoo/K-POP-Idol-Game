@@ -45,12 +45,17 @@ window.nextStageInfo=id=>{ const s=S.m[id], cur=stageOfXp(id);
 const bestStyle=id=>Object.entries(PREF[id]||{}).sort((a,b)=>b[1]-a[1])[0]?.[0];
 /* 好感速度(2026-10-27 使用者要求心動快一點:平均照顧五人約 8~10 個月 → 6~8 個月) */
 const XP_RATE=1.3;
+/* c.mul:同一天重複同一種互動時的倍數(sameDay);小於 1 時不給心動 */
 window.gainFromChoice=(id,c)=>{ const s=S.m[id]; if(!s) return {xp:0,heart:0};
-  const p=(PREF[id]||{})[c.s]??1, g=+c.g||0, raw=g*p; let xp=0, heart=0;
-  if(raw>0){ xp=Math.round(Math.min(18,raw*5)); if(c.s&&c.s===bestStyle(id)) xp+=6; xp=Math.round(xp*XP_RATE) }
+  const p=(PREF[id]||{})[c.s]??1, g=+c.g||0, raw=Math.max(0,g)*Math.max(0,p), mul=c.mul??1; let xp=0, heart=0;   // 2026-12-29:兩個負的相乘會變成加分(對河嵐說重話,她難過了好感卻上升)
+  if(raw>0){ xp=Math.round(Math.min(18,raw*5)); if(c.s&&c.s===bestStyle(id)) xp+=6; xp=Math.round(xp*XP_RATE*mul) }
+  if(mul<1) return {xp,heart};
   const st=stageOfXp(id);
   if(STAGE_RANK.indexOf(st)>=2||s.xp>=4800){ if(c.heart) heart=Math.max(0,Math.min(2,+c.heart)); else if(WARM.includes(c.s)&&raw>=2) heart=1 }
   return {xp,heart} };
+/* 2026-12-29:同一天對同一個人做同一種互動,好感第一次照常、第二次三成、第三次起不再增加(企劃「同一天一直找同一個人效果遞減」);隔天恢復,記在存檔裡,重開不會重來。對話、心情和花的時間都照舊 */
+const SAME_DAY=[1,.3,0];
+window.sameDay=(id,k)=>{ const o=S.gainN?.d===S.day?S.gainN:(S.gainN={d:S.day,n:{}}), key=id+"|"+k, n=o.n[key]||0; o.n[key]=n+1; return SAME_DAY[Math.min(n,SAME_DAY.length-1)] };
 window.applyGain=(id,c,show)=>{ const s=S.m[id]; if(!s) return 0; window.missSeen?.(id); const before=stageOfXp(id), {xp,heart}=gainFromChoice(id,c);   // 冷落的心情(miss.js)
   s.xp=(s.xp||0)+xp; s.heart=Math.min(100,(s.heart||0)+heart); s.trust=Math.round(xpToTrust(s.xp));
   if(c.mood>0) s.mood=clamp(s.mood+(+c.mood),0,100); if(c.stress<0) s.stress=clamp(s.stress+(+c.stress),0,100);   // 只套用好的方向

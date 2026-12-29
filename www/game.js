@@ -410,7 +410,10 @@ const STORY_VARS={團名:()=>window.mileVar?.團名(),出道曲:()=>window.mileV
   一位節目:()=>lastEv("win")?.d.show||null, 一位歌曲:()=>lastEv("win")?.d.song||null};
 const sinceDays=e=>e?S.day-e.day:Infinity, mdNow=()=>{ const d=dateOf(S.day); return (d.getMonth()+1)*100+d.getDate() };
 const STORY_REQ={after_concert:()=>sinceDays(lastConcert())<=7, after_win:()=>sinceDays(lastEv("win"))<=5, promo:()=>!!window.promoInfo?.()?.active,
-  pre_comeback:()=>S.comeback!=null&&S.comeback-S.day>=0&&S.comeback-S.day<=14, xmas:()=>{ const x=mdNow(); return x>=1218&&x<=1226 }, newyear:()=>{ const x=mdNow(); return x>=1229||x<=103 }};
+  pre_comeback:()=>S.comeback!=null&&S.comeback-S.day>=0&&S.comeback-S.day<=14, xmas:()=>{ const x=mdNow(); return x>=1218&&x<=1226 }, newyear:()=>{ const x=mdNow(); return x>=1229||x<=103 },
+  first_concert:()=>concertNth()===1, again_concert:()=>concertNth()>1};   // 2026-12-29:演唱會的彩排和後台分「第一場」和「之後」
+/* 正在準備或剛結束的是第幾場演唱會(彩排時那一場還沒算進 S.concerts,後台時已經算了) */
+function concertNth(){ const n=(S.concerts||[]).length; return S.concertNext?n+1:n }
 window.STORY_VARS=Object.keys(STORY_VARS); window.STORY_REQ=Object.keys(STORY_REQ);
 const VAR_RE=/\{([^{}\s"]{1,8})\}/g, varCache=new WeakMap();
 function varsOf(sn){ let v=varCache.get(sn); if(!v){ v=[...new Set([...JSON.stringify([sn.sc||"",sn.nodes||{}]).matchAll(VAR_RE)].map(m=>m[1]))].filter(k=>!k.startsWith("mem.")); varCache.set(sn,v) } return v }   // {mem.*} 是記憶的細節,演的時候由 life.js 的 memFill 填(擬真第一階段)
@@ -1083,19 +1086,21 @@ function demoSnip(id){ const st=stageOf(id), rm=baseOf(V?.pid||""), ok=(a,v)=>!a
   const w=L.map(x=>1+(x.r?.length?2:0)+(x.s?.length?1:0)); let k=Math.random()*w.reduce((a,b)=>a+b,0), i=0; while(i<L.length-1&&(k-=w[i])>0) i++;
   const {t,e}=L[i]; last[key(L[i])]=S.day;
   return {code:"demo-line-"+id,type:"topic",who:[id],member:id,nodes:{start:{L:[[id,t,e]],C:[]}},demoLine:true}}
+/* 2026-12-29:以前直接把 trust 加一,可是 trust 是從 xp 算出來的,重開或下一次加好感就退回去;改成和隨口互動一樣加一點 xp */
+const smallGain=id=>window.applyGain?.(id,{s:"陪著",g:1,to:id,mul:window.sameDay?.(id,"small")??1},(i,t)=>fx(i,t));
 function talk(id){V.talked.add(id); setBack(); const p=PL[V.pid]; S.lastTalk={id,day:S.day};
   const inv=window.lifeInviteScene?.(id,V.pid);   // 真人化:她約你來的,就演約會的片段
   const sk=inv?null:window.sickTalk?.(id,V.pid);   // 1.1 第 3 輪第 2 包:她生病那天的聊天(sick.js)
   const pc=inv||sk?null:window.promoTalk?.(id,V.pid);   // 1.2 第 2 包:打歌失誤的那天,去安慰她(promo.js)
   const rc=inv||sk||pc?null:window.recallTake?.(id,V.pid);   // 1.1 第 2 輪:記得你(她有話想說,就先演這段)
   const sn=inv||sk||pc||rc||pickW(pool({sp:p.sp,room:V.pid,slot:S.slot,present:[...V.present,...(V.summoned?[V.summoned]:[])],types:TALK,member:id}))||pickW(pool({sp:p.sp,room:V.pid,slot:S.slot,present:[...V.present,...(V.summoned?[V.summoned]:[])],types:TALK,member:id,back:true}))||demoSnip(id);
-  if(sn.demoLine){const s=S.m[id];s.trust=clamp(s.trust+1,0,100);s.mood=clamp(s.mood+2,0,100);fx(id,"信任 +1")}
   if(!inv&&!rc&&!sk&&!pc) window.__opener=window.lifeOpener?.(id,sn)||null;   // 真人化:近況、回憶、身體狀態、紀念日的第一句
   window.missSeen?.(id);   // 冷落的心情:有來找她了
+  if(sn.demoLine){ const s=S.m[id]; s.mood=clamp(s.mood+2,0,100); smallGain(id) }
   play(sn,()=>{ window.lifeAfterTalk?.(id); menu() },"talk")}
 function summon(id){V.summoned=id; V.talked.add(id); setBack(); drawPeople(); S.lastTalk={id,day:S.day};
   const sn=pickW(pool({sp:"office",room:"office",slot:S.slot,present:[id],types:OFFICE,member:id}))||pickW(pool({sp:"office",room:"office",slot:S.slot,present:[id],types:OFFICE,member:id,back:true}))||demoSnip(id);
-  if(sn.demoLine){const s=S.m[id];s.trust=clamp(s.trust+1,0,100);fx(id,"信任 +1")}
+  if(sn.demoLine) smallGain(id);
   play(sn,menu,"talk")}
 function leave(){if(D) return; stageReset(); $("#visit").classList.remove("on","hear"); $("#visit .vhear")?.remove(); setTimeout(()=>window.missFlush?.(),500); $("#vlog").classList.remove("on"); setPause("visit",false); V=null; stopAuto(); stopSkip();
   renderAll(); schedulePush()}   // 扣掉的時間跨過時段的話,時鐘下一次走的時候處理
@@ -1244,7 +1249,7 @@ function applyChoice(c){
   if(!V?.test) save(true)}   // 製作者模式試玩時不存檔
 /* 擬真第一階段 ⑦:擬真模式(預設開)不跳「好感 +15」「信任 +1」這類數字,關係的變化從她的行為感覺;數字還在,成員檔案頁看得到 */
 window.realMode=()=>{ try{ return localStorage.getItem("kpopGame.real")!=="off" }catch(e){ return true } };
-function fx(id,t){ if(window.realMode()&&/[+\-]\s*\d/.test(t)) return; const m=byId(id),e=document.createElement("span");e.style.setProperty("--c",m?.c||"#E85C8A");e.textContent=`${m?.n||""} ${t}`;$("#fx").appendChild(e);setTimeout(()=>e.remove(),2700)}
+function fx(id,t){ if(window.realMode()&&/[+\-−]\s*\d/.test(t)) return; const m=byId(id),e=document.createElement("span");e.style.setProperty("--c",m?.c||"#E85C8A");e.textContent=`${m?.n||""} ${t}`;$("#fx").appendChild(e);setTimeout(()=>e.remove(),2700)}
 /* Auto 與 Log */
 function queueAuto(){if(!auto||!D||waitT) return; clearTimeout(autoT); const d=D, n=($("#vtext").textContent||"").length; autoT=setTimeout(()=>{if(auto&&D===d&&!$("#vopts .choice")) step()},(1100+n*45)*(RD_AU[RD.auto]||1))}
 function stopAutoTimer(){clearTimeout(autoT)}
