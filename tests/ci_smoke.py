@@ -26,7 +26,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   宣傳期    試玩存檔跳到「宣傳期第 2 週」→ 待機室打一場歌 → 看結果 → 結束試玩回到正式存檔
   榜單      出道後手機主畫面最下面變成名次 → 榜單三頁(音源、專輯、MV)、新聞與粉絲站的句子、獎盃牆的紀錄、企劃室的同期對手
   好感計算  說重話不加好感、同一天重複同一種互動遞減、短句的好感重開還在、擬真模式不跳數字、演唱會第幾場、〈LETTER〉數拍(2026-12-29)
-  第三小節  夏恩的一週支線:兩條路線各走一次、中途離開、錯過第 7 天、沒分 Rap 給她就不演(2026-12-29)
+  一週支線  五個人的一週支線(分兩項):兩條路線各走一次、中途離開、錯過第 7 天、登台後、一次只走一條(2026-12-29)
   平衡      每場打歌漲多少粉絲、年末頒獎的門檻(growth.js 的 BALANCE)
   出道日    試玩存檔跳到出道日:出道、宣傳期開始,地圖與手機,一路過時段到晚上
   年末頒獎  跳到 2017/12/1 再過一天:大賞門檻剛好過時拿 4 個獎、頒獎卡片的版面
@@ -2245,41 +2245,63 @@ async def g_gain(r):
     r.notes.append(f"遞飲料連四次 {out['drink']};〈LETTER〉數拍 {out['letter']} 秒")
 
 
-async def g_barthree(r):
-    """夏恩的第三小節(2026-12-29):兩條路線各走一次(第 1、3、7 天、登台後),中途離開會再來、錯過第 7 天時每週整理寫到、沒分 Rap 給她就不演"""
+async def _week_story(r, ids):
+    """一週支線(weekstory.js):兩條路線各走一次(第 1、3、7 天、登台後),中途離開會再來、錯過第 7 天時每週整理寫到、一次只走一條"""
     await r.boot(); await r.start(); pg = r.pg
     await pg.evaluate("""()=>{ RD.speed='instant'; setPause('b3',true); window.showCard=o=>{ window.__card=o };
       window.b3={sleep:ms=>new Promise(k=>setTimeout(k,ms)),
-        day(d,min=900){ S.day=d; S.min=min; S.slot=2; S.sick=null; for(const m of M) S.where[m.id]='practice' },
-        ready(room='practice'){ return recallReady('he',room)?.code||null },
-        async open(){ visitTalk('practice','he'); for(let i=0;i<40&&!D;i++) await this.sleep(50) },
+        set(id,mate,room){ Object.assign(this,{id,mate,room}) },
+        day(d,k){ S.day=d; S.min=900; S.slot=2; S.sick=null; for(const m of M) S.where[m.id]='living'; S.where[this.id]=this.now=k==='beat'?'practice':k==='stage'?'living':this.room; if(k==='beat') S.where[this.mate]='practice' },
+        ready(){ return recallReady(this.id,this.now)?.code||null },
+        async open(){ visitTalk(this.now,this.id); for(let i=0;i<40&&!D;i++) await this.sleep(50) },
         async run(pick){ const out=[]; for(let i=0;i<60&&D;i++){ const c=[...document.querySelectorAll('#vopts .choice')]; if(c.length){ c[Math.min(pick,c.length-1)].click() } else { out.push(document.querySelector('#vtext').textContent); document.querySelector('#vbox').click() } await this.sleep(25) } return out.join('|') },
         async quit(){ D=null; stepStop(); document.querySelector('#leave')?.click(); if(V) backOut(); await this.sleep(700) } } }""")
-    for pick, name, flags, third, last in ((0, "背過去", ["heBarThreeBack", "heBarThreeTurn"], "bar3-back", "背對著我那天"), (1, "找泰梨", ["heBarThreeTaeri", "heBarThreeBeat"], "bar3-beat", "泰梨那四拍")):
-        o = await pg.evaluate("""async([pick,third])=>{ const o={}; S.flags={}; S.flagAt={}; S.memx={}; S.recall=null; S.bar3=null; S.weekly=null; S.debuted=false; S.promo=null;
-          b3.day(2); o.d2=b3.ready(); b3.day(20); o.start=b3.ready();
-          await b3.open(); o.first=D?.sn.code; await b3.sleep(60); await b3.quit(); o.again=[b3.ready()]; b3.day(21); o.again.push(b3.ready());   // 還沒選就離開:隔天再來
-          await b3.open(); await b3.sleep(60); o.t1=await b3.run(pick); return o }""", [pick, third])
-        r.bad_if(o["d2"] or o["start"] != "bar3-start" or o["first"] != "bar3-start" or o["again"] != [None, "bar3-start"], f"{name}:開頭那段不對 {o}")
-        await r.audit(f"第三小節 {name} 第 1 天", "#visit")
-        o = await pg.evaluate("""async pick=>{ const o={}; await b3.quit(); b3.day(22); o.d1=b3.ready(); b3.day(23); if(pick){ S.where.tr='studio'; o.noTr=b3.ready(); S.where.tr='practice' } o.d3=b3.ready(); await b3.open(); await b3.sleep(60); return o }""", pick)
-        r.bad_if(o["d1"] or o.get("noTr") or o["d3"] != third, f"{name}:第 3 天不對 {o}")
-        await r.audit(f"第三小節 {name} 第 3 天", "#visit")
-        o = await pg.evaluate("""async pick=>{ const o={}; o.t=await b3.run(pick); await b3.quit(); b3.day(26); o.d6=b3.ready(); b3.day(27); o.d7=b3.ready(); const keep=JSON.stringify([S.recall,S.flags,S.flagAt]);
-          b3.day(29); o.wk0=barThreeWeek(); b3.day(30); o.miss=barThreeWeek(); o.gone=b3.ready(); o.twice=barThreeWeek(); S.bar3=null; [S.recall,S.flags,S.flagAt]=JSON.parse(keep);   // 錯過的走法看完,倒回來到現場
-          b3.day(27); await b3.open(); o.t7=await b3.run(pick); await b3.quit(); o.wk=barThreeWeek(); o.flags=Object.keys(S.flags).filter(k=>k.startsWith('heBarThree')).sort(); return o }""", pick)
-        r.bad_if(o["d6"] or o["d7"] != "bar3-wrap" or last not in o["t7"] or "放下了那支筆" not in o["wk"], f"{name}:第 7 天不對 {o}")
-        r.bad_if(o["wk0"] or "一次念完整段" not in o["miss"] or o["gone"] or o["twice"], f"{name}:錯過第 7 天時的每週整理不對 {o}")
-        r.bad_if(o["flags"] != sorted(flags + ["heBarThreeDone"]), f"{name}:記住的選擇不對 {o['flags']}")
-        o = await pg.evaluate("""async pick=>{ const o={}, R=SONGS_API.R, T=R.tracks.find(x=>x.id===R.title)||R.tracks[0], old=window.promoActive; R.title=T.id; const ls=T.secs.flatMap(s=>s.lines); ls.forEach(l=>l.who=['tr']); window.promoActive=()=>true; S.debuted=true; S.day=DEBUT_DAY+1; const pa=R.archive; R.archive=[];
-          const res={win:false,views:10,auto:true,sh:{n:'T'},i:0}; S.promo={start:S.day,title:'x',n:1,shows:0}; onShowResult(res); o.no=[S.bar3?.stage??null,!!barThreeAtTv('he','after')];
-          const rap=ls.find(l=>l.t==='rap')||ls[0]; rap.t='rap'; rap.who=['tr','he']; onShowResult(res); o.yes=!!barThreeAtTv('he','after'); o.phase=!!barThreeAtTv('he','ready'); o.other=!!barThreeAtTv('ys','after');
-          const sn=barThreeAtTv('he','after'); S.day++; S.min=1200; S.where.he='living'; o.home=b3.ready('living'); visitScene('tvroom',{sn,who:['he'],n:'電視台・待機室',sub:'下台後',bg:'assets/bg/backstage_day.webp',done:()=>{}}); for(let i=0;i<40&&!D;i++) await b3.sleep(50); await b3.sleep(60); window.__pa=[old,pa]; return o }""", pick)
-        r.bad_if(o != {"no": [None, False], "yes": True, "phase": False, "other": False, "home": "bar3-stage"}, f"{name}:登台後的條件不對 {o}")
-        await r.audit(f"第三小節 {name} 登台後", "#visit")
-        o = await pg.evaluate("""async pick=>{ const o={t:await b3.run(pick)}; await b3.quit(); o.after=[!!barThreeAtTv('he','after'),b3.ready('living')]; window.promoActive=__pa[0]; SONGS_API.R.archive=__pa[1]; return o }""", pick)
-        r.bad_if("聽清楚了吧" not in o["t"] or ("敲了四下" in o["t"]) != bool(pick) or o["after"] != [False, None], f"{name}:登台後那段不對 {o}")
-    r.notes.append("背過去、找泰梨兩條都走完")
+    #    成員 (代號, 第幾天起, 房間, 幫忙的隊友, 旗標[兩種幫法, 你陪, 隊友幫, 完成], [兩條路線第 7 天才有的話], [兩條路線登台後才有的話])
+    W = {"he": ("bar3", 3, "practice", "tr", ["heBarThreeBack", "heBarThreeTaeri", "heBarThreeTurn", "heBarThreeBeat", "heBarThreeDone"], ["背對著我那天", "泰梨那四拍"], ["看著我的臉", "敲了四下"]),
+         "ys": ("wk-ys", 20, "practice", "hr", ["ysCountRep", "ysCountHr", "ysCountAgain", "ysCountLoud", "ysCountDone"], ["聽到你在喊", "聽到河嵐在喊"], ["太快的五六七八", "河嵐在後面"]),
+         "hr": ("wk-hr", 35, "vocal", "ys", ["hrSoftDoor", "hrSoftYeseul", "hrSoftStairs", "hrSoftBacks", "hrSoftDone"], ["怎麼沒有敲", "歐尼不在"], ["敲了一下牆壁", "藝瑟歐尼跟我"]),
+         "hy": ("wk-hy", 50, "practice", "he", ["hySayFinger", "hySayHaeun", "hySayOne", "hySayOwn", "hySayDone"], ["手指,今天沒有用", "練習了三十遍"], ["這次是兩根", "夏恩歐尼說"]),
+         "tr": ("wk-tr", 65, "studio", "hy", ["trLineWait", "trLineHiyori", "trLineShown", "trLineAsked", "trLineDone"], ["一次都沒有問", "日和看得懂"], ["先看也沒關係", "日和在旁邊"])}
+    for id_ in ids:
+        pre, frm, room, mate, fl, w7, tv = W[id_]
+        for pick in (0, 1):
+            name, k3 = f"{id_} 路線 {pick + 1}", ("back", "beat")[pick]; d = frm + 5
+            o = await pg.evaluate("""async([id,mate,room,frm,d,pick])=>{ const o={}; b3.set(id,mate,room); S.flags={}; S.flagAt={}; S.memx={}; S.recall=null; S.bar3=null; S.wkStory=null; S.weekly=null; S.debuted=false; S.promo=null;
+              b3.day(frm-1,'start'); o.early=b3.ready(); b3.day(d,'start'); o.start=b3.ready();
+              const oth=id==='he'?'ysCountRep':'heBarThreeBack', w=id==='he'?'ysCountDone':'heBarThreeDone'; S.flags[oth]=1; S.flagAt[oth]=d-3; o.busy=b3.ready(); S.flags[w]=1; S.flagAt[w]=d-2; o.gap=b3.ready(); S.flagAt[w]=d-7; o.gapOk=b3.ready(); S.flags={}; S.flagAt={};
+              await b3.open(); o.first=D?.sn.code; await b3.sleep(60); await b3.quit(); b3.day(d,'start'); o.again=[b3.ready()]; b3.day(d+1,'start'); o.again.push(b3.ready());
+              await b3.open(); await b3.sleep(60); await b3.run(pick); return o }""", [id_, mate, room, frm, d, pick])
+            c = pre + "-start"
+            r.bad_if(o != {"early": None, "start": c, "busy": None, "gap": None, "gapOk": c, "first": c, "again": [None, c]}, f"{name}:開頭那段不對 {o}")
+            await r.audit(f"{name} 第 1 天", "#visit")
+            o = await pg.evaluate("""async([pick,k,d,mate])=>{ const o={}; await b3.quit(); b3.day(d+2,k); o.d1=b3.ready(); b3.day(d+3,k); if(pick){ S.where[mate]='studio'; o.noMate=b3.ready(); S.where[mate]='practice' } o.d3=b3.ready(); await b3.open(); await b3.sleep(60); return o }""", [pick, k3, d, mate])
+            r.bad_if(o["d1"] or o.get("noMate") or o["d3"] != f"{pre}-{k3}", f"{name}:第 3 天不對 {o}")
+            await r.audit(f"{name} 第 3 天", "#visit")
+            o = await pg.evaluate("""async([pick,d])=>{ const o={}; await b3.run(pick); await b3.quit(); b3.day(d+6,'wrap'); o.d6=b3.ready(); b3.day(d+7,'wrap'); o.d7=b3.ready(); const keep=JSON.stringify([S.recall,S.flags,S.flagAt]);
+              b3.day(d+9,'wrap'); o.wk0=weekStoryWeek(); b3.day(d+10,'wrap'); o.miss=weekStoryWeek(); o.gone=b3.ready(); o.twice=weekStoryWeek(); S.bar3=null; S.wkStory=null; [S.recall,S.flags,S.flagAt]=JSON.parse(keep);   // 錯過的走法看完,倒回來到現場
+              b3.day(d+7,'wrap'); await b3.open(); o.t7=await b3.run(pick); await b3.quit(); o.wk=weekStoryWeek(); o.flags=Object.keys(S.flags).sort(); return o }""", [pick, d])
+            r.bad_if(o["d6"] or o["d7"] != pre + "-wrap" or w7[pick] not in o["t7"] or w7[1 - pick] in o["t7"] or not o["wk"], f"{name}:第 7 天不對 {o}")
+            r.bad_if(o["wk0"] or not o["miss"] or o["miss"] == o["wk"] or o["gone"] or o["twice"], f"{name}:錯過第 7 天時的每週整理不對 {o}")
+            r.bad_if(o["flags"] != sorted([fl[pick], fl[2 + pick], fl[4]]), f"{name}:記住的選擇不對 {o['flags']}")
+            o = await pg.evaluate("""async id=>{ const o={}, R=SONGS_API.R, T=R.tracks.find(x=>x.id===R.title)||R.tracks[0], old=window.promoActive; R.title=T.id; const ls=T.secs.flatMap(s=>s.lines); ls.forEach(l=>l.who=['tr']); window.promoActive=()=>true; S.debuted=true; const pa=R.archive; R.archive=[];
+              const res={win:false,views:10,auto:true,sh:{n:'T'},i:0}, at=()=>!!weekStoryAtTv(id,'after'); b3.day(DEBUT_DAY+1,'stage'); S.promo={start:S.day,title:'x',n:1,shows:0}; onShowResult(res); if(id==='he'){ o.no=at(); const rap=ls.find(l=>l.t==='rap')||ls[0]; rap.t='rap'; rap.who=['tr','he']; onShowResult(res) }
+              o.yes=at(); o.phase=!!weekStoryAtTv(id,'ready'); o.other=M.some(m=>m.id!==id&&weekStoryAtTv(m.id,'after')); o.same=b3.ready();
+              const sn=weekStoryAtTv(id,'after'); b3.day(S.day+1,'stage'); o.home=b3.ready(); o.homeText=JSON.stringify(recallReady(id,'living')?.nodes.start.L[0])!==JSON.stringify(sn.nodes.start.L[0])||id==='hr'; visitScene('tvroom',{sn,who:[id],n:'電視台・待機室',sub:'下台後',bg:'assets/bg/backstage_day.webp',done:()=>{}}); for(let i=0;i<40&&!D;i++) await b3.sleep(50); await b3.sleep(60); window.__pa=[old,pa]; return o }""", id_)
+            r.bad_if(o.pop("no", False) or o != {"yes": True, "phase": False, "other": False, "same": None, "home": pre + "-stage", "homeText": True}, f"{name}:登台後的條件不對 {o}")
+            await r.audit(f"{name} 登台後", "#visit")
+            o = await pg.evaluate("""async([pick,id])=>{ const o={t:await b3.run(pick)}; await b3.quit(); o.after=[!!weekStoryAtTv(id,'after'),b3.ready()]; window.promoActive=__pa[0]; SONGS_API.R.archive=__pa[1]; return o }""", [pick, id_])
+            r.bad_if(tv[pick] not in o["t"] or tv[1 - pick] in o["t"] or o["after"] != [False, None], f"{name}:登台後那段不對 {o}")
+    r.notes.append("、".join(ids) + " 兩條都走完")
+
+
+async def g_week1(r):
+    """夏恩「第三小節」、藝瑟「自己的那一拍」"""
+    await _week_story(r, ["he", "ys"])
+
+
+async def g_week2(r):
+    """河嵐「小聲的那一句」、日和「有一點累」、泰梨「空著的那一行」"""
+    await _week_story(r, ["hr", "hy", "tr"])
 
 
 async def g_smooth(r):
@@ -2834,7 +2856,8 @@ GROUPS = [
     ("對話停頓", g_pausetap),
     ("好感計算", g_gain),
     ("說出口", g_confess),
-    ("第三小節", g_barthree),
+    ("一週支線・夏恩藝瑟", g_week1),
+    ("一週支線・河嵐日和泰梨", g_week2),
     ("平衡", g_balance),
     ("出道日", g_debut),
     ("年末頒獎", g_awards),
