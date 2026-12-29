@@ -33,8 +33,8 @@ def fix(k):
         side=((xx<P2+330)|(xx>P2+610))&(yy>120)&(yy<560); sm=cv2.GaussianBlur(cv2.medianBlur((H>.5).astype(np.uint8)*255,15).astype(np.float32)/255,(0,0),1.2); H=np.where(side&(sm<.98),np.minimum(1,sm),H)   # 外側的鋸齒磨順
     if n=='taeri':
         q=(H>.5)&(A<14)&(Ls>62); q=cv2.dilate(q.astype(np.uint8),np.ones((5,5))); R=cv2.inpaint(R,q*(H>.3).astype(np.uint8),4,cv2.INPAINT_TELEA); L['R']=R
-    if k in('日和5','夏恩4','泰梨5'):   # 袖子、衣服的線,離頭髮遠的細線都拿掉
-        op=cv2.morphologyEx((H>.5).astype(np.uint8),cv2.MORPH_OPEN,np.ones((6,6))); m,lb,st,_=cv2.connectedComponentsWithStats(op); op=(np.where(st[:,4]>2500,1,0)[lb]*(lb>0)).astype(np.uint8); core=cv2.dilate(op,np.ones((13,13))); H[(core==0)&(yy>SH+20)]=0
+    if k in('日和5','夏恩4','泰梨5','泰梨4','藝瑟2','夏恩3','河嵐2'):   # 袖子、衣服的線,離頭髮遠的細線都拿掉
+        op=cv2.morphologyEx((H>.5).astype(np.uint8),cv2.MORPH_OPEN,np.ones((6,6))); m,lb,st,_=cv2.connectedComponentsWithStats(op); op=(np.where(st[:,4]>2500,1,0)[lb]*(lb>0)).astype(np.uint8); core=cv2.dilate(op,np.ones((13,13) if k in('日和5','夏恩4','泰梨5') else (31,31))); H[(core==0)&(yy>SH+20)]=0
         if k=='泰梨5': H[(yy>1000)]=0; H[(yy>880)&((xx<P2+330)|(xx>P2+640))]=0
     L['O']=cv2.GaussianBlur(O,(0,0),.7).astype(np.float32)
     m,lb,st,_=cv2.connectedComponentsWithStats(cv2.dilate((H>.25).astype(np.uint8),np.ones((7,7)))); H*=np.where(st[:,4]>4000,1,0)[lb]*(lb>0)
@@ -42,9 +42,9 @@ def fix(k):
     bg=np.array([120,200,120.]); al=H[...,None]; return k,(R*al+bg*(1-al)).astype(np.uint8)
 if __name__=='__main__':
     from multiprocessing import Pool
-    with Pool(4) as p: T=dict(p.map(fix,list(S3)))
-    ks=['藝瑟3','藝瑟5','日和5','夏恩4','河嵐5','泰梨3']; box={'日和5':(300,500),'藝瑟5':(0,100)}
+    with Pool(4) as p: T=dict(p.map(fix,sys.argv[1:] or list(S3)))
+    ks=['藝瑟2','泰梨4','夏恩3','河嵐2','日和5','夏恩4']; box={'日和5':(300,500),'藝瑟5':(0,100)}
     o=Image.new('RGB',(2100,1500))
-    for i,k in enumerate(ks): t=Image.fromarray(T[k][200:950 if k!='藝瑟3' else 1400]); t=t.resize((700,int(t.height*700/t.width))); o.paste(t.crop((0,0,700,750)),((i%3)*700,(i//3)*750))
+    for i,k in enumerate([k for k in ks if k in T]): t=Image.fromarray(T[k][200:950 if k!='藝瑟3' else 1400]); t=t.resize((700,int(t.height*700/t.width))); o.paste(t.crop((0,0,700,750)),((i%3)*700,(i//3)*750))
     o.save('/tmp/b/N3.jpg',quality=90)
     a=Image.fromarray(np.load('/tmp/b/L_日和5.npz')['R']).crop((600,250,1100,650)); b=Image.fromarray(np.load('/tmp/b/L_藝瑟5.npz')['R']).crop((400,100,900,500)); q=Image.new('RGB',(1000,400)); q.paste(a,(0,0)); q.paste(b,(500,0)); q.save('/tmp/b/N4.png')

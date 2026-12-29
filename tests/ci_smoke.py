@@ -2900,9 +2900,9 @@ async def g_hair(r):
       for(const s of ['1','3']){ const n=await HAIR.preview('ys',{s,c:''},src,'0',{bare:b,pose:'heart'}); if(!n||n.size<9000) o.push('藝瑟'+s) }
       if(hairPlain('ys',{s:'1',c:'berry'},'0',null).s!==null||hairPlain('ys',{s:'0',c:''},'1',b).s!==null||hairPlain('hy',{s:'2',c:''},'1').s!==null||hairPlain('hy',{s:'2',c:''},'1',b).s!=='2'||hairPlain('he',{s:'2',c:''},'1',b).s!=='2'||hairPlain('tr',{s:'2',c:''},'1').s!=='2') o.push('該不該換髮型判斷錯'); return o }""")
     r.bad_if(bad, f"藝瑟的髮型有問題:{bad}")
-    # 2026-12-29 使用者不要辮子,拿掉四款:選過的存檔要變回原本的髮型、髮色留著,不能壞掉
-    bad = await pg.evaluate("""()=>{ const o=[], old=S.hair; S.hair={}; for(const [m,s] of [['ys','2'],['tr','4'],['he','3'],['hr','2']]){ if(HAIR.STYLE[m].some(x=>x[0]===s)) continue; S.hair[m]={s,c:'silver'}; const h=hairNeed(m,'0'); if(!h||h.s!==null||h.c!=='silver') o.push(m+JSON.stringify(h)) } if(old) S.hair=old; else delete S.hair; return o }""")
-    r.bad_if(bad, f"拿掉的髮型,舊存檔沒有變回原本:{bad}")
+    # 2026-12-29 使用者不要辮子:四款換成別的(編號沒變);存檔裡是沒有的編號就當原本的髮型、髮色留著,不能壞掉
+    bad = await pg.evaluate("""()=>{ const o=[], old=S.hair; S.hair={}; for(const m of M) for(const [,n] of HAIR.STYLE[m.id]) if(/辮|編髮/.test(n)) o.push(n); for(const [m,s] of [['ys','9'],['tr','9']]){ S.hair[m]={s,c:'silver'}; const h=hairNeed(m,'0'); if(!h||h.s!==null||h.c!=='silver') o.push(m+JSON.stringify(h)) } if(old) S.hair=old; else delete S.hair; return o }""")
+    r.bad_if(bad, f"有辮子的髮型,或舊存檔沒有變回原本:{bad}")
     r.notes.append("選髮型、髮色、換上、存檔、換衣服、變回原本都正常")
 
 
