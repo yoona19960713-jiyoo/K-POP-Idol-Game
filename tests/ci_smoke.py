@@ -2260,7 +2260,7 @@ async def _week_story(r, ids):
     W = {"he": ("bar3", 3, "practice", "tr", ["heBarThreeBack", "heBarThreeTaeri", "heBarThreeTurn", "heBarThreeBeat", "heBarThreeDone"], ["背對著我那天", "泰梨那四拍"], ["看著我的臉", "敲了四下"]),
          "ys": ("wk-ys", 20, "practice", "hr", ["ysCountRep", "ysCountHr", "ysCountAgain", "ysCountLoud", "ysCountDone"], ["聽到你在喊", "聽到河嵐在喊"], ["太快的五六七八", "河嵐在後面"]),
          "hr": ("wk-hr", 35, "vocal", "ys", ["hrSoftDoor", "hrSoftYeseul", "hrSoftStairs", "hrSoftBacks", "hrSoftDone"], ["怎麼沒有敲", "歐尼不在"], ["敲了一下牆壁", "藝瑟歐尼跟我"]),
-         "hy": ("wk-hy", 50, "practice", "he", ["hySayFinger", "hySayHaeun", "hySayOne", "hySayOwn", "hySayDone"], ["手指,今天沒有用", "用自己的話"], ["這次是兩根", "夏恩歐尼說"]),
+         "hy": ("wk-hy", 50, "practice", "he", ["hySayFinger", "hySayHaeun", "hySayOne", "hySayOwn", "hySayDone"], ["手指,今天沒有用", "練習了三十遍"], ["這次是兩根", "夏恩歐尼說"]),
          "tr": ("wk-tr", 65, "studio", "hy", ["trLineWait", "trLineHiyori", "trLineShown", "trLineAsked", "trLineDone"], ["一次都沒有問", "日和看得懂"], ["先看也沒關係", "日和在旁邊"])}
     for id_ in ids:
         pre, frm, room, mate, fl, w7, tv = W[id_]
