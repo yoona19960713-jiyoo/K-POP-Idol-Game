@@ -91,8 +91,10 @@ const SRC=()=>{ /* 這個函式的內容整段放進 Worker */
       for(let dy=-5;dy<=5;dy++) for(let dx=-5;dx<=5;dx++){ let t=0,k=0; for(let y=430;y<650;y+=4) for(let x=8;x<w-8;x+=4){ const p=y*w+x, q=(y-dy)*w+x-dx; if(fr0[p]||D[p*4+3]<250||Q[q*4+3]<250) continue; t+=Math.abs(D[p*4]-Q[q*4])+Math.abs(D[p*4+1]-Q[q*4+1])+Math.abs(D[p*4+2]-Q[q*4+2]); k++ } if(k>60&&t/k+Math.hypot(dx,dy)*.05<best){ best=t/k+Math.hypot(dx,dy)*.05; bx=dx; by=dy } }
       PB={bm,bx,by}; x1.clearRect(0,0,w,h); x1.drawImage(bm,bx,by); PD=x1.getImageData(0,0,w,h).data;
       /* 補圖和立繪不一樣的地方就是頭髮:染髮時衣服不會染到 */
-      const T0=212, zn=morph(Uint8Array.from(mo,v=>v>.1?1:0),w,h,34,1), d1=new Uint8Array(N); for(let p=T0*w;p<680*w;p++){ const i=p*4, a=D[i+3]; if(!zn[p]||a<8) continue; const b=PD[i+3], q=Math.abs(D[i]-PD[i])+Math.abs(D[i+1]-PD[i+1])+Math.abs(D[i+2]-PD[i+2]); if(b<90||(old[p]>.4&&q>9)||(q>70&&(!hue||(hue[p]&3)))) d1[p]=1 }
-      const op=morph(morph(d1,w,h,1,0),w,h,2,1), hv=new Uint8Array(N); for(let p=T0*w;p<N;p++) if(d1[p]&&(op[p]||PD[p*4+3]<90)) hv[p]=1; const big=new Uint8Array(N); comps(hv,w,h,q=>{ if(q.length>26) for(const p of q) big[p]=1 });
+      const T0=212, zn=morph(Uint8Array.from(mo,v=>v>.1?1:0),w,h,34,1), d1=new Uint8Array(N), DF=new Float32Array(N); for(let p=(T0-6)*w;p<690*w;p++){ const i=p*4; DF[p]=Math.min(90,Math.abs(D[i]-PD[i])+Math.abs(D[i+1]-PD[i+1])+Math.abs(D[i+2]-PD[i+2])) }
+      const near=p=>{ let t=0; for(let dy=-4;dy<=4;dy+=2) for(let dx=-4;dx<=4;dx+=2) t+=DF[p+dy*w+dx]; return t/25 };   // 布料的紋路也會差一點點,要一整片都不一樣才是頭髮
+      for(let p=T0*w;p<680*w;p++){ const i=p*4, a=D[i+3]; if(!zn[p]||a<8) continue; const b=PD[i+3], q=Math.abs(D[i]-PD[i])+Math.abs(D[i+1]-PD[i+1])+Math.abs(D[i+2]-PD[i+2]); if(b<90||(old[p]>.4&&q>9&&near(p)>30)||(q>70&&near(p)>42&&(!hue||(hue[p]&3)))) d1[p]=1 }
+      const op=morph(morph(d1,w,h,1,0),w,h,2,1), hv=new Uint8Array(N); for(let p=T0*w;p<N;p++) if(d1[p]&&(op[p]||PD[p*4+3]<90)) hv[p]=1; const big=new Uint8Array(N); comps(hv,w,h,q=>{ let o=0; if(q.length<400) for(const p of q) if(PD[p*4+3]<90) o++; if(q.length>26&&(q.length>=400||o>q.length*.3)) for(const p of q) big[p]=1 });
       for(let p=T0*w;p<N;p++){ const k=Math.min(1,((p/w|0)-T0)/8), v=big[p]?1:0; old[p]=old[p]*(1-k)+v*k } }
     if(to===from){ // 只換髮色:把頭髮那塊染好疊回去
       g.imageSmoothingQuality="high"; g.drawImage(S0,0,0,W0,H0); if(c){ const t=cv(W,HH), x=cx(t); const mc=maskCv(old,w,h);
@@ -157,12 +159,15 @@ const ask=m=>{ const w=worker(); if(!w) return Promise.resolve(null); return new
 const st=()=>window.gameState?.()||null, fOf=mid=>byId(mid).f;
 const okS=(mid,s)=>STYLE[mid]?.some(x=>x[0]===s), get=mid=>{ const h=st()?.hair?.[mid]; if(!h) return null; const s=okS(mid,h.s)?h.s:null, c=COLOR[h.c]?h.c:""; return s===null&&!c?null:{s,c} };
 /* 這張圖要不要處理:from 是圖上畫的髮型(大部分衣服是原本的 "0") */
-/* 藝瑟換髮型要有那一套的補圖(成員資料 bare);還沒有補圖的衣服先只換髮色 */
-const plain=(mid,h,from,bare)=>h&&mid==="ys"&&h.s!==null&&h.s!==undefined&&h.s!==from&&!bare?{...h,s:null}:h;
+/* 藝瑟的補圖(頭髮盤起來、衣服完整):assets/hair/bare/原圖編號前 6 碼.webp;原圖重畫過編號會變,就不會拿到舊的。工具 tools/髮型層/bare.py */
+const BARE=new Set("013083 017a31 031b5a 06dd72 09de48 0a1b34 0d17ce 0d742a 0e8bd2 0e932b 0f88f2 0f9157 0fe83c 14e7f6 15e184 181ea3 188f38 194a5e 1c833c 1df9bd 1e5291 1f8209 1f87cb 20074b 250ab5 2763e5 29395a 299dee 2d5894 2f6873 30ed40 384ddd 38dd5e 395957 3cd46c 3fb33f 40a185 424def 440823 458c50 46ef91 4807a8 48c78a 48d856 498aef 49a664 49e52c 4c7414 4cb516 52d92e 55f29f 5745e9 577a93 5cf2d3 5e8488 614eb1 62c689 64d368 66d3a5 67d5bf 6b6c6c 6bb80f 6dcafb 6f1df1 708b38 72e4da 75969b 781ac2 783c73 7857aa 7b7e88 7c5b74 7c983a 7e0145 7e4efe 7e5ab7 7ed648 861849 890f78 8b093f 8d9dc2 8f6dd6 8f83f1 9016b4 9017c1 9376f2 9392a7 98eb7e 9a18b2 9a50dd 9cddac 9dae90 9e5f98 a1232e a34856 a569b5 a6e98a a84eb5 abf096 add8ea afa416 afd51e b4fecc b8f161 bb5b25 bc2299 bce67f bdc337 c0704d c0ac2e c26f18 c324ef c66eb8 c695b3 c6dc67 c84e35 c9250c ca2696 d13846 d1e7e0 d3d9c4 d42f38 d51a66 d61a6d d8ce94 d9505c d9fc69 db0d94 dca4b3 ddacad de28e5 e0dda3 e18e66 e2bf28 e61106 e92dc7 e92f15 e9b535 ea6d28 ec8d16 eccd2f ecd76a edd9be ee2951 eea2e1 ef85dd f02044 f23f30 f36fec f8beaf f98f5d fe99b5 ff275c".split(" ")), bareKey=mm=>{ const k=String(mm?.img||"").slice(5,11); return BARE.has(k)?k:"" };
+window.hairBare=bareKey; window.hairBareGet=async mm=>{ const k=bareKey(mm); if(!k) return null; const r=await fetch(`assets/hair/bare/${k}.webp`); if(!r.ok) throw new Error("補圖讀不到 "+r.status); return r.blob() };
+/* 藝瑟換髮型要有那一套的補圖;還沒有補圖的衣服先只換髮色 */
+const plain=(mid,h,from,bare)=>!h?h:h.s==="0"?{...h,s:null}:h.s&&h.s!==from&&(mid==="ys"?!bare:from!=="0"&&(mid==="hy"||mid==="he"))?{...h,s:null}:h;   // 選「原本的髮型」:衣服上畫什麼就是什麼(舞台服 C-01~06 本來就畫了新髮型;日和、夏恩的長髮蓋在上面,換不掉,只換髮色)
 const need=(mid,from="0",bare=true)=>{ const h=plain(mid,get(mid),from,bare); return h&&(h.c||(h.s!==null&&h.s!==from))?h:null };
 const sig=mid=>{ const h=get(mid); return h?`${h.s??""}|${h.c}`:"" };
 const opt=(mid,e,from,h)=>({n:fOf(mid),e:e||"neutral",s:h.s,c:h.c,from});
-window.hairSig=sig; window.hairNeed=need;
+window.hairSig=sig; window.hairNeed=need; window.hairPlain=plain;
 /* 做好的圖存在這台裝置(CacheStorage),下次直接用;只留最近 240 張(換回用過的髮型不用重做) */
 const CN="kpop-hair-2", ckey=k=>new URL("hair-cache/"+encodeURIComponent(k),location.href).href;
 try{ caches.delete("kpop-hair-1") }catch(e){}   // 舊版做的圖(手的前後順序不對)不再用

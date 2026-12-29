@@ -600,7 +600,7 @@ window.needDyn=(code,mid,full)=>{ const k=code+"@"+mid; dynUse(k);
   LOADING.add(k);
   (async()=>{ const slot=Object.keys(WMEM).find(s=>WMEM[s]===mid), mm=ITEMS[code]?.members?.[slot], sp=mm?.sprites; if(!sp) return;
     /* 髮型、髮色(hair.js):先放原本的讓她有衣服穿,換好髮型的做好就換上;做過的直接從這台裝置拿 */
-    const hs=window.hairNeed?.(mid,mm.hs||"0",!!mm.bare); if(hs){ await hairLoad(code,mid,mm,k,full||WANTFULL.has(k)); return }
+    const hs=window.hairNeed?.(mid,mm.hs||"0",!!(mid==="ys"&&window.hairBare(mm))); if(hs){ await hairLoad(code,mid,mm,k,full||WANTFULL.has(k)); return }
     if(!mm.faces){ if(DYN[k]){ DYNFULL.add(k); return } const o={}; for(const e of EXS){ const u=await getBlob(sp[e],true); if(u) o[e]=toBlobURL(u) } if(o.neutral){DYN[k]=o; DYNFULL.add(k); rerender(); window.dynArrived?.(code,mid)} return }   // 舊的格式:12 張全身
     const nu=await getBlob(sp.neutral,true); if(!nu) return; let o=DYN[k];
     if(!o){ o={neutral:toBlobURL(nu)}; DYN[k]=o; rerender(); window.dynArrived?.(code,mid) }   // 2.0 第七個大腦:正在顯示的對話立繪換上這套(以前讀好前就畫的人整段都是白 T)
@@ -615,8 +615,8 @@ window.needDyn=(code,mid,full)=>{ const k=code+"@"+mid; dynUse(k);
     window.dynArrived?.(code,mid);   // 表情都合成好了:正在顯示的表情如果先用代替的,換成正確的
     if(W) W.postMessage({free:bid}) })().finally(()=>{ LOADING.delete(k); if(DYN[k]&&WANTFULL.has(k)&&!DYNFULL.has(k)) window.needDyn(code,mid,true); else WANTFULL.delete(k) }) };   // 每一套各自一個 bid,同時載好幾套也不會拿錯底圖;圖讀不到(沒網路)時不馬上重讀,以前會一直重試,過場跟著白等
 /* 換過髮型或髮色的立繪:平常那張整張處理,其他表情把臉部小圖染好疊上去 */
-const bareOf=async(mm,h)=>{ if(!mm.bare||!h) return null; const u=await getBlob(mm.bare,true).catch(()=>null); return u?dataBlob(u):null };
-async function hairLoad(code,mid,mm,k,full){ const sp=mm.sprites, from=mm.hs||"0", need=window.hairNeed(mid,from,!!mm.bare), sg=window.hairSig(mid), ok=()=>window.hairSig(mid)===sg, id=String(sp.neutral).slice(-24)+(need&&need.s&&mm.bare?"b":""), url=b=>URL.createObjectURL(b); let nu=null; const orig=async()=>nu||(nu=dataBlob(await getBlob(sp.neutral,true)));
+const bareOf=async(mm,h)=>h?window.hairBareGet(mm):null;
+async function hairLoad(code,mid,mm,k,full){ const sp=mm.sprites, from=mm.hs||"0", need=window.hairNeed(mid,from,!!(mid==="ys"&&window.hairBare(mm))), sg=window.hairSig(mid), ok=()=>window.hairSig(mid)===sg, id=String(sp.neutral).slice(-24)+(mid==="ys"&&need&&window.hairBare(mm)?"b":""), url=b=>URL.createObjectURL(b); let nu=null; const orig=async()=>nu||(nu=dataBlob(await getBlob(sp.neutral,true)));
   let o=DYN[k]; const put=(e,b)=>{ if(!ok()||DYN[k]!==o) return; const was=o[e]; o[e]=url(b); if(was){ window.hairGone?.(was); setTimeout(()=>URL.revokeObjectURL(was),60000) } };
   if(!o||!o._h){ let b=await window.hairPeek(id,mid); if(!ok()) return;
     if(!b&&!o){ const n=await orig(); if(!n) return; o={neutral:url(n)}; hide(o,"_t"); DYN[k]=o; rerender(); window.dynArrived?.(code,mid) }
