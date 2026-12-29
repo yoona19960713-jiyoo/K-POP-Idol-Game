@@ -477,6 +477,11 @@ let HON={}, HONT=0;   // 同一位成員連著做幾套時不用重算,三分鐘
 async function hairPrior(P,mid,hs,cw,ch){ const c=canvas(cw,ch); c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(P),cw,ch),0,0); c.naturalWidth=cw; c.naturalHeight=ch; const q=await hairOn(c,mid,"neutral",hs,cw,ch,1); return q.getContext("2d").getImageData(0,0,cw,ch).data }
 async function hairOn(im,mid,e,hs,cw,ch,k){ const c=canvas(cw*k,ch*k), x=c.getContext("2d"); x.drawImage(im,0,0,cw*k,ch*k); const b=await new Promise(r=>c.toBlob(r,"image/png")), o=await window.hairFull(b,mid,e,"0",{s:hs,c:""}); if(!o) throw new Error("換髮型的底模做不出來");
   const u=URL.createObjectURL(o); try{ const n=await loadImg(u), q=canvas(cw*k,ch*k), w=n.naturalWidth*ch*k/n.naturalHeight, y=q.getContext("2d"); y.imageSmoothingQuality="high"; y.drawImage(n,(cw*k-w)/2,0,w,ch*k); q.naturalWidth=q.width; q.naturalHeight=q.height; return q }finally{ URL.revokeObjectURL(u) } }
+/* 頭髮之間、手臂和腰之間圍起來的小空隙:顏色和旁邊的底色幾乎一樣、而且一整塊都很平,就是背景(2026-12-29,馬尾和披著的頭髮常有) */
+function gapHoles(rawD,Bf,W,H,pos,cw,ch,y0){ const R=Bf.row, N=cw*ch, T=Math.max(9,(Bf.tb||6)*1.3), o=new Uint8Array(N); if(!R) return o; const raw=p=>{ const X=p%cw+pos.x, Y=((p/cw)|0)+pos.y; return X<1||Y<1||X>=W-1||Y>=H-1?-1:Y*W+X };
+  for(let p=y0*cw;p<N;p++){ const q=raw(p); if(q<0) continue; let r=0,g=0,b=0; for(const d of [0,1,-1,W,-W]){ r+=rawD[(q+d)*4]; g+=rawD[(q+d)*4+1]; b+=rawD[(q+d)*4+2] } const Y=(q/W|0)*3; if(Math.hypot(r/5-R[Y],g/5-R[Y+1],b/5-R[Y+2])<T) o[p]=1 }
+  const mo=morpher(cw,ch), c=mo(o,1,true), seen=new Uint8Array(N), out=new Uint8Array(N); for(let p0=0;p0<N;p0++){ if(!c[p0]||seen[p0]) continue; const L=[p0]; seen[p0]=1; for(let h=0;h<L.length;h++){ const p=L[h], x=p%cw; for(const n of [x?p-1:-1,x<cw-1?p+1:-1,p-cw,p+cw]) if(n>=0&&n<N&&c[n]&&!seen[n]){ seen[n]=1; L.push(n) } } if(L.length>=12) for(const p of L) out[p]=1 }
+  const g=mo(out,2,false); for(let p=0;p<N;p++) out[p]=g[p]&&(o[p]||out[p])?1:0; return out }
 async function makeSprites(mid,imgURL,pose,hs){ hs=hs&&hs!=="0"&&window.hairFull?hs:"";
   const m=byId(mid), f=m.f, [cw,ch]=CROP[f], face=FACE[f];
   const oi=await loadImg(imgURL), W=oi.naturalWidth, H=oi.naturalHeight;
@@ -505,6 +510,7 @@ async function makeSprites(mid,imgURL,pose,hs){ hs=hs&&hs!=="0"&&window.hairFull
   // 造型圖裁成表情組的框
   const base=canvas(cw,ch), bx=base.getContext("2d",{willReadFrequently:true}); bx.drawImage(oc,-pos.x,-pos.y);
   const bD=bx.getImageData(0,0,cw,ch);
+  const GAP=keyed&&hs?gapHoles(rawD,Bf,W,H,pos,cw,ch,face[1]-40):null, gapA=GAP&&canvas(cw,ch); if(GAP){ const q=new ImageData(cw,ch); for(let p=0;p<cw*ch;p++) q.data[p*4+3]=GAP[p]*255; gapA.getContext("2d").putImageData(q,0,0) }
   if(keyed) await fuseWithPrior(bD.data,rawD,Bf,W,H,pos,cw,ch,f,face,pose,nD,hqM,hs&&(p=>hairPrior(p,mid,hs,cw,ch)));
   /* 2026-12-23(使用者回報日和領口有白塊):頭部以下(下巴往下)疊表情組時,表情組是白 T 站姿。白 T 和膚色只差一點點,會被當成「同一張畫」而疊上白領口;
      姿勢不同時,站姿的肩膀也會疊到旁邊的空白處。先比對一小塊的平均顏色,確定真的是同一張畫才疊 */
@@ -558,6 +564,7 @@ async function makeSprites(mid,imgURL,pose,hs){ hs=hs&&hs!=="0"&&window.hairFull
           if(diff>=45&&ba>=200&&!(OW&&y1<NECK&&mask[p0]<.35&&nD[p0*4+3]<250)) continue;                       // 造型自己的東西(耳環、髮飾)保留
           for(let c=0;c<3;c++) HD[i+c]=HD[i+c]*(1-w)+HE[i+c]*w; HD[i+3]=Math.round(ba*(1-w)+ea*w) } }
       x2.putImageData(Hd,0,0) }
+    if(gapA){ x2.globalCompositeOperation="destination-out"; x2.drawImage(gapA,0,0,W2,H2); x2.globalCompositeOperation="source-over" }
     let fin=c2; if(PAD){ const pw=PAD*K, c3=canvas(W2+2*pw,H2), x3=c3.getContext("2d"); x3.imageSmoothingQuality="high";
       x3.drawImage(oc,pos.x-PAD,pos.y,PAD,ch,0,0,pw,H2); x3.drawImage(oc,pos.x+cw,pos.y,PAD,ch,pw+W2,0,pw,H2); x3.drawImage(c2,pw,0); fin=c3 }   // 左右兩條直接用去背後的造型圖
     if(e==="neutral"){ let u=fin.toDataURL("image/webp",.86); if(!u.startsWith("data:image/webp")) u=fin.toDataURL("image/png"); out[e]=u }
