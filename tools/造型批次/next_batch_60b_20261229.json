@@ -1,0 +1,2268 @@
+{
+ "app": "kpop-clothes",
+ "items": [
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-01",
+   "type": "solo",
+   "target": "ys",
+   "occasion": "日常・居家",
+   "seasons": [
+    "冬"
+   ],
+   "name": "暖桌上的樂譜",
+   "concept": "樂譜攤在暖桌上，和聲改到第三版，茶已經涼了。墨綠燈芯絨背心裙，奶白高領。",
+   "base": "A bottle-green corduroy pinafore over an ivory ribbed turtleneck, a quiet evening of marking sheet music.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "墨綠",
+    "燈芯絨",
+    "背心裙",
+    "奶白",
+    "樂譜"
+   ],
+   "rarity": "R",
+   "pose": "drink",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "ys": {
+     "outfit": "A bottle-green wide-wale corduroy pinafore dress with a square bib, two flat buttons and a straight skirt to mid-calf, patch pockets at the hips. Beneath it, a fitted ivory fine-rib turtleneck with long sleeves pushed to the wrists. Thick oatmeal ribbed tights, fully opaque, and moss-green felt slippers with a folded cuff. Small silver ball studs. Hidden touch: a stub of a pencil made of stitched yellow fabric peeks from the bib pocket, its tip embroidered in violet.",
+     "twist": "胸前口袋插著一截布做的鉛筆，筆尖是紫色的。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-02",
+   "type": "solo",
+   "target": "ys",
+   "occasion": "日常・居家",
+   "seasons": [
+    "冬"
+   ],
+   "name": "隊長的熱水袋",
+   "concept": "熱水袋只有一個，她說輪流用，最後都讓給別人。灰藍色的麻花針織套裝。",
+   "base": "A slate-blue cable-knit lounge set with one pocket shaped like a hot-water bottle.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "灰藍",
+    "麻花",
+    "針織套裝",
+    "口袋"
+   ],
+   "rarity": "R",
+   "pose": "clasp",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "ys": {
+     "outfit": "A matching slate-blue cable-knit lounge set: a relaxed boat-neck sweater sitting right at the collarbones with full sleeves and deep ribbed cuffs, and wide straight knit trousers with a ribbed waistband. A single kangaroo pocket at the front of the sweater is shaped like a rounded hot-water bottle with a stitched neck and stopper. Cream wool socks and soft charcoal slippers. A thin silver chain bracelet. Hidden touch: the pocket lining is warm lilac fleece.",
+     "twist": "肚子前面的口袋是熱水袋的形狀，她把它留給自己。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-03",
+   "type": "solo",
+   "target": "ys",
+   "occasion": "日常・居家",
+   "seasons": [
+    "夏"
+   ],
+   "name": "冰鎮葡萄",
+   "concept": "冰桶裡一串葡萄，她一顆一顆數給大家。深葡萄紫的亞麻背心，白色寬褲。",
+   "base": "A deep grape linen tank tunic with airy white wide-leg trousers.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "葡萄紫",
+    "亞麻",
+    "背心",
+    "白寬褲"
+   ],
+   "rarity": "R",
+   "pose": "stand",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "ys": {
+     "outfit": "A deep grape-purple linen sleeveless tunic with wide shoulder straps, a high rounded neckline and a softly gathered hip-length hem, fully lined. White washed-linen wide-leg trousers with a flat drawstring waist and turned hems grazing the ankles. Flat woven straw slides with a purple band. A slim silver cuff at one wrist. Hidden touch: five tiny grapes embroidered in different purples near the hem, all still joined to one green stem.",
+     "twist": "下襬繡著三顆葡萄，她說另外兩顆先被偷吃了。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-04",
+   "type": "solo",
+   "target": "ys",
+   "occasion": "日常・居家",
+   "seasons": [
+    "夏"
+   ],
+   "name": "電風扇旁邊",
+   "concept": "電風扇轉過來的時候，她的歌聲會抖一下。淺灰直紋的襯衫洋裝，腰帶鬆鬆地打結。",
+   "base": "A pale gray pinstripe shirt dress tied loosely at the waist.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "直紋",
+    "襯衫洋裝",
+    "灰白",
+    "綁帶"
+   ],
+   "rarity": "R",
+   "pose": "wave",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "ys": {
+     "outfit": "A knee-length shirt dress in crisp cotton with fine dove-gray and white vertical pinstripes, a neat band collar, buttons closed to just below the collarbones, elbow-length rolled sleeves held by tabs, and a softly knotted self-fabric belt. The hem curves up slightly at the sides over an opaque white lining. Bare legs, white cotton ankle socks and pale gray house slippers. Pearl-gray stud earrings. Hidden touch: a tiny row of fan blades embroidered in silver along the inside of the collar.",
+     "twist": "後領有一排小小的扇葉刺繡，風吹來才掀得到。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-01",
+   "type": "solo",
+   "target": "ys",
+   "occasion": "日常・外出",
+   "seasons": [
+    "春"
+   ],
+   "name": "木蘭花開的早上",
+   "concept": "巷口的木蘭一夜之間全開了，她多走了一站。象牙白短版風衣，淡紫長裙。",
+   "base": "A cropped ivory trench over a pale wisteria midi skirt, as calm as a magnolia branch.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "風衣",
+    "象牙白",
+    "淡紫",
+    "長裙",
+    "優雅"
+   ],
+   "rarity": "R",
+   "pose": "hipone",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "ys": {
+     "outfit": "A cropped ivory cotton trench jacket ending at the waist, with a storm flap, matte horn buttons, a short belt at each cuff and sharp shoulders. Beneath it a fine white crew-neck knit. A pale wisteria satin-back crepe midi skirt cut on the bias falls smoothly to the lower calf, fully opaque. Pointed ivory leather flats and a small structured gray handbag worn on the forearm. Silver drop earrings. Hidden touch: the trench lining is the pink-mauve of a magnolia petal.",
+     "twist": "風衣的內襯是木蘭花瓣的粉紫色，風一吹才看得到。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-02",
+   "type": "solo",
+   "target": "ys",
+   "occasion": "日常・外出",
+   "seasons": [
+    "春"
+   ],
+   "name": "二手書店的樓梯",
+   "concept": "二手書店在三樓，她每次都在樓梯上就開始看。深藍西裝背心，白襯衫，灰格長褲。",
+   "base": "A navy tailored waistcoat, a white shirt and gray checked trousers for an afternoon among used books.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "書店",
+    "西裝背心",
+    "格紋",
+    "俐落"
+   ],
+   "rarity": "R",
+   "pose": "clasp",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "ys": {
+     "outfit": "A deep navy tailored waistcoat with four matte buttons and a clean V shape, worn over a crisp white poplin shirt buttoned to the collar with full sleeves gathered into long cuffs. High-waisted gray glen-check wide trousers with pressed creases, breaking softly over burgundy leather loafers. A thin black leather belt and a small silver wristwatch. Silver hoop earrings. Hidden touch: a ribbon bookmark in violet peeks from the waistcoat pocket.",
+     "twist": "背心口袋裡露出一小角布書籤，是上次沒看完的那頁。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-03",
+   "type": "solo",
+   "target": "ys",
+   "occasion": "日常・外出",
+   "seasons": [
+    "夏"
+   ],
+   "name": "地下鐵的冷氣",
+   "concept": "外面三十四度，地下鐵裡像秋天。黑色無袖針織，銀灰色緞面長裙。",
+   "base": "A sleek black sleeveless knit with a silver-gray satin midi skirt.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "黑色",
+    "針織",
+    "緞面",
+    "銀灰",
+    "俐落"
+   ],
+   "rarity": "R",
+   "pose": "stand",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "ys": {
+     "outfit": "A fitted black fine-gauge sleeveless knit top with a high mock neck and clean armholes, tucked into a silver-gray heavy satin slip-style midi skirt with a smooth flat waistband, opaque and fully lined, falling straight to the calf. Black leather flat sandals with two broad straps. A soft black leather shoulder pouch rests at her hip. A single long silver earring on one side and a stud on the other. Hidden touch: a thin violet line with small dots runs down the side seam like a subway map.",
+     "twist": "裙子側邊的一條細線，是她每天坐的那條路線。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-04",
+   "type": "solo",
+   "target": "ys",
+   "occasion": "日常・外出",
+   "seasons": [
+    "夏"
+   ],
+   "name": "展覽最後一天",
+   "concept": "她總是等到展覽最後一天才去，因為人比較少。白色立領無袖襯衫，黑色高腰寬褲。",
+   "base": "A sculptural white sleeveless shirt with black high-waisted wide trousers.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "白襯衫",
+    "黑寬褲",
+    "展覽",
+    "優雅"
+   ],
+   "rarity": "R",
+   "pose": "hipone",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "ys": {
+     "outfit": "A crisp white cotton sleeveless shirt with a stand collar, sculptural pleats fanning across the front, and a neat tucked-in waist. Black high-waisted wide-leg trousers in fluid crepe with deep pleats, falling to the floor over black square-toe mules. A flat rectangular black leather clutch hangs from a wrist loop. Geometric silver earrings. Hidden touch: the buttons down the back of the shirt move through five shades of gray, light to dark.",
+     "twist": "背後的釦子是五種不同的灰，照深淺排好。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-05",
+   "type": "solo",
+   "target": "ys",
+   "occasion": "日常・外出",
+   "seasons": [
+    "秋"
+   ],
+   "name": "栗樹大道",
+   "concept": "踩到一顆栗子，她撿起來放進口袋，回宿舍給夏恩。可可色長版西裝外套，酒紅針織洋裝。",
+   "base": "A long cocoa blazer over a wine-red knit dress for a walk under chestnut trees.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "可可色",
+    "西裝外套",
+    "酒紅",
+    "針織洋裝"
+   ],
+   "rarity": "R",
+   "pose": "clasp",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "ys": {
+     "outfit": "A long cocoa-brown wool blazer with strong shoulders, a single covered button and a hem reaching mid-thigh, worn open over a wine-red fine-rib knit dress with a high round neck that falls straight to mid-calf. Dark chocolate suede ankle boots with a low block heel. A slim brown leather belt marks the waist of the dress. Small gold ball earrings. Hidden touch: one blazer pocket bulges with a small round chestnut embroidered on the flap.",
+     "twist": "外套口袋有一顆栗子形的鼓起，還沒拿出來。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-06",
+   "type": "solo",
+   "target": "ys",
+   "occasion": "日常・外出",
+   "seasons": [
+    "秋"
+   ],
+   "name": "黑膠封面",
+   "concept": "她在唱片行只看封面，挑到喜歡的才聽。黑色絲絨外套，深灰直筒牛仔褲。",
+   "base": "A black velvet jacket with washed charcoal jeans, posed like an old record sleeve.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "黑絲絨",
+    "外套",
+    "牛仔褲",
+    "音樂",
+    "唱片"
+   ],
+   "rarity": "R",
+   "pose": "hipone",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "ys": {
+     "outfit": "A tailored black cotton-velvet jacket, hip length, with narrow satin-edged lapels and one jet button, worn over a dove-gray silk-look crew-neck blouse. Straight-leg washed charcoal jeans with a clean hem over glossy black leather ankle boots. A thin silver chain sits at the collarbone. A small crescent earring on one side. Hidden touch: concentric grooves like a vinyl record are pressed into the velvet on the back, with a tiny violet dot in the center.",
+     "twist": "外套背後壓著一圈一圈的紋路，像黑膠唱片。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-07",
+   "type": "solo",
+   "target": "ys",
+   "occasion": "日常・外出",
+   "seasons": [
+    "冬"
+   ],
+   "name": "初雪的約定",
+   "concept": "初雪那天要一起走回宿舍，這是第一年就說好的。銀灰羊毛長大衣，淡紫圍巾。",
+   "base": "A silver-gray long wool coat and a pale lilac scarf for the first snow.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "雪",
+    "大衣",
+    "銀灰",
+    "圍巾",
+    "淡紫"
+   ],
+   "rarity": "R",
+   "pose": "drink",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "ys": {
+     "outfit": "A long silver-gray wool coat with a clean shawl collar, hidden buttons and a softly belted waist, falling to mid-calf, over a white ribbed high-neck sweater. A pale lilac brushed-wool scarf is looped once around the neck, resting low on the chest, well below the chin. Slim black trousers tucked into tall black leather boots with a flat sole. Small pearl studs. Hidden touch: each end of the scarf has five fringes, every one tied in a tiny knot.",
+     "twist": "圍巾兩端各有五條流蘇，每條打了一個結。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-08",
+   "type": "solo",
+   "target": "ys",
+   "occasion": "日常・外出",
+   "seasons": [
+    "冬"
+   ],
+   "name": "音樂廳散場",
+   "concept": "散場的時候沒有人說話，大家都還在聽最後一個音。深酒紅的斗篷大衣，黑色長裙。",
+   "base": "A burgundy wool cape coat over a long black skirt, still quiet from the last note.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "斗篷",
+    "大衣",
+    "深酒紅",
+    "黑長裙",
+    "優雅"
+   ],
+   "rarity": "R",
+   "pose": "stand",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "ys": {
+     "outfit": "A deep burgundy wool cape coat with a neat stand collar, two rows of small black buttons and arm openings trimmed in black piping, ending at the hips. Beneath it a black fine-knit turtleneck with long fitted sleeves. A long black wool-crepe skirt in soft panels reaches the ankles above polished black boots. Black leather gloves cover both hands. Silver drop earrings. Hidden touch: a line of violet stitches inside the cape edge, spaced like rests in a score.",
+     "twist": "斗篷內側有一行紫色針腳，長短剛好是休止符。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-05",
+   "type": "solo",
+   "target": "tr",
+   "occasion": "日常・居家",
+   "seasons": [
+    "冬"
+   ],
+   "name": "降噪模式",
+   "concept": "門關上，帽子拉起來，世界就降噪了。深灰羊羔絨連帽外套，米色棉褲。",
+   "base": "A charcoal sherpa hooded jacket and oatmeal sweatpants, soft as studio foam.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "深灰",
+    "羊羔絨",
+    "連帽",
+    "米色"
+   ],
+   "rarity": "R",
+   "pose": "phone",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "tr": {
+     "outfit": "A charcoal-gray sherpa fleece hooded zip jacket, boxy and slightly cropped, worn half-zipped over a plain white heavyweight tee, with the hood resting flat on her back. Oatmeal brushed-cotton sweatpants with a wide straight leg and a thick drawcord. Dark gray ribbed socks and black shearling slippers. Small silver hoops. Hidden touch: the hood lining is quilted into little pyramids like studio foam, with one square in red.",
+     "twist": "帽子的內裡縫成一格一格，像錄音室的吸音棉。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-06",
+   "type": "solo",
+   "target": "tr",
+   "occasion": "日常・居家",
+   "seasons": [
+    "冬"
+   ],
+   "name": "熱炒年糕",
+   "concept": "整鍋都是她點的辣度，只有她吃得完。磚紅色粗針毛衣，丹寧寬褲。",
+   "base": "A brick-red chunky knit with relaxed dark denim, spicy and warm.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "磚紅",
+    "粗針",
+    "毛衣",
+    "丹寧"
+   ],
+   "rarity": "R",
+   "pose": "peace",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "tr": {
+     "outfit": "A chunky brick-red wool sweater with a wide crew neck at the collarbones, dropped shoulders and long bell-shaped ribbed cuffs. Loose dark indigo jeans softened by wear, with the hems rolled twice to show a pale edge. Thick white wool socks and tan suede house clogs. A black cord bracelet. Hidden touch: three small white rice cakes made of rolled yarn are stitched beside the left cuff, one with a fleck of green.",
+     "twist": "袖口有三顆白色小年糕，是用毛線捲出來的。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-07",
+   "type": "solo",
+   "target": "tr",
+   "occasion": "日常・居家",
+   "seasons": [
+    "夏"
+   ],
+   "name": "磁帶倒轉",
+   "concept": "倒帶倒過頭，又從頭聽一遍。芥末黃的寬版 T 恤，黑色棉短褲。",
+   "base": "An oversized mustard tee and black cotton shorts with a cassette-tape detail.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "芥末黃",
+    "T恤",
+    "黑短褲",
+    "復古"
+   ],
+   "rarity": "R",
+   "pose": "stand",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "tr": {
+     "outfit": "An oversized mustard-yellow heavyweight cotton tee with a thick ribbed crew neck, dropped sleeves to the elbows and a boxy hem with a small side vent. Black jersey shorts to just above the knee with a wide elastic waistband. White crew socks with one brown stripe and black rubber slides. A black cord ring. Hidden touch: a narrow glossy brown ribbon curls out of the side vent like tape pulled from a cassette.",
+     "twist": "側邊下襬拖著一條棕色的布帶，像拉出來的磁帶。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-08",
+   "type": "solo",
+   "target": "tr",
+   "occasion": "日常・居家",
+   "seasons": [
+    "夏"
+   ],
+   "name": "屋頂上的吊床",
+   "concept": "吊床是她綁的，結打得很醜，但是很牢。橄欖綠背心，沙色抽繩長褲。",
+   "base": "An olive ribbed tank with sand-colored drawstring trousers for a rooftop hammock.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "橄欖綠",
+    "背心",
+    "沙色",
+    "長褲"
+   ],
+   "rarity": "R",
+   "pose": "clasp",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "tr": {
+     "outfit": "An olive-green thick ribbed cotton tank with wide straps, a high rounded neckline and a straight hem, over sand-colored crinkled cotton drawstring trousers with roomy legs gathered lightly at the ankles. A soft dark-gray overshirt is tied around her hips by the sleeves. Bare ankles and black flat leather slides. A silver ear cuff. Hidden touch: the drawstring is a thick cotton rope tied in a tidy sailor knot with red thread at the ends.",
+     "twist": "腰帶是一條真的打了水手結的棉繩。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-09",
+   "type": "solo",
+   "target": "tr",
+   "occasion": "日常・外出",
+   "seasons": [
+    "春"
+   ],
+   "name": "塗鴉牆",
+   "concept": "弘大那面牆每個月都不一樣，她每個月都去看。米白工裝外套，洗白牛仔褲。",
+   "base": "An off-white chore jacket flecked with paint and faded wide jeans.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "工裝外套",
+    "米白",
+    "牛仔褲",
+    "街頭"
+   ],
+   "rarity": "R",
+   "pose": "hipone",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "tr": {
+     "outfit": "An off-white cotton canvas chore jacket with three patch pockets, a flat collar and slightly cropped length, left open over a slate-gray crew-neck tee. Faded light-wash wide jeans with a natural fringe at the hem and a brown woven belt. Chunky white and gray sneakers. A steel chain bracelet and mismatched silver studs. Hidden touch: the left cuff carries small splashes of teal, orange and red paint, as if the wall touched her first.",
+     "twist": "左邊袖口沾了三種顏色的漆，她說是牆先動手的。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-10",
+   "type": "solo",
+   "target": "tr",
+   "occasion": "日常・外出",
+   "seasons": [
+    "春"
+   ],
+   "name": "雨停之後",
+   "concept": "雨停了，地上的招牌倒過來念，她記進了歌詞本。灰綠短版飛行外套，炭灰長裙。",
+   "base": "A cropped sage flight jacket over a long charcoal skirt, streets still wet.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "灰綠",
+    "飛行外套",
+    "長裙",
+    "炭灰"
+   ],
+   "rarity": "R",
+   "pose": "peace",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "tr": {
+     "outfit": "A cropped sage-gray nylon flight jacket with a ribbed collar, cuffs and hem, a zip pocket on the sleeve and a softly padded body, half open over a clean white crew-neck tee. A long straight charcoal cotton-twill skirt with a front kick pleat reaches the ankles. Black chunky-soled leather shoes with gray socks. A slim black crossbody pouch sits at her hip. Silver hoops. Hidden touch: the zipper pull is a clear water droplet charm.",
+     "twist": "外套拉鍊的拉片是一滴透明的水珠。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-11",
+   "type": "solo",
+   "target": "tr",
+   "occasion": "日常・外出",
+   "seasons": [
+    "夏"
+   ],
+   "name": "滑板店門口",
+   "concept": "滑板店的老闆欠她一場比賽，她每週來要一次。黑白保齡球襯衫，卡其工裝短褲。",
+   "base": "A black and cream bowling shirt with roomy khaki work shorts.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "保齡球襯衫",
+    "黑白",
+    "卡其",
+    "工裝短褲"
+   ],
+   "rarity": "R",
+   "pose": "stand",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "tr": {
+     "outfit": "A boxy short-sleeved bowling shirt in black with two broad cream panels down the front, a flat camp collar lying over a plain white tee that sits at the collarbones, and round wooden buttons left open. Roomy khaki cotton work shorts to the knee with a hammer loop and double stitching. White tube socks and gray suede skate shoes. A chunky steel ring. Hidden touch: a half-worn red skateboard wheel embroidered near the back hem.",
+     "twist": "褲腳繡了半個小輪子，另一半已經磨掉了。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-12",
+   "type": "solo",
+   "target": "tr",
+   "occasion": "日常・外出",
+   "seasons": [
+    "夏"
+   ],
+   "name": "便利商店的燈",
+   "concept": "凌晨一點，整條街只剩這盞燈，她買了兩個三角飯糰。藏青寬版球衣，白色長褲。",
+   "base": "A navy oversized mesh-look jersey with crisp white trousers under convenience-store light.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "便利商店",
+    "宵夜",
+    "藏青",
+    "球衣",
+    "白長褲"
+   ],
+   "rarity": "R",
+   "pose": "phone",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "tr": {
+     "outfit": "An oversized navy athletic jersey with a V-shaped white neckline trim over an attached opaque white inner layer, white piping along the shoulders and loose sleeves to the elbows. Straight white cotton twill trousers with a clean crease and a folded hem. Black canvas low-top sneakers with white soles. A thin black cord necklace. Hidden touch: a long narrow strip of cream fabric peeks from the trouser pocket like a receipt, stitched with plain red lines.",
+     "twist": "口袋裡縫著一張布做的收據，尾巴露出來。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-13",
+   "type": "solo",
+   "target": "tr",
+   "occasion": "日常・外出",
+   "seasons": [
+    "秋"
+   ],
+   "name": "錄音帶外套",
+   "concept": "這件外套的口袋剛好放得下一捲錄音帶。焦糖色麂皮外套，黑色高領，直筒牛仔褲。",
+   "base": "A caramel suede jacket, a black turtleneck and straight indigo jeans.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "焦糖",
+    "麂皮",
+    "高領",
+    "牛仔褲",
+    "音樂"
+   ],
+   "rarity": "R",
+   "pose": "hipone",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "tr": {
+     "outfit": "A caramel-brown suede trucker-style jacket with two chest pockets, pointed seams and a boxy waist length, worn open over a fitted black fine-knit turtleneck. Straight dark-indigo jeans with a worn brown leather belt and an antique brass buckle. Dark brown leather boots with a rounded toe. A small brass hoop in each ear. Hidden touch: the two pocket buttons are shaped like tiny cassette reels with toothed centers.",
+     "twist": "兩顆口袋釦是轉軸的樣子，會跟著轉。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-14",
+   "type": "solo",
+   "target": "tr",
+   "occasion": "日常・外出",
+   "seasons": [
+    "秋"
+   ],
+   "name": "地下排練室",
+   "concept": "地下二樓沒有訊號，那是她最喜歡的地方。灰色細格西裝外套，裡面疊連帽衫。",
+   "base": "A gray micro-check blazer layered over a hoodie for a basement rehearsal room.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "灰格",
+    "西裝外套",
+    "連帽衫",
+    "層次"
+   ],
+   "rarity": "R",
+   "pose": "peace",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "tr": {
+     "outfit": "A slightly oversized gray micro-check wool blazer with two buttons and pushed-up sleeves, layered over a heather-cream zip hoodie whose hood lies flat outside the collar, and a plain black crew-neck tee. Loose straight black cotton trousers. White leather high-top sneakers with gray soles. A long silver key chain hangs from the belt loop. Silver ear cuff. Hidden touch: the blazer cuff buttons look like round metal headphone jacks with a red ring.",
+     "twist": "西裝的袖釦是耳機孔的形狀。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-15",
+   "type": "solo",
+   "target": "tr",
+   "occasion": "日常・外出",
+   "seasons": [
+    "冬"
+   ],
+   "name": "雪地裡的重低音",
+   "concept": "雪把聲音都吃掉了，只剩下低音。白色長版羽絨，深灰寬褲，厚底雪靴。",
+   "base": "A long white puffer coat, dark gray wide trousers and heavy snow boots.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "雪",
+    "羽絨",
+    "白色",
+    "寬褲",
+    "雪靴"
+   ],
+   "rarity": "R",
+   "pose": "stand",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "tr": {
+     "outfit": "A long matte-white down puffer coat with a tall padded collar left open below the chin, a hidden zip and a straight knee-length body, worn open over a dark gray ribbed sweater. Heavy charcoal wool wide trousers tucked loosely into black thick-soled snow boots with red laces. Black knit gloves on both hands. Small silver studs. Hidden touch: the quilting lines across the coat form a sound wave, one channel taller than the others.",
+     "twist": "羽絨的車線是一段波形，中間那格最高。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-16",
+   "type": "solo",
+   "target": "tr",
+   "occasion": "日常・外出",
+   "seasons": [
+    "冬"
+   ],
+   "name": "凌晨四點的計程車",
+   "concept": "收工是凌晨四點，司機放的是二十年前的情歌。深棕飛行員皮外套，奶油色羊毛領。",
+   "base": "A dark brown shearling aviator jacket for a 4 a.m. taxi home from the studio.",
+   "attrs": {
+    "sweet": 1,
+    "pure": -1,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "飛行員",
+    "皮外套",
+    "毛領",
+    "深棕",
+    "通勤",
+    "錄音室"
+   ],
+   "rarity": "R",
+   "pose": "phone",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "tr": {
+     "outfit": "A dark brown leather aviator jacket with a broad cream shearling collar lying flat on the shoulders, matching shearling cuffs, an off-center zip and buckled side tabs. Beneath it, a thick heather-gray crew-neck sweater. Straight washed-black jeans over black leather lace-up boots. A dark green wool scarf hangs untied, low on the chest. Silver hoops. Hidden touch: a small coin pouch with one glowing-red stitched dot peeks out of the inner pocket.",
+     "twist": "外套內袋露出一小截零錢袋，縫著空車燈的紅點。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-09",
+   "type": "solo",
+   "target": "hy",
+   "occasion": "日常・居家",
+   "seasons": [
+    "冬"
+   ],
+   "name": "柚子熱茶",
+   "concept": "冬至要泡柚子澡，剩下的皮她拿來煮茶。柚子黃的針織開衫，灰色羅紋長裙。",
+   "base": "A yuzu-yellow cardigan with a long gray ribbed skirt, warm as citrus tea.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -2,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "柚子黃",
+    "開衫",
+    "針織",
+    "灰長裙"
+   ],
+   "rarity": "R",
+   "pose": "drink",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hy": {
+     "outfit": "A soft yuzu-yellow brushed-wool cardigan with a rounded neckline, fully buttoned, gently puffed shoulders and ribbed cuffs, worn over a white cotton camisole-lined tee visible only at the collarbones. A long dove-gray ribbed knit skirt falls straight to the ankles. White wool socks and woven straw slippers lined with cream fleece. Tiny pearl earrings. Hidden touch: each button is a little slice of yuzu, and the fifth still has a seed.",
+     "twist": "鈕釦是一片一片的柚子切面，第五顆還留著籽。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-10",
+   "type": "solo",
+   "target": "hy",
+   "occasion": "日常・居家",
+   "seasons": [
+    "冬"
+   ],
+   "name": "雪見窗",
+   "concept": "外婆家的紙門下半截是玻璃，坐著就看得到雪。藏青絣織紋的鋪棉背心，奶白長衫。",
+   "base": "An indigo ikat-patterned quilted vest over a cream tunic, like a snow-viewing window.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -2,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "藏青",
+    "絣織",
+    "鋪棉",
+    "背心",
+    "和風"
+   ],
+   "rarity": "R",
+   "pose": "clasp",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hy": {
+     "outfit": "A hip-length quilted cotton vest in deep indigo with a small white splash-pattern weave, a straight open front tied with two short cords, and a cream lining. Beneath it, a cream brushed-cotton tunic with a small stand collar and long straight sleeves falls to mid-thigh over indigo tapered trousers, fully opaque. White split-toe style house socks and soft navy slippers. Hidden touch: one square on the vest hem is left pure white, a tiny window with snowflakes stitched inside.",
+     "twist": "背心的下襬有一格是白的，那是看得到雪的窗。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-11",
+   "type": "solo",
+   "target": "hy",
+   "occasion": "日常・居家",
+   "seasons": [
+    "夏"
+   ],
+   "name": "水羊羹",
+   "concept": "切開的水羊羹會晃，她每次都切給大家看。淺灰藍的罩衫，深藍七分褲。",
+   "base": "A cool gray-blue smock with navy cropped trousers, clear as summer jelly.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -2,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "灰藍",
+    "罩衫",
+    "深藍",
+    "七分褲",
+    "和風"
+   ],
+   "rarity": "R",
+   "pose": "stand",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hy": {
+     "outfit": "A pale gray-blue crisp cotton smock top with a shallow boat neckline at the collarbones, wide elbow-length sleeves and soft tucks across the chest, fully lined and opaque. Deep navy cropped wide trousers in washed linen end mid-calf. Bare ankles and flat rattan slides with navy straps. A thin champagne-gold anklet. Hidden touch: a single tiny green maple leaf is embroidered near the hem as if set in jelly.",
+     "twist": "下襬邊緣有一片小楓葉，像凍在羊羹裡。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-12",
+   "type": "solo",
+   "target": "hy",
+   "occasion": "日常・居家",
+   "seasons": [
+    "夏"
+   ],
+   "name": "朝顏日記",
+   "concept": "小學的暑假作業是觀察牽牛花，她到現在還會畫。牽牛花藍渲染的長版上衣，白褲。",
+   "base": "A morning-glory blue dip-dyed tunic with soft white trousers.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -2,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "牽牛花",
+    "藍紫",
+    "渲染",
+    "長版",
+    "白褲"
+   ],
+   "rarity": "R",
+   "pose": "wave",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hy": {
+     "outfit": "A thigh-length tunic in soft cotton lawn, dip-dyed from white at the shoulders to deep morning-glory blue at the hem, with a gentle V neckline over an opaque white inner layer, short fluttering sleeves and a loose tie at the back of the waist. Slim white cotton trousers to the ankle. Pale blue ribbon-tied flat slippers. Small gold studs. Hidden touch: seven tiny morning glories circle the left sleeve and the seventh is still a closed bud.",
+     "twist": "袖口寫日記的位置繡了七朵，第七朵還沒開。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-17",
+   "type": "solo",
+   "target": "hy",
+   "occasion": "日常・外出",
+   "seasons": [
+    "春"
+   ],
+   "name": "奈良的鹿",
+   "concept": "鹿會鞠躬，她也認真地鞠回去。焦糖色小圓點襯衫洋裝，米白針織外套。",
+   "base": "A caramel shirt dress with fawn-like dots and an ivory cardigan.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -2,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "焦糖",
+    "圓點",
+    "襯衫洋裝",
+    "米白",
+    "散步"
+   ],
+   "rarity": "R",
+   "pose": "heart",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hy": {
+     "outfit": "A caramel-brown crepe shirt dress with scattered small white dots, a neat round collar, buttons to the waist, a thin matching belt and a softly flared skirt to mid-calf. An ivory fine-knit cardigan is worn open over it, hip length, with pearl-like buttons. White ankle socks and dark brown leather T-strap shoes. A small brown leather crossbody bag. Hidden touch: near the hem the dots gather into the curved back of a tiny fawn.",
+     "twist": "裙子上的白點排到最後，變成一隻小鹿的背。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-18",
+   "type": "solo",
+   "target": "hy",
+   "occasion": "日常・外出",
+   "seasons": [
+    "春"
+   ],
+   "name": "芭蕾教室後門",
+   "concept": "小時候練舞的教室後門，還貼著她的身高刻度。淡粉短外套，灰色百褶長裙。",
+   "base": "A pale ballet-pink cropped jacket with a long gray pleated skirt.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -2,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "淡粉",
+    "短外套",
+    "灰",
+    "百褶長裙",
+    "約會"
+   ],
+   "rarity": "R",
+   "pose": "stand",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hy": {
+     "outfit": "A pale ballet-pink cropped wool-blend jacket with a round collarless neckline, tiny covered buttons and slightly rounded sleeves, over a white fine-rib crew-neck top. A long soft-gray accordion-pleated skirt moves around the ankles, fully lined. Ivory leather ballet flats with a small bow and pale gray opaque tights. A satin ribbon bracelet. Hidden touch: two satin ribbons cross at the back of the jacket and wrap twice before tying, just like pointe shoes.",
+     "twist": "外套背後的綁帶和舞鞋一樣，繞兩圈才打結。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-19",
+   "type": "solo",
+   "target": "hy",
+   "occasion": "日常・外出",
+   "seasons": [
+    "夏"
+   ],
+   "name": "海邊的明信片",
+   "concept": "明信片上寫天氣很好，其實她曬傷了。海軍藍領結上衣，白色魚尾長裙。",
+   "base": "A navy ribbon-collar blouse with a white flared mermaid skirt.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -2,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "海軍藍",
+    "領結",
+    "白色",
+    "魚尾長裙"
+   ],
+   "rarity": "R",
+   "pose": "wave",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hy": {
+     "outfit": "A navy cotton short-sleeved blouse with a broad flat collar edged in one white line, closed at the collarbones by a softly tied white ribbon, and a fitted waist. A long white cotton-sateen skirt skims the hips and flares gently below the knee, fully lined and opaque. Navy espadrille flats with rope soles. A small round straw bag held on the forearm. Pearl studs. Hidden touch: a fabric postage stamp with a wavy postmark is sewn behind the ribbon.",
+     "twist": "領結背面有一枚布郵票，蓋著一圈波浪。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-20",
+   "type": "solo",
+   "target": "hy",
+   "occasion": "日常・外出",
+   "seasons": [
+    "夏"
+   ],
+   "name": "哈密瓜蘇打",
+   "concept": "喫茶店的哈密瓜蘇打，冰淇淋要先吃一半。哈密瓜綠無袖洋裝，奶油色腰帶。",
+   "base": "A melon-soda green sleeveless dress with a cream belt, straight from an old kissaten.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -2,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "哈密瓜綠",
+    "無袖洋裝",
+    "奶油色",
+    "喫茶",
+    "咖啡"
+   ],
+   "rarity": "R",
+   "pose": "stand",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hy": {
+     "outfit": "A melon-green cotton sleeveless dress with a high round neckline, a fitted bodice with neat princess seams and a full A-line skirt ending just below the knee over a white petticoat edge. A wide cream fabric belt marks the waist. A cream knit cardigan rests over her shoulders. White low-heeled strap shoes. Small gold hoop earrings. Hidden touch: the belt buckle carries one glossy red cherry, floating at the very top.",
+     "twist": "腰帶扣上有一顆小櫻桃，永遠浮在最上面。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-21",
+   "type": "solo",
+   "target": "hy",
+   "occasion": "日常・外出",
+   "seasons": [
+    "秋"
+   ],
+   "name": "銀杏書籤",
+   "concept": "她撿了一片最完整的銀杏，夾在還沒看完的那頁。銀杏黃長開衫，深棕長裙。",
+   "base": "A long ginkgo-yellow cardigan over a deep brown skirt.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -2,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "銀杏黃",
+    "長開衫",
+    "深棕",
+    "長裙",
+    "書店"
+   ],
+   "rarity": "R",
+   "pose": "clasp",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hy": {
+     "outfit": "A long ginkgo-yellow wool cardigan with a soft shawl front, deep pockets and a hem at the knees, worn open over a cream high-neck blouse with a small pleated placket. A deep brown wool A-line skirt falls to mid-calf above dark brown suede ankle boots. A brown canvas tote hangs from the crook of her elbow. Gold leaf-shaped studs. Hidden touch: three ginkgo leaves drift down the back of the cardigan, and the third is still green.",
+     "twist": "開衫背後落了三片葉子，第三片是綠的。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-22",
+   "type": "solo",
+   "target": "hy",
+   "occasion": "日常・外出",
+   "seasons": [
+    "秋"
+   ],
+   "name": "京都的末班電車",
+   "concept": "末班電車很空，她把鞋子脫了一半。灰紫色羊毛短外套，格紋寬褲。",
+   "base": "A dusty mauve wool jacket with softly checked wide trousers.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -2,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "灰紫",
+    "羊毛",
+    "短外套",
+    "格紋",
+    "寬褲"
+   ],
+   "rarity": "R",
+   "pose": "heart",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hy": {
+     "outfit": "A dusty-mauve boiled-wool short jacket with a rounded collar, three large fabric-covered buttons and a slightly nipped waist, over an ivory ribbed crew-neck knit. High-waisted wide trousers in a soft brown and gray windowpane check with pressed front pleats. Dark plum leather loafers and cream socks. A small vintage-style brown handbag on the forearm. Pearl drop earrings. Hidden touch: a fabric train ticket with a crescent-moon punch hole peeks from the pocket.",
+     "twist": "褲子口袋露出一張小車票，剪票口剪了一個月亮。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-23",
+   "type": "solo",
+   "target": "hy",
+   "occasion": "日常・外出",
+   "seasons": [
+    "冬"
+   ],
+   "name": "小樽的玻璃燈",
+   "concept": "運河旁邊的燈一盞一盞亮起來，雪就變成橘色的。冰藍長大衣，白色毛領。",
+   "base": "An ice-blue long coat with a white plush collar beside lantern-lit snow.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -2,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "雪",
+    "大衣",
+    "冰藍",
+    "毛領",
+    "手套"
+   ],
+   "rarity": "R",
+   "pose": "stand",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hy": {
+     "outfit": "An ice-blue wool long coat with a fitted waist and softly flared skirt to mid-calf, a fluffy white faux-fur collar resting on the shoulders, and two rows of pearl-white buttons. White opaque tights and ivory lace-up ankle boots with a fleece edge. Cream knit mittens on both hands. Small pearl earrings and a thin champagne-gold bracelet. Hidden touch: the lowest button is clear glass with a warm orange spark inside.",
+     "twist": "最下面那顆釦子是玻璃做的，裡面有一點橘光。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-24",
+   "type": "solo",
+   "target": "hy",
+   "occasion": "日常・外出",
+   "seasons": [
+    "冬"
+   ],
+   "name": "新年第一碗蕎麥麵",
+   "concept": "跨年要吃蕎麥麵，她加了兩份蔥。深綠牛角釦大衣，紅色格紋圍巾。",
+   "base": "A forest-green duffle coat and a red tartan scarf for New Year's noodles.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -2,
+    "lively": 1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "牛角釦",
+    "大衣",
+    "深綠",
+    "格紋",
+    "圍巾"
+   ],
+   "rarity": "R",
+   "pose": "wave",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hy": {
+     "outfit": "A forest-green wool duffle coat with horn toggles, leather loops, a hood lying flat on the back and a straight thigh-length body, buttoned over a cream cable sweater. A red tartan wool scarf is wrapped once and rests low on the chest, below the chin. A camel wool pleated skirt to the knee with thick dark-brown opaque tights. Brown leather lace-up boots. Hidden touch: one fringe on the scarf is buckwheat-beige and much longer than the others.",
+     "twist": "圍巾的流蘇裡混了一條麵的顏色，最長的那條。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-13",
+   "type": "solo",
+   "target": "he",
+   "occasion": "日常・居家",
+   "seasons": [
+    "冬"
+   ],
+   "name": "鬆餅糖漿",
+   "concept": "鬆餅疊到第五層，糖漿從最上面流下來。楓糖棕的絨毛上衣，奶白燈芯絨褲。",
+   "base": "A maple-brown fluffy sweater with creamy corduroy trousers.",
+   "attrs": {
+    "sweet": -2,
+    "pure": -2,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "楓糖",
+    "絨毛",
+    "奶白",
+    "燈芯絨"
+   ],
+   "rarity": "R",
+   "pose": "wave",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "he": {
+     "outfit": "A maple-syrup brown fluffy eyelash-knit sweater with a round neckline at the collarbones, balloon sleeves and a ribbed hem, slightly loose at the waist. Cream wide-wale corduroy trousers with a relaxed straight leg and turned cuffs. Cream wool socks and butter-yellow plush slippers. Tiny gold heart studs. Hidden touch: the glossy amber satin trim around the neckline drips onto one shoulder like syrup, ending in a single drop.",
+     "twist": "領口的滾邊像糖漿，有一滴流到肩膀。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-14",
+   "type": "solo",
+   "target": "he",
+   "occasion": "日常・居家",
+   "seasons": [
+    "冬"
+   ],
+   "name": "大家的媽媽",
+   "concept": "她最常說的話是「外套呢」。灰粉色的鋪棉圍裙洋裝，白色高領。",
+   "base": "A dusty-rose quilted apron dress over a white turtleneck.",
+   "attrs": {
+    "sweet": -2,
+    "pure": -2,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "灰粉",
+    "鋪棉",
+    "圍裙洋裝",
+    "白高領"
+   ],
+   "rarity": "R",
+   "pose": "hipone",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "he": {
+     "outfit": "A dusty-rose quilted cotton apron-style dress with wide crossed shoulder straps, a square bib and a softly gathered skirt to mid-calf, tied in a flat bow at the back. Beneath it, a white fine-rib turtleneck with long sleeves. Warm gray opaque tights and rose-colored felt slippers with a white fleece edge. A thin gold bracelet. Hidden touch: the front pocket is divided into five small slots, each edged in a different member color.",
+     "twist": "圍裙口袋有五格，剛好放五個人的藥。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-15",
+   "type": "solo",
+   "target": "he",
+   "occasion": "日常・居家",
+   "seasons": [
+    "夏"
+   ],
+   "name": "藍莓優格杯",
+   "concept": "最上面三顆藍莓，要留到最後吃。淡藍荷葉邊背心，白色長裙。",
+   "base": "A powder-blue ruffled tank with a long white cotton skirt.",
+   "attrs": {
+    "sweet": -2,
+    "pure": -2,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "淡藍",
+    "荷葉邊",
+    "背心",
+    "白長裙"
+   ],
+   "rarity": "R",
+   "pose": "drink",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "he": {
+     "outfit": "A powder-blue cotton sleeveless top with wide ruffled shoulder straps, a high square neckline sitting just below the collarbones and a smocked waist. A long white cotton skirt in two gentle tiers, fully lined and opaque, falls to the ankles. Bare ankles and pale blue flat slides with a soft bow. Small pearl studs. Hidden touch: three blueberries are embroidered near the hem of the skirt, and the third has a small bite taken out.",
+     "twist": "裙邊有三顆藍莓，第三顆被咬了一口。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-16",
+   "type": "solo",
+   "target": "he",
+   "occasion": "日常・居家",
+   "seasons": [
+    "夏"
+   ],
+   "name": "早市的花束",
+   "concept": "花市早上五點半最便宜，她買了一大把，每個房間插一枝。小碎花罩衫，鼠尾草綠寬褲。",
+   "base": "A small-floral cream blouse with sage-green wide trousers from the morning flower market.",
+   "attrs": {
+    "sweet": -2,
+    "pure": -2,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "小碎花",
+    "罩衫",
+    "鼠尾草綠",
+    "寬褲"
+   ],
+   "rarity": "R",
+   "pose": "clasp",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "he": {
+     "outfit": "A cream cotton blouse scattered with tiny red, yellow and violet flowers, with a gathered round neckline at the collarbones, soft elbow-length sleeves and a loose peplum hem. Sage-green linen wide-leg trousers with an elastic back waist and big patch pockets. Natural woven flat slippers. A slim leather cord bracelet. Hidden touch: the tie at the neckline is brown paper twine from a bouquet, with one small green leaf still caught in it.",
+     "twist": "罩衫的綁帶是花束的紙繩，還沾著一片葉子。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-25",
+   "type": "solo",
+   "target": "he",
+   "occasion": "日常・外出",
+   "seasons": [
+    "春"
+   ],
+   "name": "野莓果醬",
+   "concept": "果醬煮太久變成糖，她說這是新產品。莓果紅針織短外套，淺色牛仔長裙。",
+   "base": "A berry-red knit jacket with a light denim midi skirt.",
+   "attrs": {
+    "sweet": -2,
+    "pure": -2,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "莓果紅",
+    "針織",
+    "短外套",
+    "牛仔長裙"
+   ],
+   "rarity": "R",
+   "pose": "heart",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "he": {
+     "outfit": "A berry-red textured knit short jacket with a round neckline, gold-rimmed buttons, two flat patch pockets and a cream crochet edge, over a white cotton crew-neck top. A light-wash denim A-line skirt with a button front, closed all the way, falls to mid-calf. White ankle socks and cream leather loafers. A small woven basket bag hangs on her forearm. Gold hoop earrings. Hidden touch: the left pocket is shaped like a jam jar with a gingham lid.",
+     "twist": "左邊口袋是一個小果醬罐，蓋子是格子布。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-26",
+   "type": "solo",
+   "target": "he",
+   "occasion": "日常・外出",
+   "seasons": [
+    "春"
+   ],
+   "name": "烘焙課第一天",
+   "concept": "烘焙課第一天，她比老師還早到。薄荷格紋洋裝，白色針織外套。",
+   "base": "A mint gingham dress with a white knit cardigan for the first baking class.",
+   "attrs": {
+    "sweet": -2,
+    "pure": -2,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "薄荷",
+    "格紋",
+    "洋裝",
+    "白針織",
+    "約會"
+   ],
+   "rarity": "R",
+   "pose": "stand",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "he": {
+     "outfit": "A mint-green and white gingham cotton dress with a sweetheart-seamed bodice closed high at a rounded neckline, short puffed sleeves and a full skirt to just below the knee, fully lined. A white waist-length knit cardigan is worn open over it. White canvas sneakers with mint laces. A soft white cloth bag on one shoulder. Small gold studs. Hidden touch: a faint white floury handprint is embroidered on the side of the skirt.",
+     "twist": "裙襬有一個白色的手印，是麵粉。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-27",
+   "type": "solo",
+   "target": "he",
+   "occasion": "日常・外出",
+   "seasons": [
+    "夏"
+   ],
+   "name": "葡萄柚氣泡",
+   "concept": "氣泡跑掉以前要喝完，所以她拍照只拍一張。白襯衫綁結，葡萄柚色 A 字長裙。",
+   "base": "A knotted white shirt and a grapefruit-pink A-line skirt.",
+   "attrs": {
+    "sweet": -2,
+    "pure": -2,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "白襯衫",
+    "葡萄柚",
+    "A字長裙",
+    "約會",
+    "刨冰"
+   ],
+   "rarity": "R",
+   "pose": "peace",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "he": {
+     "outfit": "A crisp white cotton short-sleeved shirt with a neat collar, buttoned to just below the collarbones and tied in a soft knot at the waistband, over an attached opaque white inner layer so her waist stays covered. A grapefruit-pink cotton A-line skirt with deep pockets and a wide waistband falls to mid-calf. Tan leather flat sandals. A small round tan bag on one forearm. Gold drop earrings. Hidden touch: a felt grapefruit slice with one segment missing is pinned on the knot.",
+     "twist": "腰間的結上別著一片葡萄柚，少了一瓣。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-28",
+   "type": "solo",
+   "target": "he",
+   "occasion": "日常・外出",
+   "seasons": [
+    "夏"
+   ],
+   "name": "向海的窗戶",
+   "concept": "旅館的窗戶打開就是海，她到中午才肯出門。天空藍的亞麻連身褲，草編腰帶。",
+   "base": "A sky-blue linen jumpsuit with a woven straw belt.",
+   "attrs": {
+    "sweet": -2,
+    "pure": -2,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "天空藍",
+    "亞麻",
+    "連身褲",
+    "草編"
+   ],
+   "rarity": "R",
+   "pose": "wave",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "he": {
+     "outfit": "A sky-blue linen wide-leg jumpsuit with a high rounded neckline, wide shoulder straps, a softly pleated bodice and roomy trousers reaching the ankles, fully lined. A woven natural straw belt with a round buckle marks the waist. A thin white cotton overshirt is worn open on top with sleeves rolled to the elbows. Flat white leather sandals. Shell-shaped gold earrings. Hidden touch: a tiny window with white curtains is embroidered on the back between the shoulder blades.",
+     "twist": "背後的開口是一扇小窗，窗簾繡成白色。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-29",
+   "type": "solo",
+   "target": "he",
+   "occasion": "日常・外出",
+   "seasons": [
+    "秋"
+   ],
+   "name": "蘋果派出爐",
+   "concept": "派的邊緣烤得太深，她把那塊留給自己。肉桂色短版大衣，奶白針織，格紋裙。",
+   "base": "A cinnamon short coat, a cream knit and a warm plaid skirt.",
+   "attrs": {
+    "sweet": -2,
+    "pure": -2,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "肉桂",
+    "短大衣",
+    "奶白",
+    "格紋裙",
+    "咖啡"
+   ],
+   "rarity": "R",
+   "pose": "hipone",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "he": {
+     "outfit": "A cinnamon-brown wool short coat with a rounded collar, big tortoise buttons and a boxy hip length, worn open over a cream cable-knit crew-neck sweater. A pleated wool skirt in cinnamon, cream and apple-red plaid ends at the knee over thick cream opaque tights. Dark brown leather loafers with a small tassel. Small apple-red earrings. Hidden touch: the pocket flaps of the coat are woven like a lattice pie crust, one strip a little darker.",
+     "twist": "大衣口袋蓋是編織派皮的樣子。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-30",
+   "type": "solo",
+   "target": "he",
+   "occasion": "日常・外出",
+   "seasons": [
+    "秋"
+   ],
+   "name": "楓葉停車場",
+   "concept": "開到山上只找到一個停車位，旁邊就是最紅的那棵樹。深青色毛衣，駝色寬褲，小絲巾。",
+   "base": "A deep teal sweater, camel wide trousers and a small printed silk scarf.",
+   "attrs": {
+    "sweet": -2,
+    "pure": -2,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "深青",
+    "毛衣",
+    "駝色",
+    "寬褲",
+    "絲巾"
+   ],
+   "rarity": "R",
+   "pose": "clasp",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "he": {
+     "outfit": "A deep teal lambswool sweater with a crew neck, softly rounded sleeves and a neat ribbed hem, tucked at the front into camel high-waisted wide wool trousers with front pleats. A small rust and cream silk scarf is tied neatly at the base of the neck. Dark brown leather belt and rust suede ankle boots. A camel shoulder bag on one side. Gold hoops. Hidden touch: the scarf pattern is a tiny mountain map with one red cross marking the parking spot.",
+     "twist": "絲巾的圖案是一張地圖，紅色的叉是停車的地方。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-31",
+   "type": "solo",
+   "target": "he",
+   "occasion": "日常・外出",
+   "seasons": [
+    "冬"
+   ],
+   "name": "雪人缺一條圍巾",
+   "concept": "她把圍巾給了雪人，走了三步又回去拿。奶油白長版羽絨，紅色粗針圍巾。",
+   "base": "A cream long puffer coat with a chunky red scarf shared with a snowman.",
+   "attrs": {
+    "sweet": -2,
+    "pure": -2,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "雪",
+    "羽絨",
+    "奶油白",
+    "紅圍巾",
+    "粗針"
+   ],
+   "rarity": "R",
+   "pose": "peace",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "he": {
+     "outfit": "A cream-white long down coat with soft diamond quilting, a rounded collar, a cinched waist and a hem below the knee, buttoned over a pale gray sweater. A chunky red cable-knit scarf is wrapped once and hangs low on the chest, clear of her chin. Warm beige wool trousers tucked into cream fleece-lined snow boots. White knit gloves on both hands. Tiny gold studs. Hidden touch: a small white twig-shaped handprint is stitched at one end of the scarf.",
+     "twist": "圍巾尾巴沾著一小塊雪，是雪人的手印。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-32",
+   "type": "solo",
+   "target": "he",
+   "occasion": "日常・外出",
+   "seasons": [
+    "冬"
+   ],
+   "name": "聖水洞的橘燈",
+   "concept": "舊工廠改的咖啡廳，燈是橘色的，她坐到打烊。淺駝泰迪大衣，巧克力色長裙。",
+   "base": "A light camel teddy coat over a chocolate knit skirt, lit by an orange lamp.",
+   "attrs": {
+    "sweet": -2,
+    "pure": -2,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "淺駝",
+    "泰迪",
+    "大衣",
+    "巧克力色",
+    "長裙",
+    "咖啡"
+   ],
+   "rarity": "R",
+   "pose": "drink",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "he": {
+     "outfit": "A light camel teddy-fleece coat with a wide notched collar, large round buttons and a straight knee-length cut, worn open over a chocolate-brown fine-knit turtleneck. A matching chocolate ribbed knit skirt falls straight to the ankles above dark brown leather boots. A slim tan belt over the knit. A small quilted brown bag on one forearm. Gold teardrop earrings. Hidden touch: the coat lining is glowing orange satin, visible only at the edges.",
+     "twist": "大衣內裡是橘色的，坐下來像把燈帶在身上。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-17",
+   "type": "solo",
+   "target": "hr",
+   "occasion": "日常・居家",
+   "seasons": [
+    "冬"
+   ],
+   "name": "橘子堆",
+   "concept": "爺爺寄來一整箱橘子，她用橘子疊了一座塔。深藍連帽絨衣，胸前三顆小橘子。",
+   "base": "A navy fleece hoodie with a little stack of tangerines and roomy gray pants.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -1,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "深藍",
+    "連帽",
+    "絨衣",
+    "橘子",
+    "刺繡"
+   ],
+   "rarity": "R",
+   "pose": "hipone",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hr": {
+     "outfit": "A deep navy brushed-fleece pullover hoodie with a boxy fit, the hood lying flat on her back, a kangaroo pocket and thick ribbed cuffs, and three small tangerines appliqued in a wobbly stack on the chest. Loose heather-gray fleece trousers with an elastic ankle. Bright orange wool socks and navy padded slippers. A braided green bracelet. Hidden touch: the fourth tangerine has rolled away and sits near the hem at the side.",
+     "twist": "三顆橘子疊得歪歪的，下襬滾著掉下來的第四顆。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-18",
+   "type": "solo",
+   "target": "hr",
+   "occasion": "日常・居家",
+   "seasons": [
+    "冬"
+   ],
+   "name": "地板太燙了",
+   "concept": "地暖開到最強，她整個人貼在地板上，過五分鐘要翻面。奶黃長袖上衣，紅灰格紋棉褲。",
+   "base": "A butter-yellow waffle top with red and gray plaid flannel pants.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -1,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "奶黃",
+    "長袖",
+    "紅灰",
+    "格紋",
+    "棉褲"
+   ],
+   "rarity": "R",
+   "pose": "point",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hr": {
+     "outfit": "A butter-yellow thick waffle-knit long-sleeved top with a round neckline at the collarbones, contrast cream ribbing and a relaxed hem, over loose flannel trousers in soft red and gray plaid with a wide drawstring waist. A charcoal fleece vest hangs open on top. Cream chunky socks bunched at the ankles, no slippers. Tiny silver studs. Hidden touch: one plaid square on the back of the leg is toasted brown, as if warmed too long on the floor.",
+     "twist": "褲管後面有一塊格子顏色比較深，那是烤焦的。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-19",
+   "type": "solo",
+   "target": "hr",
+   "occasion": "日常・居家",
+   "seasons": [
+    "夏"
+   ],
+   "name": "冰箱裡的球鞋",
+   "concept": "球鞋冰過再穿會涼，她真的試了，被罵了。淺灰無袖連帽上衣，亮藍短褲。",
+   "base": "A pale gray sleeveless hoodie with bright blue athletic shorts.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -1,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "淺灰",
+    "無袖",
+    "連帽",
+    "亮藍",
+    "短褲"
+   ],
+   "rarity": "R",
+   "pose": "peace",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hr": {
+     "outfit": "A pale gray cotton sleeveless hoodie with a high rounded neckline, wide shoulders, the hood lying flat on the back and a cropped-to-the-hip boxy length, over bright cobalt-blue mesh-free athletic shorts to mid-thigh with a white side stripe, fully lined. White crew socks with a blue band and gray cushioned slides. A cobalt cord bracelet. Hidden touch: a frosty little pair of sneakers with icicles is embroidered on the back pocket.",
+     "twist": "後口袋繡了一雙結霜的球鞋。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229A-20",
+   "type": "solo",
+   "target": "hr",
+   "occasion": "日常・居家",
+   "seasons": [
+    "夏"
+   ],
+   "name": "捉迷藏冠軍",
+   "concept": "她躲在窗簾後面睡著了，大家找了一個小時。叢林綠葉紋 T 恤，米色短褲。",
+   "base": "A jungle-leaf print tee with cream shorts for a hide-and-seek champion.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -1,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・居家",
+    "叢林綠",
+    "葉紋",
+    "T恤",
+    "米色",
+    "短褲"
+   ],
+   "rarity": "R",
+   "pose": "wave",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hr": {
+     "outfit": "A relaxed cotton tee printed all over with overlapping jungle leaves in deep green, moss and soft mint, with a solid green ribbed crew neck and sleeves to the elbows. Cream cotton twill shorts to just above the knee with an elastic waist and roomy pockets. Bare ankles and dark green rubber clogs. A woven orange bracelet. Hidden touch: among the leaves near the hem, one tiny pair of cartoon eyes peeks out.",
+     "twist": "葉子裡有一雙眼睛，數得到的話就是你贏。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-33",
+   "type": "solo",
+   "target": "hr",
+   "occasion": "日常・外出",
+   "seasons": [
+    "春"
+   ],
+   "name": "風箏線",
+   "concept": "漢江的風剛好，風箏線放到底，她整個人被拉著跑。天空藍風衣，白色運動長裙。",
+   "base": "A sky-blue windbreaker with a sporty white long skirt for flying kites by the river.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -1,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "風衣",
+    "天空藍",
+    "白長裙",
+    "運動",
+    "漢江",
+    "散步"
+   ],
+   "rarity": "R",
+   "pose": "point",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hr": {
+     "outfit": "A sky-blue lightweight nylon windbreaker with a white zip, a stand collar left open, raglan sleeves and a boxy hip length, over a white cotton crew-neck tee. A long white sporty nylon-cotton skirt with a drawstring waist and a side snap line, fully lined and opaque, ends at mid-calf. Orange crew socks and white running shoes with blue soles. A lime cord bracelet. Hidden touch: the jacket drawcord ends in a tiny red diamond-shaped kite.",
+     "twist": "風衣的抽繩盡頭綁著一隻迷你風箏。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-34",
+   "type": "solo",
+   "target": "hr",
+   "occasion": "日常・外出",
+   "seasons": [
+    "春"
+   ],
+   "name": "油菜花田",
+   "concept": "濟州的春天是黃色的，她從小在裡面迷路。油菜花黃襯衫外套，洗白吊帶褲。",
+   "base": "A canola-yellow overshirt with washed denim overalls from a Jeju spring.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -1,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "油菜花黃",
+    "襯衫外套",
+    "吊帶褲",
+    "濟州"
+   ],
+   "rarity": "R",
+   "pose": "heart",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hr": {
+     "outfit": "A canola-yellow cotton overshirt with a soft collar and rolled sleeves, worn open over light-wash denim overalls with a square bib, brass buckles and loose straight legs, with a white tee underneath closed at the collarbones. The hems are turned up over green and white striped socks and cream canvas high-tops. A small wooden bead bracelet. Hidden touch: a little bunch of yellow canola flowers is embroidered as if growing out of the bib pocket.",
+     "twist": "吊帶褲的口袋裡長出一把小黃花。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-35",
+   "type": "solo",
+   "target": "hr",
+   "occasion": "日常・外出",
+   "seasons": [
+    "夏"
+   ],
+   "name": "濟州摩托車",
+   "concept": "爺爺的摩托車只准她坐後座，她負責指路。藍白條紋背心，白色工裝短褲。",
+   "base": "A navy striped tank with white cargo shorts for riding along the Jeju coast.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -1,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "海軍條紋",
+    "背心",
+    "白色",
+    "工裝短褲",
+    "濟州"
+   ],
+   "rarity": "R",
+   "pose": "hipone",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hr": {
+     "outfit": "A thick cotton tank with even navy and white horizontal stripes, a high rounded neckline, wide shoulder straps and a relaxed fit, tucked at one side into white cotton cargo shorts to just above the knee with flap pockets and a navy webbing belt. A thin chambray shirt is tied around her hips. White socks with navy bands and coral-orange sneakers. A shell bracelet. Hidden touch: one stripe on the back bends like a road taking a corner.",
+     "twist": "背心背後的條紋有一條彎了，是她過彎的時候。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-36",
+   "type": "solo",
+   "target": "hr",
+   "occasion": "日常・外出",
+   "seasons": [
+    "夏"
+   ],
+   "name": "冰沙腦凍",
+   "concept": "喝太快，她站在路邊抱著頭，說值得。紫藍漸層襯衫，黑色長褲。",
+   "base": "A purple-to-blue gradient camp shirt with light black trousers.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -1,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "紫藍",
+    "漸層",
+    "襯衫",
+    "黑長褲",
+    "刨冰",
+    "夜市"
+   ],
+   "rarity": "R",
+   "pose": "peace",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hr": {
+     "outfit": "A loose short-sleeved camp-collar shirt in a smooth gradient from violet at the shoulders to icy blue at the hem, worn open over a plain white crew-neck tee. Light black cotton straight trousers with a cropped ankle and a white drawcord. White and violet chunky sneakers with white socks. A colorful beaded bracelet. Small silver hoops. Hidden touch: a bendy straw with spiral stripes, made of piping cord, sticks out of the chest pocket.",
+     "twist": "胸前口袋插著一根彎吸管，上面有螺旋條紋。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-37",
+   "type": "solo",
+   "target": "hr",
+   "occasion": "日常・外出",
+   "seasons": [
+    "秋"
+   ],
+   "name": "放學的足球場",
+   "concept": "校服還沒換，她先射了三顆。墨綠教練外套，灰色連帽衫，黑短裙配褲襪。",
+   "base": "A dark green coach jacket over a gray hoodie with a black skirt and opaque tights.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -1,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "教練外套",
+    "墨綠",
+    "連帽",
+    "黑短裙",
+    "校園"
+   ],
+   "rarity": "R",
+   "pose": "point",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hr": {
+     "outfit": "A dark green nylon coach jacket with snap buttons, a flat collar and white inner taping, worn open over a heather-gray hoodie whose hood lies outside the collar. A black pleated twill skirt to just above the knee, with built-in shorts, over thick black fully opaque tights. White and green striped socks folded above black leather sports shoes. A yellow whistle-cord bracelet. Hidden touch: a round muddy football print is embroidered low on the back.",
+     "twist": "外套背後下方有一個泥巴球印，洗不掉了。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-38",
+   "type": "solo",
+   "target": "hr",
+   "occasion": "日常・外出",
+   "seasons": [
+    "秋"
+   ],
+   "name": "烤鯛魚攤",
+   "concept": "鯛魚燒從尾巴開始吃，她很堅持。芥末色燈芯絨外套，深藍直筒褲。",
+   "base": "A mustard corduroy jacket and navy trousers beside a fish-shaped pastry stall.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -1,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "芥末黃",
+    "燈芯絨",
+    "外套",
+    "深藍",
+    "市場",
+    "夜市"
+   ],
+   "rarity": "R",
+   "pose": "stand",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hr": {
+     "outfit": "A mustard-yellow corduroy jacket with a pointed collar, chunky wooden buttons and a boxy hip length, worn open over a cream and brown striped long-sleeved tee. Deep navy straight cotton trousers with a loose fit and a woven tan belt. Brown suede sneakers with cream soles and rust-colored socks. A braided leather bracelet. Hidden touch: two little fish tails, stitched in golden brown felt, poke out of the side pockets.",
+     "twist": "兩個口袋各露出一條魚尾巴。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-39",
+   "type": "solo",
+   "target": "hr",
+   "occasion": "日常・外出",
+   "seasons": [
+    "冬"
+   ],
+   "name": "雪球彈藥庫",
+   "concept": "她先做了三十顆雪球，才跟大家說要打雪仗。亮橘短版羽絨，白色雪褲，藍色手套。",
+   "base": "A bright orange cropped puffer with white snow pants and blue gloves.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -1,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "雪",
+    "羽絨",
+    "亮橘",
+    "雪褲",
+    "藍手套"
+   ],
+   "rarity": "R",
+   "pose": "heart",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hr": {
+     "outfit": "A bright tangerine-orange cropped down jacket with chunky horizontal quilting, a high collar left open below the chin and two oversized pockets, over a mint-green ribbed sweater. White padded snow trousers with a straight leg and gray knee panels. Cobalt-blue insulated gloves on both hands. White and orange snow boots with thick soles. Hidden touch: a row of tiny white snowballs is lined up along each pocket like ammunition, with one already missing.",
+     "twist": "兩邊口袋鼓鼓的，縫著一排小雪球。"
+    }
+   }
+  },
+  {
+   "kind": "look",
+   "code": "LOOK-B261229B-40",
+   "type": "solo",
+   "target": "hr",
+   "occasion": "日常・外出",
+   "seasons": [
+    "冬"
+   ],
+   "name": "跟爺爺借的外套",
+   "concept": "袖子太長，她說這樣不用戴手套。深棕寬版羊毛大衣，條紋毛衣，牛仔褲。",
+   "base": "An oversized dark brown wool coat borrowed from her grandfather, with a striped sweater.",
+   "attrs": {
+    "sweet": -1,
+    "pure": -1,
+    "lively": -1,
+    "fancy": 1,
+    "retro": 0
+   },
+   "tags": [
+    "日常・外出",
+    "大衣",
+    "深棕",
+    "條紋",
+    "毛衣",
+    "牛仔褲",
+    "市場"
+   ],
+   "rarity": "R",
+   "pose": "wave",
+   "notes": "Claude 批次設計",
+   "source": "使用者 12/29 決定卡:60 套衣服,加五個髮型試畫",
+   "members": {
+    "hr": {
+     "outfit": "An oversized dark brown herringbone wool coat with broad shoulders, deep pockets, large horn buttons and long sleeves folded back once to show a striped lining, falling below the knee. Beneath it, a chunky sweater in navy, cream and rust stripes with a crew neck. Straight mid-blue jeans with rolled hems over tan leather work boots. A green knit scarf hangs loose, low on the chest. Hidden touch: a twist of mint-candy wrapper in pale green foil peeks from one pocket.",
+     "twist": "大衣口袋裡還有爺爺的薄荷糖，露出一點包裝紙。"
+    }
+   }
+  }
+ ]
+}

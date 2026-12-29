@@ -29,7 +29,7 @@ const EXPR_OF={神祕:"serious",狂野:"serious",自信:"smile",甜蜜:"smile",�
 const visDeg=d=>{ const a=Math.abs(d); return Math.sign(d)*(a<=90?a*40/90:180-(180-a)*40/90) };
 const fmt=s=>API().fmt(s);
 const memOf=id=>(typeof byId==="function"?byId(id):null)||API().byId(id);
-const faceURL=id=>`assets/chara/${memOf(id)?.f||"yeseul"}_smile.webp`;
+const faceURL=id=>typeof spr==="function"&&memOf(id)?spr(id,null,"smile"):`assets/chara/${memOf(id)?.f||"yeseul"}_smile.webp`;
 const faceHTML=(id,cls="sp2-face")=>`<span class="${cls}" style="--c:${memOf(id)?.c};background-image:url(${faceURL(id)})"></span>`;
 
 /* 有打歌服立繪就穿打歌服:主打照打歌準備單選的;其他照這張專輯的打歌服(團體服優先、最新的優先) */

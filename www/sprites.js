@@ -585,6 +585,8 @@ window.needDyn=(code,mid,full)=>{ const k=code+"@"+mid; dynUse(k);
   if(DYN[k]&&(!full||DYNFULL.has(k))) return;
   LOADING.add(k);
   (async()=>{ const slot=Object.keys(WMEM).find(s=>WMEM[s]===mid), mm=ITEMS[code]?.members?.[slot], sp=mm?.sprites; if(!sp) return;
+    /* 髮型、髮色(hair.js):先放原本的讓她有衣服穿,換好髮型的做好就換上;做過的直接從這台裝置拿 */
+    const hs=window.hairNeed?.(mid,mm.hs||"0"); if(hs){ await hairLoad(code,mid,mm,k,full||WANTFULL.has(k)); return }
     if(!mm.faces){ if(DYN[k]){ DYNFULL.add(k); return } const o={}; for(const e of EXS){ const u=await getBlob(sp[e],true); if(u) o[e]=toBlobURL(u) } if(o.neutral){DYN[k]=o; DYNFULL.add(k); rerender(); window.dynArrived?.(code,mid)} return }   // 舊的格式:12 張全身
     const nu=await getBlob(sp.neutral,true); if(!nu) return; let o=DYN[k];
     if(!o){ o={neutral:toBlobURL(nu)}; DYN[k]=o; rerender(); window.dynArrived?.(code,mid) }   // 2.0 第七個大腦:正在顯示的對話立繪換上這套(以前讀好前就畫的人整段都是白 T)
@@ -598,6 +600,19 @@ window.needDyn=(code,mid,full)=>{ const k=code+"@"+mid; dynUse(k);
         if(blob) o[e]=URL.createObjectURL(blob) }catch(err){ window.logErr?.("立繪合成",err) } }
     window.dynArrived?.(code,mid);   // 表情都合成好了:正在顯示的表情如果先用代替的,換成正確的
     if(W) W.postMessage({free:bid}) })().finally(()=>{ LOADING.delete(k); if(DYN[k]&&WANTFULL.has(k)&&!DYNFULL.has(k)) window.needDyn(code,mid,true); else WANTFULL.delete(k) }) };   // 每一套各自一個 bid,同時載好幾套也不會拿錯底圖;圖讀不到(沒網路)時不馬上重讀,以前會一直重試,過場跟著白等
+/* 換過髮型或髮色的立繪:平常那張整張處理,其他表情把臉部小圖染好疊上去 */
+async function hairLoad(code,mid,mm,k,full){ const sp=mm.sprites, from=mm.hs||"0", sg=window.hairSig(mid), ok=()=>window.hairSig(mid)===sg, id=String(sp.neutral).slice(-24), url=b=>URL.createObjectURL(b); let nu=null; const orig=async()=>nu||(nu=dataBlob(await getBlob(sp.neutral,true)));
+  let o=DYN[k]; const put=(e,b)=>{ if(!ok()||DYN[k]!==o) return; const was=o[e]; o[e]=url(b); if(was){ window.hairGone?.(was); setTimeout(()=>URL.revokeObjectURL(was),60000) } };
+  if(!o||!o._h){ let b=await window.hairPeek(id,mid); if(!ok()) return;
+    if(!b&&!o){ const n=await orig(); if(!n) return; o={neutral:url(n)}; hide(o,"_t"); DYN[k]=o; rerender(); window.dynArrived?.(code,mid) }
+    if(!b) b=await window.hairCached(id,mid,async()=>window.hairFull(await orig(),mid,"neutral",from)); if(!ok()) return; if(!b){ if(DYN[k]) delete DYN[k]._t; DYNFULL.add(k); return }
+    if(!DYN[k]) DYN[k]=o={}; hide(o,"_h",b); delete o._t; put("neutral",b); rerender(); window.dynArrived?.(code,mid) }
+  if(!(full||WANTFULL.has(k))) return; DYNFULL.add(k); WANTFULL.delete(k); const bm=await createImageBitmap(await orig()), size=[bm.width,bm.height]; bm.close?.();
+  for(const e of ORDER_EX){ const ref=mm.faces?mm.faces[e]:sp[e]; if(!ref) continue; const b=await window.hairCached(id+e,mid,async()=>{ const pu=await getBlob(ref,true); return pu&&ok()?(mm.faces?window.hairFace(o._h,dataBlob(pu),mm.fat,mid,e,from,size):window.hairFull(dataBlob(pu),mid,e,from)):null }); if(!ok()) return; if(b) put(e,b) }
+  window.dynArrived?.(code,mid) }
+const hide=(o,k,v=1)=>Object.defineProperty(o,k,{value:v,enumerable:false,configurable:true});
+/* 換了髮型、髮色:放掉這個人做好的立繪,之後重新讀 */
+window.dynDrop=mid=>{ const old=[]; for(const k of Object.keys(DYN)) if(k.endsWith("@"+mid)){ old.push(...Object.values(DYN[k])); delete DYN[k]; DYNFULL.delete(k); USED.delete(k) } if(old.length) setTimeout(()=>old.forEach(u=>String(u).startsWith("blob:")&&URL.revokeObjectURL(u)),60000) };
 /* 2026-12-26(流暢度與用量):看過的衣服不能一直留在記憶體。以前一位成員一套(12 張表情)約 5 MB,整場遊戲都不放掉,
    衣服越多、玩越久佔越多(16 套五人衣服約 400 MB)。現在表情圖超過 480 張(約 150 MB)時,從最久沒用的開始放掉,降到 400 張。
    十分鐘內用過的、正在畫面上的、每日穿搭排好的都不動;過場、對話、演唱會、打歌轉播進行中也不動。之後再穿到就跟第一次一樣重新讀,畫質不變。

@@ -820,7 +820,7 @@ function facShell(){
   const el=document.createElement("section"); el.id="facility"; el.className="fac-wrap hide"; el.setAttribute("aria-label","造型室");
   el.innerHTML=`<div class="fac-bg"></div><div class="fac-veil"></div>
     <header class="fac-head"><div class="fac-title"><small>COMPANY ・ 1F ・ STYLING</small><b>造型室</b></div>
-      <nav class="fac-tabs" role="tablist"><button data-ft="closet" role="tab">衣櫃</button><button data-ft="design" role="tab">委託設計</button><button data-ft="studio" role="tab">設計工作台<i id="fBadge"></i></button><button data-ft="bases" role="tab">成員底模</button></nav>
+      <nav class="fac-tabs" role="tablist"><button data-ft="closet" role="tab">衣櫃</button><button data-ft="hair" role="tab">髮型・髮色</button><button data-ft="design" role="tab">委託設計</button><button data-ft="studio" role="tab">設計工作台<i id="fBadge"></i></button><button data-ft="bases" role="tab">成員底模</button></nav>
       <div class="wfind" id="wFind" role="search" hidden><input id="wQ" type="search" maxlength="40" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="找衣服:名稱、場合、顏色" aria-label="搜尋衣櫃"><button id="wQx" aria-label="清除搜尋" hidden>✕</button></div>
       <button class="fac-close" id="facClose">離開</button></header>
     <div class="fac-body" id="facBody"></div>
@@ -834,12 +834,12 @@ window.openFacility=async (kind,room)=>{ facShell(); FAC=kind; FROOM=room==="des
   const el=$("#facility"), D=FROOM==="design";
   const bgU=seasonArt("bg",D?"design":"styling",SLOTS[S.slot].light); el.querySelector(".fac-bg").style.backgroundImage=`url(${bgU})`;
   el.querySelector(".fac-title small").textContent=D?"PRODUCTION CENTER ・ 2F ・ DESIGN":"COMPANY ・ 1F ・ STYLING"; el.querySelector(".fac-title b").textContent=D?"設計工作室":"造型室";
-  el.setAttribute("aria-label",D?"設計工作室":"造型室"); el.classList.toggle("one-room",!D);
-  el.querySelectorAll("[data-ft]").forEach(b=>b.hidden=D?b.dataset.ft==="closet":b.dataset.ft!=="closet");
-  if(D&&fTab==="closet") fTab="design"; if(!D) fTab="closet";
-  $("#wFind").hidden=D; setQ("");
+  el.setAttribute("aria-label",D?"設計工作室":"造型室");
+  el.querySelectorAll("[data-ft]").forEach(b=>b.hidden=D===["closet","hair"].includes(b.dataset.ft));   // 造型室:衣櫃、髮型・髮色;設計工作室:其他三個
+  fTab=D?(["closet","hair"].includes(fTab)?"design":fTab):"closet"; HPICK={};
+  setQ("");
   await renderFacility(); window.facShow?facShow(el,bgU):el.classList.remove("hide") };   // 內容排好、背景解好才淡入
-function closeFacility(){ $("#wQ").blur(); $("#facility").classList.add("hide"); $("#facDetail").classList.add("hide"); setPause("fac",false); FAC=null }
+function closeFacility(){ HPICK={}; $("#wQ").blur(); $("#facility").classList.add("hide"); $("#facDetail").classList.add("hide"); setPause("fac",false); FAC=null }
 
 function chipRow(list,cur,attr){return list.map(([k,n,c])=>`<button class="fchip${k===cur?" on":""}" data-${attr}="${k}" ${c?`style="--mc:${c}"`:""}>${n}</button>`).join("")}
 function cardHTML(lk,mid,hit){   // hit:搜尋找到的(名稱裡符合的字標出來;符合的地方不在卡片上時,最下面那行寫出是哪裡符合)
@@ -961,7 +961,8 @@ async function renderFacility(){
   if(!FAC||!$("#facility")) return;
   const pc=Object.keys(PENDING).length; $("#fBadge").textContent=pc||"";
   document.querySelectorAll("#facility [data-ft]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.ft===fTab)));
-  const body=$("#facBody"); body.innerHTML=fTab==="closet"?renderCloset():fTab==="design"?renderDesign():fTab==="bases"?renderBases():renderStudio();
+  const body=$("#facBody"); $("#wFind").hidden=fTab!=="closet"; body.classList.toggle("hrbody",fTab==="hair"); if(fTab==="hair"){ hairTab(body); return }
+  body.innerHTML=fTab==="closet"?renderCloset():fTab==="design"?renderDesign():fTab==="bases"?renderBases():renderStudio();
   if(fTab==="design") bindDesign(body); if(fTab==="bases") bindBases(body);
   body.querySelectorAll("[data-fm]").forEach(b=>b.onclick=()=>{fMem=b.dataset.fm;renderFacility()});
   body.querySelectorAll("[data-fc]").forEach(b=>b.onclick=()=>{fCat=b.dataset.fc;fSub="all";renderFacility()});
@@ -982,6 +983,30 @@ async function renderFacility(){
   bindCards(body);
 }
 window.renderFacility=renderFacility;
+/* ---------- 髮型・髮色(2026-12-29,使用者:「衣櫃要新增髮型、髮色讓我可以選擇變換,不要跟衣服綁死」) ----------
+   和衣服分開選:每位成員各自的髮型、髮色,換什麼衣服都照這個;左邊先預覽她現在這套衣服,按「換上」才真的換。做圖在 hair.js */
+let hMem=null, HPICK={}, hTok=0; const HPV={src:new Map(),out:new Map()};
+const hairNow=mid=>{ const h=HAIR.get(mid); return {s:h?.s??"0",c:h?.c||""} }, hairPick=mid=>HPICK[mid]||hairNow(mid), hairSame=(a,b)=>a.s===b.s&&a.c===b.c;
+const hairName=(mid,h)=>`${HAIR.STYLE[mid].find(x=>x[0]===h.s)?.[1]||"原本的髮型"}、${h.c?HAIR.COLOR[h.c][0]:"原本的髮色"}`;
+/* 她現在穿的那套的原圖(還沒換髮型的);沒有就用基本立繪 */
+async function hairSrc(mid){ let of=null; try{ of=outfitAt(mid,S.where?.[mid]||"living",S.slot) }catch(e){} const mm=ITEMS[of]?.members?.[slotOf(mid)], ref=mm?.sprites?.neutral, k=mid+"|"+(ref||""); if(HPV.src.has(k)) return HPV.src.get(k);
+  const u=ref&&await getBlob(ref,true), r=u?{k,blob:await (await fetch(u)).blob(),from:mm.hs||"0",key:String(ref).slice(-24)}:{k:mid+"|",blob:await (await fetch(`assets/chara/${byId(mid).f}_neutral.webp`)).blob(),from:"0",key:"base_neutral"}; HPV.src.clear(); HPV.src.set(r.k,r); return r }
+async function hairPreview(){ const mid=hMem, h=hairPick(mid), t=++hTok, box=$("#hrPv"); if(!box) return; const im=box.querySelector("img"); box.classList.add("busy"); const live=()=>t===hTok&&im.isConnected;
+  try{ const src=await hairSrc(mid); if(!live()) return; const k=[src.k,h.s,h.c].join("|"); let b=HPV.out.get(k); if(!b){ b=h.s===src.from&&!h.c?src.blob:await HAIR.preview(mid,h,src.blob,src.from); if(b){ HPV.out.set(k,b); if(HPV.out.size>12) HPV.out.delete(HPV.out.keys().next().value) } }
+    if(!live()) return; if(!b){ box.querySelector("p").textContent="這台裝置沒辦法做預覽"; return }
+    const u=URL.createObjectURL(b), n=new Image(); n.src=u; await n.decode(); if(!live()){ URL.revokeObjectURL(u); return } const was=im.src; im.src=u; if(was.startsWith("blob:")) URL.revokeObjectURL(was); im.hidden=false; box.classList.remove("busy") }catch(e){ window.logErr?.("髮型預覽",e); if(live()) box.querySelector("p").textContent="預覽沒做出來,再點一次試試" } }
+function hairTab(body){ const mid=hMem=hMem||(fMem!=="all"?fMem:M[0].id), m=byId(mid), styles=HAIR.STYLE[mid], pk=HAIR.PICKS[mid], cols=[...pk,...Object.keys(HAIR.COLOR).filter(c=>!pk.includes(c))], g=c=>{ const q=HAIR.COLOR[c].slice(1).map(v=>`rgb(${v})`); return `linear-gradient(135deg,${q[2]} 0 18%,${q[1]} 52%,${q[0]})` };
+  body.innerHTML=`<div class="hrtop"><div class="fchips">${M.map(x=>`<button class="fchip${x.id===mid?" on":""}" data-hm="${x.id}" aria-pressed="${x.id===mid}" style="--mc:${x.c}">${x.n}</button>`).join("")}</div><p class="fnote" id="hrNote" aria-live="polite"></p><button class="fbtn" id="hrOrig">變回原本</button><button class="fbtn pri" id="hrOk">換上</button></div>
+    <div class="hrdesk"><div class="hrpv busy" id="hrPv"><img alt="${m.n}換髮型的預覽" hidden><p role="status">正在換…</p></div>
+    <div class="hrset"><h3>髮型</h3><div class="hrs">${styles.map(([s,n])=>`<button data-hs="${s}"><i style="background-image:url(assets/hair/t_${m.f}_${s}.webp)"></i><span>${n}</span></button>`).join("")}${styles.length<2?`<p class="fnote">${m.n}的長髮蓋住了衣服,其他髮型要先把每套衣服被蓋住的地方補畫好才能換,還沒開放。髮色現在就可以換。</p>`:""}</div>
+      <h3>髮色 <small>有 ★ 的是照她的樣子配的</small></h3><div class="hrc"><button data-hc=""><i style="background:url(assets/hair/t_${m.f}_0.webp) 50% 8%/420%"></i><span>原本</span></button>${cols.map(c=>`<button data-hc="${c}"><i style="background:${g(c)}">${pk.includes(c)?"<b>★</b>":""}</i><span>${HAIR.COLOR[c][0]}</span></button>`).join("")}</div></div></div>`;
+  const mark=()=>{ const h=hairPick(mid), now=hairNow(mid), same=hairSame(h,now); body.querySelectorAll("[data-hs]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hs===h.s))); body.querySelectorAll("[data-hc]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hc===h.c)));
+    $("#hrOk").disabled=same; $("#hrOrig").disabled=h.s==="0"&&!h.c; $("#hrNote").innerHTML=same?`現在:<b>${hairName(mid,now)}</b>`:`選了:<b>${hairName(mid,h)}</b>` };
+  const pick=v=>{ HPICK[mid]={...hairPick(mid),...v}; mark(); hairPreview() };
+  body.querySelectorAll("[data-hm]").forEach(b=>b.onclick=()=>{ hMem=b.dataset.hm; hairTab(body) }); body.querySelectorAll("[data-hs]").forEach(b=>b.onclick=()=>pick({s:b.dataset.hs})); body.querySelectorAll("[data-hc]").forEach(b=>b.onclick=()=>pick({c:b.dataset.hc}));
+  $("#hrOrig").onclick=()=>pick({s:"0",c:""});
+  $("#hrOk").onclick=async()=>{ const h=hairPick(mid); delete HPICK[mid]; const src=[...HPV.src.values()][0], b=src&&HPV.out.get([src.k,h.s,h.c].join("|")); await window.setHair(mid,h.s==="0"&&!h.c?{s:null,c:""}:{s:h.s,c:h.c},b&&src.k.startsWith(mid+"|")?{key:src.key,b}:null); toast2(`${m.n}換成${hairName(mid,h)}了`); if(body.isConnected&&fTab==="hair"&&hMem===mid) mark() };
+  mark(); body.scrollTop=0; hairPreview() }
 /* 重新生圖(2026-10-28):選品質(預設高)、可以寫一句修改附註(接在提示詞後面)、團體服可以全員一起重生 */
 function regenPanel(code,slot,btn){ const lk=ITEMS[code]; if(!lk) return; const box=btn.closest(".dsp"); if(!box||box.querySelector(".rgp")) return;
   const slots=Object.keys(lk.members||{}).filter(s=>midOf(s)&&lk.members[s]?.outfit), group=lk.type==="group"&&slots.length>1;
