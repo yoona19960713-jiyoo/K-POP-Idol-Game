@@ -2871,11 +2871,13 @@ dialog.set.sqzd{width:min(820px,96vw);max-height:96vh}
 .gpk-hd b{flex:1;font:700 15px/1.3 var(--serif);letter-spacing:.12em;color:#F3DFB4}
 .gpk-hd b::before{content:"◆";margin-right:8px;font-size:10px;color:#E8C470;vertical-align:2px}
 .gpk-x{width:32px;height:32px;border-radius:50%;border:1px solid rgba(232,196,112,.45);background:rgba(255,244,222,.06);color:#F3DFB4;font-size:13px;cursor:pointer}
-.gpk-list{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:6px;padding:10px 12px 12px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.gpk-list{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));grid-auto-rows:max-content;gap:6px;padding:10px 12px 12px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .gpk-list h5{grid-column:1/-1;margin:6px 2px 0;font:600 11px/1.2 var(--sans);letter-spacing:.2em;color:#C9B48C}
 .gpk-o{position:relative;min-height:40px;padding:7px 12px 7px 26px;border-radius:8px;text-align:left;cursor:pointer;
   background:rgba(255,244,222,.05);border:1px solid rgba(232,196,112,.22);color:#FFF4E6;font:500 13.5px/1.35 var(--sans);transition:background .12s,border-color .12s,transform .12s}
 .gpk-o::before{content:"";position:absolute;left:10px;top:50%;width:6px;height:6px;margin-top:-3px;transform:rotate(45deg);border:1px solid rgba(232,196,112,.55)}
+/* 選項多到要捲動時,列高要照內容(grid-auto-rows),不然折成兩行的字會掉出框外;折行盡量折在空格 */
+.gpk-o{word-break:keep-all;overflow-wrap:anywhere}
 .gpk-o:active{transform:scale(.98)}
 .gpk-o.on{background:linear-gradient(90deg,rgba(232,196,112,.26),rgba(232,196,112,.1));border-color:#E8C470;color:#FFF8E8}
 .gpk-o.on::before{background:#E8C470;border-color:#E8C470}
@@ -3064,7 +3066,7 @@ dialog.set.sqzd{width:min(820px,96vw);max-height:96vh}
 .pd-note{position:absolute;left:14%;right:38%;top:44%;text-align:center;background:rgba(28,18,36,.72);color:#F6ECEF;border-radius:calc(1.4*var(--u));padding:calc(1.2*var(--u)) calc(1.6*var(--u));font:500 max(calc(1.5*var(--u)),11px)/1.5 var(--serif);letter-spacing:.04em}
 .pd-pan{position:absolute;right:calc(2*var(--u));top:calc(8.6*var(--u));width:calc(27*var(--u));max-height:calc(100% - 10.2*var(--u));overflow:auto;background:rgba(255,253,250,.95);border-radius:calc(1.6*var(--u));padding:calc(1.2*var(--u)) calc(1.6*var(--u)) calc(1.4*var(--u));box-shadow:0 4px 16px rgba(40,20,40,.3);color:#3A2E40}
 .pd-pan h3{font:700 max(calc(1.75*var(--u)),13px)/1.3 var(--serif);margin:0 0 calc(.6*var(--u));letter-spacing:.06em}
-.pd-pan h3 small{display:block;font:500 max(calc(1.25*var(--u)),10px)/1.35 var(--sans);color:#7A6D80;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pd-pan h3 small{display:block;font:500 max(calc(1.25*var(--u)),10px)/1.35 var(--sans);color:#7A6D80;letter-spacing:0;overflow-wrap:anywhere}
 .pd-rows .r{display:grid;grid-template-columns:calc(5.2*var(--u)) calc(1.4*var(--u)) 1fr;gap:calc(.7*var(--u));align-items:center;padding:calc(.42*var(--u)) 0;font:600 max(calc(1.45*var(--u)),11px)/1.25 var(--sans)}
 .pd-rows .r b{font:700 max(calc(1.45*var(--u)),11px)/1 var(--num)}
 .pd-rows .r i{width:calc(1.1*var(--u));height:calc(1.1*var(--u));border-radius:50%;border:2px solid #CDBFD3;box-sizing:border-box;justify-self:center}
