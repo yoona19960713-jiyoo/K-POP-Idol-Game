@@ -2426,7 +2426,7 @@ async def g_duo(r):
         const two=[a,b], L=[...f.H,...f.J.start.L,...f.J.start.C.flatMap(c=>c.r)], txt=[f.t,f.sc,...L.map(l=>l[1]),...f.J.start.C.map(c=>c.t)].join('|');
         if(f.H.filter(l=>l[0]).length<6) bad.push(k+t+' 旁聽太短'); if(L.some(l=>l[0]&&!two.includes(l[0]))) bad.push(k+t+' 出現別人');
         if(!two.every(id=>f.H.some(l=>l[0]===id))) bad.push(k+t+' 有人沒開口'); if(L.some(l=>l[0]&&!EXPR.includes(l[2]))) bad.push(k+t+' 表情');
-        if(f.J.start.C.length<2||f.J.start.C.some(c=>!two.includes(c.to)||!c.r.length||!(c.g>0)||(c.bw&&!two.includes(c.bw)))) bad.push(k+t+' 選項');
+        if(f.J.start.C.length<2||f.J.start.C.some(c=>!two.includes(c.to)||!c.r.length||!(c.g>0)||!(gainFromChoice(c.to,c).xp>0)||(c.bw&&!two.includes(c.bw)))) bad.push(k+t+' 選項(每個都要真的加得到好感)');
         if(!f.rooms.length||f.rooms.some(x=>!PL[x]||!PL[x].open.some(s=>f.sl.includes(s)))) bad.push(k+t+' 房間');
         if(ban.test(txt)) bad.push(k+t+' 用詞 '+txt.match(ban)[0]); if(/你/.test(f.J.start.C.map(c=>c.t).join(''))) bad.push(k+t+' 代表對成員要說妳');
         if(L.some(l=>l[0]&&/妳/.test(l[1])&&/代表/.test(l[1])&&!/妳們|妳[^,。]*歐尼|歐尼|隊長|河嵐|泰梨|日和|夏恩|藝瑟/.test(l[1]))) bad.push(k+t+' 成員對代表要說你') } }
