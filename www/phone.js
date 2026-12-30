@@ -154,7 +154,7 @@ function sched(){ const d=dateOf(S.day);
   const IT=window.promoItin?.();   // 1.2 第 2 包:宣傳期的今天的行程(跟去)
   const itin=IT?`<h4>今天的行程 <small>${esc(IT.head)}</small></h4><div class="pit">${IT.rows.map(r=>`<div class="r ${r.st||""}"><span class="t">${r.t||""}</span><span class="d"></span><span class="x"><b>${esc(r.n)}</b><small>${r.sub||""}</small></span>${r.btn?`<button class="go${r.btn.off?" off":""}" ${r.btn.off?"disabled":`data-promo-go="${r.go}"`}>${esc(r.btn.t)}</button>`:"<span></span>"}</div>`).join("")}</div>`:"";
   const TD=window.todoList?.()||[], todo=TD.length?`<h4>代表的待辦</h4><div class="ptodo">${TD.map(x=>`<div class="ptd"><b>${esc(x.t)}</b><small>${esc(x.go||"")}</small></div>`).join("")}</div>`:"";   // 2026-12-29:代表該做的事(todo.js),最多三條
-  return head("行程")+`<div class="pscroll">${todo}${itin}<h4>今天的成員動向 <small>現在 ${hm()}</small></h4>
+  return head("行程")+`<div class="pscroll">${window.goalsPhone?.()||""}${todo}${itin}<h4>今天的成員動向 <small>現在 ${hm()}</small></h4>
     <div class="pnow">${M.map(m=>`<div class="pnr">${face(m.id,"sm")}<span class="pn1"><b>${esc(m.n)}</b><em>${esc(placeName(S.where[m.id]))}・${esc(S.doing?.[m.id]||"")}</em></span><span class="pn2">${nx?`${hm(nx.at)} ${esc(window.sickIs?.(m.id)?"在房間休息":doingOf(nx,m.id,"",wd))}`:""}</span></div>`).join("")}</div>
     <h4>這一週</h4><div class="pweek">${days}</div>
     <h4>公司公告</h4><div class="pnote">${notice}${fansLine}</div></div>`}
@@ -228,6 +228,7 @@ function settings(){ const p=ph();
 function bind(B){
   B.querySelectorAll("[data-app]").forEach(b=>b.onclick=()=>{ const a=b.dataset.app; if(a==="tease"){ close(); window.teaseOpen?.(); return } if(a==="cbtease"){ close(); window.cbTeaseOpen?.(); return } if(a==="solo"){ close(); window.soloOpen?.(); return } if(a==="group"){APP="chat";CHAT="group"} else APP=a; if(a==="album") window.cgAlbumOpen?.(); render() });
   B.querySelectorAll("[data-promo-go]").forEach(b=>b.onclick=()=>{ const k=b.dataset.promoGo; if(k==="tv"){ close(); (window.openTvRoom||window.openStageRoom)?.() } else if(k==="live") window.promoWatchLive?.(); else if(k.startsWith("van:")) window.promoVan?.(k.slice(4)); else window.promoGo?.(k) });   // 1.2 第 2 包:跟去
+  B.querySelectorAll("[data-goal-open]").forEach(b=>b.onclick=()=>{ close(); window.goalsOpen?.() });   // 年度目標(goals.js)
   B.querySelectorAll("[data-fanc]").forEach(b=>b.onclick=()=>{ close(); window.fancOpen?.(b.dataset.fanc) });   // 粉絲文化(fanclub.js)
   B.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{APP=b.dataset.go;CHAT=null;render()});
   B.querySelectorAll("[data-chat]").forEach(b=>b.onclick=()=>{APP="chat";CHAT=b.dataset.chat;render()});

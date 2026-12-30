@@ -28,9 +28,9 @@ window.openRecords=()=>{ const B=room("recRoom",{title:"大廳・獎盃牆",sub:
   B.innerHTML=`<div class="tw">
     <div class="tw-plq tw-hero"><small>PERFECT GIRL GROUP</small><b class="tw-num">${debuted?S.day-dd+1:dd-S.day}</b><span>${debuted?"出道第幾天":"出道倒數(天)"}</span><em>出道日 ${fd(dd)}${st.fans?`・粉絲指數 ${Math.round(st.fans)}`:""}</em></div>
     <div class="tw-plq tw-wins"><h4>音樂節目一位</h4><div class="tw-cups">${cups}</div><p class="tw-cnt"><b>${wins}</b> 次</p>${yrs.length?`<p class="tw-yrs">${yrs.map(([y,n])=>`<span>${y}<b>${n}</b></span>`).join("")}</p>`:`<p class="tw-empty">${debuted?"第一座一位獎盃,還空著位置。":"出道後的打歌期開始計算。"}</p>`}</div>
-    ${(L=>{ if(!L.length) return ""; const K=[["dae","大賞連霸"],["slam","大滿貫"],["allkill","一週全殺"],["crown3","三冠王"]];   // 2026-11-30(3B):每一種一行,次數+最近一次
+    ${(L=>{ if(!L.length) return ""; const K=[["dae","大賞連霸"],["slam","大滿貫"],["allkill","一週全殺"],["crown3","三冠王"],["goal3","年度目標全部達成"]];   // 2026-11-30(3B):每一種一行,次數+最近一次
       const rows=K.map(([k,n])=>{ const A=L.filter(x=>x.k===k); if(!A.length) return ""; const x=A[A.length-1];
-        const d=k==="dae"?`${x.y} 年`:`〈${esc(x.title||"")}〉${k==="crown3"?`・《${esc(x.show||"")}》`:""}${k==="allkill"&&x.week?`・宣傳第 ${x.week} 週`:""}`;
+        const d=k==="dae"||k==="goal3"?`${x.y} 年`:`〈${esc(x.title||"")}〉${k==="crown3"?`・《${esc(x.show||"")}》`:""}${k==="allkill"&&x.week?`・宣傳第 ${x.week} 週`:""}`;
         return `<div class="tw-award">${CUP}<b>${k==="dae"?`大賞 ${Math.max(...A.map(a=>a.n||2))} 連霸`:`${n}${A.length>1?` ${A.length} 次`:""}`}</b><span>${A.length>1?"最近:":""}${d}・${fd(x.day)}</span></div>` }).join("");
       return `<div class="tw-plq tw-aw tw-rec"><h4>紀錄</h4>${rows}</div>` })(window.recordsList?.()||[])}
     <div class="tw-plq tw-aw"><h4>得獎</h4>${aw.length?aw.map(a=>`<div class="tw-award">${CUP}<b>${a.y}</b><span>${a.got.map(esc).join("、")}</span></div>`).join(""):`<p class="tw-empty">年底的頒獎典禮之後,獎盃會放在這裡。</p>`}</div>
