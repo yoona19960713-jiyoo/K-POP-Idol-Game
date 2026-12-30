@@ -615,6 +615,7 @@ async def g_promo(r):
         raise Fail("按「確認上台」以後沒有出現上台前確認")
     await pg.wait_for_timeout(500)
     await r.audit("上台前確認")
+    await pg.evaluate("S.hype=20; S.hypeCoach=8; addBond(M.map(m=>m.id),30)")   # 計分板的來源說明要兩項都寫得出來
     await pg.evaluate("document.querySelector('[data-vw=hl]')?.click(); document.querySelector('#cfGo').click()")
     try:
         await pg.wait_for_selector("#spv.bc:not(.loading)", timeout=20000)
@@ -642,7 +643,11 @@ async def g_promo(r):
     g = await pg.evaluate("(()=>{ const el=document.querySelector('#tvRes'), t=el?.innerText||''; return {win:/一位!/.test(t), gap:el?.querySelector('.tgap')?.innerText||''} })()")
     r.bad_if(not g["win"] and not ("差最多的是" in g["gap"] and "看的是" in g["gap"]), f"沒拿到一位時,結果要寫輸最多的是哪一項、那一項靠什麼 {g}")
     r.bad_if(g["win"] and g["gap"], f"拿到一位時不該寫輸最多的一項 {g}")
+    src = await pg.evaluate("[document.querySelector('#tvRes .tsrc')?.innerText||'',S.hype,S.hypeCoach]")
+    r.bad_if("陪她們練習累積的話題,讓總分多了" not in src[0] or "五個人的默契,讓舞台評價多了" not in src[0] or src[1:] != [0, 0], f"出道前累積的話題度沒有帶進打歌,或計分板沒有寫出陪練習和默契帶來的分數 {src}")
     await r.audit("打歌結果", "#tvRes")
+    await pg.evaluate("document.querySelector('#tvRes .tsrc')?.scrollIntoView({block:'center'})")
+    await r.shot("計分板的來源說明")
     for _ in range(10):
         await pg.evaluate("(document.querySelector('#rkOk')||document.querySelector('#tvNext')||[...document.querySelectorAll('#stageFac button')].find(b=>b.offsetParent&&/^(繼續|知道了|好|收下)/.test(b.textContent.trim()))||document.querySelector('#tvClose'))?.click()")
         await pg.wait_for_timeout(700)
@@ -2366,24 +2371,26 @@ async def _week_story(r, ids):
         async quit(){ D=null; stepStop(); document.querySelector('#leave')?.click(); if(V) backOut(); await this.sleep(700) } } }""")
     #    成員 (代號, 第幾天起, 房間, 幫忙的隊友, 旗標[兩種幫法, 你陪, 隊友幫, 完成], [兩條路線第 7 天才有的話], [兩條路線登台後才有的話])
     W = {"he": ("bar3", 3, "practice", "tr", ["heBarThreeBack", "heBarThreeTaeri", "heBarThreeTurn", "heBarThreeBeat", "heBarThreeDone"], ["背對著我那天", "泰梨那四拍"], ["看著我的臉", "敲了四下"]),
-         "ys": ("wk-ys", 20, "practice", "hr", ["ysCountRep", "ysCountHr", "ysCountAgain", "ysCountLoud", "ysCountDone"], ["聽到你在喊", "聽到河嵐在喊"], ["太快的五六七八", "河嵐在後面"]),
-         "hr": ("wk-hr", 35, "vocal", "ys", ["hrSoftDoor", "hrSoftYeseul", "hrSoftStairs", "hrSoftBacks", "hrSoftDone"], ["怎麼沒有敲", "歐尼不在"], ["敲了一下牆壁", "藝瑟歐尼跟我"]),
-         "hy": ("wk-hy", 50, "practice", "he", ["hySayFinger", "hySayHaeun", "hySayOne", "hySayOwn", "hySayDone"], ["手指,今天沒有用", "練習了三十遍"], ["這次是兩根", "夏恩歐尼說"]),
-         "tr": ("wk-tr", 65, "studio", "hy", ["trLineWait", "trLineHiyori", "trLineShown", "trLineAsked", "trLineDone"], ["一次都沒有問", "日和看得懂"], ["先看也沒關係", "日和在旁邊"])}
+         "ys": ("wk-ys", 54, "practice", "hr", ["ysCountRep", "ysCountHr", "ysCountAgain", "ysCountLoud", "ysCountDone"], ["聽到你在喊", "聽到河嵐在喊"], ["太快的五六七八", "河嵐在後面"]),
+         "hr": ("wk-hr", 117, "vocal", "ys", ["hrSoftDoor", "hrSoftYeseul", "hrSoftStairs", "hrSoftBacks", "hrSoftDone"], ["怎麼沒有敲", "歐尼不在"], ["敲了一下牆壁", "藝瑟歐尼跟我"]),
+         "hy": ("wk-hy", 180, "practice", "he", ["hySayFinger", "hySayHaeun", "hySayOne", "hySayOwn", "hySayDone"], ["手指,今天沒有用", "練習了三十遍"], ["這次是兩根", "夏恩歐尼說"]),
+         "tr": ("wk-tr", 264, "studio", "hy", ["trLineWait", "trLineHiyori", "trLineShown", "trLineAsked", "trLineDone"], ["一次都沒有問", "日和看得懂"], ["先看也沒關係", "日和在旁邊"])}
     for id_ in ids:
         pre, frm, room, mate, fl, w7, tv = W[id_]
         for pick in (0, 1):
             name, k3 = f"{id_} 路線 {pick + 1}", ("back", "beat")[pick]; d = frm + 5
             o = await pg.evaluate("""async([id,mate,room,frm,d,pick])=>{ const o={}; b3.set(id,mate,room); S.flags={}; S.flagAt={}; S.memx={}; S.recall=null; S.bar3=null; S.wkStory=null; S.weekly=null; S.debuted=false; S.promo=null;
+              const td=()=>weekStoryTodo()?.t||''; if(id!=='he'){ const m={ys:['he'],hr:['he','ys'],hy:['he','ys','hr'],tr:['he','ys','hr','hy']}[id], f={he:'heBarThree',ys:'ysCount',hr:'hrSoft',hy:'hySay'}, a={he:'Back',ys:'Rep',hr:'Door',hy:'Finger'}; for(const x of m){ S.flags[f[x]+a[x]]=1; S.flagAt[f[x]+a[x]]=0; S.flags[f[x]+'Done']=1; S.flagAt[f[x]+'Done']=8 } }
+              const nm=byId(id).n; b3.day(frm-6,'start'); const t6=td(); b3.day(frm-1,'start'); const t1=td(); b3.day(frm,'start'); o.todo=[t6===''||id==='he',t1.includes('這幾天可以多去看看'+nm),td()===nm+'有話想跟你說']; S.flags={}; S.flagAt={};
               b3.day(frm-1,'start'); o.early=b3.ready(); b3.day(d,'start'); o.start=b3.ready();
               const oth=id==='he'?'ysCountRep':'heBarThreeBack', w=id==='he'?'ysCountDone':'heBarThreeDone'; S.flags[oth]=1; S.flagAt[oth]=d-3; o.busy=b3.ready(); S.flags[w]=1; S.flagAt[w]=d-2; o.gap=b3.ready(); S.flagAt[w]=d-7; o.gapOk=b3.ready(); S.flags={}; S.flagAt={};
               await b3.open(); o.first=D?.sn.code; await b3.sleep(60); await b3.quit(); b3.day(d,'start'); o.again=[b3.ready()]; b3.day(d+1,'start'); o.again.push(b3.ready());
               await b3.open(); await b3.sleep(60); await b3.run(pick); return o }""", [id_, mate, room, frm, d, pick])
             c = pre + "-start"
-            r.bad_if(o != {"early": None, "start": c, "busy": None, "gap": None, "gapOk": c, "first": c, "again": [None, c]}, f"{name}:開頭那段不對 {o}")
+            r.bad_if(o != {"early": None, "start": c, "busy": None, "gap": None, "gapOk": c, "first": c, "again": [None, c], "todo": [True, True, True]}, f"{name}:開頭那段不對 {o}")
             await r.audit(f"{name} 第 1 天", "#visit")
-            o = await pg.evaluate("""async([pick,k,d,mate])=>{ const o={}; await b3.quit(); b3.day(d+2,k); o.d1=b3.ready(); b3.day(d+3,k); if(pick){ S.where[mate]='studio'; o.noMate=b3.ready(); S.where[mate]='practice' } o.d3=b3.ready(); await b3.open(); await b3.sleep(60); return o }""", [pick, k3, d, mate])
-            r.bad_if(o["d1"] or o.get("noMate") or o["d3"] != f"{pre}-{k3}", f"{name}:第 3 天不對 {o}")
+            o = await pg.evaluate("""async([pick,k,d,mate])=>{ const o={}; await b3.quit(); b3.day(d+2,k); o.d1=b3.ready(); b3.day(d+3,k); if(pick){ S.where[mate]='studio'; o.noMate=b3.ready(); S.where[mate]='practice' } o.d3=b3.ready(); o.todo=weekStoryTodo()?.t.includes('後來怎麼樣了'); await b3.open(); await b3.sleep(60); return o }""", [pick, k3, d, mate])
+            r.bad_if(o["d1"] or o.get("noMate") or not o["todo"] or o["d3"] != f"{pre}-{k3}", f"{name}:第 3 天不對 {o}")
             await r.audit(f"{name} 第 3 天", "#visit")
             o = await pg.evaluate("""async([pick,d])=>{ const o={}; await b3.run(pick); await b3.quit(); b3.day(d+6,'wrap'); o.d6=b3.ready(); b3.day(d+7,'wrap'); o.d7=b3.ready(); const keep=JSON.stringify([S.recall,S.flags,S.flagAt]);
               b3.day(d+9,'wrap'); o.wk0=weekStoryWeek(); b3.day(d+10,'wrap'); o.miss=weekStoryWeek(); o.gone=b3.ready(); o.twice=weekStoryWeek(); S.bar3=null; S.wkStory=null; [S.recall,S.flags,S.flagAt]=JSON.parse(keep);   // 錯過的走法看完,倒回來到現場
@@ -2843,7 +2850,7 @@ async def g_todo(r):
     o = await pg.evaluate("""()=>{ const o={}; tq.blank(); S.todo=null; S.wish=null; S.focus=null; const p=prodStatus(); o.p=[p.named,p.empty>0,p.dance];
       S.day=10; o.early=tq.list(); S.day=tq.D-200; o.mid=tq.list(); S.day=tq.D-100; o.late=tq.list(); S.focus={k:'dance',who:null,day:S.day}; S.focusN=null; o.focus=tq.list(); S.focus=null;
       o.wish=M.map(m=>{ const k=wishOf(m.id), a=DAILY.ACTS[k]; return !!a&&(!a.who||a.who===m.id)&&!a.sick&&STAGE_RANK.indexOf(stageOf(m.id))>=STAGE_RANK.indexOf(a.gate) }); return o }""")
-    r.bad_if(o["p"] != [False, True, False] or len(o["early"]) != 3 or not all("這週想" in t for t in o["early"]) or o["mid"][0] != "出道曲還沒取名" or len(o["mid"]) != 3
+    r.bad_if(o["p"] != [False, True, False] or len(o["early"]) != 3 or o["early"][2] != "夏恩有話想跟你說" and o["early"][0] != "夏恩有話想跟你說" or sum("這週想" in t for t in o["early"]) != 2 or o["mid"][0] != "出道曲還沒取名" or len(o["mid"]) != 3
              or o["late"][:2] != ["出道曲還沒取名", "出道曲還沒有編舞"] or len(o["late"]) != 3 or "這個月的重點「舞蹈」:已經陪練習 0/8 次" not in o["focus"] or len(o["focus"]) != 3 or not all(o["wish"]), f"待辦的內容不對 {o}")
     await pg.evaluate("openPhone(); document.querySelector('[data-app=sched]')?.click()"); await pg.wait_for_timeout(600)
     n = await pg.evaluate("document.querySelectorAll('#phone .ptodo .ptd').length")

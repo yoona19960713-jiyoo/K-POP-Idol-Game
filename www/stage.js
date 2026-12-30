@@ -156,7 +156,11 @@ function adjPlus(adj,rest){ const no={plus:0,top:null}; if(!adj?.length||!window
   const bo=k=>bondOf(...k.split("-")), plus=Math.max(0,Math.min(4,(A.reduce((x,[k,sh])=>x+bo(k)*sh,0)/w-60)*.1));
   return {plus,top:plus>=1.5?A.slice().sort((x,y)=>bo(y[0])-bo(x[0]))[0][0]:null} }
 window.stageAdjPlus=adjPlus;
-function perform(){ syncSkill();
+/* 2026-12-30:出道預告、回歸預告、這一年的回顧、年度目標加的話題度都記在遊戲的存檔,待機室有自己的存檔,一直沒有帶進來(畫面寫「話題度 +N」,計分卻沒有算到)。
+   上台前帶進來一次就歸零;一次最多 20(預告全部公開 10 加上陪練習最多 8,留一點給年度目標),舊存檔累積的不會一次爆開 */
+function pullHype(){ const G=window.gameState?.(); if(!G||!(G.hype>0)||!window.promoActive?.()) return;
+  const h=Math.min(20,G.hype), c=Math.min(h,G.hypeCoach||0); S.hype=(S.hype||0)+h; S.hypeCoach=(S.hypeCoach||0)+c; G.hype=0; G.hypeCoach=0; window.save?.(true) }
+function perform(){ syncSkill(); pullHype();
   const p=S.plan, i=S.idx, wk=weekOf(i), sh=showOf(i); seed=(i+1)*7919+(+S.year);
   const on=M.filter(m=>!p.rest[m.id]); const log=[]; const V=VERS[p.ver];
   const O=outfitScore(p);
@@ -179,7 +183,8 @@ function perform(){ syncSkill();
   if(p.mic==="live") stage+=10-mistakes.length*2; if(p.mic==="half") stage+=4;
   if(p.mic==="lip"&&rnd()<.12) caught=true;
   if(on.length<5) stage-=8;
-  stage=Math.max(20,Math.min(100,stage));
+  const cl=v=>Math.max(20,Math.min(100,v)), bondPart=(bond-50)*.12+AJ.plus, srcBond=cl(stage)-cl(stage-bondPart);   // 默契讓舞台評價多了幾分(計分板說明用,不影響分數)
+  stage=cl(stage);
   const grade=stage>=90?"S":stage>=80?"A":stage>=68?"B":stage>=55?"C":"D";
   // 直拍與熱度
   const camM=byId(p.cam); const camOn=!p.rest[p.cam];
@@ -205,6 +210,9 @@ function perform(){ syncSkill();
   const rv={digital:Math.min(100,(79+rnd()*12)*([0,1,.96,.88,.78,.74][Math.min(5,wk)])*pw),sales:Math.min(100,82*pw),views:Math.min(100,(58+rnd()*24)*pw),social:Math.min(100,(52+rnd()*28)*pw),stage:Math.min(100,(70+rnd()*14)*pw)};
   const pts=o=>Math.round(Object.entries(sh.w).reduce((x,[k,w])=>x+o[k]*w,0)*100);
   const up=pts(us), rp=pts(rv), win=up>rp;
+  /* 計分板的來源說明(2026-12-30,第三份外部評語;使用者同意):陪練習累積的話題讓總分多了多少、默契讓舞台評價多了多少。分數本身沒有變,只是寫出來 */
+  const r0=Math.min(1,fame+Math.max(0,(S.hype||0)-(S.hypeCoach||0))/65), us0={...us,digital:SONG.score*decay*(.6+.4*r0),views:Math.min(100,views*(.45+.55*r0)/3.4),social:Math.min(100,social*(.45+.55*r0)*.95)};
+  const src={coach:Math.max(0,up-pts(us0)),bond:Math.max(0,Math.round(srcBond))};
   // 劇情片段(內容庫的樣子)
   const say=(id,t)=>log.push(["say",`<b style="color:${byId(id).c}">${byId(id).n}</b>:「${t}」`]);
   if(p.ver==="special") say("tr","新編舞的第二段我想再對一次,一次就好。");
@@ -227,11 +235,12 @@ function perform(){ syncSkill();
   if(win) say("ys","我們……拿到一位了?大家,謝謝你們。");
   /* 沒拿到一位:輸最多的是哪一項(差距 × 這個節目的比重最大的那一項)。結果畫面和當晚宿舍的對話(after.js)都用這個 */
   const gap=win?null:Object.keys(sh.w).map(k=>({k,d:(rv[k]-us[k])*sh.w[k],us:Math.round(us[k]),rv:Math.round(rv[k]),w:sh.w[k]})).filter(x=>x.d>0).sort((a,b)=>b.d-a.d)[0]||null;
-  return {i,wk,sh,O,stage,grade,views,social,us,rv,up,rp,win,gap,mistakes,dmiss,viral,caught,endViral,log,kpRes,kp:DN?.kp||null,
+  return {i,wk,sh,O,src,stage,grade,views,social,us,rv,up,rp,win,gap,mistakes,dmiss,viral,caught,endViral,log,kpRes,kp:DN?.kp||null,
     rival:{n:RV.n,song:RV.songName},looks:{...p.looks},bside:p.bside||"",end:p.end||(byId(SONG.center)?SONG.center:"he"),cam:p.cam,ver:p.ver,rest:{...p.rest}};
 }
 function applyResult(r){
   S.hype=(S.hype||0)*.81+(r.viral?13:0)+(r.grade==="S"?2.5:0)+(r.kpRes>0?1:0)+(r.endViral?1:0);   // 這次回歸的話題度(2026-11-10)
+  if(S.hypeCoach) S.hypeCoach=S.hypeCoach<.1?0:S.hypeCoach*.81;
   const p=S.plan, V=VERS[p.ver];
   if(window.growthOnShow) growthOnShow(M.filter(m=>!p.rest[m.id]).map(m=>m.id));
   window.choreoAfterShow?.(M.filter(m=>!p.rest[m.id]).map(m=>m.id));   // 上台也是練習
@@ -473,6 +482,7 @@ const GAP_N={digital:"音源",sales:"實體銷量",views:"播放",social:"社群
 const GAP_H={digital:"音源看的是歌本身的分數、發行後第幾週,還有這次回歸累積的話題。",sales:"實體銷量看的是粉絲有多少,要靠一次次回歸慢慢累積。",views:"播放看的是直拍給誰、她的人氣,還有舞台分數。",
   social:"社群熱度看的是舞台分數、記憶點舞步和 Ending 鏡頭。",stage:"舞台評價看的是歌、造型契合、成員的實力和默契、編舞熟練度,還有體力。"};
 window.STAGE_GAP={n:GAP_N,h:GAP_H};
+const srcLine=s=>{ const L=[...(s?.coach>=10?[`出道前陪她們練習累積的話題,讓總分多了 <b>${s.coach}</b>`]:[]),...(s?.bond>=1?[`五個人的默契,讓舞台評價多了 <b>${s.bond}</b>`]:[])]; return L.length?`<p class="tsrc">${L.join("。")}。</p>`:"" };
 function showResult(r){ const el=$("#tvRes"), rows=[["digital","音源"],["sales","實體銷量"],["views","播放"],["social","社群熱度"],["stage","舞台評價"]];
   el.innerHTML=`<div class="tvbox${r.win?" won":""}"><div class="verd"><div class="grade">${r.grade}</div><div><div class="crown">${r.win?"一位!":"這場第二名"}</div>
       <small>${r.sh.d}《${r.sh.n}》・直拍觀看 ${r.views.toLocaleString()} 萬・造型契合 ${Math.round(r.O.s)}</small></div></div>
@@ -482,6 +492,7 @@ function showResult(r){ const el=$("#tvRes"), rows=[["digital","音源"],["sales
     <table><thead><tr><th>計分項目</th><th>比重</th><th>我們</th><th>${esc(r.rival?.n||RIVAL.n)}</th></tr></thead><tbody>
       ${rows.map(([k,n])=>`<tr><td>${n}</td><td>${Math.round(r.sh.w[k]*100)}%</td><td class="us">${Math.round(r.us[k])}</td><td>${Math.round(r.rv[k])}</td></tr>`).join("")}
       <tr class="tot"><td>總分</td><td></td><td class="us">${r.up.toLocaleString()}</td><td>${r.rp.toLocaleString()}</td></tr></tbody></table>
+    ${srcLine(r.src)}
     ${r.auto?"":window.promoDownCard?.()||""}
     <div class="golive"><button class="tbtn go" id="tvNext">${S.idx<TOTAL?"準備下一場":"看宣傳期總結"}</button></div></div>`;
   el.classList.remove("hide"); $("#tvNext").onclick=()=>{el.classList.add("hide");render()};
