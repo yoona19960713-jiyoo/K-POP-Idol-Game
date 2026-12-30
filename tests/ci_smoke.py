@@ -2788,7 +2788,7 @@ async def g_cgv(r):
     await r.start()
     pg = r.pg
     await pg.evaluate("""(()=>{ S.cg=S.cg||{}; for(const m of M) S.cg[m.id]={信任:1,夥伴:1,心動:1,戀人:1,親密:1};
-        S.cgDuo={}; for(const m of M) for(const n of M) S.cgDuo[m.id+'-'+n.id]=1; S.cgEx={g_debut:1,g_newyear:1,g_anniv1:1,g_firstwin:1,g_daesang:1,concert_first:1}; S.cgNew=[] })()""")
+        S.cgDuo={}; for(const m of M) for(const n of M) S.cgDuo[m.id+'-'+n.id]=1; S.cgEx={g_debut:1,g_newyear:1,g_anniv1:1,g_firstwin:1,g_name1:1,g_daesang:1,concert_first:1}; S.cgNew=[] })()""")
     seen = 0
     for tab in ("ys", "tr", "hy", "he", "hr", "duo", "extra"):
         n = await pg.evaluate("""t=>{ let b=document.querySelector('#cgvT'); if(!b){ b=document.createElement('div'); b.id='cgvT'; b.style.display='none'; document.querySelector('#stage').appendChild(b) }
@@ -2807,6 +2807,25 @@ async def g_cgv(r):
         await pg.wait_for_timeout(650)
         r.bad_if(await pg.evaluate("!!document.querySelector('#cgView')"), f"相簿「{tab}」的照片關不掉")
     r.bad_if(seen != len(L), f"相簿裡會動的照片 {seen} 張,影片有 {len(L)} 支")
+    # 2026-12-30:團名一週年(2017-06-17 晚上七點後全螢幕、一週後的存檔只收進相簿),出道一週年用冬天的新圖
+    day = "Math.round((new Date(%s)-dateOf(0))/864e5)"
+    await pg.evaluate("()=>{ document.querySelector('#cgvT')?.remove(); delete S.cgEx.g_name1; delete S.cgEx.g_anniv1; S.day=%s; S.min=18*60 }" % (day % "2017,5,17"))
+    await pg.wait_for_timeout(2700)
+    r.bad_if(await pg.evaluate("S.cgEx.g_name1!=null||!!document.querySelector('#cgView')"), "團名一週年當天還沒到晚上就跳出照片")
+    for k, d, mn in (("g_name1", "2017,5,17", 19 * 60 + 5), ("g_anniv1", "2018,0,13", 20 * 60)):
+        await pg.evaluate("()=>{ S.day=%s; S.min=%d }" % (day % d, mn))
+        try:
+            await pg.wait_for_selector("#cgView .cgvid.on", timeout=12000)
+        except Exception:
+            pass
+        r.bad_if(k + ".webp" not in await pg.evaluate("document.querySelector('#cgView .cgimg')?.style.backgroundImage||''"), f"{k} 沒有在當天全螢幕跳出來")
+        await pg.wait_for_timeout(900)
+        await r.shot(f"週年照片・{k}")
+        await pg.evaluate("document.querySelector('#cgView [data-close]')?.click()")
+        await pg.wait_for_timeout(650)
+    await pg.evaluate("()=>{ delete S.cgEx.g_name1; S.day=%s }" % (day % "2018,2,1"))
+    await pg.wait_for_timeout(2700)
+    r.bad_if(await pg.evaluate("S.cgEx.g_name1==null||!!document.querySelector('#cgView')"), "過了很久的舊存檔應該安靜收進團名一週年的照片")
     r.notes.append(f"會動的照片 {seen} 張,7 種各開一張都有播")
 
 async def g_todo(r):
