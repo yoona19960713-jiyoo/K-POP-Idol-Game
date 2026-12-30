@@ -25,6 +25,8 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   時間      連續過 3 天(每個時段),途中跳出的視窗都關得掉
   宣傳期    試玩存檔跳到「宣傳期第 2 週」→ 待機室打一場歌 → 看結果 → 結束試玩回到正式存檔
   榜單      出道後手機主畫面最下面變成名次 → 榜單三頁(音源、專輯、MV)、新聞與粉絲站的句子、獎盃牆的紀錄、企劃室的同期對手
+  好感計算  說重話不加好感、同一天重複同一種互動遞減、短句的好感重開還在、擬真模式不跳數字、演唱會第幾場、〈LETTER〉數拍(2026-12-29)
+  一週支線  五個人的一週支線(分兩項):兩條路線各走一次、中途離開、錯過第 7 天、登台後、一次只走一條(2026-12-29)
   平衡      每場打歌漲多少粉絲、年末頒獎的門檻(growth.js 的 BALANCE)
   出道日    試玩存檔跳到出道日:出道、宣傳期開始,地圖與手機,一路過時段到晚上
   年末頒獎  跳到 2017/12/1 再過一天:大賞門檻剛好過時拿 4 個獎、頒獎卡片的版面
@@ -376,7 +378,7 @@ async def g_visit(r):
         if await pg.evaluate("!!document.querySelector('#visit.on')"):
             await pg.evaluate("try{ D=null }catch(e){}; try{ leave() }catch(e){}")
             await pg.wait_for_timeout(500)
-        await pg.evaluate("document.querySelectorAll('#evOk').forEach(b=>b.click()); document.querySelector('#cgView')?.remove(); document.querySelector('#chooser')?.classList.remove('on'); for(const k of [...pausers]) setPause(k,false)")
+        await pg.evaluate("document.querySelectorAll('#evOk').forEach(b=>b.click()); document.querySelectorAll('#fcOk').forEach(b=>b.click()); document.querySelector('#cgView')?.remove(); document.querySelector('#chooser')?.classList.remove('on'); for(const k of [...pausers]) setPause(k,false)")
         await pg.wait_for_timeout(300)
         done += 1
     r.notes.append(f"走了 {done} 個地點")
@@ -521,7 +523,7 @@ async def g_menu(r):
     r.bad_if("drawer" in await r.pausers(), "成員抽屜關不掉")
 
 
-PASS_SLOTS = """async(n)=>{ const seen={}; const close=()=>{ document.querySelector('#cgView')?.remove(); document.querySelectorAll('#evOk').forEach(b=>b.click());
+PASS_SLOTS = """async(n)=>{ const seen={}; const close=()=>{ document.querySelector('#cgView')?.remove(); document.querySelectorAll('#evOk').forEach(b=>b.click()); document.querySelectorAll('#fcOk').forEach(b=>b.click());
     for(let q=0;q<4;q++){ const bs=[...document.querySelectorAll('#stage button, dialog[open] button')].filter(b=>b.offsetParent&&/^(繼續|關閉|知道了|好|確定|收下|離開|略過|下一步|返回|稍後|之後再說|看完了|OK|開始|進入)/.test((b.textContent||'').trim()));
       const ov=bs.filter(b=>b.closest('.evbox,.bigcard,.news,.chbox,.cgb,.tv-res,.card,.bigev,.eventcard,.ovl,.modal,.sheet,.debut,.notice,dialog')); if(!ov.length) break; ov[0].click() }
     document.querySelectorAll('dialog[open]').forEach(d=>d.close()); document.querySelectorAll('.cine').forEach(e=>e.remove()); for(const k of [...pausers]) seen[k]=(seen[k]||0)+1; pausers.clear() };
@@ -613,6 +615,7 @@ async def g_promo(r):
         raise Fail("按「確認上台」以後沒有出現上台前確認")
     await pg.wait_for_timeout(500)
     await r.audit("上台前確認")
+    await pg.evaluate("S.hype=20; S.hypeCoach=8; addBond(M.map(m=>m.id),30)")   # 計分板的來源說明要兩項都寫得出來
     await pg.evaluate("document.querySelector('[data-vw=hl]')?.click(); document.querySelector('#cfGo').click()")
     try:
         await pg.wait_for_selector("#spv.bc:not(.loading)", timeout=20000)
@@ -635,6 +638,16 @@ async def g_promo(r):
     bars = await pg.evaluate("document.querySelector('#tvRank').innerText")
     for k in ["音源", "實體銷量", "播放", "社群熱度", "舞台評價"]:
         r.bad_if(k not in bars, f"一位發表少了「{k}」這一項")
+    await pg.evaluate("document.querySelector('#rkOk')?.click()")
+    await pg.wait_for_timeout(900)
+    g = await pg.evaluate("(()=>{ const el=document.querySelector('#tvRes'), t=el?.innerText||''; return {win:/一位!/.test(t), gap:el?.querySelector('.tgap')?.innerText||''} })()")
+    r.bad_if(not g["win"] and not ("差最多的是" in g["gap"] and "看的是" in g["gap"]), f"沒拿到一位時,結果要寫輸最多的是哪一項、那一項靠什麼 {g}")
+    r.bad_if(g["win"] and g["gap"], f"拿到一位時不該寫輸最多的一項 {g}")
+    src = await pg.evaluate("[document.querySelector('#tvRes .tsrc')?.innerText||'',S.hype,S.hypeCoach]")
+    r.bad_if("陪她們練習累積的話題,讓總分多了" not in src[0] or "五個人的默契,讓舞台評價多了" not in src[0] or src[1:] != [0, 0], f"出道前累積的話題度沒有帶進打歌,或計分板沒有寫出陪練習和默契帶來的分數 {src}")
+    await r.audit("打歌結果", "#tvRes")
+    await pg.evaluate("document.querySelector('#tvRes .tsrc')?.scrollIntoView({block:'center'})")
+    await r.shot("計分板的來源說明")
     for _ in range(10):
         await pg.evaluate("(document.querySelector('#rkOk')||document.querySelector('#tvNext')||[...document.querySelectorAll('#stageFac button')].find(b=>b.offsetParent&&/^(繼續|知道了|好|收下)/.test(b.textContent.trim()))||document.querySelector('#tvClose'))?.click()")
         await pg.wait_for_timeout(700)
@@ -644,7 +657,7 @@ async def g_promo(r):
     aft = await pg.evaluate("({min:Math.round(S.min),shown:S.pday?.shown,res:!!S.pday?.res})")
     r.bad_if(abs(aft["min"] - (live["live"] + 75)) > 3 or not aft["shown"] or not aft["res"], f"看完轉播以後時間應該是一位發表之後({live['live'] + 75}),今天這場要記下來({aft})")
     r.notes.append("打了一場歌")
-    await pg.evaluate("document.querySelectorAll('#evOk').forEach(b=>b.click()); document.querySelector('#cgView')?.remove()")
+    await pg.evaluate("document.querySelectorAll('#evOk').forEach(b=>b.click()); document.querySelectorAll('#fcOk').forEach(b=>b.click()); document.querySelector('#cgView')?.remove()")
     await pg.wait_for_timeout(400)
     # 結束試玩,回到正式存檔
     try:
@@ -759,6 +772,104 @@ async def g_bootorder(r):
     n = await pg.evaluate("window.__gi")
     r.bad_if(n != 1, f"growth.js 晚到的時候,養成的初始化跑了 {n} 次(應該 1 次):開機沒有等所有程式檔載入完")
     r.bad_if(not await pg.evaluate("typeof window.fmtGameDay==='function'&&typeof window.chartSync==='function'"), "開機完成時還有程式檔沒載入")
+
+
+async def g_goals(r):
+    """年度目標(2026-12-30):十個目標和 48 句文字 → 什麼時候可以選(出道宣傳期結束後、第二年起 1/13、頒獎典禮前)→ 已經做到的和今年不可能的不出現 →
+    早上跳卡片、之後再說、從手機補選 → 十個目標各自的算法 → 7/1 以前換一次 → 年中藝瑟報進度 → 頒獎卡之後回顧、做到才加、沒做到不扣、三個都做到記進大廳紀錄。"""
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("""()=>{ RD.speed='instant'; setPause('gl',true); window.__toast=[]; window.toast2=t=>{ __toast.push(String(t)) }; window.__say=[]; const ps=window.phoneSay; window.phoneSay=(k,l)=>{ __say.push([k,l[0][0],l[0][1]]); return ps(k,l) };
+      window.gl={sleep:ms=>new Promise(k=>setTimeout(k,ms)), Y:dateOf(DEBUT_DAY).getFullYear(),
+        base(fans=130,wins=3){ S.debuted=true; S.promo=null; S.promoHist=[{start:DEBUT_DAY,kind:'debut',title:'TEST',release:'',tracks:[],n:1,settled:true}]; S.comeback=null; S.season=null; S.sick=null; S.solo=null; S.fanc=null; S.aft=null; S.cbt=null; S.goals=null; S.concerts=[]; S.hype=0;
+          S.stats={...(S.stats||{}),fans,wins,winsByYear:{[this.Y]:wins},firstWin:true,awards:[],rec:[]}; S.mile=Object.fromEntries(Object.keys(DAILY.MILESTONES).map(k=>[k,0])); for(const k of Object.keys(S.bond||{})) S.bond[k]=50;
+          S.day=DEBUT_DAY+28; S.min=540; S.slot=1; assign() },
+        pick(ks){ S.goals={[dateOf(S.day).getFullYear()]:{asked:S.day,pick:GOALS.KEYS.filter(k=>ks.includes(k)),day:S.day,fans0:S.stats.fans,solo:{}}} },
+        async cards(){ const out=[]; for(let i=0;i<40;i++){ const c=document.querySelector('.bigev:not(.out)'); if(c){ out.push({t:c.querySelector('h2').textContent,n:c.querySelectorAll('.evl').length,who:[...c.querySelectorAll('.evl b')].map(b=>b.textContent).join(''),st:[...c.querySelectorAll('.evstats b')].map(b=>b.textContent).join('|')}); c.querySelector('.cardOk').click(); await this.sleep(1100); i=0 } else if(out.length&&i>6) break; await this.sleep(150) } return out } } }""")
+    # 內容
+    o = await pg.evaluate("""()=>{ const A=GOALS, ids=M.map(m=>m.id), bad=[], ban=/頭髮|瀏海|馬尾|外套|圍巾|帽子|眼鏡|下雪|下雨|製作人|經紀人|您|妳/, per={};
+      for(const k of A.KEYS){ const g=A.G[k]; per[g.who]=(per[g.who]||0)+1; const p={left:3};
+        const L=[A.PICK[k],[g.who,...A.OK[k]],[g.who,...A.MISS[k](p)]]; if(A.PICK[k][0]!==g.who) bad.push(k+' 說話的人');
+        for(const l of L){ if(!ids.includes(l[0])||!l[1]||l[1].length>60||ban.test(l[1])||/undefined|NaN/.test(l[1])||!EXPR.includes(l[2])) bad.push(k+' '+l[1]) }
+        if(!g.n||!g.sn||!g.how||![1,2,3].includes(g.lv)) bad.push(k+' 欄位') }
+      for(const id of ids){ const c=A.CLOSE[id]; if(!c||c.length!==2||c.some(l=>!l[0]||ban.test(l[0])||!EXPR.includes(l[1]))) bad.push('收尾 '+id) }
+      if(A.ALL3.length!==5||A.ALL3.map(l=>l[0]).join()!==ids.join()||A.ALL3.some(l=>ban.test(l[1])||!EXPR.includes(l[2]))) bad.push('三個都做到');
+      const hr=[A.PICK.arena[1],A.PICK.solo5[1],A.OK.arena[0],A.OK.solo5[0],A.MISS.arena()[0],A.MISS.solo5()[0],...A.CLOSE.hr.map(l=>l[0]),A.ALL3[4][1]].join('');
+      if(/請|謝謝您|可以嗎\\?$/.test(hr)) bad.push('河嵐半語');
+      for(const t of [A.MID([],'x'),A.MID(['a'],'x'),A.MID(['a','b','c'],'')]) if(!/^代表/.test(t)||ban.test(t)) bad.push('年中報告');
+      return {n:A.KEYS.length,per,bad} }""")
+    r.bad_if(o != {"n": 10, "per": {"ys": 2, "tr": 2, "hy": 2, "he": 2, "hr": 2}, "bad": []}, f"年度目標的內容不對 {o}")
+    # 什麼時候可以選
+    o = await pg.evaluate("""()=>{ const A=GOALS, Y=gl.Y, out={}; gl.base(); const at=d=>{ S.day=d; return A.canPick() };
+      S.debuted=false; out.pre=at(DEBUT_DAY-10); S.debuted=true; out.promo=at(DEBUT_DAY+10); out.first=at(DEBUT_DAY+28); out.nov=at(A.endOf(Y)-1); out.end=at(A.endOf(Y)); out.dec=at(A.endOf(Y)+20);
+      out.jan=at(A.startOf(Y+1)-1); out.y2=at(A.startOf(Y+1)); const d=dateOf(A.startOf(Y+1)), e=dateOf(A.endOf(Y)), m=dateOf(A.midOf(Y)); out.dates=[d.getMonth()+1,d.getDate(),e.getMonth()+1,e.getDate(),m.getMonth()+1,m.getDate()].join(); return out }""")
+    r.bad_if(o != {"pre": False, "promo": False, "first": True, "nov": True, "end": False, "dec": False, "jan": False, "y2": True, "dates": "1,13,12,2,7,1"}, f"可以選年度目標的日子不對 {o}")
+    # 哪些會出現在卡片上(出道那一年沒有演唱會;第二年起才有演唱會的兩個目標)
+    o = await pg.evaluate("""()=>{ const A=GOALS, Y=gl.Y, out={}; gl.base(60,3); out.low=A.avail(Y).join(); gl.base(300,5); out.high=A.avail(Y).join(); S.day=A.endOf(Y)-50; out.late=A.avail(Y).includes('cb2');
+      gl.base(130,3); for(const k of Object.keys(S.bond)) S.bond[k]=90; out.done=A.avail(Y).join();
+      const y2=(f,cs)=>{ gl.base(f,3); S.concertNext=null; S.concerts=cs||[]; S.day=A.startOf(Y+1); return A.avail(Y+1).filter(k=>['concertA','arena'].includes(k)).join() };
+      out.y2=y2(130); out.y2low=y2(60); out.y2had=y2(130,[{day:DEBUT_DAY+400-30,venue:'arena',title:'x'}]); S.day=A.endOf(Y+1)-30; out.y2late=A.avail(Y+1).includes('concertA'); return out }""")
+    r.bad_if(o != {"low": "bonsang,best,crown3,fans100,cb2,solo5,bond80", "high": "best,daesang,crown3,fans100,cb2,solo5,bond80", "late": False, "done": "bonsang,best,crown3,fans100,cb2,solo5",
+                   "y2": "concertA,arena", "y2low": "concertA", "y2had": "concertA", "y2late": False}, f"卡片上出現的目標不對 {o}")
+    # 早上跳卡片 → 之後再說 → 隔天不再跳 → 手機補選
+    o = await pg.evaluate("""async()=>{ const out={}; gl.base(); timelineOnDayStart(); await gl.sleep(1600); const c=document.querySelector('.evbox.glbox'); out.card=!!c; out.opts=c?c.querySelectorAll('[data-gk]').length:0; out.okOff=c?c.querySelector('#glOk').disabled:null;
+      c?.querySelector('#glLater').click(); await gl.sleep(100); out.gone=!document.querySelector('.evbox.glbox'); out.asked=S.goals?.[gl.Y]?.asked===S.day&&!S.goals[gl.Y].pick;
+      S.day++; timelineOnDayStart(); await gl.sleep(1600); out.again=!!document.querySelector('.evbox.glbox');
+      const h=goalsPhone(); out.phone=/data-goal-open/.test(h)&&/還沒選/.test(h); goalsOpen(); await gl.sleep(100); const d=document.querySelector('.evbox.glbox');
+      for(const k of ['bonsang','cb2','bond80','best']) d.querySelector(`[data-gk=${k}]`).click(); out.max=d.querySelectorAll('.fc-opt.on').length; out.say=!!d.querySelector('.gl-say .pface');
+      d.querySelector('#glOk').click(); await gl.sleep(100); const g=S.goals[gl.Y]; out.pick=(g.pick||[]).join(); out.day=g.day===S.day&&g.fans0===130; out.closed=!document.querySelector('.evbox.glbox');
+      const h2=goalsPhone(); out.rows=(h2.match(/class="ptd/g)||[]).length; out.swapBtn=/換目標/.test(h2); S.day++; timelineOnDayStart(); await gl.sleep(1600); out.after=!!document.querySelector('.evbox.glbox'); return out }""")
+    r.bad_if(o != {"card": True, "opts": 7, "okOff": True, "gone": True, "asked": True, "again": False, "phone": True, "max": 3, "say": True, "pick": "bonsang,cb2,bond80", "day": True, "closed": True, "rows": 3, "swapBtn": True, "after": False}, f"選年度目標的卡片不對 {o}")
+    # 第二年 1/13:週年的卡片先演,關掉以後才跳選目標
+    o = await pg.evaluate("""async()=>{ const A=GOALS, Y=gl.Y, out={}; gl.base(); S.day=A.startOf(Y+1); showCard({tag:'T',title:'先演的卡片',lead:''}); await gl.sleep(100); A.tick(); await gl.sleep(2600); out.wait=!document.querySelector('.evbox.glbox');
+      document.querySelector('.bigev:not(.out) .cardOk').click(); await gl.sleep(1600); const c=document.querySelector('.evbox.glbox'); out.card=!!c; c?.querySelector('#glLater').click(); out.asked=!!S.goals?.[Y+1]?.asked; return out }""")
+    r.bad_if(o != {"wait": True, "card": True, "asked": True}, f"第二年的選目標卡片不對 {o}")
+    # 十個目標各自的算法
+    o = await pg.evaluate("""()=>{ const A=GOALS, Y=gl.Y, out={}; gl.base(300,3); S.day=DEBUT_DAY+40; gl.pick(A.KEYS); S.goals[Y].pick=[...A.KEYS]; const g=S.goals[Y], ok=()=>A.KEYS.filter(k=>A.prog(k,g,Y).ok).join();
+      out.none=ok(); S.day+=100;
+      S.stats.winsByYear[Y]=5; out.w5=ok(); S.stats.winsByYear[Y]=12; out.w12=ok(); S.stats.winsByYear[Y]=30; out.w30=ok(); S.stats.fans=420; out.f420=ok(); S.stats.winsByYear[Y]=0;
+      S.stats.rec=[{k:'crown3',day:g.day-5}]; out.oldCrown=ok(); S.stats.rec.push({k:'crown3',day:S.day}); out.crown=ok(); S.stats.rec=[];
+      S.stats.fans=399; out.f99=ok(); S.stats.fans=400; out.f100=ok(); S.stats.fans=300;
+      S.promoHist.push({start:S.day-10,n:2}); out.cb1=ok(); S.promoHist.push({start:S.day,n:3}); out.cb2=ok(); S.promoHist.length=1;
+      S.concerts=[{day:S.day,venue:'hall',grade:'B'}]; out.cB=ok()+'/'+A.prog('concertA',g,Y).txt; S.concerts=[{day:S.day,venue:'hall'}]; out.cFirst=ok(); S.concerts=[{day:S.day,venue:'hall',grade:'A'}]; out.cA=ok(); S.concerts=[{day:S.day,venue:'arena',grade:'B'}]; out.arena=ok(); S.concerts=[{day:S.day-400,venue:'dome',grade:'S'}]; out.lastYear=ok(); S.concerts=[];
+      const J=SOLO.JOB, key=id=>Object.keys(J).find(k=>J[k].id===id), ids=M.map(m=>m.id); S.solo={...SOLO.X(),mem:ids.slice(0,3).map(id=>({k:key(id),day:S.day})),past:{[key(ids[3])]:{c:1,day:S.day}}}; out.s4=ok()+'/'+A.prog('solo5',g,Y).txt;
+      S.solo.past[key(ids[4])]={c:1,day:S.day-400}; out.sOld=ok(); S.solo.past[key(ids[4])]={c:1,day:S.day}; out.s5=ok(); GOALS.tick(); S.solo=null; out.kept=ok();   // 每天早上記下來,紀錄被擠掉也還算
+      g.solo={}; for(const k of Object.keys(S.bond)) S.bond[k]=80; out.bond=ok(); S.bond[Object.keys(S.bond)[0]]=79; out.bond9=ok()+'/'+A.prog('bond80',g,Y).txt; return out }""")
+    want = {"none": "", "w5": "bonsang", "w12": "bonsang,best", "w30": "bonsang,best", "f420": "bonsang,best,daesang,fans100", "oldCrown": "fans100", "crown": "crown3,fans100", "f99": "", "f100": "fans100",
+            "cb1": "", "cb2": "cb2", "cB": "/今年最好的評價是 B", "cFirst": "", "cA": "concertA", "arena": "arena", "lastYear": "", "s4": "/4/5 人・還沒有:河嵐", "sOld": "", "s5": "solo5", "kept": "solo5", "bond": "bond80", "bond9": "/9/10 組"}
+    r.bad_if(o != want, f"年度目標的算法不對 {o}")
+    # 換目標:7/1 以前一次
+    o = await pg.evaluate("""async()=>{ const A=GOALS, Y=gl.Y, out={}; gl.base(); gl.pick(['bonsang','cb2','bond80']); out.can=A.canSwap(); goalsOpen(); await gl.sleep(100); let d=document.querySelector('.evbox.glbox'); out.pre=d.querySelectorAll('.fc-opt.on').length;
+      d.querySelector('#glLater').click(); await gl.sleep(50); out.keep=A.canSwap()&&S.goals[Y].pick.join()==='bonsang,cb2,bond80';
+      goalsOpen(); await gl.sleep(100); d=document.querySelector('.evbox.glbox'); d.querySelector('[data-gk=bond80]').click(); d.querySelector('[data-gk=solo5]').click(); d.querySelector('#glOk').click(); await gl.sleep(50);
+      out.pick=S.goals[Y].pick.join(); out.once=A.canSwap(); out.open2=goalsOpen(); out.btn=/換目標/.test(goalsPhone()); out.day=S.goals[Y].day===DEBUT_DAY+28;
+      gl.base(); gl.pick(['bonsang','cb2','bond80']); S.day=A.midOf(Y); out.late=A.canSwap(); return out }""")
+    r.bad_if(o != {"can": True, "pre": 3, "keep": True, "pick": "bonsang,cb2,solo5", "once": False, "open2": False, "btn": False, "day": True, "late": False}, f"換年度目標不對 {o}")
+    # 年中報告
+    o = await pg.evaluate("""()=>{ const A=GOALS, Y=gl.Y, out={}; gl.base(130,6); gl.pick(['bonsang','cb2','bond80']); __say.length=0; S.day=A.midOf(Y)-1; A.tick(); out.before=__say.length; S.day++; A.tick(); out.n=__say.length; out.who=__say[0]?.slice(0,2).join();
+      out.txt=/「年度本賞」已經打勾了/.test(__say[0]?.[2]||'')&&/「回歸兩次」發行 0\\/2 次/.test(__say[0][2])&&/「默契 80」0\\/10 組/.test(__say[0][2]); S.day++; A.tick(); out.once=__say.length; return out }""")
+    r.bad_if(o != {"before": 0, "n": 1, "who": "group,ys", "txt": True, "once": 1}, f"年中的進度報告不對 {o}")
+    # 回顧:做到才加、沒做到不扣
+    o = await pg.evaluate("""async()=>{ const A=GOALS, Y=gl.Y, out={}; const snap=()=>JSON.stringify([M.map(m=>[S.m[m.id].mood,S.m[m.id].xp]),S.hype,S.stats.fans,S.skill,S.bond]);
+      const prep=(wins,ks)=>{ gl.base(130,wins); gl.pick(ks); S.day=A.endOf(Y); for(const m of M){ S.m[m.id].mood=50; S.m[m.id].xp=6000 } };
+      prep(0,['bonsang','cb2','bond80']); let a=snap(); out.r0=A.review(Y); out.same=snap()===a; let c=await gl.cards(); out.c0=c.map(x=>x.t+'/'+x.n+'/'+x.st).join(';'); out.who0=c[0]?.who; out.again=A.review(Y);
+      prep(6,['bonsang','cb2','bond80']); A.review(Y); out.one=JSON.stringify([M.map(m=>S.m[m.id].mood),M.map(m=>S.m[m.id].xp),S.hype]); c=await gl.cards(); out.c1=c.map(x=>x.t+'/'+x.n+'/'+x.st).join(';'); out.rec1=S.stats.rec.length;
+      out.phone=/做到 1 個/.test(goalsPhone())&&/✓ 拿到年度本賞/.test(goalsPhone());
+      prep(6,['bonsang','cb2','bond80']); S.promoHist.push({start:S.day-90,n:2},{start:S.day-40,n:3}); for(const k of Object.keys(S.bond)) S.bond[k]=85; for(const m of M) S.m[m.id].mood=95; A.review(Y);
+      out.all=JSON.stringify([M.map(m=>S.m[m.id].mood),M.map(m=>S.m[m.id].xp),S.hype]); c=await gl.cards(); out.c3=c.map(x=>x.t+'/'+x.n).join(';'); out.rec3=S.stats.rec.map(x=>x.k+x.y).join(); out.wall=(recordsList()||[]).some(x=>x.k==='goal3');
+      gl.base(130,6); S.day=A.endOf(Y); out.noPick=A.review(Y); c=await gl.cards(); out.cNo=c.length;
+      prep(6,['bonsang','cb2','bond80']); yearAwards(Y); c=await gl.cards(); out.order=c.map(x=>x.t).join(';'); out.rev=S.goals[Y].rev===S.day; return out }""")
+    want = {"r0": True, "same": True, "c0": "今年的目標/5/差 5 次|差 2 次|差 10 組", "who0": "藝瑟泰梨日和夏恩河嵐", "again": False,
+            "one": "[[60,60,60,60,60],[6030,6030,6030,6030,6030],2]", "c1": "今年的目標,做到了 1 個/5/做到了|差 2 次|差 10 組", "rec1": 0, "phone": True,
+            "all": "[[100,100,100,100,100],[6090,6090,6090,6090,6090],6]", "c3": "今年的目標,全部做到了/5;三個都打勾了/5", "rec3": "goal32017", "wall": True, "noPick": False, "cNo": 0, "rev": True}
+    order = o.pop("order", "")
+    r.bad_if(o != want, f"年度目標的回顧不對 {o}")
+    r.bad_if(not order.endswith("今年的目標,做到了 1 個") or order.count(";") != 1, f"回顧卡要排在頒獎卡之後 {order}")
+    # 版面:卡片不超出畫面、選項的字不超出框
+    o = await pg.evaluate("""async()=>{ gl.base(300,3); S.concertNext=null; S.day=GOALS.startOf(gl.Y+1); goalsOpen(); await gl.sleep(200); const st=document.querySelector('#stage').getBoundingClientRect(), c=document.querySelector('.evcard.gl'), b=c.getBoundingClientRect();
+      const over=[...c.querySelectorAll('.fc-opt')].filter(x=>x.scrollWidth>x.clientWidth+1||x.scrollHeight>x.clientHeight+1).length; const fit=b.left>=st.left-1&&b.right<=st.right+1&&b.top>=st.top-1&&b.bottom<=st.bottom+1&&c.scrollWidth<=c.clientWidth+1;
+      c.scrollTop=9999; await gl.sleep(50); const k=c.querySelector('#glOk').getBoundingClientRect(); const okIn=k.bottom<=b.bottom+1&&k.right<=b.right+1; c.querySelector('#glLater').click(); return {over,fit,okIn,n:c.querySelectorAll('.fc-opt').length} }""")
+    r.bad_if(o != {"over": 0, "fit": True, "okIn": True, "n": 10}, f"選目標的卡片版面不對 {o}")
+    r.notes.append("十個目標、選、換、年中報告、回顧都對")
 
 
 async def g_balance(r):
@@ -1017,7 +1128,7 @@ async def g_awards(r):
     got = await pg.evaluate("(S.stats.awards||[]).map(a=>(a.got||[]).length)")
     r.bad_if(not got or got[-1] != 4, f"一位和粉絲都過大賞門檻應該拿 4 個獎,現在是 {got}")
     await r.audit("頒獎卡片")
-    await pg.evaluate(_CLEAN + "; document.querySelectorAll('#evOk,.cardOk').forEach(b=>b.click())")
+    await pg.evaluate(_CLEAN + "; document.querySelectorAll('#evOk,.cardOk').forEach(b=>b.click()); document.querySelectorAll('#fcOk').forEach(b=>b.click())")
     await pg.wait_for_timeout(500)
     await _leave(r)
 
@@ -1813,6 +1924,10 @@ async def g_simfix(r):
     r.bad_if("我們站上舞台了" not in await pg.evaluate("document.querySelector('.bigev').innerText"), "內容庫有出道的劇本,出道卡片卻沒有演")
     await r.audit("出道卡片", ".bigev")
     await pg.evaluate("document.querySelector('#bigOk').click()"); await pg.wait_for_timeout(1200)
+    t = await pg.evaluate("document.querySelector('.bigev:not(.out) .bigcard')?.innerText||''")   # 2026-12-29:出道卡片之後接「這一年」的回顧
+    r.bad_if("這一年" not in t or "全團默契" not in t, f"出道卡片之後沒有接這一年的回顧「{t[:60]}」")
+    await r.audit("這一年的回顧", ".bigev:not(.out)")
+    await pg.evaluate("document.querySelector('.bigev:not(.out) .cardOk').click()"); await pg.wait_for_timeout(1200)
     r.bad_if(await pg.evaluate("S.mile.debut_day") is None, "出道日演完沒有記下來")
     r.bad_if(await pg.evaluate("(()=>{ delete S.mile.debut_day; S.cgEx=S.cgEx||{}; S.cgEx.g_debut=S.day; mileTick(); return !!document.querySelector('.cine') })()"), "已經看過出道的舊存檔又播一次")
     r.notes.append("出道過場、事件挑選、房間描寫、不在場卡片都對")
@@ -2063,7 +2178,7 @@ async def g_solo(r):
     # 只做一天的:外出、跟去、紀念畫面、說說話
     d1 = o["j"][0][1]; await pg.evaluate(go, [d1, 700]); a = await pg.evaluate("S.where.hr")
     await pg.evaluate(go, [d1, 830]); b = await pg.evaluate("({w:S.where.hr,o:M.filter(m=>m.id!=='hr'&&S.where[m.id].startsWith('外出')).length,it:promoItin()?.rows[0]?.btn?.t,wk:promoWeekText(S.day)?.html||''})")
-    r.bad_if(a.startswith("外出") or not b["w"].startswith("外出") or b["o"] or b["it"] != "跟去" or "河嵐" not in b["wk"], f"錄音那天的行程不對 {a} {b}")
+    r.bad_if(a == b["w"] or not b["w"].startswith("外出") or b["o"] or b["it"] != "跟去" or "河嵐" not in b["wk"], f"錄音那天的行程不對 {a} {b}")
     await pg.evaluate("openPhone()"); await pg.wait_for_timeout(200); await pg.evaluate("document.querySelector('[data-app=sched]').click()"); await pg.wait_for_timeout(200); await r.audit("行程裡的個人活動", "#phone")
     m0 = await pg.evaluate("S.m.hr.mood=50"); await pg.evaluate("document.querySelector('[data-promo-go^=solo]').click()"); await pg.wait_for_timeout(500)
     r.bad_if(not await pg.evaluate("!!V&&V.present.join()==='hr'"), "跟去錄音沒有演"); await r.audit("跟去錄音", "#visit"); await pg.evaluate(_STEP, 0)
@@ -2216,6 +2331,327 @@ async def g_pausetap(r):
     r.notes.append("點畫面、Auto、換對話都只往下一次")
 
 
+async def g_gain(r):
+    """好感怎麼算(2026-12-29,外部覆核):說重話不會加好感、同一天重複同一種互動遞減、短句加的好感重開還在、擬真模式不跳數字、演唱會後台分第一場和之後、〈LETTER〉數拍的時間"""
+    await r.boot(); await r.start(); pg = r.pg
+    out = await pg.evaluate("""(async()=>{ const sleep=ms=>new Promise(k=>setTimeout(k,ms)), o={}, snap=()=>JSON.stringify([S.m,S.gainN]), IDS=M.map(m=>m.id);
+      setPause('gn',true); S.day=20;
+      o.neg=IDS.flatMap(id=>['安慰','鼓勵','嚴厲','開玩笑','轉移話題','陪著','出手幫忙'].flatMap(s=>[-2,-1,0].map(g=>gainFromChoice(id,{s,g}).xp))).filter(x=>x!==0).length;
+      o.pos=[gainFromChoice('ys',{s:'陪著',g:1}).xp,gainFromChoice('hr',{s:'安慰',g:2}).xp,gainFromChoice('tr',{s:'陪著',g:1}).xp];
+      const seq=async(id,ca,n)=>{ const a=[]; for(let i=0;i<n;i++){ const x=S.m[id].xp; if(!document.querySelector('#meet')){ await meetOpen(id,S.where[id]); await sleep(120) } document.querySelector('#meet [data-mt=casual]').click(); document.querySelector(`#meet [data-ca=${ca}]`).click();
+          for(let k=0;k<30&&S.m[id].xp===x&&!document.querySelector('#meet .mt-opts');k++){ document.querySelector('#meet .mt-pan').click(); await sleep(30) } o.chips=(o.chips||'')+[...document.querySelectorAll('.mt-chip')].map(c=>c.textContent).join(); await sleep(420); a.push(S.m[id].xp-x) } return a };
+      o.drink=await seq('ys','drink',4); o.notice=await seq('ys','notice',1); o.other=[sameDay('tr','drink')];
+      S.gainN=JSON.parse(JSON.stringify(S.gainN)); o.reload=sameDay('ys','drink'); S.day=21; o.nextday=sameDay('ys','drink'); S.day=20;
+      const xb=S.m.hr.xp; applyGain('hr',{s:'陪著',g:1,mul:.3},()=>{}); o.part=S.m.hr.xp-xb;
+      document.querySelector('#meet .mt-x')?.click(); await sleep(700);
+      // 短句:加的是 xp,trust 和 xp 對得上
+      const x0=S.m.he.xp, keep=Object.keys(SCRIPTS).length; visitScene('practice',{sn:{code:'gn1',type:'promo',who:['he'],member:'he',nodes:{start:{L:[['he','甲。']],C:[]}}},who:['he'],n:'測',sub:'',done:()=>{}}); await sleep(80);
+      const old=Object.assign({},SCRIPTS); for(const k in SCRIPTS) delete SCRIPTS[k]; D=null; talk('he'); await sleep(60); o.small=[S.m.he.xp-x0>0, D?.sn?.demoLine===true||keep===0]; const tr=S.m.he.trust; Object.assign(SCRIPTS,old);
+      o.trust=tr===Math.round(S.m.he.xp<1000?S.m.he.xp/40:25+(S.m.he.xp-1000)/152); D=null;
+      document.querySelector('#fx').innerHTML=''; fx('ys','壓力 −12'); fx('ys','好感 +3'); fx('ys','唱功 ↑'); o.real=document.querySelector('#fx').textContent;
+      const evs=[]; for(const [n,nx] of [[0,{first:true}],[1,null],[1,{first:false}],[2,null]]){ S.concerts=Array.from({length:n},()=>({day:1})); S.concertNext=nx; SCRIPTS.gnA={code:'gnA',type:'event',ev:'concert_backstage',req:'first_concert',who:['ys'],nodes:{start:{L:[['ys','一']],C:[]}}}; SCRIPTS.gnB={...SCRIPTS.gnA,code:'gnB',req:'again_concert'}; evs.push(eventSnip('concert_backstage',null)?.code) } delete SCRIPTS.gnA; delete SCRIPTS.gnB; S.concerts=[]; S.concertNext=null; o.nth=evs;
+      const y=(await (await fetch('assets/song/list.json')).json()).tmvdsymiw1.sync; o.letter=+(y.downbeat+((y.sections[8].bar-1)*4+y.lines[8][5])*60/y.bpm).toFixed(1); setPause('gn',false); return o })()""")
+    want = {"neg": 0, "pos": [17, 16, 8], "drink": [17, 5, 0, 0], "notice": [17], "other": [1], "reload": 0, "nextday": 1, "part": 2, "small": [True, True], "trust": True, "nth": ["gnA", "gnA", "gnB", "gnB"], "letter": 193}
+    r.bad_if(any(out.get(k) != v for k, v in want.items()), "好感或場次算錯 " + str({k: (out.get(k), v) for k, v in want.items() if out.get(k) != v}))
+    r.bad_if("好感" in out["chips"], "擬真模式的互動面板還是跳好感數字")
+    r.bad_if("12" in out["real"] or "+3" in out["real"] or "唱功" not in out["real"], f"擬真模式飄出來的字不對:{out['real']}")
+    r.notes.append(f"遞飲料連四次 {out['drink']};〈LETTER〉數拍 {out['letter']} 秒")
+
+
+async def _week_story(r, ids):
+    """一週支線(weekstory.js):兩條路線各走一次(第 1、3、7 天、登台後),中途離開會再來、錯過第 7 天時每週整理寫到、一次只走一條"""
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("""()=>{ RD.speed='instant'; setPause('b3',true); window.showCard=o=>{ window.__card=o };
+      window.b3={sleep:ms=>new Promise(k=>setTimeout(k,ms)),
+        set(id,mate,room){ Object.assign(this,{id,mate,room}) },
+        day(d,k){ S.day=d; S.min=900; S.slot=2; S.sick=null; for(const m of M) S.where[m.id]='living'; S.where[this.id]=this.now=k==='beat'?'practice':k==='stage'?'living':this.room; if(k==='beat') S.where[this.mate]='practice' },
+        ready(){ return recallReady(this.id,this.now)?.code||null },
+        async open(){ visitTalk(this.now,this.id); for(let i=0;i<40&&!D;i++) await this.sleep(50) },
+        async run(pick){ const out=[]; for(let i=0;i<60&&D;i++){ const c=[...document.querySelectorAll('#vopts .choice')]; if(c.length){ c[Math.min(pick,c.length-1)].click() } else { out.push(document.querySelector('#vtext').textContent); document.querySelector('#vbox').click() } await this.sleep(25) } return out.join('|') },
+        async quit(){ D=null; stepStop(); document.querySelector('#leave')?.click(); if(V) backOut(); await this.sleep(700) } } }""")
+    #    成員 (代號, 第幾天起, 房間, 幫忙的隊友, 旗標[兩種幫法, 你陪, 隊友幫, 完成], [兩條路線第 7 天才有的話], [兩條路線登台後才有的話])
+    W = {"he": ("bar3", 3, "practice", "tr", ["heBarThreeBack", "heBarThreeTaeri", "heBarThreeTurn", "heBarThreeBeat", "heBarThreeDone"], ["背對著我那天", "泰梨那四拍"], ["看著我的臉", "敲了四下"]),
+         "ys": ("wk-ys", 54, "practice", "hr", ["ysCountRep", "ysCountHr", "ysCountAgain", "ysCountLoud", "ysCountDone"], ["聽到你在喊", "聽到河嵐在喊"], ["太快的五六七八", "河嵐在後面"]),
+         "hr": ("wk-hr", 117, "vocal", "ys", ["hrSoftDoor", "hrSoftYeseul", "hrSoftStairs", "hrSoftBacks", "hrSoftDone"], ["怎麼沒有敲", "歐尼不在"], ["敲了一下牆壁", "藝瑟歐尼跟我"]),
+         "hy": ("wk-hy", 180, "practice", "he", ["hySayFinger", "hySayHaeun", "hySayOne", "hySayOwn", "hySayDone"], ["手指,今天沒有用", "練習了三十遍"], ["這次是兩根", "夏恩歐尼說"]),
+         "tr": ("wk-tr", 264, "studio", "hy", ["trLineWait", "trLineHiyori", "trLineShown", "trLineAsked", "trLineDone"], ["一次都沒有問", "日和看得懂"], ["先看也沒關係", "日和在旁邊"])}
+    for id_ in ids:
+        pre, frm, room, mate, fl, w7, tv = W[id_]
+        for pick in (0, 1):
+            name, k3 = f"{id_} 路線 {pick + 1}", ("back", "beat")[pick]; d = frm + 5
+            o = await pg.evaluate("""async([id,mate,room,frm,d,pick])=>{ const o={}; b3.set(id,mate,room); S.flags={}; S.flagAt={}; S.memx={}; S.recall=null; S.bar3=null; S.wkStory=null; S.weekly=null; S.debuted=false; S.promo=null;
+              const td=()=>weekStoryTodo()?.t||''; if(id!=='he'){ const m={ys:['he'],hr:['he','ys'],hy:['he','ys','hr'],tr:['he','ys','hr','hy']}[id], f={he:'heBarThree',ys:'ysCount',hr:'hrSoft',hy:'hySay'}, a={he:'Back',ys:'Rep',hr:'Door',hy:'Finger'}; for(const x of m){ S.flags[f[x]+a[x]]=1; S.flagAt[f[x]+a[x]]=0; S.flags[f[x]+'Done']=1; S.flagAt[f[x]+'Done']=8 } }
+              const nm=byId(id).n; b3.day(frm-6,'start'); const t6=td(); b3.day(frm-1,'start'); const t1=td(); b3.day(frm,'start'); o.todo=[t6===''||id==='he',t1.includes('這幾天可以多去看看'+nm),td()===nm+'有話想跟你說']; S.flags={}; S.flagAt={};
+              b3.day(frm-1,'start'); o.early=b3.ready(); b3.day(d,'start'); o.start=b3.ready();
+              const oth=id==='he'?'ysCountRep':'heBarThreeBack', w=id==='he'?'ysCountDone':'heBarThreeDone'; S.flags[oth]=1; S.flagAt[oth]=d-3; o.busy=b3.ready(); S.flags[w]=1; S.flagAt[w]=d-2; o.gap=b3.ready(); S.flagAt[w]=d-7; o.gapOk=b3.ready(); S.flags={}; S.flagAt={};
+              await b3.open(); o.first=D?.sn.code; await b3.sleep(60); await b3.quit(); b3.day(d,'start'); o.again=[b3.ready()]; b3.day(d+1,'start'); o.again.push(b3.ready());
+              await b3.open(); await b3.sleep(60); await b3.run(pick); return o }""", [id_, mate, room, frm, d, pick])
+            c = pre + "-start"
+            r.bad_if(o != {"early": None, "start": c, "busy": None, "gap": None, "gapOk": c, "first": c, "again": [None, c], "todo": [True, True, True]}, f"{name}:開頭那段不對 {o}")
+            await r.audit(f"{name} 第 1 天", "#visit")
+            o = await pg.evaluate("""async([pick,k,d,mate])=>{ const o={}; await b3.quit(); b3.day(d+2,k); o.d1=b3.ready(); b3.day(d+3,k); if(pick){ S.where[mate]='studio'; o.noMate=b3.ready(); S.where[mate]='practice' } o.d3=b3.ready(); o.todo=weekStoryTodo()?.t.includes('後來怎麼樣了'); await b3.open(); await b3.sleep(60); return o }""", [pick, k3, d, mate])
+            r.bad_if(o["d1"] or o.get("noMate") or not o["todo"] or o["d3"] != f"{pre}-{k3}", f"{name}:第 3 天不對 {o}")
+            await r.audit(f"{name} 第 3 天", "#visit")
+            o = await pg.evaluate("""async([pick,d])=>{ const o={}; await b3.run(pick); await b3.quit(); b3.day(d+6,'wrap'); o.d6=b3.ready(); b3.day(d+7,'wrap'); o.d7=b3.ready(); const keep=JSON.stringify([S.recall,S.flags,S.flagAt]);
+              b3.day(d+9,'wrap'); o.wk0=weekStoryWeek(); b3.day(d+10,'wrap'); o.miss=weekStoryWeek(); o.gone=b3.ready(); o.twice=weekStoryWeek(); S.bar3=null; S.wkStory=null; [S.recall,S.flags,S.flagAt]=JSON.parse(keep);   // 錯過的走法看完,倒回來到現場
+              b3.day(d+7,'wrap'); await b3.open(); o.t7=await b3.run(pick); await b3.quit(); o.wk=weekStoryWeek(); o.flags=Object.keys(S.flags).sort(); return o }""", [pick, d])
+            r.bad_if(o["d6"] or o["d7"] != pre + "-wrap" or w7[pick] not in o["t7"] or w7[1 - pick] in o["t7"] or not o["wk"], f"{name}:第 7 天不對 {o}")
+            r.bad_if(o["wk0"] or not o["miss"] or o["miss"] == o["wk"] or o["gone"] or o["twice"], f"{name}:錯過第 7 天時的每週整理不對 {o}")
+            r.bad_if(o["flags"] != sorted([fl[pick], fl[2 + pick], fl[4]]), f"{name}:記住的選擇不對 {o['flags']}")
+            o = await pg.evaluate("""async id=>{ const o={}, R=SONGS_API.R, T=R.tracks.find(x=>x.id===R.title)||R.tracks[0], old=window.promoActive; R.title=T.id; const ls=T.secs.flatMap(s=>s.lines); ls.forEach(l=>l.who=['tr']); window.promoActive=()=>true; S.debuted=true; const pa=R.archive; R.archive=[];
+              const res={win:false,views:10,auto:true,sh:{n:'T'},i:0}, at=()=>!!weekStoryAtTv(id,'after'); b3.day(DEBUT_DAY+1,'stage'); S.promo={start:S.day,title:'x',n:1,shows:0}; onShowResult(res); if(id==='he'){ o.no=at(); const rap=ls.find(l=>l.t==='rap')||ls[0]; rap.t='rap'; rap.who=['tr','he']; onShowResult(res) }
+              o.yes=at(); o.phase=!!weekStoryAtTv(id,'ready'); o.other=M.some(m=>m.id!==id&&weekStoryAtTv(m.id,'after')); o.same=b3.ready();
+              const sn=weekStoryAtTv(id,'after'); b3.day(S.day+1,'stage'); o.home=b3.ready(); o.homeText=JSON.stringify(recallReady(id,'living')?.nodes.start.L[0])!==JSON.stringify(sn.nodes.start.L[0])||id==='hr'; visitScene('tvroom',{sn,who:[id],n:'電視台・待機室',sub:'下台後',bg:'assets/bg/backstage_day.webp',done:()=>{}}); for(let i=0;i<40&&!D;i++) await b3.sleep(50); await b3.sleep(60); window.__pa=[old,pa]; return o }""", id_)
+            r.bad_if(o.pop("no", False) or o != {"yes": True, "phase": False, "other": False, "same": None, "home": pre + "-stage", "homeText": True}, f"{name}:登台後的條件不對 {o}")
+            await r.audit(f"{name} 登台後", "#visit")
+            o = await pg.evaluate("""async([pick,id])=>{ const o={t:await b3.run(pick)}; await b3.quit(); o.after=[!!weekStoryAtTv(id,'after'),b3.ready()]; window.promoActive=__pa[0]; SONGS_API.R.archive=__pa[1]; return o }""", [pick, id_])
+            r.bad_if(tv[pick] not in o["t"] or tv[1 - pick] in o["t"] or o["after"] != [False, None], f"{name}:登台後那段不對 {o}")
+    r.notes.append("、".join(ids) + " 兩條都走完")
+
+
+async def g_tired(r):
+    """累不累(2026-12-30,第二份外部評語):月評晚上、打歌晚上(拿到一位的不算)、壓力高的時候會演「累了」的隨口互動,只換話不扣分;擬真模式不標出回答的做法,關掉才標"""
+    await r.boot(); await r.start(); pg = r.pg
+    o = await pg.evaluate("""async()=>{ const o={}, sleep=ms=>new Promise(k=>setTimeout(k,ms)), ids=M.map(m=>m.id), all=()=>ids.map(id=>tiredNow(id)?1:0).join(''), str=v=>ids.forEach(id=>S.m[id].stress=v);
+      setPause('td',true); S.sick=null; S.promo=null; S.debuted=false; S.comeback=null; S.day=60; while(!evalOn(S.day)) S.day++; str(20);
+      const at=s=>{ S.slot=s; S.min=SLOTS[s].from+5; assign() };
+      at(1); o.noon=all(); at(3); o.eval=all(); S.day++; at(3); o.next=all(); at(1); str(56); o.high=all();
+      str(45); let n=0; for(let d=0;d<200;d++){ S.day++; n+=ids.filter(id=>tiredNow(id)).length } o.mid=n/1000; const a=all(); o.same=a===all();
+      /* 挑隨口互動:累的時候演得到 state:"tired",不累演不到;剛練完的照樣演得到 */
+      const id='tr', mk=(c,state)=>SCRIPTS[c]={code:c,type:'casual',member:id,who:[id],ca:'hello',sl:[],state,w:3,cd:0,nodes:{start:{L:[[id,c,'neutral']],C:[]}}}, old=Object.assign({},SCRIPTS); for(const k in SCRIPTS) delete SCRIPTS[k];
+      mk('td-t','tired'); mk('td-p','after_practice'); at(2); S.where[id]='practice'; const got=()=>{ const s=new Set(); for(let i=0;i<60;i++) { S.seen={}; s.add(meetPick(id,'hello')?.code||'-') } return [...s].sort().join() };
+      str(56); const keep=JSON.stringify(S.m); o.t=got(); o.free=JSON.stringify(S.m)===keep; str(10); o.f=got(); for(const k in SCRIPTS) delete SCRIPTS[k]; Object.assign(SCRIPTS,old);
+      /* 開場的「累了」每人只有一句,兩個星期內不重複 */
+      str(80); let last=null, gap=99, hit=0; for(let d=0;d<60;d++){ S.day++; at(1); const l=lifeOpener('tr',{type:'chat'}); if(l?.k==='tired'){ hit++; if(last!=null) gap=Math.min(gap,S.day-last); last=S.day } } o.op=[hit>=2,gap>=14];
+      /* 宣傳期:打歌那天的晚上,拿到一位就不算 */
+      S.debuted=true; S.promo={start:DEBUT_DAY,kind:'debut',title:'TEST',release:'',tracks:[],n:1,shows:3}; S.day=DEBUT_DAY+8; for(let i=0;i<10&&!promoPhases(S.day);i++) S.day++; str(10); at(3); S.wonDay=null; o.show=all(); S.wonDay=S.day; o.won=all(); S.wonDay=null; S.promo=null; S.debuted=false; S.day=61; at(2);
+      /* 回答旁邊的做法 */
+      const opt=async v=>{ localStorage.setItem('kpopGame.real',v); visitScene('practice',{sn:{code:'td1',type:'promo',who:['he'],member:'he',nodes:{start:{L:[['he','甲。']],C:[{t:'「好。」',s:'陪著',to:'he',g:1,r:[['he','嗯。']]},{t:'「不行。」',s:'嚴厲',to:'he',g:1,r:[['he','喔。']]}]}}},who:['he'],n:'測',sub:'',done:()=>{}});
+        for(let i=0;i<60&&!document.querySelector('#vopts .choice');i++){ document.querySelector('#vbox').click(); await sleep(40) } const x=[...document.querySelectorAll('#vopts .choice')].map(b=>b.textContent).join('|'); D=null; leave(); await sleep(400); return x };
+      o.on=await opt('on'); o.off=await opt('off'); localStorage.removeItem('kpopGame.real'); return o }""")
+    r.bad_if(o["noon"] != "00000" or o["eval"] != "11111" or o["high"] != "11111" or not o["same"] or not 0.1 < o["mid"] < 0.4, f"累不累的條件不對 {o}")
+    r.bad_if(o["t"] != "td-p,td-t" or o["f"] != "td-p" or not o["free"], f"累的時候挑到的隨口互動不對 {o}")
+    r.bad_if(o["op"] != [True, True], f"開場的「累了」太常重複或沒有出現 {o}")
+    r.bad_if(o["show"] != "11111" or o["won"] != "00000", f"打歌那天晚上累不累不對 {o}")
+    r.bad_if(o["on"] != "「好。」|「不行。」" or o["off"] != "「好。」陪著|「不行。」嚴厲", f"回答旁邊的做法標示不對 {o}")
+
+
+async def g_week1(r):
+    """夏恩「第三小節」、藝瑟「自己的那一拍」"""
+    await _week_story(r, ["he", "ys"])
+
+
+async def g_week2(r):
+    """河嵐「小聲的那一句」、日和「有一點累」、泰梨「空著的那一行」"""
+    await _week_story(r, ["hr", "hy", "tr"])
+
+
+async def g_after(r):
+    """挫折的晚上(2026-12-30):結果算得出輸最多的一項 → 打歌當晚客廳的六段(一位、差一點、差很多各兩段)內容檢查 → 回宿舍之後三個人在客廳、走進去演、只留她們、不扣東西 →
+    三天內不再排、同一段三十天不重演、第一個一位那晚不排 → 月評點名(進步最少、連兩個月不點同一人)→ 當晚她一個人留下來、陪完那一項多進步、沒去也不少。"""
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("""()=>{ RD.speed='instant'; setPause('aft',true); window.__toast=[]; window.toast2=t=>{ __toast.push(String(t)) };
+      window.af={sleep:ms=>new Promise(k=>setTimeout(k,ms)),
+        res(win,up,rp,k){ return {win,up,rp,gap:win?null:{k,us:30,rv:80,w:.2},views:100,auto:true,sh:{n:'SHOW PULSE'},i:0} },
+        night(){ const B=blockAt(S.min,S.day); const P=promoPhases(S.day); S.min=(P?.back??1290)+5; S.slot=slotOfMin(S.min); S.sick=null; assign(); return blockAt().b.n },
+        async run(pick){ const out=[]; for(let i=0;i<90&&D;i++){ const c=[...document.querySelectorAll('#vopts .choice')]; if(c.length) c[Math.min(pick,c.length-1)].click(); else { out.push(document.querySelector('#vtext').textContent); document.querySelector('#vbox').click() } await this.sleep(25) } return out.join('|') },
+        async quit(){ D=null; stepStop(); document.querySelector('#leave')?.click(); if(V) backOut(); await this.sleep(600) } } }""")
+    o = await pg.evaluate("""()=>{ const bad=[], A=AFTER, ids=M.map(m=>m.id), ban=/頭髮|瀏海|馬尾|外套|圍巾|帽子|眼鏡|下雪|下雨|製作人|經紀人|您/; let n=0;
+      for(const [ver,L] of Object.entries(A.SHOW)){ if(L.length!==2) bad.push(ver+' 要兩段'); L.forEach((f,i)=>{ n++; for(const k of Object.keys(A.CAT)){ const Ls=f.L(k), Cs=f.C(k), all=[...Ls,...Cs.flatMap(c=>c.r)], txt=[f.sc,...all.map(l=>l[1]),...Cs.map(c=>c.t)].join('|'), w=ver+i+k;
+          if(f.who.length!==3||all.some(l=>l[0]&&!f.who.includes(l[0]))) bad.push(w+' 出現不在場的人'); if(!f.who.every(id=>Ls.some(l=>l[0]===id))) bad.push(w+' 有人沒開口');
+          if(all.some(l=>l[0]&&!EXPR.includes(l[2]))) bad.push(w+' 表情'); if(!/代表/.test(Ls.at(-1)[1])) bad.push(w+' 最後一句要對代表說'); if(Cs.length<2||Cs.some(c=>!f.who.includes(c.to)||!(c.g>0)||!c.r.length||!c.t||!(gainFromChoice(c.to,c).xp>0))) bad.push(w+' 選項(每個都要真的加得到好感)');
+          if(ban.test(txt)||/undefined/.test(txt)) bad.push(w+' 用詞'); if(ver!=='win'&&!txt.includes(A.CAT[k])) bad.push(w+' 沒講到輸最多的那一項'); if(/你/.test(Cs.map(c=>c.t).join(''))) bad.push(w+' 代表要說妳') } }) }
+      for(const id of ids){ const f=A.EV[id]; if(!f){ bad.push(id+' 沒有點名那一段'); continue } for(const sk of ['唱功','舞蹈','表情管理']){ const Ls=f.L(sk), all=[...Ls,...f.C.flatMap(c=>c.r)], txt=[f.sc,...all.map(l=>l[1]),...f.C.map(c=>c.t)].join('|');
+          if(all.some(l=>l[0]&&l[0]!==id)) bad.push(id+' 出現別人'); if(!txt.includes(sk)) bad.push(id+' 沒講到被點的項目'); if(f.C.length!==3||f.C.some(c=>!(c.g>0)||!c.r.length||!(gainFromChoice(id,c).xp>0))) bad.push(id+' 選項(每個都要真的加得到好感)');
+          if(ban.test(txt)||/打歌|一位|主打歌|出道曲|宣傳服|粉絲|undefined/.test(txt)) bad.push(id+' 用詞') } }
+      return {n,bad,ver:[AFTER.verOf({win:true,up:1,rp:2}),AFTER.verOf({win:false,up:9700,rp:10000}),AFTER.verOf({win:false,up:9500,rp:10000})]} }""")
+    r.bad_if(o != {"n": 6, "bad": [], "ver": ["win", "close", "far"]}, f"打歌當晚和月評點名的內容不對 {o}")
+    # 打歌當晚:差一點 → 回宿舍之後三個人在客廳;走進去演、只留她們三個;看完不再排
+    o = await pg.evaluate("""async()=>{ const o={}; S.debuted=true; S.promo={start:DEBUT_DAY,kind:'debut',title:'TEST',release:'',tracks:[],n:1,shows:3}; S.promoHist=[{...S.promo}]; S.day=DEBUT_DAY+8; for(let i=0;i<10&&!promoPhases(S.day);i++) S.day++; o.ph=!!promoPhases(S.day);
+      S.stats={...(S.stats||{}),fans:60,wins:2,winsByYear:{},firstWin:true,awards:S.stats?.awards||[]}; S.aft=null; S.fanc=null; S.sick=null; S.mile=Object.fromEntries(Object.keys(DAILY.MILESTONES).map(k=>[k,0]));
+      const keep=JSON.stringify(M.map(m=>[S.m[m.id].xp,S.m[m.id].mood,S.m[m.id].stress,S.m[m.id].heart]));
+      onShowResult(af.res(false,9700,10000,'sales')); o.rec=[S.aft.show.ver,S.aft.show.k,/^aft-close-[12]$/.test(S.aft.show.code)]; o.same=JSON.stringify(M.map(m=>[S.m[m.id].xp,S.m[m.id].mood,S.m[m.id].stress,S.m[m.id].heart]))===keep;
+      S.min=600; S.slot=1; assign(); o.day=!!AFTER.showNow(); o.block=af.night(); const x=AFTER.showNow(); o.who=x.f.who.map(id=>[S.where[id],S.doing[id]].join()); await af.sleep(700); o.toast=__toast.filter(t=>/客廳/.test(t)).length;
+      visit('living'); for(let i=0;i<40&&!D;i++) await af.sleep(50); o.cast=[...V.present].sort().join()===[...x.f.who].sort().join(); o.t=await af.run(1); await af.sleep(200);
+      o.done=[S.aft.show.done,S.aft.last===S.day,S.aft.seen[S.aft.show.code]===S.day,!!AFTER.showNow()]; o.back=V?.present?.length>=3; await af.quit(); return o }""")
+    r.bad_if(not o["ph"] or o["rec"] != ["close", "sales", True] or not o["same"] or o["day"] or o["block"] != "宿舍時間" or o["who"] != ["living,聊今天的舞台"] * 3 or o["toast"] != 1 or not o["cast"]
+             or "實體銷量" not in o["t"] or o["done"] != [1, True, True, False] or not o["back"], f"差一點的那個晚上不對 {o}")
+    await r.audit("打歌當晚的客廳", "#stage")
+    o = await pg.evaluate("""()=>{ const o={}; const d0=S.day, code=Object.keys(S.aft.seen)[0]; S.aft.show=null; S.day=d0+2; onShowResult(af.res(false,9700,10000,'digital')); o.gap=S.aft.show?.day===S.day;
+      S.day=d0+3; onShowResult(af.res(false,9700,10000,'digital')); o.other=S.aft.show?.day===S.day&&S.aft.show.code!==code&&S.aft.show.ver==='close'; S.aft.seen[S.aft.show.code]=S.day; S.aft.last=null; S.aft.show=null;
+      S.day=d0+6; onShowResult(af.res(false,9700,10000,'digital')); o.none=!S.aft.show; onShowResult(af.res(false,5000,10000,'stage')); o.far=[S.aft.show?.ver,S.aft.show?.k];
+      S.aft.show=null; S.aft.last=null; onShowResult(af.res(true,10000,9000)); o.win=S.aft.show?.ver; S.aft.show=null; S.stats.firstWin=false; onShowResult(af.res(true,10000,9000)); o.first=!S.aft.show;
+      S.promo=null; S.aft.last=null; onShowResult(af.res(false,5000,10000,'stage')); o.practice=!S.aft.show; return o }""")
+    r.bad_if(o != {"gap": False, "other": True, "none": True, "far": ["far", "stage"], "win": "win", "first": True, "practice": True}, f"隔三天、三十天不重演、第一個一位那晚、練習模式不對 {o}")
+    # 月評點名:進步最少的人、她最少的那一項;連兩個月不點同一個人;當晚一個人留下來
+    o = await pg.evaluate("""async()=>{ const o={}; S.debuted=false; S.promo=null; S.aft=null; S.day=60; while(dateOf(S.day).getDay()!==6) S.day++; S.sick=null;
+      const dif=(id,k)=>({ys:{vocal:1,dance:1,expr:1},tr:{vocal:.5,dance:.9,expr:.2},hy:{vocal:2,dance:2,expr:2},he:{vocal:1,dance:.1,expr:1},hr:{vocal:.4,dance:.6,expr:.7}})[id][k];
+      const a=afterEvalPick(dif); o.a=[a.id,a.k,a.n,a.v]; const b=afterEvalPick(dif); o.b=[b.id,b.k]; const c=afterEvalPick(dif); o.c=c.id; S.aft.ev={day:S.day,id:'tr',k:'expr',done:0}; S.aft.evLast='tr';
+      S.min=14*60; S.slot=2; assign(); o.noon=!!AFTER.evNow(); S.min=19*60+5; S.slot=3; assign(); o.eve=[S.where.tr,S.doing.tr]; await af.sleep(700); o.toast=__toast.filter(t=>/泰梨被老師點名/.test(t)).length;
+      const s0=S.m.tr.stress=40, k0=S.skill.tr.expr, x0=S.m.tr.xp; visit('practice'); for(let i=0;i<40&&!D;i++) await af.sleep(50); o.cast=V.present.join(); o.sc=document.querySelector('#vscene')?.textContent||''; o.t=await af.run(0); await af.sleep(200);
+      o.aft=[S.aft.ev.done,S.m.tr.stress,S.skill.tr.expr>k0,S.m.tr.xp>x0,!!AFTER.evNow()]; await af.quit();
+      /* 沒去:隔天什麼都沒少,也不會再出現 */
+      /* 真的月評卡:寫出被點名的人,並且記下來 */
+      S.aft=null; let d=S.day+1; while(!evalOn(d)) d++; document.querySelector('.evbox')?.remove(); S.day=d; S.slot=2; S.min=1070; S.lastEval=null; growthOnSlotEnd(); await af.sleep(700);
+      const card=document.querySelector('.evbox .evcard')?.innerText||''; o.card=[/老師點了.{2}的名/.test(card),S.aft?.ev?.day===d,!!AFTER.EV[S.aft?.ev?.id]]; document.querySelector('#evOk')?.click(); await af.sleep(100); document.querySelector('#fcOk')?.click(); await af.sleep(100); o.shut=!document.querySelector('.evbox');
+      S.aft.ev={day:S.day,id:'hr',k:'vocal',done:0}; S.min=19*60+5; S.slot=3; assign(); o.hr=[S.where.hr,S.doing.hr]; const keep=JSON.stringify(S.m.hr); S.day++; S.min=19*60+5; S.slot=3; assign(); o.next=[!!AFTER.evNow(),JSON.stringify(S.m.hr)===keep,S.doing.hr!=='一個人加練']; return o }""")
+    r.bad_if(o["a"] != ["tr", "expr", "表情管理", 0.2] or o["b"] != ["hr", "vocal"] or o["c"] != "tr" or o["noon"] or o["eve"] != ["practice", "一個人加練"] or o["toast"] != 1 or o["cast"] != "tr"
+             or "表情管理" not in o["t"] or "耳機" not in o["t"] or o["aft"] != [1, 35, True, True, False] or o["hr"] != ["studio", "一個人加練"] or o["next"] != [False, True, True] or o["card"] != [True, True, True] or not o["shut"], f"月評點名的晚上不對 {o}")
+
+
+async def g_postdebut(r):
+    """出道後的平日(2026-12-30):階段從回歸日往回算 → 出道後自己的作息(晚起、個人行程、週五拍自製內容、粉絲時間、週六下午放假)、休息週、選歌、錄音、集訓、拍 MV、總彩排 →
+    出道前和宣傳期不變 → 下午不在練習室也不會少成長 → 手機行程寫階段和下一步 → 階段開始的群組通知 → 十二段對話的內容、走進去演、一天一段、一輪一次 → 跟去看 MV 拍攝。"""
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("""()=>{ RD.speed='instant'; setPause('ssn',true); window.__toast=[]; window.toast2=t=>{ __toast.push(String(t)) }; window.__say=[]; const ps=window.phoneSay; window.phoneSay=(k,l)=>{ __say.push([k,l[0][0]]); return ps(k,l) };
+      window.sn={sleep:ms=>new Promise(k=>setTimeout(k,ms)),
+        base(){ S.debuted=true; S.promo={start:DEBUT_DAY,kind:'debut',title:'TEST',release:'',tracks:[],n:1}; S.promoHist=[{...S.promo}]; S.comeback=null; S.season=null; S.sick=null; S.solo=null; S.fanc=null; S.aft=null; S.cbt=null;
+          S.stats={...(S.stats||{}),fans:60,wins:2,winsByYear:{},firstWin:true,awards:S.stats?.awards||[]}; S.mile=Object.fromEntries(Object.keys(DAILY.MILESTONES).map(k=>[k,0])) },
+        wd(day,w){ while(dateOf(day).getDay()!==w||mileHoliday(day)) day++; return day },
+        at(day,min){ S.day=day; S.min=min; S.slot=slotOfMin(min); assign(); return blockAt().b },
+        names(day){ S.day=day; return (seasonBlocks(day)||[]).map(b=>b.n).join() },
+        async run(pick){ const out=[]; for(let i=0;i<90&&D;i++){ const c=[...document.querySelectorAll('#vopts .choice')]; if(c.length) c[Math.min(pick,c.length-1)].click(); else { out.push(document.querySelector('#vtext').textContent); document.querySelector('#vbox').click() } await this.sleep(25) } return out.join('|') },
+        async quit(){ D=null; stepStop(); document.querySelector('#leave')?.click(); if(V) backOut(); await this.sleep(600) } } }""")
+    # 內容:十二段對話、兩段 MV 拍攝
+    o = await pg.evaluate("""()=>{ const bad=[], A=SEASON, ids=M.map(m=>m.id), ban=/頭髮|瀏海|馬尾|外套|圍巾|帽子|眼鏡|下雪|下雨|製作人|經紀人|您/, per={};
+      for(const f of A.SC){ per[f.k]=(per[f.k]||0)+1; const all=[...f.L,...f.C.flatMap(c=>c.r)], txt=[f.sc,f.tell,...all.map(l=>l[1]),...f.C.map(c=>c.t)].join('');
+        if(f.who.length<2||f.who.length>3||all.some(l=>l[0]&&!f.who.includes(l[0]))) bad.push(f.code+' 出現不在場的人'); if(!f.who.every(id=>f.L.some(l=>l[0]===id))) bad.push(f.code+' 有人沒開口');
+        if(f.C.length<2||f.C.some(c=>!f.who.includes(c.to)||!c.r.length||!(gainFromChoice(c.to,c).xp>0)||/你/.test(c.t))) bad.push(f.code+' 選項(都要加得到好感、代表說「妳」)');
+        if(ban.test(txt)) bad.push(f.code+' 用詞'); if(!PL[f.room]||!f.doing) bad.push(f.code+' 地點'); if(all.some(l=>l[2]&&!EXPR.includes(l[2]))) bad.push(f.code+' 表情') }
+      for(const f of A.MV){ if(f.L.some(l=>l[0]&&!f.who.includes(l[0]))||ban.test(f.L.map(l=>l[1]).join(''))) bad.push(f.code) }
+      return {n:A.SC.length,per,mv:A.MV.length,bad,codes:new Set(A.SC.map(f=>f.code)).size} }""")
+    r.bad_if(o != {"n": 12, "per": {"rest": 2, "normal": 2, "pick": 2, "rec": 2, "camp": 2, "final": 2}, "mv": 2, "bad": [], "codes": 12}, f"出道後的十二段對話內容不對 {o}")
+    # 階段:出道前、宣傳期沒有;宣傳期結束後 7 天是休息週;回歸日往回算
+    o = await pg.evaluate("""()=>{ const o={}, k=d=>{ const p=seasonPhase(d); return p?p.k+(p.d??'')+'/'+p.n:null }; S.debuted=false; o.pre=[k(100),!!seasonBlocks(100)]; sn.base(); const e=DEBUT_DAY+28;
+      o.promo=[k(DEBUT_DAY+3),!!seasonBlocks(DEBUT_DAY+3)]; o.rest=[k(e),k(e+6),k(e+7)]; const cb=e+60; S.comeback=cb; o.far=k(e+10); o.ph=[29,28,22,21,15,14,8,7,1].map(d=>k(cb-d)); o.after=[k(cb),k(cb+27),k(cb+28)];
+      o.mv=[6,5,4,3].map(d=>!!SEASON.mvDay(cb-d)); S.comeback=e+3; o.restCb=k(e); return o }""")
+    r.bad_if(o != {"pre": [None, False], "promo": [None, False], "rest": ["rest/1", "rest/7", "normal/1"], "far": "normal50/1", "ph": ["normal29/1", "pick28/1", "pick22/7", "rec21/1", "rec15/7", "camp14/1", "camp8/7", "final7/1", "final1/7"],
+                   "after": [None, None, "normal/1"], "mv": [False, True, True, False], "restCb": "final3/5"}, f"階段的判斷不對 {o}")
+    # 作息:平常的週三、週五(攝影棚)、週六(下午放假)、週日照舊;休息週;選歌、錄音、集訓、拍 MV、總彩排
+    o = await pg.evaluate("""()=>{ const o={}; sn.base(); const e=DEBUT_DAY+28, d0=e+14, W=sn.wd(d0,3), F=sn.wd(d0,5), Sa=sn.wd(d0,6), Su=sn.wd(d0,0), where=()=>[...new Set(M.map(m=>S.where[m.id]))].join(), doing=()=>[...new Set(M.map(m=>S.doing[m.id]))].join();
+      o.wed=sn.names(W); o.asc=seasonBlocks(W).every((b,i,B)=>!i||b.at>B[i-1].at); o.w7=[sn.at(W,6*60+30).n,S.where.hy,S.doing.hy,S.doing.ys]; o.w10=sn.at(W,10*60).n; o.w14=[sn.at(W,14*60).n,where(),doing()];
+      o.w17=[sn.at(W,17*60+10).n,M.every(m=>['living','kitchen'].includes(S.where[m.id])),doing()]; o.w19=sn.at(W,19*60+30).n; o.fri=[sn.at(F,14*60).n,where(),doing()]; o.sat=[sn.at(Sa,10*60).n,sn.at(Sa,14*60).n,sn.at(Sa,17*60+10).n]; o.sun=[!!seasonBlocks(Su),sn.at(Su,14*60).n];
+      const R=sn.wd(e,2); o.rest=seasonPhase(R)?.k==='rest'?[sn.names(R),sn.at(R,7*60).n,sn.at(R,14*60+30).n,where(),doing(),seasonStress(2)]:null; sn.at(W,14*60); o.stress=[seasonStress(2),(sn.at(Sa,14*60),seasonStress(2)),(sn.at(Sa,10*60),seasonStress(1))];
+      const cb=sn.wd(e+70,5); S.comeback=cb; const day=(lo,hi,w)=>{ for(let d=cb-lo;d<=cb-hi;d++) if(dateOf(d).getDay()===w&&!mileHoliday(d)) return d; return null };
+      const pk=day(28,22,1); o.pick=[sn.at(pk,14*60).n,where(),doing()]; const rc=day(21,15,2); sn.at(rc,14*60); o.rec=[blockAt().b.n,M.every(m=>['studio','vocal'].includes(S.where[m.id])),doing()];
+      const cp=day(14,8,2); o.camp=[sn.at(cp,14*60).n,sn.at(cp,19*60).n,where(),sn.at(cp,20*60+10).n,sn.at(cp,21*60+10).n]; const cs=day(14,8,6); o.campSat=cs?sn.at(cs,15*60).n:'編舞集訓';
+      o.mv=[sn.names(cb-5),(sn.at(cb-5,12*60),where()),doing(),sn.at(cb-4,21*60+10).n]; o.fin=[sn.at(cb-7,14*60).n,sn.at(cb-2,14*60).n,sn.at(cb-1,14*60).n,sn.at(cb-1,17*60+10).n];
+      S.debuted=false; S.promo=null; S.promoHist=[]; S.comeback=null; o.trainee=sn.at(sn.wd(100,3),10*60).n; return o }""")
+    r.bad_if(o["wed"] != "補眠,起床,晨間運動,早餐,個人行程,午餐,團體練習,粉絲時間,晚餐,自主練習,宿舍時間,睡覺" or not o["asc"] or o["w7"] != ["補眠", "practice", "晨間拉筋", "還在睡"] or o["w10"] != "個人行程" or o["w14"] != ["團體練習", "practice", "團體練習・舞蹈"]
+             or o["w17"] != ["粉絲時間", True, "回粉絲信"] or o["w19"] != "自主練習" or o["fri"] != ["團體練習", "photo", "自製內容拍攝"] or o["sat"] != ["個人行程", "休假", "休假"] or o["sun"] != [False, "休假"]
+             or o["rest"] != ["補眠,早午餐,休假,回顧會議,休假,晚餐,宿舍時間,睡覺", "補眠", "回顧會議", "practice", "看舞台影片", -4] or o["stress"] != [None, -4, None]
+             or o["pick"] != ["團體練習", "studio", "選歌會議"] or o["rec"] != ["錄音", True, "錄音"] or o["camp"] != ["編舞集訓", "編舞集訓", "practice", "晚餐", "自主練習"] or o["campSat"] != "編舞集訓"
+             or o["mv"] != ["起床,出發,MV 拍攝,回宿舍,宿舍時間,睡覺", "外出:MV 拍攝", "MV 拍攝", "宿舍時間"] or o["fin"] != ["回歸舞台練習", "總彩排", "總彩排", "總彩排"] or o["trainee"] != "個人課", f"出道後的作息不對 {o}")
+    # 不扣分:下午那一段結束時人在客廳(粉絲時間)、攝影棚、放假,成長不比照練習生作息少
+    o = await pg.evaluate("""()=>{ const o={}; sn.base(); const d0=DEBUT_DAY+42, sum=()=>M.reduce((t,m)=>t+['vocal','dance','rap','expr'].reduce((x,k)=>x+S.skill[m.id][k],0),0), keep=JSON.stringify(S.skill), sb=window.seasonBlocks;
+      for(const [nm,w] of [['wed',3],['thu',4],['fri',5],['sat',6]]){ const d=sn.wd(d0,w); S.skill=JSON.parse(keep); sn.at(d,17*60+30); const a=sum(); growthOnSlotEnd(); const mine=sum()-a;
+        window.seasonBlocks=null; S.skill=JSON.parse(keep); sn.at(d,17*60+30); const b=sum(); growthOnSlotEnd(); const old=sum()-b; window.seasonBlocks=sb; o[nm]=[mine>=old-1e-9,old>0] }
+      S.skill=JSON.parse(keep); return o }""")
+    r.bad_if(o != {"wed": [True, True], "thu": [True, True], "fri": [True, True], "sat": [True, True]}, f"出道後下午的成長比練習生作息少 {o}")
+    # 手機行程:階段和下一步;一週的安排
+    o = await pg.evaluate("""async()=>{ const o={}; sn.base(); const e=DEBUT_DAY+28; sn.at(e+1,10*60); o.rest=/休息週・第 2 天/.test(seasonNotice()); sn.at(e+20,10*60); o.idle=/活動期之間/.test(seasonNotice());
+      const cb=sn.wd(e+70,5); S.comeback=cb; sn.at(cb-40,10*60); o.far=/還有 40 天/.test(seasonNotice())&&/選歌週/.test(seasonNotice()); sn.at(cb-12,10*60); const t=seasonNotice(); o.camp=[t.includes('回歸準備・編舞集訓')&&/第 3 天/.test(t),/還有 12 天/.test(t),/拍 MV/.test(t)];
+      o.txt=[seasonDayText(cb-11),/MV 拍攝/.test(seasonDayText(cb-5)),/總彩排/.test(seasonDayText(cb-1)),seasonDayText(cb+1)]; sn.at(cb-9,10*60);
+      window.openPhone?.(); await sn.sleep(300); document.querySelector('[data-app="sched"]')?.click(); await sn.sleep(300); const ph=document.querySelector('#phone')?.innerText||document.querySelector('.phone')?.innerText||''; o.phone=[/回歸準備・編舞集訓/.test(ph),/MV 拍攝/.test(ph),/編舞集訓・下午練到晚上八點/.test(ph)]; return o }""")
+    r.bad_if(o["rest"] is not True or o["idle"] is not True or o["far"] is not True or o["camp"] != [True, True, True] or o["txt"][0] != "<em>編舞集訓</em>・下午練到晚上八點" or o["txt"][1:] != [True, True, None] or o["phone"] != [True, True, True], f"手機行程上的階段不對 {o}")
+    await r.audit("手機行程・回歸準備的階段", "#stage")
+    # 階段開始那天的群組通知:每個階段一輪只說一次
+    o = await pg.evaluate("""async()=>{ const o={}; window.closePhone?.(); await sn.sleep(200); sn.base(); const e=DEBUT_DAY+28, cb=sn.wd(e+70,5); __say.length=0; const go=d=>{ S.day=d; S.min=360; S.slot=0; timelineOnDayStart() };
+      go(e); go(e+1); o.rest=__say.filter(x=>x[1]==='he').map(x=>x.join()).join('|'); S.comeback=cb; __say.length=0; const n0=()=>__say.length; const got=[]; for(const d of [40,28,27,21,14,7,6]){ const n=n0(); go(cb-d); got.push(__say.slice(n).map(x=>x[1]).join('+')) } o.say=got.join(); o.told=Object.keys(S.season.told).sort().join(); return o }""")
+    r.bad_if(o != {"rest": "group,he", "say": ",ys,,hr,hy,tr,", "told": "camp,final,pick,rec,rest"}, f"階段開始的群組通知不對 {o}")
+    # 對話:集訓的下午走進練習室就演、只留在場的三個人;一天一段;隔天晚上演第二段;這一輪演過的不再演
+    o = await pg.evaluate("""async()=>{ const o={}; sn.base(); const e=DEBUT_DAY+28, cb=sn.wd(e+70,5); S.comeback=cb; const day=(lo,hi,w)=>{ for(let d=cb-lo;d<=cb-hi;d++) if(dateOf(d).getDay()===w&&!mileHoliday(d)) return d };
+      const d1=day(14,8,3); __toast.length=0; sn.at(d1,10*60); o.morning=!!SEASON.sceneNow(); sn.at(d1,15*60); const x=SEASON.sceneNow(); o.code=x?.f.code; o.who=x.f.who.map(id=>[S.where[id],S.doing[id]].join()); await sn.sleep(700); o.toast=__toast.filter(t=>/集訓/.test(t)).length;
+      const keep=JSON.stringify(M.map(m=>[S.m[m.id].xp,S.m[m.id].stress,S.m[m.id].heart])); visit('practice'); for(let i=0;i<40&&!D;i++) await sn.sleep(50); o.cast=[...V.present].sort().join()===[...x.f.who].sort().join(); o.t=await sn.run(0); await sn.sleep(200);
+      o.done=[S.season.seen['ssn-camp-1']==='c'+cb,S.season.last===S.day,!!SEASON.sceneNow(),V?.present?.length>=3]; await sn.quit(); sn.at(d1,19*60); o.sameDay=!!SEASON.sceneNow();
+      sn.at(d1+1,15*60); o.next2=SEASON.sceneNow()?.f.code||null; sn.at(d1+1,19*60); o.next3=SEASON.sceneNow()?.f.code||null; S.season.seen['ssn-camp-2']='c'+cb; sn.at(d1+2,19*60); o.none=!!SEASON.sceneNow();
+      /* 沒去:什麼都沒少 */ const k2=JSON.stringify(M.map(m=>[S.m[m.id].xp,S.m[m.id].heart])); sn.at(cb-7,14*60); o.fin=SEASON.sceneNow()?.f.code; sn.at(cb-6,10*60); o.skip=JSON.stringify(M.map(m=>[S.m[m.id].xp,S.m[m.id].heart]))===k2;
+      sn.at(cb-2,14*60); o.fin2=SEASON.sceneNow()?.f.code; S.comeback=null; const F=sn.wd(e+14,5); sn.at(F,14*60); o.shoot=SEASON.sceneNow()?.f.code; sn.at(F-1,17*60+10); o.fan=SEASON.sceneNow()?.f.code; return o }""")
+    r.bad_if(o["morning"] or o["code"] != "ssn-camp-1" or o["who"] != ["practice,編舞集訓"] * 3 or o["toast"] != 1 or not o["cast"] or "第十四次" not in o["t"] or o["done"] != [True, True, False, True] or o["sameDay"]
+             or o["next2"] is not None or o["next3"] != "ssn-camp-2" or o["none"] or o["fin"] != "ssn-final-1" or not o["skip"] or o["fin2"] != "ssn-final-2" or o["shoot"] != "ssn-shoot-1" or o["fan"] != "ssn-fan-1", f"各階段的對話不對 {o}")
+    # 跟去看 MV 拍攝:手機行程有這一列,跟去演一段,當天只跟一次;沒跟去不會怎樣
+    o = await pg.evaluate("""async()=>{ const o={}; sn.base(); const e=DEBUT_DAY+28, cb=sn.wd(e+70,5); S.comeback=cb; sn.at(cb-5,7*60); let it=promoItin(); o.early=it?.rows.find(x=>x.go==='season:mv')?.btn; sn.at(cb-5,10*60); it=promoItin(); o.head=it?.head; o.btn=it.rows.find(x=>x.go==='season:mv').btn.t;
+      const m0=S.min, mood=S.m.ys.mood=50; promoGo('season:mv'); for(let i=0;i<40&&!D;i++) await sn.sleep(50); o.title=document.querySelector('#stage')?.innerText.includes('MV 拍攝現場'); o.cast=[...V.present].sort().join(); o.t=await sn.run(0); await sn.sleep(300);
+      o.after=[S.season.mv===S.day,S.m.ys.mood>mood,S.min>m0,promoItin().rows.find(x=>x.go==='season:mv').btn.t]; await sn.quit(); sn.at(cb-3,10*60); o.other=!!promoItin()?.rows.some(x=>x.go==='season:mv'); return o }""")
+    r.bad_if(o["early"] != {"t": "08:00 起", "off": 1} or o["head"] != "回歸準備・最後一週" or o["btn"] != "跟去" or not o["title"] or o["cast"] != "he,hr,ys" or "導演喊了卡" not in o["t"] or o["after"] != [True, True, True, "跟去了"] or o["other"], f"跟去看 MV 拍攝不對 {o}")
+    await r.audit("MV 拍攝現場", "#stage")
+
+
+async def g_focus(r):
+    """每個月的重點(2026-12-29):月評後選重點和想多陪的成員 → 那一項成長比較快、陪她的成長加倍、看團體練習那一堂加成 → 月評寫出這個月做了什麼、做到時她們多說兩句、沒做到什麼都不少 → 出道那天的回顧換成話題度。出道後不再有;週五下午不寫「評估」;粉絲信只提醒兩天"""
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("""()=>{ setPause('fc',true); window.fc={sleep:ms=>new Promise(k=>setTimeout(k,ms)),
+      evalDay(from=20){ for(let d=from;d<DEBUT_DAY;d++) if(evalOn(d)) return d; return -1 },
+      async runEval(d){ document.querySelector('.evbox')?.remove(); S.day=d; S.slot=2; S.min=1070; S.lastEval=null; growthOnSlotEnd(); await this.sleep(700); return document.querySelector('.evbox .evcard')?.innerText||'' },
+      sk(){ return JSON.parse(JSON.stringify(S.skill)) },
+      up(fn){ const a=this.sk(); fn(); const b=this.sk(), o={}; for(const id in b) for(const k in b[id]) if(b[id][k]-a[id][k]>1e-9) (o[id]=o[id]||{})[k]=b[id][k]-a[id][k]; S.skill=a; return o } } }""")
+    # 第一次月評:還沒有重點 → 老師請代表決定;選舞蹈、多陪泰梨
+    o = await pg.evaluate("""async()=>{ const o={}; S.focus=null; S.focusLog=null; S.focusN=null; o.now0=focusNow(); o.d=fc.evalDay(); o.t=await fc.runEval(o.d); o.btn=document.querySelector('#evOk')?.textContent; return o }""")
+    r.bad_if(o["now0"] is not None or "請代表替她們決定一個重點" not in o["t"] or "你沒有到練習現場" not in o["t"] or "老師建議下一個重點" not in o["t"] or o["btn"] != "決定接下來的重點", f"第一次月評的卡片不對 {o}")
+    await r.audit("月評", ".evbox")
+    o = await pg.evaluate("""async()=>{ const o={}; document.querySelector('#evOk').click(); await fc.sleep(100); o.opts=[...document.querySelectorAll('.fc-opt')].map(b=>b.dataset.fk); o.sug=document.querySelectorAll('.fc-opt i').length; o.who=document.querySelectorAll('.fc-m').length;
+      document.querySelector('[data-fk=dance]').click(); document.querySelector('[data-fw=tr]').click(); await fc.sleep(60); o.on=[...document.querySelectorAll('.fc-opt.on,.fc-m.on')].map(b=>b.dataset.fk||b.dataset.fw); return o }""")
+    r.bad_if(o["opts"] != ["dance", "vocal", "expr", "rest"] or o["sug"] != 1 or o["who"] != 6 or o["on"] != ["dance", "tr"], f"選重點的畫面不對 {o}")
+    await r.audit("選重點", ".evbox")
+    # 2026-12-30:對話、月評卡開著時,提示放上面,不蓋住最下面的台詞;平常照舊在下面
+    o = await pg.evaluate("""async()=>{ const mid=()=>{ const b=document.querySelector('#toast2').getBoundingClientRect(); return (b.top+b.bottom)/2/innerHeight }, o={}, v=document.querySelector('#visit'), e=document.querySelector('.evbox');
+      toast2('測試'); o.card=mid(); e.classList.remove('evbox'); toast2('測試'); o.map=mid(); v.classList.add('on'); toast2('測試'); o.talk=mid(); v.classList.remove('on'); e.classList.add('evbox'); return o }""")
+    r.bad_if(o["card"] > .2 or o["talk"] > .2 or o["map"] < .8, f"提示的位置不對 {o}")
+    o = await pg.evaluate("""async()=>{ const o={}; document.querySelector('#fcOk').click(); await fc.sleep(100); o.f=[S.focus?.k,S.focus?.who]; o.box=!!document.querySelector('.evbox'); o.pause=[...pausers].includes('eval'); o.now=focusNow(); o.log=S.focusLog.length; return o }""")
+    r.bad_if(o["f"] != ["dance", "tr"] or o["box"] or o["pause"] or o["now"]["join"] != 0 or o["now"]["goal"] != 8 or o["log"] != 1, f"選完重點之後不對 {o}")
+    # 成長:重點那一項 ×1.35、其他不變;多陪的人陪練 ×2;同一個時段陪幾次都算一次
+    o = await pg.evaluate("""()=>{ const o={}, F=S.focus; S.day=fc.evalDay()+2; S.slot=1;
+      const a=fc.up(()=>growthGrow('ys','dance',1)).ys.dance, e=fc.up(()=>growthGrow('ys','expr',1)).ys.expr; S.focus=null; const a0=fc.up(()=>growthGrow('ys','dance',1)).ys.dance, e0=fc.up(()=>growthGrow('ys','expr',1)).ys.expr; S.focus=F;
+      o.focus=[a/a0,e/e0]; S.focusN=null;
+      const t=fc.up(()=>coachGrowth('tr','practice')).tr.dance; S.focus={...F,who:null}; const t0=fc.up(()=>coachGrowth('tr','practice')).tr.dance; S.focus=F; o.who=t/t0;
+      coachGrowth('ys','studio'); S.slot=3; coachGrowth('ys','studio'); o.n=[S.focusN.join,S.focusN.c.tr,S.focusN.c.ys]; o.rep=S.focusN.rep.tr.dance>0; return o }""")
+    r.bad_if(abs(o["focus"][0] - 1.35) > .01 or abs(o["focus"][1] - 1) > .001 or abs(o["who"] - 2) > .05 or o["n"] != [2, 1, 2] or not o["rep"], f"重點和陪練的成長不對 {o}")
+    # 下午的團體練習:代表到場,那一堂 ×1.5,算一次;沒到場照舊
+    o = await pg.evaluate("""()=>{ const o={}; let d=fc.evalDay()+2; while(dateOf(d).getDay()!==1) d++; S.day=d; S.slot=2; S.focusN=null; for(const m of M) S.where[m.id]='practice';
+      const keep=JSON.stringify([S.m,S.bond]); const run=ent=>{ S.entered=ent; const u=fc.up(()=>growthOnSlotEnd()); [S.m,S.bond]=JSON.parse(keep); return u.he.dance };
+      const no=run([]); o.n0=S.focusN?.watch||0; const yes=run(['practice']); o.n1=[S.focusN.watch,S.focusN.join]; o.ratio=yes/no; S.entered=[]; return o }""")
+    r.bad_if(o["n0"] != 0 or o["n1"] != [1, 1] or abs(o["ratio"] - 1.364) > .03, f"看團體練習的加成不對 {o}")   # 那一堂課 ×1.5;人在練習室本來就有的那一點(.03)不變,合起來約 1.36 倍
+    # 手機行程寫出這個月的重點
+    await pg.evaluate("S.focusN.join=3; openPhone(); document.querySelector('[data-app=sched]')?.click()"); await pg.wait_for_timeout(600)
+    t = await pg.evaluate("document.querySelector('#phone .pfocus')?.innerText||''")
+    r.bad_if("這個月的重點:舞蹈" not in t or "多陪尹泰梨" not in t.replace(" ", "") and "泰梨" not in t or "3/8" not in t, f"手機行程沒有寫這個月的重點「{t}」")
+    await r.audit("手機行程的重點", "#phone"); await pg.evaluate("closePhone()"); await pg.wait_for_timeout(300)
+    # 沒做到:卡片照常、什麼都不少;做到:多一段她們的話
+    o = await pg.evaluate("""async()=>{ const o={}, d=fc.evalDay(fc.evalDay()+5); S.focusN.join=3; S.focusN.watch=1; const a=fc.sk(), mood=M.map(m=>S.m[m.id].mood);
+      o.t=await fc.runEval(d); o.hit=!!document.querySelector('.ev-hit'); const b=fc.sk(); o.down=Object.keys(a).some(id=>Object.keys(a[id]).some(k=>b[id][k]<a[id][k]-1e-9)); o.mood=M.every((m,i)=>S.m[m.id].mood>=mood[i]); o.log=S.focusLog.at(-1); return o }""")
+    r.bad_if(o["hit"] or o["down"] or not o["mood"] or "這個月的重點是舞蹈" not in o["t"] or "你陪了 3 次練習,其中 1 次是下午的團體練習" not in o["t"] or "陪滿 8 次" not in o["t"] or o["log"]["hit"] or o["log"]["join"] != 3, f"沒做到重點的月評不對 {o}")
+    await r.audit("月評 沒做到", ".evbox")
+    o = await pg.evaluate("""async()=>{ const o={}; document.querySelector('#evOk').click(); await fc.sleep(80); o.keep=[...document.querySelectorAll('.fc-opt.on,.fc-m.on')].map(b=>b.dataset.fk||b.dataset.fw); document.querySelector('[data-fk=vocal]').click(); await fc.sleep(40); document.querySelector('#fcOk').click(); await fc.sleep(80);
+      const d=fc.evalDay(S.day+5); S.focusN={join:9,watch:4,last:'',c:{tr:5,hr:2},cl:{},rep:{hr:{vocal:.6}}}; S.evalSnap.hr.vocal=S.skill.hr.vocal-1.2; const v0=S.skill.ys.vocal;
+      o.t=await fc.runEval(d); o.hit=!!document.querySelector('.ev-hit'); o.lines=document.querySelectorAll('.evbox .evl').length; o.first=document.querySelector('.evbox .evl b')?.textContent; o.tag=[...document.querySelectorAll('.ev-tag')].map(e=>e.textContent); o.up=S.skill.ys.vocal>v0; o.log=S.focusLog.at(-1); return o }""")
+    r.bad_if(o["keep"][1:] != ["tr"] or not o["hit"] or o["lines"] != 2 or o["first"] != "泰梨" or "你陪了 5 次" not in o["tag"] or "這個月多陪的人" not in o["tag"] or not o["up"] or not o["log"]["hit"] or "這個月的重點是聲樂" not in o["t"] or "河嵐的唱功" not in o["t"] or "是你這個月帶出來的" not in o["t"] or "合音站得住了" not in o["t"], f"做到重點的月評不對 {o}")
+    await r.audit("月評 做到", ".evbox")
+    # 休息調整:每天壓力多放一點、默契多一點
+    o = await pg.evaluate("""async()=>{ const o={}; document.querySelector('#evOk').click(); await fc.sleep(80); document.querySelector('[data-fk=rest]').click(); await fc.sleep(40); document.querySelector('[data-fw=""]').click(); await fc.sleep(40); document.querySelector('#fcOk').click(); await fc.sleep(80);
+      o.f=[S.focus.k,S.focus.who]; S.day+=2; S.slot=4; for(const m of M){ S.m[m.id].stress=40; S.where[m.id]='bed_'+m.id } const b0=teamBond(); const keep=JSON.stringify(S.m); growthOnSlotEnd(); await fc.sleep(120); o.rest=[S.m.ys.stress,Math.round((teamBond()-b0)*100)/100];
+      S.m=JSON.parse(keep); const F=S.focus; S.focus=null; const b1=teamBond(); growthOnSlotEnd(); await fc.sleep(120); o.plain=[S.m.ys.stress,Math.round((teamBond()-b1)*100)/100]; S.focus=F; return o }""")
+    r.bad_if(o["f"] != ["rest", None] or o["rest"] != [38, .1] or o["plain"] != [40, 0], f"休息調整的效果不對 {o}")
+    # 出道那天的回顧:換成話題度,只算一次;沒陪過也不會少
+    o = await pg.evaluate("""async()=>{ const o={}; document.querySelectorAll('.bigev').forEach(e=>e.remove()); S.day=DEBUT_DAY-1; S.yearRev=0; S.hype=10; let n=0; yearReview(()=>n++); o.early=[n,S.hype,S.yearRev];
+      S.day=DEBUT_DAY; S.focusLog=[{k:'dance',hit:true,join:20,watch:5},{k:'vocal',hit:true,join:20,watch:5},{k:'expr',hit:false,join:6,watch:0},{k:null,hit:false,join:0,watch:0}]; S.focusN={join:14,watch:2,last:'',c:{},cl:{},rep:{}};
+      yearReview(()=>n++); await fc.sleep(300); o.t=document.querySelector('.bigev .bigcard')?.innerText||''; o.hype=S.hype; return o }""")
+    r.bad_if(o["early"] != [1, 10, 0] or o["hype"] != 12.5 or "你陪了她們 60 次練習,其中 12 次是下午的團體練習" not in o["t"] or "3 個月的重點裡,做到了 2 個" not in o["t"] or "話題度 +2.5" not in o["t"], f"出道那天的回顧不對 {o}")
+    await r.audit("這一年", ".bigev")
+    o = await pg.evaluate("""async()=>{ const o={}; let n=0; document.querySelector('.bigev .cardOk').click(); await fc.sleep(750); yearReview(()=>n++); o.again=[n,S.hype,!!document.querySelector('.bigev')];
+      S.yearRev=0; S.focusLog=null; S.focusN=null; S.hype=10; yearReview(()=>{}); await fc.sleep(300); o.t=document.querySelector('.bigev .bigcard')?.innerText||''; o.hype=S.hype; document.querySelector('.bigev .cardOk').click(); await fc.sleep(750); return o }""")
+    r.bad_if(o["again"] != [1, 12.5, False] or o["hype"] != 10 or "把自己練到了今天" not in o["t"], f"回顧算了第二次,或沒陪過時不對 {o}")
+    # 出道後:沒有重點、成長不加成、週五下午不寫「評估」(2026-12-30 起出道後的週五下午在攝影棚拍自製內容)
+    o = await pg.evaluate("""()=>{ const o={}; S.focus={k:'dance',who:'tr',day:1}; let d=DEBUT_DAY+60; while(dateOf(d).getDay()!==5) d++; S.day=d; S.debuted=true; S.promo=null; S.min=840; S.slot=2; assign();
+      o.now=focusNow(); o.doing=[...new Set(Object.values(S.doing))]; const a=fc.up(()=>growthGrow('ys','dance',1)).ys.dance; S.focus=null; o.same=Math.abs(a-fc.up(()=>growthGrow('ys','dance',1)).ys.dance)<1e-9;
+      coachGrowth('tr','practice'); o.n=S.focusN?.join||0; S.day=100; while(dateOf(S.day).getDay()!==5) S.day++; assign(); o.before=[...new Set(Object.values(S.doing))]; return o }""")
+    r.bad_if(o["now"] is not None or "評估" in o["doing"] or o["doing"] != ["自製內容拍攝"] or not o["same"] or o["n"] or "評估" not in o["before"], f"出道後不對 {o}")
+    # 粉絲信:只提醒信到的那天和隔天
+    o = await pg.evaluate("""async()=>{ const o=[], t0=window.toast2; let n=0; window.toast2=t=>{ if(/拿著一封信/.test(t)) n++ }; S.day=DEBUT_DAY+70; S.debuted=true; S.groupName=S.groupName||'測試'; S.fanName='星光'; S.fanc=S.fanc||{}; S.fanc.let={read:[],cur:{id:'hy',n:0,d:S.day},next:S.day};
+      for(const add of [0,1,2,3]){ n=0; S.day=DEBUT_DAY+70+add; S.min=1200; S.slot=3; V=null; assign(); await fc.sleep(650); o.push([n,S.where.hy,fancKey()]) } window.toast2=t0; return o }""")
+    r.bad_if([x[0] for x in o] != [1, 1, 0, 0] or any(x[1] != "living" for x in o), f"粉絲信的提醒不對(應該只有前兩天){o}")
+    r.notes.append("月評三種、選重點、成長倍率、出道回顧、出道後、粉絲信提醒")
+
+
 async def g_smooth(r):
     """2026-12-25:A55 停頓的修正(圖一張一張備好再出現)還在:對話、演唱會、過場;底下的地圖不會在過場中重畫。"""
     await r.boot()
@@ -2246,6 +2682,112 @@ async def g_smooth(r):
     await pg.wait_for_timeout(1000)
     r.bad_if(await pg.evaluate("!!document.querySelector('.cine')"), "過場略過以後沒有關掉")
 
+async def g_duo(r):
+    """兩人默契(2026-12-29):自己待在一起只到 60、已經超過的不倒退、代表帶的不設限 → 十組各三段劇情的內容檢查 → 到了門檻,晚上有空的那一段兩人會待在一起聊,
+    走進去旁聽、加入;一天一段、看過不重排 → 搭檔每天 +1、到 100 自動結束 → 五人關係圖(點數字、重看、指定搭檔)→ 編舞算得出誰站誰旁邊。"""
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("""()=>{ RD.speed='instant'; setPause('duo',true); window.__toast=[]; window.toast2=t=>{ __toast.push(String(t)) };
+      window.du={sleep:ms=>new Promise(k=>setTimeout(k,ms)),
+        at(d,min){ S.day=d; while(dateOf(S.day).getDay()===0) S.day++; S.min=min; S.slot=slotOfMin(min); S.sick=null; S.ovh=null; assign(); return blockAt().b.n },
+        async run(pick){ const out=[]; for(let i=0;i<90;i++){ const j=document.querySelector('#vopts [data-ov]'); if(j) break; if(!D) break; const c=[...document.querySelectorAll('#vopts .choice')]; if(c.length) c[Math.min(pick,c.length-1)].click(); else { out.push(document.querySelector('#vtext').textContent); document.querySelector('#vbox').click() } await this.sleep(25) } return out.join('|') } } }""")
+    o = await pg.evaluate("""()=>{ const o={}; for(const k of Object.keys(S.bond)) S.bond[k]=40; S.seen={}; S.buddy=null;
+      addBond(['ys','tr'],100,true); o.cap=bondOf('ys','tr'); o.t1=__toast.length; S.bond['tr-ys']=70; addBond(['ys','tr'],5,true); o.keep=bondOf('ys','tr'); addBond(['ys','tr'],5); o.man=bondOf('ys','tr');
+      addBond(['ys','tr'],5); o.t80=__toast.filter(t=>/默契到 80/.test(t)).length; S.bond['he-hr']=59.99; addBond(M.map(m=>m.id),.04,true); o.grp=[bondOf('he','hr'),bondOf('ys','tr'),+bondOf('hy','he').toFixed(2)]; return o }""")
+    r.bad_if(o != {"cap": 60, "t1": 1, "keep": 70, "man": 75, "t80": 1, "grp": [60, 80, 40.04]}, f"自動只到 60、超過的不倒退、代表帶的照加 {o}")
+    o = await pg.evaluate("""()=>{ const bad=[], SC=DUO_SC, ids=M.map(m=>m.id), ban=/打歌|一位|主打歌|出道曲|宣傳服|粉絲|應援|頭髮|瀏海|馬尾|外套|圍巾|帽子|眼鏡|下雪|下雨|夏天|冬天|春天|秋天|製作人|經紀人|妳們代表|您/;
+      let n=0; for(const a of ids) for(const b of ids){ if(a>=b) continue; const k=a+'-'+b; for(const t of [60,80,100]){ const f=SC[k]?.[t]; if(!f){ bad.push(k+t+' 沒有'); continue } n++;
+        const two=[a,b], L=[...f.H,...f.J.start.L,...f.J.start.C.flatMap(c=>c.r)], txt=[f.t,f.sc,...L.map(l=>l[1]),...f.J.start.C.map(c=>c.t)].join('|');
+        if(f.H.filter(l=>l[0]).length<6) bad.push(k+t+' 旁聽太短'); if(L.some(l=>l[0]&&!two.includes(l[0]))) bad.push(k+t+' 出現別人');
+        if(!two.every(id=>f.H.some(l=>l[0]===id))) bad.push(k+t+' 有人沒開口'); if(L.some(l=>l[0]&&!EXPR.includes(l[2]))) bad.push(k+t+' 表情');
+        if(f.J.start.C.length<2||f.J.start.C.some(c=>!two.includes(c.to)||!c.r.length||!(c.g>0)||!(gainFromChoice(c.to,c).xp>0)||(c.bw&&!two.includes(c.bw)))) bad.push(k+t+' 選項(每個都要真的加得到好感)');
+        if(!f.rooms.length||f.rooms.some(x=>!PL[x]||!PL[x].open.some(s=>f.sl.includes(s)))) bad.push(k+t+' 房間');
+        if(ban.test(txt)) bad.push(k+t+' 用詞 '+txt.match(ban)[0]); if(/你/.test(f.J.start.C.map(c=>c.t).join(''))) bad.push(k+t+' 代表對成員要說妳');
+        if(L.some(l=>l[0]&&/妳/.test(l[1])&&/代表/.test(l[1])&&!/妳們|妳[^,。]*歐尼|歐尼|隊長|河嵐|泰梨|日和|夏恩|藝瑟/.test(l[1]))) bad.push(k+t+' 成員對代表要說你') } }
+      return {n,bad,titles:new Set(Object.values(SC).flatMap(x=>Object.values(x).map(f=>f.t))).size} }""")
+    r.bad_if(o["n"] != 30 or o["bad"] or o["titles"] != 30, f"十組各三段的內容不對 {o}")
+    # 泰梨和藝瑟到 60:晚上自主練習那一段兩人被帶到練習室,走進去先旁聽、再加入
+    o = await pg.evaluate("""async()=>{ const o={}; for(const k of Object.keys(S.bond)) S.bond[k]=40; S.seen={}; S.bond['tr-ys']=62; S.bond['he-hr']=100; S.entered=[];
+      o.pend=duoPending().map(x=>x.k+x.t); o.badge=duoBadge(); o.block=du.at(40,1140); const e=OVH.live(); o.live=e&&[e.code,e.room,S.where.ys,S.where.tr]; o.n=S.ovh.n;
+      const b0=bondOf('ys','tr'); visit('practice'); for(let i=0;i<40&&!D;i++) await du.sleep(50); o.tag=!!document.querySelector('#visit .vhear'); o.sc=document.querySelector('#vscene')?.textContent||'';
+      o.h=await du.run(0); o.join=[...document.querySelectorAll('#vopts [data-ov]')].map(b=>b.dataset.ov); return o }""")
+    r.bad_if(o["pend"] != ["he-hr60", "tr-ys60"] or not o["badge"] or o["block"] != "自主練習" or o["live"] != ["duo-tr-ys-60", "practice", "practice", "practice"] or o["n"] != 0 or not o["tag"]
+             or "幫我數" not in o["h"] or "寫小字一點" not in o["h"] or o["join"] != ["join", "stay"], f"到 60 的那一段沒有排進自主練習或旁聽不對 {o}")
+    await r.audit("兩人默契 旁聽完", "#visit")
+    o = await pg.evaluate("""async()=>{ const o={}; document.querySelector('#vopts [data-ov=join]').click(); await du.sleep(120); o.j=await du.run(0); await du.sleep(200); o.bond=bondOf('ys','tr'); o.seen=S.seen['duo-tr-ys-60']===S.day;
+      D=null; stepStop(); document.querySelector('#leave')?.click(); if(V) backOut(); await du.sleep(600);
+      o.pend=duoPending().map(x=>x.k+x.t); du.at(S.day,1320); o.same=OVH.live()?.code?.startsWith('duo-')||false;
+      o.block=du.at(S.day+1,1320); const e=OVH.live(); o.next=e&&[e.code,e.room,S.where.he===e.room,S.where.hr===e.room]; return o }""")
+    r.bad_if("取消資格" not in o["j"] or "不准偷看我" not in o["j"] or o["bond"] != 66 or not o["seen"] or o["pend"] != ["he-hr60"] or o["same"]
+             or o["block"] != "宿舍時間" or o["next"] != ["duo-he-hr-60", "living", True, True], f"加入之後、一天一段、隔天排下一組不對 {o}")
+    # 搭檔:每天晚上 +1,到 100 自動結束
+    o = await pg.evaluate("""()=>{ const o={}; S.buddy={k:'hy-tr',last:-1,n:0}; S.bond['hy-tr']=98.5; S.slot=4; S.absent=[]; growthOnSlotEnd(); o.a=[bondOf('hy','tr'),S.buddy?.n,S.absent.length]; growthOnSlotEnd(); o.same=bondOf('hy','tr');
+      S.day++; S.slot=3; growthOnSlotEnd(); o.eve=bondOf('hy','tr'); S.slot=4; growthOnSlotEnd(); o.b=[bondOf('hy','tr'),S.buddy]; return o }""")
+    r.bad_if(o != {"a": [99.5, 1, 1], "same": 99.5, "eve": 99.5, "b": [100, None]}, f"搭檔每天 +1、到 100 結束不對 {o}")
+    # 五人關係圖
+    o = await pg.evaluate("""async()=>{ const o={}; S.buddy=null; S.bond['tr-ys']=83; renderDrawer(); document.querySelector('#memBtn').click(); await du.sleep(300); o.dot=document.querySelector('#bondBtn').classList.contains('nw');
+      document.querySelector('#bondBtn').click(); await du.sleep(500); const q=s=>document.querySelector(s), qa=s=>[...document.querySelectorAll(s)];
+      o.n=[qa('.bd-n').length,qa('.bd-m').length,qa('.bd-map line').length]; const R=qa('.bd-n').map(b=>b.getBoundingClientRect()); o.hit=R.some((a,i)=>R.some((b,j)=>j>i&&a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom));
+      q('[data-bk="tr-ys"]').click(); await du.sleep(100); o.h=q('.bd-info h3').textContent.replace(/\\s+/g,''); o.rows=qa('.bd-sc').map(x=>x.className.replace('bd-sc','').trim()+':'+x.querySelector('b').textContent);
+      q('[data-bud]').click(); await du.sleep(100); o.bud=[S.buddy?.k,q('[data-bud]').textContent,q('[data-bk="tr-ys"]').classList.contains('bud')]; return o }""")
+    r.bad_if(not o["dot"] or o["n"] != [10, 5, 10] or o["hit"] or o["h"] != "泰梨和藝瑟默契83" or o["rows"] != ["seen:數拍子的人", "rdy:新的一段", ":還沒看"] or o["bud"] != ["tr-ys", "取消搭檔", True], f"五人關係圖不對 {o}")
+    await r.audit("五個人的默契", ".memcard")
+    o = await pg.evaluate("""async()=>{ const o={}; const q=s=>document.querySelector(s); q('[data-rd="60"]').click(); await du.sleep(100); o.read=q('.bd-read')?.textContent||''; q('[data-rd=""]').click(); await du.sleep(100); o.back=!!q('.bd-sc');
+      q('[data-bud]').click(); await du.sleep(100); o.off=S.buddy; q('.memcard .cardOk').click(); await du.sleep(700); o.closed=!q('.memcard.bondp');
+      /* 打歌:站在一起的兩人默契 60 以上才加,最多 +4,休息的人那一組不算 */
+      for(const k of Object.keys(S.bond)) S.bond[k]=50; const adj=[['tr-ys',.5],['he-hr',.25],['hy-tr',.25]]; o.low=stageAdjPlus(adj,{});
+      S.bond['tr-ys']=100; S.bond['he-hr']=80; S.bond['hy-tr']=60; o.mid=stageAdjPlus(adj,{}); o.rest=stageAdjPlus(adj,{ys:1}); for(const k of Object.keys(S.bond)) S.bond[k]=100; o.max=stageAdjPlus(adj,{}).plus; o.none=stageAdjPlus([],{}).plus;
+      return o }""")
+    r.bad_if("幫我數" not in o["read"] or not o["back"] or o["off"] is not None or not o["closed"], f"重看、取消搭檔、闔上不對 {o}")
+    r.bad_if(o["low"] != {"plus": 0, "top": None} or abs(o["mid"]["plus"] - 2.5) > 1e-9 or o["mid"]["top"] != "tr-ys" or abs(o["rest"]["plus"] - 1) > 1e-9 or o["rest"]["top"] or o["max"] != 4 or o["none"] != 0, f"站在一起的加分不對 {o}")
+
+
+async def g_confess(r):
+    """說出口(2026-12-29):心動變戀人要她親口說過。出道前和出道頭兩天不演 → 一次一個人、好感高的先、隔七天 → 中途離開會再來 → 答應當下變戀人、「讓我想一想」什麼都不少而且三十天後再問 → 戀人滿十四天才到親密(有提示)→ 舊存檔不倒退"""
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("""()=>{ RD.speed='instant'; setPause('cf',true); window.__toast=[]; const t0=window.toast2; window.toast2=t=>{ __toast.push(String(t)); };
+      window.cf={sleep:ms=>new Promise(k=>setTimeout(k,ms)), D:DEBUT_DAY,
+        set(xp,heart){ M.forEach((m,i)=>{ const s=S.m[m.id]; s.xp=xp[i]; s.heart=heart; s.trust=80 }) },
+        day(d){ S.day=d; S.min=900; S.slot=2; S.sick=null; S.promo=null; S.debuted=d>=DEBUT_DAY; for(const m of M) S.where[m.id]='practice' },
+        st(){ return M.map(m=>stageOfXp(m.id)).join(',') },
+        ready(id){ return recallReady(id,'practice')?.code||null },
+        async open(id){ visitTalk('practice',id); for(let i=0;i<40&&!D;i++) await this.sleep(50) },
+        async run(pick){ const out=[]; for(let i=0;i<80&&D;i++){ const c=[...document.querySelectorAll('#vopts .choice')]; if(c.length){ c[Math.min(pick,c.length-1)].click() } else { out.push(document.querySelector('#vtext').textContent); document.querySelector('#vbox').click() } await this.sleep(25) } return out.join('|') },
+        async quit(){ D=null; stepStop(); document.querySelector('#leave')?.click(); if(V) backOut(); await this.sleep(700) } } }""")
+    o = await pg.evaluate("""()=>{ const o={}; S.flags={}; S.flagAt={}; S.memx={}; S.recall=null; S.confess=null; S.confessOld={}; S.stageNow=null; cf.set([21000,22000,23000,24000,25000],75);
+      cf.day(cf.D-5); o.pre=[cf.st(),confessTurn(),nextStageInfo('hr').extra]; cf.day(cf.D); o.d0=[cf.st(),confessTurn()]; cf.day(cf.D+1); o.d1=confessTurn();
+      cf.day(cf.D+2); o.d2=[cf.st(),confessTurn(),M.map(m=>cf.ready(m.id)),nextStageInfo('hr').extra]; return o }""")
+    five = "心動,心動,心動,心動,心動"
+    r.bad_if(o["pre"] != [five, None, "出道之後"] or o["d0"] != [five, None] or o["d1"] is not None or o["d2"] != [five, "hr", [None, None, None, None, "confess-hr"], "她好像有話想對你說"], f"出道前後的條件不對 {o}")
+    # 河嵐:開頭就離開 → 隔天再來;答應 → 戀人
+    o = await pg.evaluate("""async()=>{ const o={}; await cf.open('hr'); o.code=D?.sn.code; await cf.sleep(60); await cf.quit(); cf.day(cf.D+3); o.again=cf.ready('hr'); await cf.open('hr'); await cf.sleep(80); o.cast=[...document.querySelectorAll('#vppl img[data-id]')].map(i=>i.dataset.id); return o }""")
+    r.bad_if(o != {"code": "confess-hr", "again": "confess-hr", "cast": ["hr"]}, f"還沒回應就離開,應該隔天再來;畫面上只留她一個人 {o}")
+    await r.audit("說出口 河嵐 開頭", "#visit")
+    o = await pg.evaluate("""async()=>{ const o={}; __toast.length=0; o.t=await cf.run(0); await cf.quit(); o.st=cf.st(); o.f=[S.flags.hrConfess,S.stageAt['hr:戀人'],S.memx.hrConfess?.tone,S.memx.hrConfess?.w]; o.who=S.memx.hrConfess?.who; o.back=V?null:0; o.toast=__toast.filter(t=>/戀人/.test(t)).length; o.turn=confessTurn(); o.ready=cf.ready('hr');
+      cf.day(cf.D+9); o.gap=confessTurn(); cf.day(cf.D+10); o.next=confessTurn(); return o }""")
+    r.bad_if("我喜歡代表" not in o["t"] or "不可以反悔" not in o["t"] or o["st"] != "心動,心動,心動,心動,戀人" or o["f"] != [1, await pg.evaluate("cf.D+3"), "心動", 3] or o["toast"] != 1 or o["turn"] or o["ready"] or o["gap"] or o["next"] != "he" or o["who"] != ["hr"], f"河嵐答應之後不對 {o}")
+    # 夏恩:「讓我想一想」→ 什麼都不少、輪到下一位;三十天後再問(短的版本)
+    o = await pg.evaluate("""async()=>{ const o={}; const x0=S.m.he.xp, m0=S.m.he.mood, h0=S.m.he.heart; await cf.open('he'); o.t=await cf.run(2); await cf.quit(); o.st=cf.st(); o.keep=[S.m.he.xp>=x0,S.m.he.mood>=m0,S.m.he.heart>=h0,!!S.flags.heConfessWait,!S.flags.heConfess];
+      o.turn=confessTurn(); cf.day(cf.D+11); o.turn2=[confessTurn(),cf.ready('he')]; await cf.open('hy'); o.hy=await cf.run(1); await cf.quit(); o.st2=cf.st();
+      cf.day(cf.D+39); o.early=cf.ready('he'); cf.day(cf.D+40); o.late=cf.ready('he'); await cf.open('he'); await cf.sleep(80); o.first=document.querySelector('#vtext').textContent; return o }""")
+    r.bad_if("我喜歡你啦" not in o["t"] or "照樣每天去煩你" not in o["t"] or o["st"] != "心動,心動,心動,心動,戀人" or o["keep"] != [True] * 5 or o["turn"] != "hy" or o["turn2"] != ["hy", None]
+             or "沒有查字典" not in o["hy"] or o["st2"] != "心動,心動,戀人,心動,戀人" or o["early"] or o["late"] != "confess-he", f"讓我想一想之後不對 {o}")
+    await r.audit("說出口 夏恩 再問一次", "#visit")
+    o = await pg.evaluate("""async()=>{ const o={}; o.t=await cf.run(1); await cf.quit(); o.st=cf.st(); cf.day(cf.D+47); await cf.open('tr'); await cf.sleep(80); return o }""")
+    r.bad_if("上次的事" not in o["t"] or "我喜歡你啦" in o["t"] or "不准放水" not in o["t"] or o["st"] != "心動,心動,戀人,戀人,戀人", f"再問一次那段不對 {o}")
+    await r.audit("說出口 泰梨", "#visit")
+    o = await pg.evaluate("""async()=>{ const o={}; o.tr=await cf.run(1); await cf.quit(); cf.day(cf.D+54); await cf.open('ys'); await cf.sleep(80); o.ys0=document.querySelector('#vscene')?.textContent||''; o.ys=await cf.run(0); await cf.quit(); o.st=cf.st(); return o }""")
+    r.bad_if("I like you" not in o["tr"] or "發音好爛" not in o["tr"] or "不是隊長對代表的那一種" not in o["ys"] or "可是現在很好" not in o["ys"] or o["st"] != "戀人,戀人,戀人,戀人,戀人", f"泰梨、藝瑟那段不對 {o}")
+    # 戀人滿十四天才到親密;日子到了升上去也有提示
+    o = await pg.evaluate("""async()=>{ const o={}; cf.set([31000,31000,31000,31000,31000],95); const d=S.flagAt.ysConfess; cf.day(d+13); o.a=cf.st(); o.extra=nextStageInfo('ys').extra; S.stageNow=null; S.slot=1; growthOnSlotEnd(); __toast.length=0;
+      cf.day(d+14); o.b=stageOfXp('ys'); S.slot=1; growthOnSlotEnd(); await cf.sleep(100); o.toast=__toast.filter(t=>/藝瑟和你的關係變成「(親密|多人親密)」/.test(t)).length; o.at=S.stageAt['ys:'+o.b]===d+14; return o }""")
+    r.bad_if("親密" in o["a"].split(",")[0] or o["extra"] != "再多相處一些日子" or "親密" not in o["b"] or o["toast"] != 1 or not o["at"], f"戀人到親密的間隔不對 {o}")
+    # 舊存檔:照舊規則已經是戀人、親密的不倒退;還沒出道的不算
+    o = await pg.evaluate("""()=>{ const o={}; S.flags={}; S.flagAt={}; S.confess=null; S.recall=null; delete S.confessOld; cf.set([31000,21000,13000,21000,31000],95); S.m.he.heart=60; cf.day(cf.D+100); o.old=cf.st(); o.turn=confessTurn();
+      delete S.confessOld; cf.day(cf.D-3); o.pre=cf.st(); cf.day(cf.D+2); o.post=[cf.st(),confessTurn()]; return o }""")
+    r.bad_if(o["old"] != "親密,戀人,心動,心動,親密" or o["turn"] or "戀人" in o["pre"] or "親密" in o["pre"] or o["post"][1] not in ("ys", "hr") or "戀人" in o["post"][0], f"舊存檔的關係不對 {o}")
+    r.notes.append("五個人的場景、想一想、再問一次、十四天、舊存檔")
+
+
 async def g_cgv(r):
     """2026-12-26:會動的 CG 從 2 支變 39 支。清單裡每一支都有影片和同名的 CG 圖;每一種相簿照片打開後影片都有播起來、關掉就拿掉。"""
     d = os.path.join(WWW, "assets")
@@ -2257,7 +2799,7 @@ async def g_cgv(r):
     await r.start()
     pg = r.pg
     await pg.evaluate("""(()=>{ S.cg=S.cg||{}; for(const m of M) S.cg[m.id]={信任:1,夥伴:1,心動:1,戀人:1,親密:1};
-        S.cgDuo={}; for(const m of M) for(const n of M) S.cgDuo[m.id+'-'+n.id]=1; S.cgEx={g_debut:1,g_newyear:1,g_anniv1:1,g_firstwin:1,g_daesang:1,concert_first:1}; S.cgNew=[] })()""")
+        S.cgDuo={}; for(const m of M) for(const n of M) S.cgDuo[m.id+'-'+n.id]=1; S.cgEx={g_debut:1,g_newyear:1,g_anniv1:1,g_firstwin:1,g_name1:1,g_daesang:1,concert_first:1}; S.cgNew=[] })()""")
     seen = 0
     for tab in ("ys", "tr", "hy", "he", "hr", "duo", "extra"):
         n = await pg.evaluate("""t=>{ let b=document.querySelector('#cgvT'); if(!b){ b=document.createElement('div'); b.id='cgvT'; b.style.display='none'; document.querySelector('#stage').appendChild(b) }
@@ -2276,7 +2818,67 @@ async def g_cgv(r):
         await pg.wait_for_timeout(650)
         r.bad_if(await pg.evaluate("!!document.querySelector('#cgView')"), f"相簿「{tab}」的照片關不掉")
     r.bad_if(seen != len(L), f"相簿裡會動的照片 {seen} 張,影片有 {len(L)} 支")
+    # 2026-12-30:團名一週年(2017-06-17 晚上七點後全螢幕、一週後的存檔只收進相簿),出道一週年用冬天的新圖
+    day = "Math.round((new Date(%s)-dateOf(0))/864e5)"
+    await pg.evaluate("()=>{ document.querySelector('#cgvT')?.remove(); delete S.cgEx.g_name1; delete S.cgEx.g_anniv1; S.day=%s; S.min=18*60 }" % (day % "2017,5,17"))
+    await pg.wait_for_timeout(2700)
+    r.bad_if(await pg.evaluate("S.cgEx.g_name1!=null||!!document.querySelector('#cgView')"), "團名一週年當天還沒到晚上就跳出照片")
+    for k, d, mn in (("g_name1", "2017,5,17", 19 * 60 + 5), ("g_anniv1", "2018,0,13", 20 * 60)):
+        await pg.evaluate("()=>{ S.day=%s; S.min=%d }" % (day % d, mn))
+        try:
+            await pg.wait_for_selector("#cgView .cgvid.on", timeout=12000)
+        except Exception:
+            pass
+        r.bad_if(k + ".webp" not in await pg.evaluate("document.querySelector('#cgView .cgimg')?.style.backgroundImage||''"), f"{k} 沒有在當天全螢幕跳出來")
+        await pg.wait_for_timeout(900)
+        await r.shot(f"週年照片・{k}")
+        await pg.evaluate("document.querySelector('#cgView [data-close]')?.click()")
+        await pg.wait_for_timeout(650)
+    await pg.evaluate("()=>{ delete S.cgEx.g_name1; S.day=%s }" % (day % "2018,2,1"))
+    await pg.wait_for_timeout(2700)
+    r.bad_if(await pg.evaluate("S.cgEx.g_name1==null||!!document.querySelector('#cgView')"), "過了很久的舊存檔應該安靜收進團名一週年的照片")
     r.notes.append(f"會動的照片 {seen} 張,7 種各開一張都有播")
+
+async def g_todo(r):
+    """代表的待辦(2026-12-29):手機行程最上面最多三條 → 出道前藝瑟在群組提醒歌名、分配、編舞(一個時間點一次)→ 出道那天主打歌還缺的由公司補上(分好的不動)、不再用〈未命名〉出道 → 她這週想做的事,陪她做了多一點、沒做不會少"""
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("""()=>{ setPause('td',true); window.__say=[]; window.__day=[]; const ps=window.phoneSay; window.phoneSay=(k,L)=>{ __say.push(k+':'+L.map(x=>x[1]).join('/')); return ps(k,L) }; const td=window.toastDay; window.toastDay=t=>{ __day.push(t) };
+      window.tq={D:DEBUT_DAY, T(){ const R=SONGS_API.R; return R.tracks.find(x=>x.id===R.title)||R.tracks[0] },
+        blank(){ const T=this.T(); T.name=''; T.secs.forEach(s=>s.lines.forEach(l=>l.who=[])); return T },
+        mile(k){ const m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(DAILY.MILESTONES[k].date); return Math.round((new Date(+m[1],+m[2]-1,+m[3])-dateOf(0))/864e5) },
+        list(){ return todoList().map(x=>x.t) } } }""")
+    o = await pg.evaluate("""()=>{ const o={}; tq.blank(); S.todo=null; S.wish=null; S.focus=null; const p=prodStatus(); o.p=[p.named,p.empty>0,p.dance];
+      S.day=10; o.early=tq.list(); S.day=tq.D-200; o.mid=tq.list(); S.day=tq.D-100; o.late=tq.list(); S.focus={k:'dance',who:null,day:S.day}; S.focusN=null; o.focus=tq.list(); S.focus=null;
+      o.wish=M.map(m=>{ const k=wishOf(m.id), a=DAILY.ACTS[k]; return !!a&&(!a.who||a.who===m.id)&&!a.sick&&STAGE_RANK.indexOf(stageOf(m.id))>=STAGE_RANK.indexOf(a.gate) }); return o }""")
+    r.bad_if(o["p"] != [False, True, False] or len(o["early"]) != 3 or o["early"][2] != "夏恩有話想跟你說" and o["early"][0] != "夏恩有話想跟你說" or sum("這週想" in t for t in o["early"]) != 2 or o["mid"][0] != "出道曲還沒取名" or len(o["mid"]) != 3
+             or o["late"][:2] != ["出道曲還沒取名", "出道曲還沒有編舞"] or len(o["late"]) != 3 or "這個月的重點「舞蹈」:已經陪練習 0/8 次" not in o["focus"] or len(o["focus"]) != 3 or not all(o["wish"]), f"待辦的內容不對 {o}")
+    await pg.evaluate("openPhone(); document.querySelector('[data-app=sched]')?.click()"); await pg.wait_for_timeout(600)
+    n = await pg.evaluate("document.querySelectorAll('#phone .ptodo .ptd').length")
+    r.bad_if(n != 3, f"手機行程的待辦不是三條({n})")
+    await r.audit("手機行程的待辦", "#phone"); await pg.evaluate("closePhone()"); await pg.wait_for_timeout(300)
+    # 提醒:錄出道曲前一天、拍 MV 前一天、出道前 14 天;同一個時間點只說一次;都做好了就不說
+    o = await pg.evaluate("""()=>{ const o={}; const run=d=>{ __say.length=0; __day.length=0; S.day=d; S.debuted=false; timelineOnDayStart(); return [__say.filter(x=>x.startsWith('group:')).join('|'),__day.join('|')] };
+      o.song=run(tq.mile('debut_song')-1); o.song2=run(tq.mile('debut_song')-1); o.plain=run(tq.mile('debut_song')-5); o.mv=run(tq.mile('concept_shoot')-1); o.d14=run(tq.D-14);
+      const T=tq.T(); T.name='First Light'; SONGS_API.suggest(T); o.left=tq.list()[0]; o.d7=run(tq.D-7); S.day=tq.D-150; o.t2=tq.list(); return o }""")
+    r.bad_if("明天要錄出道曲" not in o["song"][0] or "歌名和每個人唱哪一句" not in o["song"][0] or "歌名" not in o["song"][1] or o["song2"] != ["", ""] or o["plain"] != ["", ""]
+             or "還沒有編舞" not in o["mv"][0] or "離出道剩 14 天。出道曲的歌名、歌詞的分配、編舞" not in o["d14"][0] or "出道曲的編舞還沒定下來" not in o["d7"][0] or o["t2"][0] != "出道曲還沒有編舞", f"出道前的提醒不對 {o}")
+    # 保底:出道那天一早,沒取名、沒分配的由公司補上;代表分好的句子不動;做好的歌完全不動
+    o = await pg.evaluate("""()=>{ const o={}; const T=tq.blank(), L=T.secs.flatMap(s=>s.lines); L[1].who=['tr']; o.s0=Math.round(SONGS_API.computeTrack(T).score); S.todo=null; __say.length=0; __day.length=0;
+      S.day=tq.D; S.debuted=false; S.promo=null; S.promoHist=[]; timelineOnDayStart(); o.name=T.name; o.rel=SONGS_API.R.name; o.empty=prodStatus().empty; o.keep=L[1].who.join(); o.s1=Math.round(SONGS_API.computeTrack(T).score);
+      o.promo=S.promo?.title; o.say=__say.join('|'); o.day=__day.join('|'); o.fb=S.todo.fallback?.did;
+      const snap=JSON.stringify(T); S.debuted=false; S.promo=null; o.again=todoFallback('debut'); o.same=JSON.stringify(T)===snap; return o }""")
+    r.bad_if(not o["name"] or o["name"] in ("未命名", "") or o["empty"] or o["keep"] != "tr" or o["s1"] <= o["s0"] + 20 or o["promo"] != o["name"] or "製作團隊" not in o["say"] or "代為完成" not in o["day"]
+             or o["fb"] != ["歌名", "歌詞的分配"] or o["again"] is not None or not o["same"], f"出道曲的保底不對 {o}")
+    r.notes.append(f"保底前後的歌曲分數 {o['s0']} → {o['s1']}")
+    # 她這週想做的事:陪她做了多一點;沒做、換週都不會少
+    o = await pg.evaluate("""()=>{ const o={}; S.day=tq.D+40; S.wish=null; const k=wishOf('tr'), s=S.m.tr; s.mood=50; const x0=s.xp; o.k=!!k; S.actLog=[]; spendTime(1,'活動'); o.none=[wishOf('tr')===k,s.mood];
+      S.actLog.push({d:S.day,k,id:'tr'}); spendTime(1,'活動'); o.done=[wishOf('tr'),s.mood,s.xp>x0,S.wish.n,tq.list().some(t=>t.startsWith('泰梨這週想'))]; spendTime(1,'活動'); o.once=[s.mood,S.wish.n];
+      const keep=[s.mood,s.xp]; S.day+=7; o.next=[!!wishOf('tr'),s.mood===keep[0],s.xp===keep[1],!!wishOf('ys')]; return o }""")
+    r.bad_if(not o["k"] or o["none"] != [True, 50] or o["done"] != [None, 55, True, 1, False] or o["once"] != [55, 1] or o["next"] != [True, True, True, True], f"她這週想做的事不對 {o}")
+    # 出道後的待辦:今天的打歌、還沒排回歸日
+    o = await pg.evaluate("""()=>{ const o={}; S.day=tq.D+60; S.promo=null; S.comeback=null; o.blank=tq.list()[0]; S.comeback=S.day+30; tq.blank(); o.cb=tq.list()[0]; return o }""")
+    r.bad_if(o["blank"] != "還沒決定下一次回歸日" or "回歸還有 30 天:主打歌的歌名、歌詞的分配、編舞還沒定" not in o["cb"], f"出道後的待辦不對 {o}")
+
 
 async def g_dynmem(r):
     """2026-12-26:以前看過的衣服整場都留在記憶體(一位一套約 5 MB),衣服越多越佔。"""
@@ -2405,6 +3007,8 @@ async def g_rooms(r):
     r.bad_if(a, f"練習室:舞台和按鈕要一個畫面看得完({a})")
     await js("document.querySelector('[data-form=circle]').click()")
     r.bad_if(await js("return SONGS_API.cur().dance.secs[3].f") != "circle", "換隊形沒有存到")
+    a = await js("const e=choreoEval(SONGS_API.cur()), u=choreoSummary(SONGS_API.cur()); return [e.adj.length>0, e.adj.every(x=>/^[a-z]+-[a-z]+$/.test(x[0])&&x[1]>=.15&&x[1]<=1), u.adj.length===e.adj.length]")
+    r.bad_if(a != [True, True, True], f"編舞算不出誰站在誰旁邊(打歌的默契加分要用) {a}")
     b0 = await js("const s=SONGS_API.cur().dance.secs[3].pos; document.querySelector('#dStage').scrollIntoView(); return [s.ys,s.hr]")
     pt = "const q=document.querySelector('#dStage [data-dot=%s]').getBoundingClientRect(); return [q.left+q.width/2,q.top+q.height/2]"
     for i in ["ys", "hr"]:
@@ -2675,6 +3279,10 @@ async def g_hair(r):
     # 每個人每個髮型都做得出來
     bad = await pg.evaluate("""async()=>{ const bad=[]; for(const m of M) for(const [s] of HAIR.STYLE[m.id]){ const b=await (await fetch(`assets/chara/${m.f}_neutral.webp`)).blob(), o=await HAIR.preview(m.id,{s,c:HAIR.PICKS[m.id][0]},b,'0'); if(!o||o.size<20000) bad.push(m.id+s); if(!(await fetch(`assets/hair/t_${m.f}_${s}.webp`)).ok) bad.push('縮圖'+m.id+s) } return bad }""")
     r.bad_if(bad, f"這些髮型做不出來:{bad}")
+    # 2026-12-30:藝瑟半盤長直髮左右兩束要整束在衣服前面(以前右邊那束從胸口才開始,看起來斷掉)
+    cut = await pg.evaluate("""()=>{ const x=new OffscreenCanvas(9,9).getContext('2d'), p=new Path2D(); HAIR.META.yeseul['5'].f.forEach(([a,b],i)=>i?p.lineTo(a,b):p.moveTo(a,b)); p.closePath();
+      return [[600,500],[614,530],[625,560],[636,590],[648,620],[660,650],[670,700],[676,760],[388,500],[384,560],[372,620],[356,680],[346,760]].filter(([a,b])=>!x.isPointInPath(p,a,b)) }""")
+    r.bad_if(cut, f"藝瑟半盤長直髮有一段被衣服蓋住:{cut}")
     await r.shot("髮型")
     # 變回原本
     await pg.evaluate("document.querySelector('#hrOrig').click(); document.querySelector('#hrOk').click()")
@@ -2687,9 +3295,12 @@ async def g_hair(r):
     bad = await pg.evaluate("""async()=>{ const o=[], src=await (await fetch('assets/chara/yeseul_neutral.webp')).blob(), ks=(await (await fetch('hair.js')).text()).match(/["'`]((?:[0-9a-f]{6} ){50,}[0-9a-f]{6})["'`]/)[1].split(' ');
       for(let i=0;i<ks.length;i+=12) await Promise.all(ks.slice(i,i+12).map(async k=>{ if(!(await fetch('assets/hair/bare/'+k+'.webp',{method:'HEAD'})).ok) o.push('補圖不見 '+k) }));
       const mm={img:'blob:'+ks[0]+'00'}, b=await hairBareGet(mm); if(!b||hairBare({img:'blob:zzzzzz00'})) o.push('補圖對錯套');
-      for(const s of ['1','2']){ const n=await HAIR.preview('ys',{s,c:''},src,'0',{bare:b,pose:'heart'}); if(!n||n.size<9000) o.push('藝瑟'+s) }
+      for(const s of ['1','3']){ const n=await HAIR.preview('ys',{s,c:''},src,'0',{bare:b,pose:'heart'}); if(!n||n.size<9000) o.push('藝瑟'+s) }
       if(hairPlain('ys',{s:'1',c:'berry'},'0',null).s!==null||hairPlain('ys',{s:'0',c:''},'1',b).s!==null||hairPlain('hy',{s:'2',c:''},'1').s!==null||hairPlain('hy',{s:'2',c:''},'1',b).s!=='2'||hairPlain('he',{s:'2',c:''},'1',b).s!=='2'||hairPlain('tr',{s:'2',c:''},'1').s!=='2') o.push('該不該換髮型判斷錯'); return o }""")
     r.bad_if(bad, f"藝瑟的髮型有問題:{bad}")
+    # 2026-12-29 使用者不要辮子:四款換成別的(編號沒變);存檔裡是沒有的編號就當原本的髮型、髮色留著,不能壞掉
+    bad = await pg.evaluate("""()=>{ const o=[], old=S.hair; S.hair={}; for(const m of M) for(const [,n] of HAIR.STYLE[m.id]) if(/辮|編髮/.test(n)) o.push(n); for(const [m,s] of [['ys','9'],['tr','9']]){ S.hair[m]={s,c:'silver'}; const h=hairNeed(m,'0'); if(!h||h.s!==null||h.c!=='silver') o.push(m+JSON.stringify(h)) } if(old) S.hair=old; else delete S.hair; return o }""")
+    r.bad_if(bad, f"有辮子的髮型,或舊存檔沒有變回原本:{bad}")
     r.notes.append("選髮型、髮色、換上、存檔、換衣服、變回原本都正常")
 
 
@@ -2714,11 +3325,22 @@ GROUPS = [
     ("跟一整天", g_promoday),
     ("榜單", g_chart),
     ("預熱", g_tease),
+    ("兩人默契", g_duo),
     ("回歸預告", g_cbtease),
     ("個人活動", g_solo),
     ("粉絲文化", g_fanclub),
     ("同一天", g_sameday),
+    ("代表的待辦", g_todo),
     ("對話停頓", g_pausetap),
+    ("好感計算", g_gain),
+    ("說出口", g_confess),
+    ("累不累", g_tired),
+    ("一週支線・夏恩藝瑟", g_week1),
+    ("一週支線・河嵐日和泰梨", g_week2),
+    ("每月重點", g_focus),
+    ("挫折的晚上", g_after),
+    ("出道後的平日", g_postdebut),
+    ("年度目標", g_goals),
     ("平衡", g_balance),
     ("出道日", g_debut),
     ("年末頒獎", g_awards),

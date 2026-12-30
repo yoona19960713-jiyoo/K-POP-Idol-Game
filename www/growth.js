@@ -28,8 +28,13 @@ function migrate(){ for(const m of M){ const s=S.m[m.id]; if(s.xp==null) s.xp=Ma
     for(const [id,b] of Object.entries(START2)) S.skill[id]=Object.fromEntries(Object.entries(b).map(([k,v])=>[k,Math.min(capOf(id,k),v+Math.max(0,(prev?.[id]?.[k]??OLD[id][k])-OLD[id][k]))]));   // 保留已經練出來的進步
     S.skillVer=2; S.evalSnap=JSON.parse(JSON.stringify(S.skill)) }
   if(!S.evalSnap) S.evalSnap=JSON.parse(JSON.stringify(S.skill)) }
-function baseStage(id){ const s=S.m[id]; if(!s) return "戒備"; let st="戒備";
-  for(const [n,v] of XP_STAGE){ if(s.xp>=v){ if(n==="心動"&&(s.heart||0)<30) break; if(n==="戀人"&&((s.heart||0)<70||!debuted())) break; if(n==="親密"&&(s.heart||0)<90) break; st=n } } return st }
+/* 2026-12-29:戀人要她親口說過才算(confess.js 的場景設 <成員>Confess)。以前好感和心動夠了、出道日一到就自己變成戀人,沒有場景也不跳提示,五個人可能同一天一起變。
+   舊存檔裡照舊規則已經是戀人、親密的,第一次讀到時記在 S.confessOld,不倒退。戀人滿 14 天才會到親密(舊存檔的不受限) */
+const confessOld=()=>{ if(!S.confessOld){ const o={}; for(const m of M){ const s=S.m[m.id]; if(s&&(s.xp||0)>=20000&&(s.heart||0)>=70&&debuted()) o[m.id]=1 } S.confessOld=o } return S.confessOld };
+const confessed=id=>!!confessOld()[id]||!!S.flags?.[id+"Confess"];
+const loverDays=id=>confessOld()[id]?1e9:S.day-(S.flagAt?.[id+"Confess"]??S.day);
+function baseStage(id){ const s=S.m[id]; if(!s) return "戒備"; let st="戒備"; confessOld();   // 先定下來:還沒出道的存檔這時候算出來是空的,出道那天才不會被當成「舊存檔本來就是戀人」
+  for(const [n,v] of XP_STAGE){ if(s.xp>=v){ if(n==="心動"&&(s.heart||0)<30) break; if(n==="戀人"&&((s.heart||0)<70||!debuted()||!confessed(id))) break; if(n==="親密"&&((s.heart||0)<90||loverDays(id)<14)) break; st=n } } return st }
 /* 多人親密:自己在親密階段,而且另一位也在親密階段的成員和她默契 80 以上 */
 const multiPartners=id=>M.filter(o=>o.id!==id&&baseStage(o.id)==="親密"&&bondOf(id,o.id)>=80).map(o=>o.id);
 window.multiPartners=multiPartners;
@@ -39,29 +44,40 @@ window.nextStageInfo=id=>{ const s=S.m[id], cur=stageOfXp(id);
   if(cur==="親密") return {name:"多人親密",p:Math.min(1,Math.max(...M.filter(o=>o.id!==id).map(o=>bondOf(id,o.id)))/80),extra:"需要另一位成員也到「親密」,而且和她默契 80 以上"};
   const i=XP_STAGE.findIndex(x=>x[0]===cur), nx=XP_STAGE[i+1]; if(!nx) return null;
   const from=XP_STAGE[i][1], need=nx[1], p=Math.max(0,Math.min(1,(s.xp-from)/(need-from)));
-  const extra=nx[0]==="心動"&&(s.heart||0)<30?"還需要更多心動的時刻":nx[0]==="戀人"&&!debuted()?"出道之後":(nx[0]==="戀人"&&(s.heart||0)<70)||(nx[0]==="親密"&&(s.heart||0)<90)?"還需要更多心動的時刻":"";
+  const extra=nx[0]==="心動"&&(s.heart||0)<30?"還需要更多心動的時刻":nx[0]==="戀人"&&!debuted()?"出道之後":(nx[0]==="戀人"&&(s.heart||0)<70)||(nx[0]==="親密"&&(s.heart||0)<90)?"還需要更多心動的時刻":nx[0]==="戀人"&&s.xp>=need&&!confessed(id)?"她好像有話想對你說":nx[0]==="親密"&&s.xp>=need&&loverDays(id)<14?"再多相處一些日子":"";
   return {name:nx[0],p,extra} };
 /* 選擇的效果:回錯方式不扣分;她最喜歡的回應方式額外加分 */
 const bestStyle=id=>Object.entries(PREF[id]||{}).sort((a,b)=>b[1]-a[1])[0]?.[0];
 /* 好感速度(2026-10-27 使用者要求心動快一點:平均照顧五人約 8~10 個月 → 6~8 個月) */
 const XP_RATE=1.3;
+/* c.mul:同一天重複同一種互動時的倍數(sameDay);小於 1 時不給心動 */
 window.gainFromChoice=(id,c)=>{ const s=S.m[id]; if(!s) return {xp:0,heart:0};
-  const p=(PREF[id]||{})[c.s]??1, g=+c.g||0, raw=g*p; let xp=0, heart=0;
-  if(raw>0){ xp=Math.round(Math.min(18,raw*5)); if(c.s&&c.s===bestStyle(id)) xp+=6; xp=Math.round(xp*XP_RATE) }
+  const p=(PREF[id]||{})[c.s]??1, g=+c.g||0, raw=Math.max(0,g)*Math.max(0,p), mul=c.mul??1; let xp=0, heart=0;   // 2026-12-29:兩個負的相乘會變成加分(對河嵐說重話,她難過了好感卻上升)
+  if(raw>0){ xp=Math.round(Math.min(18,raw*5)); if(c.s&&c.s===bestStyle(id)) xp+=6; xp=Math.round(xp*XP_RATE*mul) }
+  if(mul<1) return {xp,heart};
   const st=stageOfXp(id);
   if(STAGE_RANK.indexOf(st)>=2||s.xp>=4800){ if(c.heart) heart=Math.max(0,Math.min(2,+c.heart)); else if(WARM.includes(c.s)&&raw>=2) heart=1 }
   return {xp,heart} };
+/* 2026-12-29:同一天對同一個人做同一種互動,好感第一次照常、第二次三成、第三次起不再增加(企劃「同一天一直找同一個人效果遞減」);隔天恢復,記在存檔裡,重開不會重來。對話、心情和花的時間都照舊 */
+const SAME_DAY=[1,.3,0];
+window.sameDay=(id,k)=>{ const o=S.gainN?.d===S.day?S.gainN:(S.gainN={d:S.day,n:{}}), key=id+"|"+k, n=o.n[key]||0; o.n[key]=n+1; return SAME_DAY[Math.min(n,SAME_DAY.length-1)] };
 window.applyGain=(id,c,show)=>{ const s=S.m[id]; if(!s) return 0; window.missSeen?.(id); const before=stageOfXp(id), {xp,heart}=gainFromChoice(id,c);   // 冷落的心情(miss.js)
   s.xp=(s.xp||0)+xp; s.heart=Math.min(100,(s.heart||0)+heart); s.trust=Math.round(xpToTrust(s.xp));
   if(c.mood>0) s.mood=clamp(s.mood+(+c.mood),0,100); if(c.stress<0) s.stress=clamp(s.stress+(+c.stress),0,100);   // 只套用好的方向
   if(c.set){ S.flags[c.set]=(S.flags[c.set]||0)+1; const fa=S.flagAt=S.flagAt||{}; if(fa[c.set]==null) fa[c.set]=S.day; window.memRecord?.(c.set,id,c) }   // 1.1 第 2 輪:記得你要知道是哪一天設的
-  const after=stageOfXp(id); if(after!==before){ (S.stageAt=S.stageAt||{})[id+":"+after]=S.day }   // 擬真 ②:關係轉折的回想要知道哪天升上來的
+  const after=stageOfXp(id); (S.stageNow=S.stageNow||{})[id]=after; if(after!==before){ (S.stageAt=S.stageAt||{})[id+":"+after]=S.day }   // 擬真 ②:關係轉折的回想要知道哪天升上來的
   if(show){ if(xp) show(id,`好感 +${xp}`); if(heart) show(id,`心動 +${heart}`); if(after!==before) show(id,`關係進展:${after}`) }
   if(after!==before){ toast2(`${byId(id).n}和你的關係變成「${after}」了`); window.feedback?.("m") }
   return xp };
 
 /* ---------- 團隊默契(每對成員,只會增加) ---------- */
-window.addBond=(ids,v)=>{ S.bond=S.bond||{}; const u=[...new Set(ids)].filter(id=>byId(id)); for(let i=0;i<u.length;i++) for(let j=i+1;j<u.length;j++){ const k=pk(u[i],u[j]); S.bond[k]=Math.min(100,(S.bond[k]||30)+v) } };
+/* 默契要代表經營(2026-12-29):她們自己待在一起、在群組聊天(auto)只會把默契帶到 60,已經超過的不會倒退;
+   60 以上靠代表:走進去聽她們聊天、加入、多人的場景和活動、每月重點、指定搭檔(duo.js)。跨過 60、80、100 各有一段兩人劇情。 */
+const BOND_AUTO=60, BOND_TH=[60,80,100];
+window.addBond=(ids,v,auto)=>{ S.bond=S.bond||{}; const u=[...new Set(ids)].filter(id=>byId(id)); for(let i=0;i<u.length;i++) for(let j=i+1;j<u.length;j++){ const k=pk(u[i],u[j]), cur=S.bond[k]||30;
+    let nv=Math.min(100,cur+v); if(auto) nv=Math.max(cur,Math.min(BOND_AUTO,nv)); S.bond[k]=nv;
+    if(nv>cur) for(const t of BOND_TH) if(cur<t&&nv>=t) try{ window.duoReached?.(k,t) }catch(e){ window.logErr?.("兩人劇情",e) } } };
+window.BOND_AUTO=BOND_AUTO;
 window.bondOf=(a,b)=>S.bond?.[pk(a,b)]||30;
 window.teamBond=()=>{ const v=Object.values(S.bond||{}); return v.length?v.reduce((a,b)=>a+b,0)/v.length:30 };
 
@@ -71,23 +87,42 @@ const MAIN={ys:["vocal","dance"],tr:["rap","dance"],hy:["dance","expr"],he:["exp
 window.SKILL_NAMES=SK;
 /* 改版 1.0 第 5 輪(2026-10-29):一年就出道(以前兩年),每天成長大約快一倍;主項再快一點,出道時主項約 90~95(整年模擬:r5_year.py) */
 const GROW={rate:2.2,main:1.3};
-function grow(id,k,v){ const s=S.skill[id]; if(!s||s[k]==null) return; const cap=capOf(id,k), T=window.GROW_TUNE||GROW, mul=(S.day<debutDay?T.rate:1.2)*(MAIN[id]?.includes(k)?T.main:1);   /* 出道後回到慢一點(打歌、演唱會的實戰經驗另外加) */
-  s[k]=Math.min(cap,s[k]+v*mul*Math.max(0,1-s[k]/cap)) }
+/* 每個月的重點(2026-12-29 玩法評估第 1 項;使用者 12/29 同意照建議做)。以前不管代表做什麼,一年後的能力都一樣:陪練一次只多 0.07 分、月評的文字固定。
+   現在出道前每次月評結束,代表決定下個月的重點(S.focus = {k: 舞蹈・聲樂・表情管理・休息調整, who: 想多陪的成員或 null}):
+   ・重點那一項全員成長 ×1.35(其他照舊;這是分配,沒有哪一項被扣)。休息調整:每天壓力多 −2、心情 +1、五人默契 +0.1
+   ・想多陪的成員:代表陪她練習時的成長 ×2
+   ・下午的團體練習代表有到現場(那個時段進過她們在的練習室、聲樂室或錄音室):那一堂全員成長 ×1.5
+   ・S.focusN 記這個月代表陪了幾個時段(join)、看了幾次團體練習(watch)、每人陪了幾個時段(c)、每人每項有多少進步是代表帶來的(rep);
+     陪滿 FOCUS_GOAL 個時段,月評時算「做到了」:多一小段她們的反應、重點那一項再加一點。沒做到不會少任何東西
+   ・出道那天把這一年換成出道宣傳期一開始的話題度(yearReview),最少是 0,不會比以前低 */
+const FOCUS={dance:{n:"舞蹈",k:["dance"],d:"全員的舞蹈成長比較快"},vocal:{n:"聲樂",k:["vocal","rap"],d:"全員的唱功和 Rap 成長比較快"},expr:{n:"表情管理",k:["expr"],d:"全員的表情管理成長比較快"},rest:{n:"休息調整",k:[],d:"壓力每天多放掉一點,五個人的默契累積比較快"}};
+const FOCUS_MUL=1.35, COACH_WHO=2, WATCH_MUL=1.5, FOCUS_GOAL=8;
+window.FOCUS_INFO={FOCUS,FOCUS_GOAL};
+const FN=()=>S.focusN=S.focusN||{join:0,watch:0,last:"",c:{},cl:{},rep:{}};
+const focusOf=()=>S.day<debutDay&&S.focus&&FOCUS[S.focus.k]?S.focus:null;
+function joinNow(id){ const f=FN(), key=S.day+":"+S.slot; if(f.last!==key){ f.last=key; f.join++ } if(id&&f.cl[id]!==key){ f.cl[id]=key; f.c[id]=(f.c[id]||0)+1 } }
+function grow(id,k,v,src){ const s=S.skill[id]; if(!s||s[k]==null) return; const cap=capOf(id,k), T=window.GROW_TUNE||GROW, mul=(S.day<debutDay?T.rate:1.2)*(MAIN[id]?.includes(k)?T.main:1);   /* 出道後回到慢一點(打歌、演唱會的實戰經驗另外加) */
+  const fm=focusOf()&&FOCUS[S.focus.k].k.includes(k)?FOCUS_MUL:1, was=s[k]; s[k]=Math.min(cap,s[k]+v*mul*fm*Math.max(0,1-s[k]/cap));
+  const d=s[k]-was; if(d>0&&S.day<debutDay){ const part=src==="coach"?d:d-d/(fm*(src==="watch"?WATCH_MUL:1)); if(part>1e-6){ const o=FN().rep[id]=FN().rep[id]||{}; o[k]=Math.round(((o[k]||0)+part)*1e4)/1e4 } } }
 const LESSON={1:[["dance",.08]],2:[["vocal",.08]],3:[["dance",.08]],4:[["vocal",.06],["rap",.06]],5:[["dance",.04],["expr",.04]],6:["weak"]};
 function dailyRoutine(){ for(const m of M) for(const k of Object.keys(SK)) grow(m.id,k,MAIN[m.id].includes(k)?.07:.06) }
-function slotGrowth(){ const wd=dateOf(S.day).getDay(), sl=S.slot;
-  if(sl===4) dailyRoutine();
+/* 下午的團體練習代表有沒有到現場:這個時段進過的房間裡,有三個人以上在的練習室、聲樂室或錄音室 */
+const watching=()=>["practice","vocal","studio"].some(r=>(S.entered||[]).includes(r)&&M.filter(m=>S.where[m.id]===r).length>=3);
+function slotGrowth(){ const wd=dateOf(S.day).getDay(), sl=S.slot, watch=sl===2&&!!LESSON[wd]&&S.day<debutDay&&watching();
+  if(watch){ FN().watch++; joinNow() }
+  if(sl===4){ dailyRoutine(); if(focusOf()?.k==="rest"){ for(const m of M){ const x=S.m[m.id]; x.stress=clamp(x.stress-2,0,100); x.mood=clamp(x.mood+1,0,100) } addBond(M.map(m=>m.id),.1) } }
   for(const m of M){ const w=S.where[m.id]||"";
     if(w==="practice"){grow(m.id,"dance",.03);grow(m.id,"expr",.015)}
     if(w==="studio"){grow(m.id,"vocal",.03);grow(m.id,"rap",.02)}
     if(w==="styling") grow(m.id,"expr",.012);
     if(m.id==="hy"&&!w.startsWith("bed_")) grow("hy","kor",.02);
-    if(sl===2&&LESSON[wd]){ for(const L of LESSON[wd]){ if(L==="weak"){ const s=S.skill[m.id]; const k=["vocal","dance","rap","expr"].sort((a,b)=>s[a]-s[b])[0]; grow(m.id,k,.08) } else grow(m.id,L[0],L[1]) } } }
+    if(sl===2&&LESSON[wd]){ for(const L of LESSON[wd]){ if(L==="weak"){ const s=S.skill[m.id]; const k=["vocal","dance","rap","expr"].sort((a,b)=>s[a]-s[b])[0]; grow(m.id,k,.08*(watch?WATCH_MUL:1),watch?"watch":null) } else grow(m.id,L[0],L[1]*(watch?WATCH_MUL:1),watch?"watch":null) } } }
   // 一起在同一個地方的成員,默契慢慢累積
   const by={}; for(const m of M){ const w=S.where[m.id]; if(w&&!w.startsWith("bed_")&&!w.startsWith("外出")) (by[w]=by[w]||[]).push(m.id) }
-  for(const ids of Object.values(by)) if(ids.length>1) addBond(ids,.04) }
+  for(const ids of Object.values(by)) if(ids.length>1) addBond(ids,.04,true) }
 /* 代表在練習室或錄音室陪練:選了好的回應,能力也跟著成長 */
-window.coachGrowth=(id,place)=>{ if(place==="practice"){grow(id,"dance",.12);grow(id,"expr",.06)} else if(place==="studio"){grow(id,"vocal",.12);grow(id,"rap",.06)} };
+window.coachGrowth=(id,place)=>{ const w=focusOf()?.who===id?COACH_WHO:1; if(S.day<debutDay) joinNow(id);
+  if(place==="practice"){grow(id,"dance",.12*w,"coach");grow(id,"expr",.06*w,"coach")} else if(place==="studio"){grow(id,"vocal",.12*w,"coach");grow(id,"rap",.06*w,"coach")} };
 /* 出道後:每一場打歌都是實戰經驗 */
 window.growthOnShow=ids=>{ for(const id of ids){ grow(id,"vocal",.25); grow(id,"dance",.25); grow(id,"expr",.3); for(const k of MAIN[id]) grow(id,k,.15) } save(true) };
 window.gameSkill=()=>S.skill;
@@ -100,21 +135,88 @@ window.isEvalDay=isEvalDay;
    手機行程、評估日的壓力都看這一個 */
 window.evalOn=day=>day<debutDay&&!window.mileHoliday?.(day)&&isEvalDay(dateOf(day));
 window.SK_NAMES=SK;
+/* 月評卡(2026-12-29):以前是固定一句「大家都很努力」。現在老師說的是這個月實際發生的事:重點那一項進步多少、代表陪了幾次、誰進步最多(其中多少是代表帶出來的)、
+   建議下個月補什麼;看完由代表決定下個月的重點。這裡的話都是老師和成員說的,練習生期不寫打歌、一位、粉絲 */
+const one=v=>(Math.round(v*10)/10).toFixed(1);
+const TEACH={dance:["落點對上了。五個人站在一起,終於像一個團。","舞蹈有在往前走。落點再齊一點,會更好看。"],
+  vocal:["合音站得住了。最高的那一句底下,現在有人接著。","聲音比上個月穩。換氣的位置,下個月再對一次。"],
+  expr:["鏡頭掃過去,沒有人在發呆了。這是練出來的。","表情比上個月自然。體力掉下來的時候,眼神還要留著。"],
+  rest:["這個月五個人的臉色好很多。休息也是練習的一部分。","這個月大家放鬆了一些,這樣很好。"]};
+/* 做到這個月的重點時,她們多說的話(每人三句,照日期挑;不看關係階段,所以只講練習。語氣照 12/29 定案的五人說話方式:藝瑟會自己出糗、日和沉穩認真、夏恩愛比輸贏而且不要特別待遇) */
+const FOCUS_HIT={ys:[["老師說「有人看著的練習不一樣」。我是隊長嘛,我早就知道了~","laugh"],["老師稱讚我們的時候,我第一個鼓掌……結果只有我一個人在拍。大家都在笑我啦。","laugh"],["被老師稱讚的時候,河嵐偷偷看了你一眼喔。……好啦,我也看了。","shy"]],
+  tr:[["……這個月,拍子比較好抓。因為有人在聽。","shy"],["老師說我的動作變乾淨了。……Not bad,對吧。","smile"],["下個月也來。……我是說,練習的時候。","shy"]],
+  hy:[["老師說我的指尖有在跳舞了。筆記本上的這一行目標,今天可以打勾。","smile"],["今天可能聽到的評語,我事先都查好了。……用上了八成。","smile"],["代表來看的日子,我會想再多做一次。謝謝你來。","smile"]],
+  he:[["老師今天沒有先講我的臉耶,先講的是咬字。嘿嘿,這個我要記很久。","laugh"],["被你盯著練,比被老師盯著還緊張。不過不要放水喔,跟大家一樣就好。","smile"],["會不會被老師稱讚,我跟河嵐打了賭。我贏了!她要幫我提一個禮拜的水。","laugh"]],
+  hr:[["代表你有沒有聽到!老師說我的高音「咻——」就上去了!是老師說的喔!","laugh"],["這個月我每天都最後一個走,有人看到了耶。……是你吧?","shy"],["交給我!下個月的重點也交給我!……是什麼來著?","laugh"]]};
+const hitLine=id=>{ const L=FOCUS_HIT[id]; return [id,...L[Math.floor(rng(seedOf(S.day,"fhit",id))()*L.length)]] };
 function monthlyEval(){
-  const d=dateOf(S.day), rows=M.map(m=>{ const a=S.skill[m.id], b=S.evalSnap[m.id]||a; const diff=Object.keys(SK).map(k=>[k,a[k]-(b[k]||a[k])]).filter(([,v])=>v>.05).sort((x,y)=>y[1]-x[1]);
+  const d=dateOf(S.day), F=focusOf(), f=FN(), ALL=M.map(m=>m.id), KS=["vocal","dance","rap","expr"], first=S.day<40, dd=debutDay-S.day;   /* 第一次月評是 1/30(第 17 天);舊存檔第一次看到這張卡時不說「第一次月評」 */
+  const hit=!!F&&f.join>=FOCUS_GOAL;
+  if(hit){ for(const m of M){ const x=S.m[m.id]; x.mood=clamp(x.mood+3,0,100); for(const k of FOCUS[F.k].k) grow(m.id,k,.5,"coach") } addBond(ALL,F.k==="rest"?1.5:1) }
+  const dif=(id,k)=>{ const a=S.skill[id], b=S.evalSnap[id]||a; return a[k]-(b[k]??a[k]) }, avg=(ks,fn)=>ks.reduce((t,k)=>t+M.reduce((x,m)=>x+fn(m.id,k),0)/M.length,0)/ks.length;
+  const rows=M.map(m=>{ const a=S.skill[m.id], b=S.evalSnap[m.id]||a; const diff=Object.keys(SK).map(k=>[k,a[k]-(b[k]||a[k])]).filter(([,v])=>v>.05).sort((x,y)=>y[1]-x[1]);
     const best=diff[0]; S.m[m.id].mood=clamp(S.m[m.id].mood+5,0,100); S.m[m.id].stress=clamp(S.m[m.id].stress-6,0,100);
-    const praise=best?`${SK[best[0]]}進步最多`:"穩定維持";
-    return `<div class="ev-row" style="--c:${m.c}"><span class="pface" style="--c:${m.c};background-image:url(${spr(m.id,null,"smile")})"></span><div><b>${m.n}</b><small>${praise}</small>
+    const praise=best?`${SK[best[0]]}進步最多`:"穩定維持", n=f.c[m.id]||0;
+    return `<div class="ev-row" style="--c:${m.c}"><span class="pface" style="--c:${m.c};background-image:url(${spr(m.id,null,"smile")})"></span><div><b>${m.n}</b><small>${praise}</small>${n?`<em class="ev-tag">你陪了 ${n} 次</em>`:""}${F?.who===m.id?`<em class="ev-tag fcw">這個月多陪的人</em>`:""}
       <div class="ev-sk">${Object.keys(SK).filter(k=>!(k==="kor"&&a.kor>=100)).map(k=>`<span>${SK[k]} <em>${Math.round(a[k])}</em>${a[k]-(b[k]||a[k])>=.5?`<i>+${Math.round(a[k]-(b[k]||a[k]))}</i>`:""}</span>`).join("")}</div></div></div>` }).join("");
-  S.evalSnap=JSON.parse(JSON.stringify(S.skill)); save(true);
-  const dd=debutDay-S.day;
+  /* 老師的評語 */
+  const note=[], stressAvg=M.reduce((t,m)=>t+S.m[m.id].stress,0)/M.length;
+  if(F){ const ks=FOCUS[F.k].k; note.push(ks.length?`這個月的重點是<b>${FOCUS[F.k].n}</b>:全團平均進步 ${one(avg(ks,dif))},其他項目平均 ${one(avg(KS.filter(k=>!ks.includes(k)),dif))}。`:`這個月的重點是<b>休息調整</b>:五個人的壓力平均 ${Math.round(stressAvg)},全團默契 ${Math.round(teamBond())}。`) }
+  note.push(f.join?`這個月你陪了 <b>${f.join}</b> 次練習${f.watch?`,其中 ${f.watch} 次是下午的團體練習`:""}。${F&&!hit?`(陪滿 ${FOCUS_GOAL} 次,老師會看得出來。)`:""}`:"這個月你沒有到練習現場。");
+  let bm=null; for(const m of M) for(const k of KS){ const v=dif(m.id,k); if(!bm||v>bm.v) bm={id:m.id,k,v} }
+  if(bm&&bm.v>=.5){ const r=f.rep[bm.id]?.[bm.k]||0; note.push(`進步最多的是<b>${byId(bm.id).n}的${SK[bm.k]}</b>(+${one(bm.v)})${r>=.2?`,其中 ${one(Math.min(r,bm.v))} 是你這個月帶出來的`:""}。`) }
+  /* 老師點名:這個月進步最少的那一位(不扣任何東西)。當天晚上她會自己留下來,代表可以去陪(after.js) */
+  { const nm=window.afterEvalPick?.(dif); if(nm) note.push(`老師點了<b>${byId(nm.id).n}</b>的名:${nm.n}這個月進步得最少(+${one(nm.v)})。今天晚上,她大概會自己留下來。`) }
+  const q=(F?TEACH[F.k][hit?0:1]:first?"這是第一次月評。接下來每個月,請代表替她們決定一個重點。":"從下個月開始,請代表替她們決定一個重點。")+(f.join?"":"代表有空的時候,來看一次下午的團體練習吧。有人看著,她們會不一樣。");
+  note.push(`<span class="q">老師:「${q}」</span>`);
+  const team={dance:avg(["dance"],(id,k)=>S.skill[id][k]),vocal:avg(["vocal","rap"],(id,k)=>S.skill[id][k]),expr:avg(["expr"],(id,k)=>S.skill[id][k])}, low=Object.entries(team).sort((x,y)=>x[1]-y[1])[0];
+  const sug=stressAvg>=56?"rest":low[0];   /* 平常壓力在 40~55 之間來回,真的偏高才建議休息 */
+  note.push(sug==="rest"?`老師建議下一個重點:<b>休息調整</b>(五個人的壓力都偏高)。`:`老師建議下一個重點:<b>${FOCUS[sug].n}</b>(全團平均 ${Math.round(low[1])},是三項裡最低的)。`);
+  const who2=hit?[F.who&&byId(F.who)?F.who:bm?.id||"ys"]:[]; if(hit){ const o=ALL.filter(x=>x!==who2[0]); who2.push(o[Math.floor(rng(seedOf(S.day,"fhit2"))()*o.length)]) }
+  const lines=who2.map(hitLine);
+  (S.focusLog=S.focusLog||[]).push({day:S.day,k:F?.k||null,who:F?.who||null,join:f.join,watch:f.watch,hit});
+  S.focusN=null; S.evalSnap=JSON.parse(JSON.stringify(S.skill)); save(true);
   const el=document.createElement("div"); el.className="evbox"; el.innerHTML=`<div class="evcard"><small>MONTHLY EVALUATION</small><h2>${d.getFullYear()} 年 ${d.getMonth()+1} 月 月評</h2>
-    <p class="ev-lead">${dd>0?`距離出道還有 ${dd} 天。`:"出道後的第一次評估。"}評審老師們看完五個人的表演,給了大家這個月的評語。大家都很努力,心情和壓力都好了一些。</p>${rows}
-    <button class="fbtn pri" id="evOk">知道了</button></div>`;
-  $("#stage").appendChild(el); setPause("eval",true); $("#evOk").onclick=()=>{el.remove();setPause("eval",false)};
+    <p class="ev-lead">${dd>0?`距離出道還有 ${dd} 天。`:"出道後的第一次評估。"}老師們看完五個人的表演,心情和壓力都好了一些。</p>
+    <div class="ev-note">${note.map(t=>`<p>${t}</p>`).join("")}</div>
+    ${hit?`<p class="ev-hit">這個月的重點,做到了。</p><div class="evlines">${lines.map(([id,t,e])=>{const mm=byId(id);return `<div class="evl"><span class="pface" style="--c:${mm.c};background-image:url(${spr(id,null,e)})"></span><p><b style="color:${mm.c}">${mm.n}</b>${esc(t)}</p></div>`}).join("")}</div>`:""}
+    ${rows}
+    <button class="fbtn pri" id="evOk">${dd>0?"決定接下來的重點":"知道了"}</button></div>`;
+  $("#stage").appendChild(el); setPause("eval",true);
+  $("#evOk").onclick=()=>{ if(dd>0) pickFocus(el,sug); else { el.remove(); setPause("eval",false) } };
 }
+/* 決定接下來的重點:四選一,再選一位想多陪的成員(可以不選) */
+function pickFocus(el,sug){ const dd=debutDay-S.day, last=dd<=20; let k=sug, who=S.focus?.who&&byId(S.focus.who)?S.focus.who:"";
+  const card=el.querySelector(".evcard");
+  const draw=()=>{ card.innerHTML=`<small>NEXT FOCUS</small><h2>${last?"出道前的重點":"下個月的重點"}</h2>
+    <p class="ev-lead">選一項,這段時間全員在那一項進步得比較快,其他項目照平常進步。${last?"出道前剩下的日子,就照這個方向練。":`下次月評前陪練習滿 ${FOCUS_GOAL} 次(上午的個人課、下午的團體練習、晚上的自主練習,到場陪她們就算一次),老師會看得出來。`}</p>
+    <div class="fc-grid">${Object.entries(FOCUS).map(([x,o])=>`<button class="fc-opt${x===k?" on":""}" data-fk="${x}"><b>${o.n}</b>${x===sug?`<i>老師建議</i>`:""}<span>${o.d}</span></button>`).join("")}</div>
+    <h4 class="fc-h">想多陪的成員<em>你陪她練習的時候,她進步得更多</em></h4>
+    <div class="fc-who">${M.map(m=>`<button class="fc-m${who===m.id?" on":""}" data-fw="${m.id}" style="--c:${m.c}"><span class="pface" style="--c:${m.c};background-image:url(${spr(m.id,null,"smile")})"></span>${m.n}</button>`).join("")}<button class="fc-m none${who?"":" on"}" data-fw="">不特別指定</button></div>
+    <button class="fbtn pri" id="fcOk">就這樣安排</button>`;
+    card.querySelectorAll("[data-fk]").forEach(b=>b.onclick=()=>{ k=b.dataset.fk; draw() });
+    card.querySelectorAll("[data-fw]").forEach(b=>b.onclick=()=>{ who=b.dataset.fw; draw() });
+    card.querySelector("#fcOk").onclick=()=>{ S.focus={k,who:who||null,day:S.day}; S.focusN=null; save(true); el.remove(); setPause("eval",false);
+      toast2(`接下來的重點:${FOCUS[k].n}${who?`・多陪${byId(who).n}`:""}`); window.renderAll?.() } };
+  card.scrollTop=0; draw() }
+/* 手機行程、待辦用:這個月的重點和陪練習的次數(出道後、還沒決定過時回傳 null) */
+window.focusNow=()=>{ const F=focusOf(); if(!F) return null; const f=FN(); return {k:F.k,n:FOCUS[F.k].n,who:F.who||null,join:f.join,watch:f.watch,goal:FOCUS_GOAL} };
+/* 出道那天:這一年的回顧。陪練習的次數和做到的每月重點,換成出道宣傳期一開始的話題度(最多 +8;預告全部公開是 +10)。沒陪過也不會比以前低 */
+window.yearReview=after=>{ if(S.yearRev||S.day!==debutDay){ after?.(); return } S.yearRev=1;
+  const f=FN(), log=S.focusLog||[], hits=log.filter(x=>x.hit).length, months=log.filter(x=>x.k).length, join=log.reduce((t,x)=>t+(x.join||0),0)+f.join, watch=log.reduce((t,x)=>t+(x.watch||0),0)+f.watch;
+  const bonus=Math.min(8,Math.round((hits*.5+Math.min(2.5,join/40))*2)/2); S.hype=(S.hype||0)+bonus; S.hypeCoach=bonus;   // hypeCoach:話題度裡陪練習帶來的那一份,計分板說明來源用(stage.js)
+ 
+  const main=M.reduce((t,m)=>t+MAIN[m.id].reduce((x,k)=>x+S.skill[m.id][k],0)/MAIN[m.id].length,0)/M.length;
+  S.yearRevInfo={join,watch,hits,months,bonus}; save(true);
+  const lead=join?`從上任那天到今天,你陪了她們 ${join} 次練習${watch?`,其中 ${watch} 次是下午的團體練習`:""}${months?`;${months} 個月的重點裡,做到了 ${hits} 個`:""}。${bonus?`看過她們練習的人,都在等這一天:出道宣傳期一開始的話題度 +${bonus}。`:"這一年的練習,今天都帶上了舞台。"}`
+    :"這一年,五個人把自己練到了今天。從現在起的每一個舞台,你都可以在台下看著她們。";
+  window.showCard({tag:"THE YEAR ・ 2016.01.13 – 2017.01.13",bg:"assets/bg/ev_showcase.webp",title:"這一年",lead,
+    stats:[["陪練習",`${join} 次`],["做到的每月重點",`${hits} 個`],["全團默契",`${Math.round(teamBond())}`],["主項平均",`${Math.round(main)}`]],ok:"往舞台走",after}) };
 /* ---------- 掛進時段流程 ---------- */
-window.growthOnSlotEnd=()=>{ migrate(); slotGrowth();
+/* 不是因為好感增加、而是日子到了才升上去的階段(戀人滿 14 天 → 親密):一樣記下哪一天、跳一次提示 */
+function stageWatch(){ const now=S.stageNow=S.stageNow||{}; for(const m of M){ const cur=stageOfXp(m.id), prev=now[m.id]; now[m.id]=cur;
+  if(prev&&prev!==cur&&STAGE_RANK.indexOf(cur)>STAGE_RANK.indexOf(prev)){ const SA=S.stageAt=S.stageAt||{}; if(SA[m.id+":"+cur]==null) SA[m.id+":"+cur]=S.day; toast2(`${m.n}和你的關係變成「${cur}」了`); window.feedback?.("m") } } }
+window.growthOnSlotEnd=()=>{ migrate(); slotGrowth(); stageWatch();
   if(S.slot===4) setTimeout(()=>{ window.timelineOnDayEnd?.(S.day-1); window.timelineOnDayStart?.() },50);   // 深夜結束 → 新的一天
   // 下午結束(進入晚上)時,如果是月評日就舉行月評
   if(S.slot===2&&window.evalOn(S.day)&&S.lastEval!==S.day){ S.lastEval=S.day; setTimeout(monthlyEval,400) } };
@@ -172,7 +274,7 @@ function bigEvent(kind,after){ setTimeout(()=>window.feedback?.("l"),600); if(ki
     <button class="fbtn pri" id="bigOk">${deb?"一起走下去":"上台吧"}</button></div>`;
   $("#stage").appendChild(el); setPause("bigev",true);
   $("#bigOk").onclick=()=>{ el.classList.add("out"); setTimeout(()=>el.remove(),600); setPause("bigev",false);
-    for(const mm of m){ const s=S.m[mm.id]; s.mood=Math.min(100,s.mood+15); s.xp=(s.xp||0)+120 } addBond(M.map(x=>x.id),3); save(true); renderAll(); after?.() };
+    for(const mm of m){ const s=S.m[mm.id]; s.mood=Math.min(100,s.mood+15); s.xp=(s.xp||0)+120 } addBond(M.map(x=>x.id),3); save(true); renderAll(); if(deb&&window.yearReview) window.yearReview(after); else after?.() };
 }
 /* 每天開始(清晨)時檢查:出道日、回歸日;每天結束時:沒去的打歌自動上台 */
 window.timelineOnDayStart=()=>{
@@ -335,8 +437,9 @@ function diaryList(id){ const X=S.memx||{}, P=S.diaryPick=S.diaryPick||{}, out=[
   return out.sort((a,b)=>b.day-a.day) }
 function panel(tag,title,html,cls=""){ const el=document.createElement("div"); el.className="bigev memp";
   el.innerHTML=`<div class="bg-veil"></div><div class="bigcard memcard ${cls}"><small>${tag}</small><h2>${title}</h2>${html}<button class="fbtn pri cardOk">闔上</button></div>`;
-  $("#stage").appendChild(el); setPause("card",true); el.querySelector(".cardOk").onclick=()=>{ el.classList.add("out"); setPause("card",false); setTimeout(()=>el.remove(),500) } }
+  $("#stage").appendChild(el); setPause("card",true); el.querySelector(".cardOk").onclick=()=>{ el.classList.add("out"); setPause("card",false); setTimeout(()=>el.remove(),500) }; return el }
 const closeDrawer=()=>{ $("#drawer")?.classList.remove("on"); setPause("drawer",false) };
+window.memPanel=(...a)=>{ closeDrawer(); return panel(...a) };   // 五個人的默契(duo.js)
 window.diaryOpen=id=>{ try{ closeDrawer(); const m=byId(id), L=diaryList(id);
   const html=!L.length?`<p class="lead">還是空白的。和她一起留下一些回憶吧。</p>`
     :canRead(id)?`<div class="dlist">${L.map(e=>`<div class="dent" style="--tc:${TONE_C[e.tone]||m.c}"><b>${fmt(e.day)}</b>${e.tone?`<i>${e.tone}</i>`:""}<p>${esc(e.text)}</p></div>`).join("")}</div>`
@@ -364,7 +467,7 @@ function weeklyCheck(){ try{ if(paused()||(typeof V!=="undefined"&&V)||(typeof D
   const X=Object.entries(S.memx||{}).filter(([k,m])=>S.day-m.day>=0&&S.day-m.day<7).sort((a,b)=>(b[1].w||1)-(a[1].w||1)||b[1].day-a[1].day), best=X[0];
   const work=[...new Set((S.evLog||[]).filter(e=>S.day-e.day>=0&&S.day-e.day<7).map(e=>({win:"拿下一位",concert:"演唱會",promo:"打歌"}[e.k])).filter(Boolean))].join("、")||(S.debuted?"練習與行程":"練習");
   const bm=best?byId(best[1].who?.[0]):null, mm=M[Math.floor(rng(seedOf(S.day,"weeklym"))()*M.length)];
-  const lead=[wline("open",{}),best?wline("best",{member:bm?.n},best[0]):"",wline("work",{work}),wline("member",{member:mm.n}),wline("close",{})].filter(Boolean).join("<br>");
+  const lead=[wline("open",{}),best?wline("best",{member:bm?.n},best[0]):"",window.weekStoryWeek?.()||"",wline("work",{work}),wline("member",{member:mm.n}),wline("close",{})].filter(Boolean).join("<br>");
   const gname=typeof STORY_VARS!=="undefined"&&STORY_VARS["團名"]?.()||"我們";
   window.showCard?.({tag:"WEEKLY",title:`這週的${/^[A-Za-z0-9]/.test(String(gname))?" ":""}${esc(String(gname))}`,lead}) }catch(e){ window.logErr?.("每週整理",e) } }
 window.weeklyCheck=weeklyCheck;

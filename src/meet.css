@@ -127,6 +127,8 @@
 #meet .mt-opt.act.all{border-color:rgba(201,162,75,.75);background:linear-gradient(180deg,#FFFDF7,#F8EEDB)}
 #meet .mt-five{display:inline-flex;gap:2px;margin-left:5px;vertical-align:1px}
 #meet .mt-five i{width:6px;height:6px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px rgba(255,255,255,.8)}
+#meet .mt-new.mt-wish{color:#E0457B;text-shadow:0 0 4px rgba(224,69,123,.35);font-size:12px}
+#meet .mt-opt.act.wish{box-shadow:inset 0 0 0 calc(.18*var(--u)) #E0457B}
 #meet .mt-new{position:absolute;top:calc(.35*var(--u));right:calc(.55*var(--u));font:normal 700 11px/1 var(--sans);color:#C49A3E;text-shadow:0 0 4px rgba(232,196,112,.6)}
 #meet .mt-opt.act small .nw{white-space:nowrap}
 /* 1.1 第 3 輪:幫她挑明天出門穿的(拜訪畫面上的三張卡) */

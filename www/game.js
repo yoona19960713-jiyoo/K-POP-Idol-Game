@@ -31,7 +31,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const pad=n=>String(n).padStart(2,"0");
 function toast2(t){ if(window.cineBusy?.()){ setTimeout(()=>toast2(t),900); return }   /* 過場中不跳提示,演完再說 */
-  const e=$("#toast2");e.textContent=t;e.classList.add("on");clearTimeout(toast2.t);toast2.t=setTimeout(()=>e.classList.remove("on"),2200)}
+  const e=$("#toast2");e.textContent=t;e.classList.toggle("up",!!document.querySelector("#visit.on,.evbox"));e.classList.add("on");clearTimeout(toast2.t);toast2.t=setTimeout(()=>e.classList.remove("on"),2200)}
 /* 每天早上的提醒(預告、工作邀約、生日應援…):同一天有好幾則時排隊,一則一則出現,不會互相蓋掉 */
 const DAYQ=[]; let DAYQ_T=0;
 function dayToast(){ DAYQ_T=0; if(window.cineBusy?.()){ DAYQ_T=setTimeout(dayToast,900); return } while(DAYQ.length&&DAYQ[0][0]!==S.day) DAYQ.shift();
@@ -410,7 +410,10 @@ const STORY_VARS={團名:()=>window.mileVar?.團名(),出道曲:()=>window.mileV
   一位節目:()=>lastEv("win")?.d.show||null, 一位歌曲:()=>lastEv("win")?.d.song||null};
 const sinceDays=e=>e?S.day-e.day:Infinity, mdNow=()=>{ const d=dateOf(S.day); return (d.getMonth()+1)*100+d.getDate() };
 const STORY_REQ={after_concert:()=>sinceDays(lastConcert())<=7, after_win:()=>sinceDays(lastEv("win"))<=5, promo:()=>!!window.promoInfo?.()?.active,
-  pre_comeback:()=>S.comeback!=null&&S.comeback-S.day>=0&&S.comeback-S.day<=14, xmas:()=>{ const x=mdNow(); return x>=1218&&x<=1226 }, newyear:()=>{ const x=mdNow(); return x>=1229||x<=103 }};
+  pre_comeback:()=>S.comeback!=null&&S.comeback-S.day>=0&&S.comeback-S.day<=14, xmas:()=>{ const x=mdNow(); return x>=1218&&x<=1226 }, newyear:()=>{ const x=mdNow(); return x>=1229||x<=103 },
+  first_concert:()=>concertNth()===1, again_concert:()=>concertNth()>1};   // 2026-12-29:演唱會的彩排和後台分「第一場」和「之後」
+/* 正在準備或剛結束的是第幾場演唱會(彩排時那一場還沒算進 S.concerts,後台時已經算了) */
+function concertNth(){ const n=(S.concerts||[]).length; return S.concertNext?n+1:n }
 window.STORY_VARS=Object.keys(STORY_VARS); window.STORY_REQ=Object.keys(STORY_REQ);
 const VAR_RE=/\{([^{}\s"]{1,8})\}/g, varCache=new WeakMap();
 function varsOf(sn){ let v=varCache.get(sn); if(!v){ v=[...new Set([...JSON.stringify([sn.sc||"",sn.nodes||{}]).matchAll(VAR_RE)].map(m=>m[1]))].filter(k=>!k.startsWith("mem.")); varCache.set(sn,v) } return v }   // {mem.*} 是記憶的細節,演的時候由 life.js 的 memFill 填(擬真第一階段)
@@ -601,7 +604,7 @@ function outfitAt(mid,room,slot){ensureWear(); const mo=window.mileOutfit?.(mid)
   if(g==="宿舍"){ if((slot===4||window.sickIs?.(mid))&&has("睡衣")) return now("睡衣");   /* 生病那天整天穿睡衣 */
     if(slot<2&&String(room).startsWith("bed_")&&/起床|補眠/.test(blockAt().b.n)&&!S.wearSet?.[mid]?.睡衣&&wearLive(S.wear.n?.[mid])) return S.wear.n[mid];   /* 剛起床、補眠:還穿著昨晚的睡衣 */
     return now("居家") }
-  if(room==="river"&&at==="river"&&slot===S.slot&&blockAt().b.n==="晨間體能") return now("練習");   /* 早上到漢江跑步:穿運動服 */
+  if(room==="river"&&at==="river"&&slot===S.slot&&/^晨間(體能|運動)$/.test(blockAt().b.n)) return now("練習");   /* 早上到漢江跑步:穿運動服 */
   return now("外出",at.startsWith("外出:")?at.slice(3):PL[room]?.n||"") }
 const outfitName=(mid,id)=>id?(ITEMS[id]?.name||id):"白 T(基本服裝)";
 /* 以前處理的換衣立繪沒有「累」「驚訝」:用最接近的表情代替(不用重新處理) */
@@ -669,9 +672,9 @@ const seedOf=(...xs)=>xs.reduce((h,x)=>Math.imul(h^(typeof x==="string"?[...x].r
 function pickKey(w,r){const ks=Object.keys(w);let x=r()*ks.reduce((s,k)=>s+w[k],0);for(const k of ks){x-=w[k];if(x<=0)return k}return ks[ks.length-1]}
 /* 作息表(改版 1.0 第 3 輪):成員依時間在不同地方(DAILY.SCHED),同一段裡位置固定;每到下一段才換位置。
    邀約的時間點由 life.js 的 lifeWhere 蓋上去(她會在約好的地方等你) */
-function blockAt(min=S.min,day=S.day){ const B0=window.promoBlocks?.(day)||(dateOf(day).getDay()===0||window.mileHoliday?.(day)?DAILY.SCHED.sun:DAILY.SCHED.wk), B=window.occBlocks?.(day,B0)||B0;   /* 出國、典禮、節日派對(occasion.js) */   /* 1.2 第 2 包:宣傳期的作息(promo.js) */   /* 中秋連假照週日 */ let b=B[0], nx=null;
+function blockAt(min=S.min,day=S.day){ const B0=window.promoBlocks?.(day)||window.seasonBlocks?.(day)||(dateOf(day).getDay()===0||window.mileHoliday?.(day)?DAILY.SCHED.sun:DAILY.SCHED.wk), B=window.occBlocks?.(day,B0)||B0;   /* 出國、典禮、節日派對(occasion.js) */   /* 1.2 第 2 包:宣傳期的作息(promo.js) */   /* 中秋連假照週日 */ let b=B[0], nx=null;
   for(let i=0;i<B.length;i++) if(min>=B[i].at){ b=B[i]; nx=B[i+1]||null } return {b,nx} }
-function doingOf(b,id,place,wd){ if(place?.startsWith("外出:")) return b.pdo||place.slice(3); const base=b.wdn?.[wd]||b.n;
+function doingOf(b,id,place,wd){ if(place?.startsWith("外出:")) return b.pdo||place.slice(3); let base=b.wdn?.[wd]||b.n; if(base==="評估"&&S.day>=(window.DEBUT_DAY??1e9)) base="團體練習・舞蹈";   // 2026-12-29:出道後沒有評估了,週五下午照平常練舞
   if(b.n==="自主練習"&&/^(living|kitchen|bed_)/.test(place||"")) return b.doing?.[id]==="寫詞"?"寫詞":"休息"; return b.doing?.[id]||base }
 /* 2026-12-26:作息表裡偶爾才有的安排(DAILY.SCHED 的 rare):試裝、拍攝。用日期當種子,同一天重新整理也一樣;被叫到的人在同一個房間。
    以前造型室和攝影棚只有夏恩會去,寫給其他四位(和兩三個人一起)在那裡的片段一整年都演不到 */
@@ -691,8 +694,8 @@ function assign(){S.where={}; S.doing={}; const wk=typeof wxNow==="function"?wxN
     const ok=Object.fromEntries(Object.entries(w).filter(([k])=>k.startsWith("外出")||PL[k==="bedroom"?"bed_"+m.id:k]?.open.includes(S.slot)));
     let w2=pickKey(Object.keys(ok).length?ok:{practice:1},r); if(w2==="bedroom") w2="bed_"+m.id; S.where[m.id]=w2; S.doing[m.id]=doingOf(b,m.id,w2,wd) }
   window.BASE_WHERE={...S.where};   // 作息表排的位置;之後被約會、深夜事件、生病等改過的人,成員之間不去動她(ovh.js)
-  window.lifeWhere?.(); window.nightWhere?.(); window.recallWhere?.(); window.mileWhere?.(); window.sickWhere?.(); window.occWhere?.(); window.soloWhere?.(); window.fancWhere?.(); window.ovhWhere?.(); S.whereKey=whereKey() }   // 1.1 第 3 輪:紀念日的記得你(她在約好的地方等你)   // 第 2 包:生病那天整天在自己房間(sick.js)   // 成員之間(ovh.js)
-const whereKey=()=>blockAt().b.at+"|"+(window.lifeInvOn?.()?1:0)+"|"+(window.nightKey?.()||"")+"|"+(window.recallKey?.()||"")+"|"+(window.ovhKey?.()||"")+"|"+(window.soloKey?.()||"")+"|"+(window.fancKey?.()||"");   // 深夜事件(night.js)開始、結束也換位置
+  window.lifeWhere?.(); window.nightWhere?.(); window.recallWhere?.(); window.mileWhere?.(); window.sickWhere?.(); window.occWhere?.(); window.soloWhere?.(); window.fancWhere?.(); window.afterWhere?.(); window.ovhWhere?.(); S.whereKey=whereKey() }   // 1.1 第 3 輪:紀念日的記得你(她在約好的地方等你)   // 第 2 包:生病那天整天在自己房間(sick.js)   // 成員之間(ovh.js)
+const whereKey=()=>blockAt().b.at+"|"+(window.lifeInvOn?.()?1:0)+"|"+(window.nightKey?.()||"")+"|"+(window.recallKey?.()||"")+"|"+(window.ovhKey?.()||"")+"|"+(window.soloKey?.()||"")+"|"+(window.fancKey?.()||"")+"|"+(window.afterKey?.()||"");   // 深夜事件(night.js)開始、結束也換位置
 let FIG_FADE=false;
 
 const stageOf=id=>window.stageOfXp?stageOfXp(id):"戒備";
@@ -890,9 +893,9 @@ function renderDrawer(){
       ${S.skill?`<div class="skl">${Object.entries(SKILL_NAMES).filter(([k])=>!(k==="kor"&&S.skill[m.id].kor>=100)).map(([k,n])=>`<span>${n}<b>${Math.round(S.skill[m.id][k])}</b></span>`).join("")}</div>`:""}
       ${S.bond?`<div class="bond">${M.filter(o=>o.id!==m.id).map(o=>({o,v:bondOf(m.id,o.id)})).sort((a,b)=>b.v-a.v).slice(0,2).map(({o,v})=>`<span style="--c:${o.c}">和${o.n}默契 ${Math.round(v)}</span>`).join("")}</div>`:""}
       <div class="mrow"><button class="mlink" data-diary="${m.id}">${m.n}的日記</button>${V?"":`<button class="mlink" data-dress="${m.id}">換衣服</button>`}</div></div></div>`}).join("")
-    +`<button class="mlink album" id="albumBtn">我們的相簿</button>`
+    +`<div class="drow2"><button class="mlink album" id="albumBtn">我們的相簿</button><button class="mlink album${window.duoBadge?.()?" nw":""}" id="bondBtn">五個人的默契</button></div>`
     +`<h4>你不在場時</h4>${S.absent.length?S.absent.map(a=>`<p class="ab">${a}</p>`).join(""):`<p class="ab" style="opacity:.7">上個時段沒有特別的事。</p>`}`}
-$("#drawerBody").addEventListener("click",e=>{ const d=e.target.closest("[data-diary]"); if(d){ e.stopPropagation(); window.diaryOpen?.(d.dataset.diary); return } const w=e.target.closest("[data-dress]"); if(w){ e.stopPropagation(); $("#drawerX").click(); window.openDress?.(w.dataset.dress); return } if(e.target.closest("#albumBtn")){ e.stopPropagation(); window.albumOpen?.() } },true);   // 擬真 ⑥:日記、相簿
+$("#drawerBody").addEventListener("click",e=>{ const d=e.target.closest("[data-diary]"); if(d){ e.stopPropagation(); window.diaryOpen?.(d.dataset.diary); return } const w=e.target.closest("[data-dress]"); if(w){ e.stopPropagation(); $("#drawerX").click(); window.openDress?.(w.dataset.dress); return } if(e.target.closest("#albumBtn")){ e.stopPropagation(); window.albumOpen?.() } if(e.target.closest("#bondBtn")){ e.stopPropagation(); window.bondOpen?.() } },true);   // 擬真 ⑥:日記、相簿
 $("#memBtn").onclick=()=>{renderDrawer();$("#drawer").classList.add("on");setPause("drawer",true)};
 $("#drawerX").onclick=()=>{$("#drawer").classList.remove("on");setPause("drawer",false)};
 function renderAll(){$("#stage").dataset.time=L(); ensureWear(); renderHud(); renderWorld(); renderInside(); FIG_FADE=false; renderWhere(); renderNews(); wxUpdate(); window.tvRoomRender?.();
@@ -953,7 +956,7 @@ function slotEnd(){
   S.absent=safe("你不在場時",()=>absentReports(r))||[]; safe("生病",()=>window.sickAbsent?.(S.absent));
   /* 壓力(改版 1.0 第 5 輪):平日上午個人課 +3、下午團體練習 +4(評估日再 +4)、清晨與晚上 +1、睡覺 −6;週日與中秋連假整天往下 */
   const hol=dateOf(S.day).getDay()===0||window.mileHoliday?.(S.day), evalD=window.evalOn?.(S.day);
-  const dS=hol?[-2,-4,-4,-3,-5][S.slot]:[1,3,4+(evalD?4:0),1,-6][S.slot];   /* 一週約打平(平日 +3、週日 −18),評估日多 +4 */
+  const sx=hol?null:window.seasonStress?.(S.slot), dS=sx!=null?sx:hol?[-2,-4,-4,-3,-5][S.slot]:[1,3,4+(evalD?4:0),1,-6][S.slot];   /* 出道後的休息週、放假的週六下午(season.js) */   /* 一週約打平(平日 +3、週日 −18),評估日多 +4 */
   for(const m of M){const s=S.m[m.id], ill=window.sickIs?.(m.id);s.stress=clamp(s.stress+(ill?[-3,-5,-5,-4,-6][S.slot]:dS),0,100);s.mood=clamp(s.mood+Math.sign((window.moodBase?.(m.id)??60)-s.mood)-(s.stress>=75&&S.slot===2?1:0),0,100)}   // 被冷落時基準點變低(miss.js)
   safe("生病",()=>window.sickOnSlotEnd?.());   // 1.1 第 3 輪第 2 包:白天壓力到 85 以上就記下來(隔天早上微燒)
   safe("養成",()=>window.growthOnSlotEnd?.());
@@ -1004,6 +1007,7 @@ function visit(pid,o={}){
     if(rc){ S.lastTalk={id:ns.id,day:S.day}; window.missSeen?.(ns.id); play(rc,()=>{ ns.done(); menu() },"talk"); return }
     play(ns.sn,()=>{ ns.done(); menu() }); return }
   if(!o.talk){ const se=window.sickEntry?.(pid); if(se){ play(se,menu,"entry"); return } }   // 1.1 第 3 輪第 2 包:她生病那天,房間裡大家照顧她的痕跡(sick.js)
+  if(!o.talk){ const af=window.afterScene?.(pid); if(af){ af.play(menu); return } }   // 打歌結束的晚上、月評被點名的晚上(after.js)
   { const fl=window.fancScene?.(pid); if(fl){ fl.play(menu); return } }   // 她拿著粉絲的信,想念給你聽(fanclub.js)
   if(!o.talk){ const oh=window.ovhScene?.(pid); if(oh){ oh.play(); return } }   // 成員之間:她們在聊天,先旁聽(ovh.js)
   if(!o.talk){ const wk=window.walkinScene?.(pid); if(wk){ wk.play(); return } }   // 擬真 ④:等你處理的狀況(life.js)
@@ -1083,19 +1087,22 @@ function demoSnip(id){ const st=stageOf(id), rm=baseOf(V?.pid||""), ok=(a,v)=>!a
   const w=L.map(x=>1+(x.r?.length?2:0)+(x.s?.length?1:0)); let k=Math.random()*w.reduce((a,b)=>a+b,0), i=0; while(i<L.length-1&&(k-=w[i])>0) i++;
   const {t,e}=L[i]; last[key(L[i])]=S.day;
   return {code:"demo-line-"+id,type:"topic",who:[id],member:id,nodes:{start:{L:[[id,t,e]],C:[]}},demoLine:true}}
+/* 2026-12-29:以前直接把 trust 加一,可是 trust 是從 xp 算出來的,重開或下一次加好感就退回去;改成和隨口互動一樣加一點 xp */
+const smallGain=id=>window.applyGain?.(id,{s:"陪著",g:1,to:id,mul:window.sameDay?.(id,"small")??1},(i,t)=>fx(i,t));
 function talk(id){V.talked.add(id); setBack(); const p=PL[V.pid]; S.lastTalk={id,day:S.day};
   const inv=window.lifeInviteScene?.(id,V.pid);   // 真人化:她約你來的,就演約會的片段
   const sk=inv?null:window.sickTalk?.(id,V.pid);   // 1.1 第 3 輪第 2 包:她生病那天的聊天(sick.js)
   const pc=inv||sk?null:window.promoTalk?.(id,V.pid);   // 1.2 第 2 包:打歌失誤的那天,去安慰她(promo.js)
   const rc=inv||sk||pc?null:window.recallTake?.(id,V.pid);   // 1.1 第 2 輪:記得你(她有話想說,就先演這段)
   const sn=inv||sk||pc||rc||pickW(pool({sp:p.sp,room:V.pid,slot:S.slot,present:[...V.present,...(V.summoned?[V.summoned]:[])],types:TALK,member:id}))||pickW(pool({sp:p.sp,room:V.pid,slot:S.slot,present:[...V.present,...(V.summoned?[V.summoned]:[])],types:TALK,member:id,back:true}))||demoSnip(id);
-  if(sn.demoLine){const s=S.m[id];s.trust=clamp(s.trust+1,0,100);s.mood=clamp(s.mood+2,0,100);fx(id,"信任 +1")}
   if(!inv&&!rc&&!sk&&!pc) window.__opener=window.lifeOpener?.(id,sn)||null;   // 真人化:近況、回憶、身體狀態、紀念日的第一句
   window.missSeen?.(id);   // 冷落的心情:有來找她了
-  play(sn,()=>{ window.lifeAfterTalk?.(id); menu() },"talk")}
+  if(sn.demoLine){ const s=S.m[id]; s.mood=clamp(s.mood+2,0,100); smallGain(id) }
+  const aside=rc?.aside&&V.present.length>1?[...V.present]:null; if(aside){ V.present=[id]; drawPeople() }   // 2026-12-29:她把代表帶到旁邊說的話(confess.js):畫面上只留她,其他人不在場、也不會知道
+  play(sn,()=>{ if(aside&&V){ V.present=aside; drawPeople() } window.lifeAfterTalk?.(id); menu() },"talk")}
 function summon(id){V.summoned=id; V.talked.add(id); setBack(); drawPeople(); S.lastTalk={id,day:S.day};
   const sn=pickW(pool({sp:"office",room:"office",slot:S.slot,present:[id],types:OFFICE,member:id}))||pickW(pool({sp:"office",room:"office",slot:S.slot,present:[id],types:OFFICE,member:id,back:true}))||demoSnip(id);
-  if(sn.demoLine){const s=S.m[id];s.trust=clamp(s.trust+1,0,100);fx(id,"信任 +1")}
+  if(sn.demoLine) smallGain(id);
   play(sn,menu,"talk")}
 function leave(){if(D) return; stageReset(); $("#visit").classList.remove("on","hear"); $("#visit .vhear")?.remove(); setTimeout(()=>window.missFlush?.(),500); $("#vlog").classList.remove("on"); setPause("visit",false); V=null; stopAuto(); stopSkip();
   renderAll(); schedulePush()}   // 扣掉的時間跨過時段的話,時鐘下一次走的時候處理
@@ -1227,8 +1234,9 @@ function advance(){if(!D||$("#vopts .choice")) return;
 $("#vbox").onclick=e=>{if(e.target.closest(".dia")) return; advance()};
 document.addEventListener("keydown",e=>{if(!V) return; if(e.key===" "||e.key==="Enter"){if(document.activeElement?.closest?.("#vopts")) return; e.preventDefault(); advance()}
   if(e.key==="Escape"){if($("#vlog").classList.contains("on")) $("#vlog").classList.remove("on"); else if(!D) leave()}});
-function showChoices(C){$("#vbox").classList.remove("wait"); stopAutoTimer(); stopSkip();
-  $("#vopts").innerHTML=C.map((c,i)=>`<button class="vopt choice" data-c="${i}">${esc(c.t)}${c.s?`<small>${esc(c.s)}</small>`:""}</button>`).join("");
+function showChoices(C){ const tag=!window.realMode()||!!V?.test;   // 做法(陪著、嚴厲…)只在關掉擬真模式或製作者試玩時標出來
+  $("#vbox").classList.remove("wait"); stopAutoTimer(); stopSkip();
+  $("#vopts").innerHTML=C.map((c,i)=>`<button class="vopt choice" data-c="${i}">${esc(c.t)}${c.s&&tag?`<small>${esc(c.s)}</small>`:""}</button>`).join("");
   $("#vopts").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>choose(C[+b.dataset.c])); $("#vopts button")?.focus({preventScroll:true})}
 function choose(c){
   $("#vopts").innerHTML=""; if(D) D.cp++; applyChoice(c); reactTo(c);
@@ -1244,7 +1252,7 @@ function applyChoice(c){
   if(!V?.test) save(true)}   // 製作者模式試玩時不存檔
 /* 擬真第一階段 ⑦:擬真模式(預設開)不跳「好感 +15」「信任 +1」這類數字,關係的變化從她的行為感覺;數字還在,成員檔案頁看得到 */
 window.realMode=()=>{ try{ return localStorage.getItem("kpopGame.real")!=="off" }catch(e){ return true } };
-function fx(id,t){ if(window.realMode()&&/[+\-]\s*\d/.test(t)) return; const m=byId(id),e=document.createElement("span");e.style.setProperty("--c",m?.c||"#E85C8A");e.textContent=`${m?.n||""} ${t}`;$("#fx").appendChild(e);setTimeout(()=>e.remove(),2700)}
+function fx(id,t){ if(window.realMode()&&/[+\-−]\s*\d/.test(t)) return; const m=byId(id),e=document.createElement("span");e.style.setProperty("--c",m?.c||"#E85C8A");e.textContent=`${m?.n||""} ${t}`;$("#fx").appendChild(e);setTimeout(()=>e.remove(),2700)}
 /* Auto 與 Log */
 function queueAuto(){if(!auto||!D||waitT) return; clearTimeout(autoT); const d=D, n=($("#vtext").textContent||"").length; autoT=setTimeout(()=>{if(auto&&D===d&&!$("#vopts .choice")) step()},(1100+n*45)*(RD_AU[RD.auto]||1))}
 function stopAutoTimer(){clearTimeout(autoT)}

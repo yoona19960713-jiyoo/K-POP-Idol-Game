@@ -317,13 +317,14 @@ function renderPlan(){
   const fixed=syncRelease();
   const RL=computeRelease(), T=cur(), C=RL.res.find(x=>x.T.id===T.id).c, P=PRODS[T.prod], RT=RTYPES[R.type];
   const tot=R.tracks.reduce((a,x)=>a+lengthOf(x).t,0);
+  const rdAll=R.tracks.every(x=>+SONG_LIST?.[x.id]?.dur>30)?R.tracks.reduce((a,x)=>a+ +SONG_LIST[x.id].dur,0):0, lenTx=rdAll&&Math.abs(rdAll-tot)>1?`成品 ${fmt(rdAll)}・企劃 ${fmt(tot)}(評分用)`:fmt(tot);   // 2026-12-29:有定案音檔時,和錄音室一樣兩種長度都寫
   const y0=[...$("#sfBody").querySelectorAll(".sf-scroll")].map((x,i)=>i===1&&x.dataset.t!==T.id?0:x.scrollTop);   // 換了一首就從頭看
   const nl=T.secs.reduce((n,x)=>n+x.lines.length,0), nw=T.secs.reduce((n,x)=>n+x.lines.filter(l=>l.who.length).length,0), DN=T.inst?null:window.choreoEval?.(T);
   $("#sfBody").innerHTML=`<div class="pdesk pl-desk">
   <div class="pcol paper sf-scroll">
     <h3>這次發行</h3>
     <input class="pin-in big" id="pName" value="${esc(R.name)}" aria-label="專輯或單曲名稱" placeholder="發行名稱">
-    <p class="psub">${R.tracks.length} 首・${fmt(tot)}・準備約 ${RT.wk} 週</p>
+    <p class="psub">${R.tracks.length} 首・準備約 ${RT.wk} 週</p><p class="psub">${lenTx}</p>
     <div class="pl-types">${Object.entries(RTYPES).map(([k,t])=>`<button class="pchip${R.type===k?" on":""}" data-rt="${k}">${t.n}<small>${t.min===t.max?t.min:t.min+"~"+t.max} 首</small></button>`).join("")}</div>
     <h4>曲目</h4>
     <div class="tapes">${R.tracks.map((x,i)=>{const c=RL.res.find(r=>r.T.id===x.id).c;return `<button class="tape${x.id===R.cur?" on":""}" data-tk="${x.id}">

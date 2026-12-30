@@ -9,17 +9,48 @@
 /* ===== 月評 ===== */
 .evbox{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:rgba(18,8,20,.55);-webkit-backdrop-filter:blur(calc(.5*var(--u)));backdrop-filter:blur(calc(.5*var(--u)));animation:evin .4s ease}
 @keyframes evin{from{opacity:0}}
-.evcard{width:calc(56*var(--u));max-height:calc(50*var(--u));overflow:auto;padding:calc(2*var(--u)) calc(2.4*var(--u));border-radius:calc(1*var(--u));color:#2E2420;
+.evcard{box-sizing:border-box;width:calc(56*var(--u));max-height:min(calc(50*var(--u)),calc(100% - 2.4*var(--u)));overflow:auto;overscroll-behavior:contain;padding:calc(2*var(--u)) calc(2.4*var(--u));border-radius:calc(1*var(--u));color:#2E2420;
   background:linear-gradient(180deg,rgba(255,253,247,.4),rgba(246,238,223,.3)),url(assets/ui/paper.webp) 0 0/300px;box-shadow:0 calc(1.6*var(--u)) calc(4*var(--u)) rgba(0,0,0,.5);border-top:calc(.4*var(--u)) solid #B8323F}
 .evcard small{font:700 max(calc(.85*var(--u)),9px)/1 var(--num);letter-spacing:.4em;color:#B8323F}
 .evcard h2{margin:calc(.5*var(--u)) 0 calc(.6*var(--u));font:700 calc(2.2*var(--u))/1.3 var(--serif);letter-spacing:.15em}
 .ev-lead{font-size:max(calc(1*var(--u)),11px);line-height:1.7;color:#5C4E48;margin:0 0 calc(1*var(--u))}
 .ev-row{display:grid;grid-template-columns:calc(3.6*var(--u)) 1fr;gap:calc(1*var(--u));align-items:center;padding:calc(.7*var(--u)) 0;border-top:calc(.08*var(--u)) dashed rgba(156,122,78,.4)}
 .ev-row .pface{width:calc(3.6*var(--u));height:calc(3.6*var(--u))}
-.ev-row b{font:700 max(calc(1.15*var(--u)),12px)/1.3 var(--serif);color:var(--c);margin-right:calc(.6*var(--u))}.ev-row small{font-size:max(calc(.9*var(--u)),10px);color:#7C6A5E}
+.ev-row b{font:700 max(calc(1.15*var(--u)),12px)/1.3 var(--serif);color:var(--c);margin-right:calc(.6*var(--u))}.ev-row small{font-family:inherit;font-weight:400;font-size:max(calc(.9*var(--u)),10px);line-height:1.3;letter-spacing:.04em;color:#7C6A5E}
 .ev-sk{display:flex;flex-wrap:wrap;gap:calc(.3*var(--u)) calc(1*var(--u));margin-top:calc(.3*var(--u));font-size:max(calc(.85*var(--u)),9px);color:#5C4E48}
 .ev-sk em{font:700 max(calc(.95*var(--u)),10px)/1 var(--num);font-style:normal;color:#2E2420}.ev-sk i{font-style:normal;color:#3E8B5A;font-weight:700;margin-left:calc(.2*var(--u))}
 .evcard .fbtn{margin-top:calc(1.2*var(--u));float:right}
+/* 月評:老師的評語、做到重點時她們的話、決定接下來的重點(2026-12-29) */
+.ev-note{margin:0 0 calc(1*var(--u));padding:calc(.9*var(--u)) calc(1.2*var(--u));border-radius:calc(.6*var(--u));background:rgba(184,50,63,.07);border-left:calc(.3*var(--u)) solid #B8323F;font-size:max(calc(1*var(--u)),11px);line-height:1.75;color:#4A3C36}
+.ev-note p{margin:0}.ev-note p+p{margin-top:calc(.3*var(--u))}.ev-note b{color:#B8323F}.ev-note .q{font-family:var(--serif);font-weight:700;color:#2E2420}
+.ev-hit{margin:0 0 calc(.5*var(--u));font:700 max(calc(1.15*var(--u)),12px)/1.4 var(--serif);letter-spacing:.1em;color:#B8323F}
+.evcard .evlines{margin:0 0 calc(1*var(--u))}.evcard .evl p{color:#2E2420}
+.ev-row em.ev-tag{display:inline-block;font-style:normal;font-size:max(calc(.8*var(--u)),9px);color:#8A5A2B;border:calc(.08*var(--u)) solid rgba(156,122,78,.6);border-radius:calc(1*var(--u));padding:0 calc(.6*var(--u));margin-left:calc(.6*var(--u));white-space:nowrap}
+.ev-row em.ev-tag.fcw{color:#fff;background:var(--c);border-color:var(--c)}
+.fc-grid{display:grid;grid-template-columns:1fr 1fr;gap:calc(.7*var(--u))}
+.fc-opt{position:relative;text-align:left;padding:calc(.8*var(--u)) calc(1*var(--u));border-radius:calc(.6*var(--u));border:calc(.12*var(--u)) solid rgba(156,122,78,.45);background:rgba(255,255,255,.55);color:#2E2420;font:inherit;cursor:pointer}
+.fc-opt b{display:block;font:700 max(calc(1.2*var(--u)),12px)/1.4 var(--serif);letter-spacing:.08em}
+.fc-opt span{display:block;font-size:max(calc(.85*var(--u)),10px);line-height:1.5;color:#6C5A50}
+.fc-opt i{position:absolute;top:calc(.7*var(--u));right:calc(.8*var(--u));font-style:normal;font-size:max(calc(.75*var(--u)),9px);line-height:1.5;color:#fff;background:#B8323F;border-radius:calc(.3*var(--u));padding:0 calc(.5*var(--u))}
+.fc-opt.on{border-color:#B8323F;background:rgba(184,50,63,.1);box-shadow:inset 0 0 0 calc(.12*var(--u)) #B8323F}
+/* 年度目標(goals.js):選目標的卡片 */
+.evcard.gl{width:min(calc(76*var(--u)),calc(100% - 2*var(--u)))}
+.gl-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gl-grid .fc-opt{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:calc(.6*var(--u)) calc(.8*var(--u))}
+.gl-grid .fc-opt b{font-size:max(calc(1.1*var(--u)),12px);letter-spacing:.04em}
+.gl-grid .fc-opt i{position:static;flex:none;margin-right:calc(.5*var(--u))}
+.gl-grid .fc-opt i.lv1{background:#5E8F6B}.gl-grid .fc-opt i.lv2{background:#B07A2E}
+.gl-grid .fc-opt em{display:block;margin-top:auto;padding-top:calc(.2*var(--u));font-style:normal;font-size:max(calc(.8*var(--u)),9.5px);line-height:1.6;color:#9C5A2E}
+.evcard .gl-say{margin:calc(.9*var(--u)) 0 0;min-height:calc(3.4*var(--u))}.gl-say .none{color:#6C5A50}
+.gl-foot{display:flex;justify-content:flex-end;gap:calc(1*var(--u))}
+.gl-foot .fbtn[disabled]{opacity:.5}
+.fc-h{margin:calc(1.1*var(--u)) 0 calc(.5*var(--u));font:700 max(calc(1.05*var(--u)),11px)/1.4 var(--serif);color:#2E2420}
+.fc-h em{font:400 max(calc(.85*var(--u)),10px)/1.4 var(--sans,inherit);font-style:normal;color:#7C6A5E;margin-left:calc(.8*var(--u))}
+.fc-who{display:flex;flex-wrap:wrap;gap:calc(.5*var(--u))}
+.fc-m{display:flex;align-items:center;gap:calc(.4*var(--u));min-height:calc(3.2*var(--u));padding:calc(.3*var(--u)) calc(1*var(--u)) calc(.3*var(--u)) calc(.4*var(--u));border-radius:calc(3*var(--u));border:calc(.12*var(--u)) solid rgba(156,122,78,.45);background:rgba(255,255,255,.55);font:inherit;font-size:max(calc(.95*var(--u)),11px);color:#2E2420;cursor:pointer}
+.fc-m.none{padding-left:calc(1*var(--u))}
+.fc-m .pface{width:calc(2.6*var(--u));height:calc(2.6*var(--u))}
+.fc-m.on{border-color:var(--c,#B8323F);box-shadow:inset 0 0 0 calc(.12*var(--u)) var(--c,#B8323F);background:#fff}
 /* ===== 出道 / 回歸 Showcase ===== */
 .bigev{position:absolute;inset:0;z-index:62;display:grid;place-items:center;animation:evin .6s ease;transition:opacity .6s}
 .bigev.out{opacity:0}
@@ -132,3 +163,34 @@
 .evgrow div{padding:calc(.5*var(--u)) calc(.3*var(--u));border-radius:calc(.5*var(--u));background:rgba(255,255,255,.07);border-top:calc(.18*var(--u)) solid var(--c);text-align:center;min-width:0}
 .evgrow b{display:block;font:700 max(calc(.95*var(--u)),10px)/1.3 var(--serif);color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .evgrow span{display:block;margin-top:calc(.2*var(--u));font-size:max(calc(.8*var(--u)),9px);line-height:1.4;color:#E8CFC8}
+/* 五個人的默契(duo.js):成員列表最下面的按鈕、五人關係圖、每一組的三段劇情和搭檔 */
+.drow2{display:flex;gap:calc(.6*var(--u))}.drow2 .mlink.album{flex:1;position:relative}
+.mlink.album.nw::after,.bd-n.nw::after{content:"";position:absolute;top:calc(-.2*var(--u));right:calc(-.2*var(--u));width:calc(.7*var(--u));height:calc(.7*var(--u));border-radius:50%;background:#E85C8A;border:calc(.1*var(--u)) solid #fff}
+.memcard.bondp{width:calc(70*var(--u));display:grid;grid-template-columns:calc(26*var(--u)) minmax(0,1fr);column-gap:calc(2.2*var(--u));align-items:start}
+.memcard.bondp>small,.memcard.bondp>h2,.memcard.bondp>.cardOk{grid-column:2}.memcard.bondp>.cardOk{justify-self:end}
+.memcard.bondp>h2{margin:calc(.3*var(--u)) 0 calc(.7*var(--u));font-size:calc(1.7*var(--u))}
+.bd{display:contents}
+.bd-map{position:relative;grid-column:1;grid-row:1/span 4;align-self:center;width:calc(26*var(--u));height:calc(26*var(--u))}
+.bd-map svg{position:absolute;inset:0;width:100%;height:100%}
+.bd-m{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.bd-m .face{display:block;width:calc(3.6*var(--u));height:calc(3.6*var(--u));border:calc(.2*var(--u)) solid var(--c);background-color:#fff}
+.bd-m b{margin-top:calc(.15*var(--u));font-size:max(calc(.72*var(--u)),9px);line-height:1;color:#FFF3EC;text-shadow:0 0 calc(.3*var(--u)) #000}
+.bd-n{position:absolute;transform:translate(-50%,-50%);min-width:calc(2.7*var(--u));height:calc(1.9*var(--u));padding:0 calc(.35*var(--u));border-radius:calc(1*var(--u));border:calc(.12*var(--u)) solid var(--c);background:#2A1019;color:#FFF3EC;font-weight:700;font-size:max(calc(.82*var(--u)),9px);line-height:1;font-family:var(--num,inherit);cursor:pointer}
+.bd-n.on{background:var(--c);color:#2A1019}
+.bd-n.bud{box-shadow:0 0 0 calc(.22*var(--u)) rgba(242,193,78,.75)}
+.bd-info{grid-column:2;min-width:0}
+.bd-info h3{margin:0 0 calc(.5*var(--u));font-size:max(calc(1.25*var(--u)),12px);font-weight:700;display:flex;align-items:baseline;gap:calc(.4*var(--u));flex-wrap:wrap}
+.bd-info h3 em{margin-left:auto;font-style:normal;font-size:max(calc(.9*var(--u)),10px);color:var(--c,#F3D9A4)}
+.bd-bar{position:relative;height:calc(.6*var(--u));border-radius:calc(.3*var(--u));background:rgba(255,255,255,.16);overflow:hidden}
+.bd-bar i{display:block;height:100%;border-radius:inherit}
+.bd-bar u{position:absolute;top:0;bottom:0;width:calc(.12*var(--u));background:rgba(255,255,255,.7)}
+.bd-how,.bd-tip{margin:calc(.5*var(--u)) 0;font-size:max(calc(.8*var(--u)),9px);line-height:1.6;opacity:.85}
+.bd-sc{display:flex;align-items:center;gap:calc(.6*var(--u));padding:calc(.4*var(--u)) 0;border-top:calc(.06*var(--u)) solid rgba(255,255,255,.14);font-size:max(calc(.85*var(--u)),10px);line-height:1.4}
+.bd-sc em{flex:none;width:calc(2.6*var(--u));text-align:center;font-style:normal;font-weight:700;font-family:var(--num,inherit);opacity:.5}
+.bd-sc b{flex:none;font-weight:600;opacity:.55}.bd-sc small{flex:1;min-width:0;font:400 max(calc(.75*var(--u)),9px)/1.4 var(--sans,inherit);letter-spacing:0;color:inherit;opacity:.75}
+.bd-sc.seen em,.bd-sc.seen b,.bd-sc.rdy em,.bd-sc.rdy b{opacity:1}.bd-sc.rdy b{color:#F7A8C4}
+.bd-sc .mlink{flex:none}
+.memcard .bd-bud{float:none;display:block;margin:calc(.7*var(--u)) 0 0}
+.bd-read{max-height:calc(17*var(--u));overflow-y:auto;overscroll-behavior:contain;margin:0 0 calc(.6*var(--u));padding-right:calc(.4*var(--u))}
+.bd-read p{margin:0 0 calc(.45*var(--u));font-size:max(calc(.88*var(--u)),10px);line-height:1.65}.bd-read p b{margin-right:calc(.5*var(--u))}
+.bd-read p.nar{opacity:.7}

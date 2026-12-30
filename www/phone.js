@@ -45,7 +45,7 @@ window.phoneIncoming=r=>{
       else { const pool=(MSG[m.id]||[]).filter(x=>x[1].includes(S.slot)); if(pool.length) pushLines(m.id,[[m.id,pool[Math.floor(r()*pool.length)][0]]]) } } }
   // 團體聊天室
   if(r()<.28&&!p.pend.group){ const cs=snips().filter(sn=>sn.type==="group"&&okSnip(sn)); const sn=pickW(cs,r);
-    if(sn){ S.seen[sn.code]=S.day; pushLines("group",sn.nodes.start.L); if(window.addBond) addBond([...new Set((sn.nodes.start.L||[]).map(l=>l[0]))],.8); if(sn.nodes.start.C?.length) p.pend.group={code:sn.code,node:"start"} } }
+    if(sn){ S.seen[sn.code]=S.day; pushLines("group",sn.nodes.start.L); if(window.addBond) addBond([...new Set((sn.nodes.start.L||[]).map(l=>l[0]))],.8,true); if(sn.nodes.start.C?.length) p.pend.group={code:sn.code,node:"start"} } }
   // 社群貼文
   if(r()<.3){ const cs=snips().filter(sn=>sn.type==="social"&&okSnip(sn)); const sn=pickW(cs,r);
     if(sn){ S.seen[sn.code]=S.day; const id=sn.member||sn.who?.[0]; const pop=Math.max(5,(S.m[id]?.trust||10));
@@ -69,7 +69,7 @@ function shell(){
 function open(){ shell(); APP="home"; CHAT=null; $("#phone").classList.add("on"); setPause("phone",true); render() }
 function close(){ $("#phone").classList.remove("on"); setPause("phone",false); save() }
 function status(){ $("#pTime").textContent=hm(); const b=Math.max(8,Math.round(100-(S.min-360)/1440*88)); const e=$("#pBat"); e.style.width=b+"%"; e.classList.toggle("low",b<25) }   // 電量跟著一天的時間慢慢下降
-function pfx(t,c){ if(window.realMode?.()&&/[+\-]\s*\d/.test(t)) return; const e=document.createElement("span"); e.style.setProperty("--c",c||"#E85C8A"); e.textContent=t; $("#pFx").appendChild(e); setTimeout(()=>e.remove(),2400)}
+function pfx(t,c){ if(window.realMode?.()&&/[+\-−]\s*\d/.test(t)) return; const e=document.createElement("span"); e.style.setProperty("--c",c||"#E85C8A"); e.textContent=t; $("#pFx").appendChild(e); setTimeout(()=>e.remove(),2400)}
 /* 桌布:合照是橫的,直接鋪滿只會剩中間一人,所以用「完整合照 + 同一張模糊放大當底」;場景類照樣鋪滿 */
 const WALLS={title:"assets/bg/title.webp",group:"assets/bg/group_photo.webp",styling:"assets/bg/styling_evening.webp",night:"assets/scene/map_night.webp",portrait:"assets/bg/wall_group.webp"};
 const FIT={title:"group",group:"group"};
@@ -141,18 +141,20 @@ function sched(){ const d=dateOf(S.day);
   const lastSat=(()=>{const x=new Date(d.getFullYear(),d.getMonth()+1,0); while(x.getDay()!==6) x.setDate(x.getDate()-1); return x.getDate()})();
   const days=[...Array(7)].map((_,i)=>{const day=S.day+i, x=dateOf(day); const w=WEEK[x.getDay()]; const eva=window.evalOn?window.evalOn(day):(x.getDay()===6&&x.getDate()===lastSat);
     const show=window.promoShowOn?.(day), deb=day===window.DEBUT_DAY, cb=S.comeback===day, pw=window.promoWeekText?.(day);   // 1.2 第 2 包:宣傳期的簽售會、廣播、週一行程、春節停播
-    const txt=deb?"<em>出道日</em>・Showcase":cb?"<em>回歸日</em>・回歸 Showcase":pw?pw.html:show?`<em>打歌</em>・${show}`:eva?"<em>月評</em>・全天 月末評估":w[1];
+    const txt=deb?"<em>出道日</em>・Showcase":cb?"<em>回歸日</em>・回歸 Showcase":pw?pw.html:show?`<em>打歌</em>・${show}`:eva?"<em>月評</em>・全天 月末評估":day>=(window.DEBUT_DAY??1e9)?window.seasonDayText?.(day)||w[1].replace("下午 評估","下午 團體練習(舞蹈)"):w[1];   // 出道後沒有評估
     return `<div class="pcal${i===0?" today":""}${w[2]==="rest"&&!show?" rest":""}${pw?.stop?" stop":""}${eva||show||deb||cb?" eva":""}"><b>${x.getMonth()+1}/${x.getDate()}<small>週${w[0]}</small></b><span>${txt}</span></div>`}).join("");
   const P=window.promoInfo?.(), dd=(window.DEBUT_DAY||0)-S.day;
-  const notice=dd>0?`<b>出道企劃進行中・${debutText()}</b><p>${fmtGameDay(window.DEBUT_DAY)} 出道。歌曲在製作中心 3F 企劃室、造型在公司 1F 造型室準備,每月最後一個週六有月評。</p>`
+  const notice=dd>0?`<b>出道企劃進行中・${debutText()}</b><p>${fmtGameDay(window.DEBUT_DAY)} 出道。歌曲在製作中心 3F 企劃室、造型在公司 1F 造型室準備,每月最後一個週六有月評。</p>${(F=>F?`<p class="pfocus"><b>這個月的重點:${esc(F.n)}</b>${F.who?`・多陪${esc(byId(F.who)?.n||"")}`:""}・已經陪練習 ${F.join}/${F.goal} 次</p>`:"")(window.focusNow?.())}`
     :P?.active?`<b>${P.kind==="debut"?"出道":"回歸"}宣傳期進行中</b><p>〈${esc(P.title)}〉打歌到 ${fmtGameDay(P.end)}。沒去電視台的那天,會用上一場的準備單自動上台。</p>${(()=>{ const h=[...Array(7)].map((_,i)=>S.day+i).filter(d=>window.promoHoliday?.(d)); if(!h.length) return ""; const o=window.mileHolidayOf?.(h[0]); return `<p><b>${esc(o?.n||"連假")} ${fmtGameDay(h[0]).slice(5)}~${fmtGameDay(h.at(-1)).slice(5)} 打歌停播</b>(各台播節日特輯)。${o?.stay?.length&&o.stay.length<5?`${M.filter(m=>!o.stay.includes(m.id)).map(m=>m.n).join("、")}回家過節,其他人在宿舍休息。`:""}</p>` })()}`
+    :window.seasonNotice?.()?window.seasonNotice()
     :S.comeback!=null?`<b>回歸日 ${fmtGameDay(S.comeback)}</b><p>還有 ${S.comeback-S.day} 天,企劃室和造型室可以開始準備了。</p>`
     :`<b>空白期</b><p>到 2F 企劃室決定下一次的回歸日。</p>`;
   const fansLine=dd<=0&&window.fansText?`<p class="pfans">粉絲 ${fansText()}・一位 ${S.stats?.wins||0} 次${(S.stats?.awards||[]).flatMap(a=>a.got).length?`・獎項 ${(S.stats.awards||[]).flatMap(a=>a.got).length} 座`:""}</p>`:"";
   const {nx}=blockAt(), wd=dateOf(S.day).getDay();   // 作息表(改版 1.0):現在在哪、在做什麼;下一段幾點做什麼
   const IT=window.promoItin?.();   // 1.2 第 2 包:宣傳期的今天的行程(跟去)
   const itin=IT?`<h4>今天的行程 <small>${esc(IT.head)}</small></h4><div class="pit">${IT.rows.map(r=>`<div class="r ${r.st||""}"><span class="t">${r.t||""}</span><span class="d"></span><span class="x"><b>${esc(r.n)}</b><small>${r.sub||""}</small></span>${r.btn?`<button class="go${r.btn.off?" off":""}" ${r.btn.off?"disabled":`data-promo-go="${r.go}"`}>${esc(r.btn.t)}</button>`:"<span></span>"}</div>`).join("")}</div>`:"";
-  return head("行程")+`<div class="pscroll">${itin}<h4>今天的成員動向 <small>現在 ${hm()}</small></h4>
+  const TD=window.todoList?.()||[], todo=TD.length?`<h4>代表的待辦</h4><div class="ptodo">${TD.map(x=>`<div class="ptd"><b>${esc(x.t)}</b><small>${esc(x.go||"")}</small></div>`).join("")}</div>`:"";   // 2026-12-29:代表該做的事(todo.js),最多三條
+  return head("行程")+`<div class="pscroll">${window.goalsPhone?.()||""}${todo}${itin}<h4>今天的成員動向 <small>現在 ${hm()}</small></h4>
     <div class="pnow">${M.map(m=>`<div class="pnr">${face(m.id,"sm")}<span class="pn1"><b>${esc(m.n)}</b><em>${esc(placeName(S.where[m.id]))}・${esc(S.doing?.[m.id]||"")}</em></span><span class="pn2">${nx?`${hm(nx.at)} ${esc(window.sickIs?.(m.id)?"在房間休息":doingOf(nx,m.id,"",wd))}`:""}</span></div>`).join("")}</div>
     <h4>這一週</h4><div class="pweek">${days}</div>
     <h4>公司公告</h4><div class="pnote">${notice}${fansLine}</div></div>`}
@@ -226,6 +228,7 @@ function settings(){ const p=ph();
 function bind(B){
   B.querySelectorAll("[data-app]").forEach(b=>b.onclick=()=>{ const a=b.dataset.app; if(a==="tease"){ close(); window.teaseOpen?.(); return } if(a==="cbtease"){ close(); window.cbTeaseOpen?.(); return } if(a==="solo"){ close(); window.soloOpen?.(); return } if(a==="group"){APP="chat";CHAT="group"} else APP=a; if(a==="album") window.cgAlbumOpen?.(); render() });
   B.querySelectorAll("[data-promo-go]").forEach(b=>b.onclick=()=>{ const k=b.dataset.promoGo; if(k==="tv"){ close(); (window.openTvRoom||window.openStageRoom)?.() } else if(k==="live") window.promoWatchLive?.(); else if(k.startsWith("van:")) window.promoVan?.(k.slice(4)); else window.promoGo?.(k) });   // 1.2 第 2 包:跟去
+  B.querySelectorAll("[data-goal-open]").forEach(b=>b.onclick=()=>{ close(); window.goalsOpen?.() });   // 年度目標(goals.js)
   B.querySelectorAll("[data-fanc]").forEach(b=>b.onclick=()=>{ close(); window.fancOpen?.(b.dataset.fanc) });   // 粉絲文化(fanclub.js)
   B.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{APP=b.dataset.go;CHAT=null;render()});
   B.querySelectorAll("[data-chat]").forEach(b=>b.onclick=()=>{APP="chat";CHAT=b.dataset.chat;render()});

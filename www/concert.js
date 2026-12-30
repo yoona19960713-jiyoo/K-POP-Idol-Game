@@ -203,6 +203,12 @@ async function backstage(c,done){
       ["ys","代表,一年前你說會讓我們站上最好的舞台。","smile"],["ys","今天,我們真的站上去了。","laugh"]],
     C:[{t:"「這只是開始。下一次,我們去更大的場館。」",s:"約定",to:"ys",g:2,r:[["ys","……嗯。我們說好了。","shy"],["hr","耶——巨蛋!我們要去巨蛋!","laugh"]]},
        {t:"「妳們今天,是我見過最耀眼的舞台。」",s:"稱讚",to:"he",g:2,r:[["he","代表……你這樣說,我又要哭了啦。","shy"],["tr","……謝謝。我會記住這句話。","smile"]]}]}}};
+  if(!c.first) sn0.nodes.start={L:[   // 2026-12-29:以前每一場都演第一場的「一年前你說…」
+      ["hr","呼……腿還在抖,可是我還想再唱一首!","laugh"],["he","妳先喝水。大家都先喝水,花等一下再拆。","smile"],
+      ["hy","今天,我有看到上次也來的粉絲。她拿一樣的牌子!","smile"],["tr","……她們唱得比上次大聲。耳機都擋不住。","shy"],
+      ["ys","代表,第一場的時候,我只記得緊張。","smile"],["ys","今天我有好好看每一個人的臉。連最後一排都看了。","moved"]],
+    C:[{t:"「最後一排的人,一定也看到妳了。」",s:"鼓勵",to:"ys",g:2,r:[["ys","……那就好。我揮了很久的手耶。","shy"],["hr","我也有揮!手好痠喔!","laugh"]]},
+       {t:"「先坐下。水和毛巾我都拿來了。」",s:"陪著",to:"he",g:2,r:[["he","代表今天搶了我的工作耶。……謝謝。","smile"],["tr","……我的那瓶,不要冰的。","neutral"]]}]};
   const sn=window.eventSnip?.("concert_backstage",sn0)||sn0;   // 內容庫有事件劇本就用,沒有才用這段內建的
   scenePlay(sn,bg,c.first?"首場演唱會・後台":"演唱會・後台",VENUES[c.venue].n,done) }
 function scenePlay(sn,bg,title,sub,done){
@@ -305,7 +311,7 @@ window.concertPlanRender=(B,rerender)=>{
 /* 演出後 STARLOG 自動發文(配這場的場館照片),另一位成員在底下留言 */
 const POST={ys:"〈{t}〉,謝謝今天來到{v}的每一位。那片手燈海,我會一直記得。",he:"〈{t}〉結束了!大家回家路上小心喔~今天真的好幸福💗",
   hr:"〈{t}〉辛苦了!!!下次還要一起大聲唱!!",tr:"〈{t}〉。……今天的舞台,謝謝你們。",hy:"〈{t}〉ありがとう!{v}、本当に最高でした!"};
-const REPLY={ys:"大家今天都好棒。",he:"最後的安可我哭了啦……",hr:"我嗓子啞了但是好開心!!",tr:"……下一場,會更好。",hy:"みんな、おつかれさま!"};
+const REPLY={ys:"大家今天都好棒。",he:"最後的安可我哭了啦……",hr:"我喉嚨啞了但是好開心!!",tr:"……下一場,會更好。",hy:"みんな、おつかれさま!"};
 function post(c,res,V0){ const ids=M.map(m=>m.id), a=ids[st().length%5], b=ids[(st().length+2)%5], fill=t=>t.replace("{t}",c.title).replace("{v}",V0.n);
   window.phonePost?.({id:a,lines:[[a,fill(POST[a])],[b,REPLY[b]]],img:V0.art,big:true,code:"concert-post-"+c.day}) }
 async function announce2(c){
