@@ -201,6 +201,24 @@ for it in ITEMS:
     if sched(it): sp[(group(it), it["type"])].append(it["code"])
 say("- " + ("全部合格" if not sp else ";".join(f"{k[0]} {k[1]} {len(v)}({codes(v, 4)})" for k, v in sorted(sp.items()))))
 
+# 場景寫的時間和排的時段(2026-12-30,第三份外部評語):sl 0 清晨 1 上午 2 下午 3 晚上 4 深夜(23 點後);晚上那格寫「深夜」算合理
+WHEN = [("深夜|半夜|凌晨|午夜", {3, 4}), ("清晨|早晨|早上|上午", {0, 1}), ("中午|正午|午後|下午", {1, 2}), ("傍晚|晚上|夜晚", {3, 4})]
+say("\n### 場景寫的時間和排的時段對不上(沒寫 hour 的)")
+for pat, ok in WHEN:
+    bad = []
+    for it in ITEMS:
+        sc = it.get("sc") or ""; k = re.search(pat, sc[:24])
+        if k and it.get("sl") and not it.get("hour") and set(it["sl"]) - ok and not (pat.startswith("中午") and k.group() == "中午" and set(it["sl"]) <= {1, 2}): bad.append(it["code"])
+    say(f"- 寫「{pat.split('|')[0]}」類:{len(bad)}" + (f"({codes(bad, 30)})" if bad else ""))
+# 旁白後面黏著別的字:台詞沒分開,或 Gemini 留下的英文碎片(id、use、not_used),玩家會直接看到
+glue = []
+for it in ITEMS:
+    for n in (it.get("nodes") or {}).values():
+        for l in n.get("L") or []:
+            m = re.match(r"^\s*[((][^()()]*[))]\s*([^\s((].*)$", str(l[1])) if l[0] == "" else None
+            if m: glue.append(f"{it['code']}「{m.group(1)[:12]}」")
+say(f"- 旁白後面黏著別的字:{len(glue)}" + (f"({codes(glue, 30)})" if glue else ""))
+
 # ---------- 4. 宣傳期 ----------
 P = [i for i in ITEMS if i["type"] == "promo"]
 if P:

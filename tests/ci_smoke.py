@@ -2586,6 +2586,10 @@ async def g_focus(r):
       document.querySelector('[data-fk=dance]').click(); document.querySelector('[data-fw=tr]').click(); await fc.sleep(60); o.on=[...document.querySelectorAll('.fc-opt.on,.fc-m.on')].map(b=>b.dataset.fk||b.dataset.fw); return o }""")
     r.bad_if(o["opts"] != ["dance", "vocal", "expr", "rest"] or o["sug"] != 1 or o["who"] != 6 or o["on"] != ["dance", "tr"], f"選重點的畫面不對 {o}")
     await r.audit("選重點", ".evbox")
+    # 2026-12-30:對話、月評卡開著時,提示放上面,不蓋住最下面的台詞;平常照舊在下面
+    o = await pg.evaluate("""async()=>{ const mid=()=>{ const b=document.querySelector('#toast2').getBoundingClientRect(); return (b.top+b.bottom)/2/innerHeight }, o={}, v=document.querySelector('#visit'), e=document.querySelector('.evbox');
+      toast2('測試'); o.card=mid(); e.classList.remove('evbox'); toast2('測試'); o.map=mid(); v.classList.add('on'); toast2('測試'); o.talk=mid(); v.classList.remove('on'); e.classList.add('evbox'); return o }""")
+    r.bad_if(o["card"] > .2 or o["talk"] > .2 or o["map"] < .8, f"提示的位置不對 {o}")
     o = await pg.evaluate("""async()=>{ const o={}; document.querySelector('#fcOk').click(); await fc.sleep(100); o.f=[S.focus?.k,S.focus?.who]; o.box=!!document.querySelector('.evbox'); o.pause=[...pausers].includes('eval'); o.now=focusNow(); o.log=S.focusLog.length; return o }""")
     r.bad_if(o["f"] != ["dance", "tr"] or o["box"] or o["pause"] or o["now"]["join"] != 0 or o["now"]["goal"] != 8 or o["log"] != 1, f"選完重點之後不對 {o}")
     # 成長:重點那一項 ×1.35、其他不變;多陪的人陪練 ×2;同一個時段陪幾次都算一次
@@ -3268,6 +3272,10 @@ async def g_hair(r):
     # 每個人每個髮型都做得出來
     bad = await pg.evaluate("""async()=>{ const bad=[]; for(const m of M) for(const [s] of HAIR.STYLE[m.id]){ const b=await (await fetch(`assets/chara/${m.f}_neutral.webp`)).blob(), o=await HAIR.preview(m.id,{s,c:HAIR.PICKS[m.id][0]},b,'0'); if(!o||o.size<20000) bad.push(m.id+s); if(!(await fetch(`assets/hair/t_${m.f}_${s}.webp`)).ok) bad.push('縮圖'+m.id+s) } return bad }""")
     r.bad_if(bad, f"這些髮型做不出來:{bad}")
+    # 2026-12-30:藝瑟半盤長直髮左右兩束要整束在衣服前面(以前右邊那束從胸口才開始,看起來斷掉)
+    cut = await pg.evaluate("""()=>{ const x=new OffscreenCanvas(9,9).getContext('2d'), p=new Path2D(); HAIR.META.yeseul['5'].f.forEach(([a,b],i)=>i?p.lineTo(a,b):p.moveTo(a,b)); p.closePath();
+      return [[600,500],[614,530],[625,560],[636,590],[648,620],[660,650],[670,700],[676,760],[388,500],[384,560],[372,620],[356,680],[346,760]].filter(([a,b])=>!x.isPointInPath(p,a,b)) }""")
+    r.bad_if(cut, f"藝瑟半盤長直髮有一段被衣服蓋住:{cut}")
     await r.shot("髮型")
     # 變回原本
     await pg.evaluate("document.querySelector('#hrOrig').click(); document.querySelector('#hrOk').click()")
