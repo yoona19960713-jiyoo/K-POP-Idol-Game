@@ -31,7 +31,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const pad=n=>String(n).padStart(2,"0");
 function toast2(t){ if(window.cineBusy?.()){ setTimeout(()=>toast2(t),900); return }   /* 過場中不跳提示,演完再說 */
-  const e=$("#toast2");e.textContent=t;e.classList.add("on");clearTimeout(toast2.t);toast2.t=setTimeout(()=>e.classList.remove("on"),2200)}
+  const e=$("#toast2");e.textContent=t;e.classList.toggle("up",!!document.querySelector("#visit.on,.evbox"));e.classList.add("on");clearTimeout(toast2.t);toast2.t=setTimeout(()=>e.classList.remove("on"),2200)}
 /* 每天早上的提醒(預告、工作邀約、生日應援…):同一天有好幾則時排隊,一則一則出現,不會互相蓋掉 */
 const DAYQ=[]; let DAYQ_T=0;
 function dayToast(){ DAYQ_T=0; if(window.cineBusy?.()){ DAYQ_T=setTimeout(dayToast,900); return } while(DAYQ.length&&DAYQ[0][0]!==S.day) DAYQ.shift();
