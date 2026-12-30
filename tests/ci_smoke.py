@@ -2888,6 +2888,7 @@ async def g_cgv(r):
         await pg.evaluate("document.querySelector('#cgView [data-close]')?.click()")
         await pg.wait_for_timeout(650)
         r.bad_if(await pg.evaluate("!!document.querySelector('#cgView')"), f"相簿「{tab}」的照片關不掉")
+    L = [k for k in L if not k.startswith("film_")]   # 成為戀人短動畫的片段不是相簿照片,由「戀人短動畫」那一項檢查
     r.bad_if(seen != len(L), f"相簿裡會動的照片 {seen} 張,影片有 {len(L)} 支")
     # 2026-12-30:團名一週年(2017-06-17 晚上七點後全螢幕、一週後的存檔只收進相簿),出道一週年用冬天的新圖
     day = "Math.round((new Date(%s)-dateOf(0))/864e5)"
