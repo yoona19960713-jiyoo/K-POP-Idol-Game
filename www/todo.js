@@ -40,7 +40,8 @@ window.todoList=()=>{ try{ const out=[], p=prod(), d=dd(), add=(t,go)=>out.push(
   if(d>0){
     if(p){ if(d<=240&&!p.named) add("出道曲還沒取名","製作中心 3F 企劃室"); else if(d<=240&&p.empty) add(`出道曲還有 ${p.empty} 秒的歌詞沒分配`,"製作中心 3F 企劃室");
       if(d<=150&&!p.dance) add("出道曲還沒有編舞","公司 4F 練習室"); else if(d<=30&&p.dance&&p.prof<60) add(`出道曲的編舞熟練度 ${p.prof}%`,"到練習室帶全員練習") }
-    const F=window.focusNow?.(); if(F&&F.join<F.goal) add(`這個月的重點「${F.n}」:已經陪練習 ${F.join}/${F.goal} 次`,"上午、下午、晚上到場陪她們") }
+    const ws=window.weekStoryTodo?.(); if(ws?.now) add(ws.t,ws.go);   // 一週支線的預告(weekstory.js)
+    const F=window.focusNow?.(); if(F&&F.join<F.goal) add(`這個月的重點「${F.n}」:已經陪練習 ${F.join}/${F.goal} 次`,"上午、下午、晚上到場陪她們"); if(ws&&!ws.now) add(ws.t,ws.go) }
   else { const pt=window.promoToday?.();
     if(pt?.show) add(`今天有《${pt.show}》的打歌`,"到電視台跟去");
     else if(!window.promoActive?.()&&S.comeback==null) add("還沒決定下一次回歸日","製作中心 3F 企劃室");

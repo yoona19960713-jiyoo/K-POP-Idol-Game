@@ -204,7 +204,8 @@ window.focusNow=()=>{ const F=focusOf(); if(!F) return null; const f=FN(); retur
 /* 出道那天:這一年的回顧。陪練習的次數和做到的每月重點,換成出道宣傳期一開始的話題度(最多 +8;預告全部公開是 +10)。沒陪過也不會比以前低 */
 window.yearReview=after=>{ if(S.yearRev||S.day!==debutDay){ after?.(); return } S.yearRev=1;
   const f=FN(), log=S.focusLog||[], hits=log.filter(x=>x.hit).length, months=log.filter(x=>x.k).length, join=log.reduce((t,x)=>t+(x.join||0),0)+f.join, watch=log.reduce((t,x)=>t+(x.watch||0),0)+f.watch;
-  const bonus=Math.min(8,Math.round((hits*.5+Math.min(2.5,join/40))*2)/2); S.hype=(S.hype||0)+bonus;
+  const bonus=Math.min(8,Math.round((hits*.5+Math.min(2.5,join/40))*2)/2); S.hype=(S.hype||0)+bonus; S.hypeCoach=bonus;   // hypeCoach:話題度裡陪練習帶來的那一份,計分板說明來源用(stage.js)
+ 
   const main=M.reduce((t,m)=>t+MAIN[m.id].reduce((x,k)=>x+S.skill[m.id][k],0)/MAIN[m.id].length,0)/M.length;
   S.yearRevInfo={join,watch,hits,months,bonus}; save(true);
   const lead=join?`從上任那天到今天,你陪了她們 ${join} 次練習${watch?`,其中 ${watch} 次是下午的團體練習`:""}${months?`;${months} 個月的重點裡,做到了 ${hits} 個`:""}。${bonus?`看過她們練習的人,都在等這一天:出道宣傳期一開始的話題度 +${bonus}。`:"這一年的練習,今天都帶上了舞台。"}`
