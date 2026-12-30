@@ -2402,6 +2402,33 @@ async def _week_story(r, ids):
     r.notes.append("、".join(ids) + " 兩條都走完")
 
 
+async def g_tired(r):
+    """累不累(2026-12-30,第二份外部評語):月評晚上、打歌晚上(拿到一位的不算)、壓力高的時候會演「累了」的隨口互動,只換話不扣分;擬真模式不標出回答的做法,關掉才標"""
+    await r.boot(); await r.start(); pg = r.pg
+    o = await pg.evaluate("""async()=>{ const o={}, sleep=ms=>new Promise(k=>setTimeout(k,ms)), ids=M.map(m=>m.id), all=()=>ids.map(id=>tiredNow(id)?1:0).join(''), str=v=>ids.forEach(id=>S.m[id].stress=v);
+      setPause('td',true); S.sick=null; S.promo=null; S.debuted=false; S.comeback=null; S.day=60; while(!evalOn(S.day)) S.day++; str(20);
+      const at=s=>{ S.slot=s; S.min=SLOTS[s].from+5; assign() };
+      at(1); o.noon=all(); at(3); o.eval=all(); S.day++; at(3); o.next=all(); at(1); str(56); o.high=all();
+      str(45); let n=0; for(let d=0;d<200;d++){ S.day++; n+=ids.filter(id=>tiredNow(id)).length } o.mid=n/1000; const a=all(); o.same=a===all();
+      /* 挑隨口互動:累的時候演得到 state:"tired",不累演不到;剛練完的照樣演得到 */
+      const id='tr', mk=(c,state)=>SCRIPTS[c]={code:c,type:'casual',member:id,who:[id],ca:'hello',sl:[],state,w:3,cd:0,nodes:{start:{L:[[id,c,'neutral']],C:[]}}}, old=Object.assign({},SCRIPTS); for(const k in SCRIPTS) delete SCRIPTS[k];
+      mk('td-t','tired'); mk('td-p','after_practice'); at(2); S.where[id]='practice'; const got=()=>{ const s=new Set(); for(let i=0;i<60;i++) { S.seen={}; s.add(meetPick(id,'hello')?.code||'-') } return [...s].sort().join() };
+      str(56); const keep=JSON.stringify(S.m); o.t=got(); o.free=JSON.stringify(S.m)===keep; str(10); o.f=got(); for(const k in SCRIPTS) delete SCRIPTS[k]; Object.assign(SCRIPTS,old);
+      /* 開場的「累了」每人只有一句,兩個星期內不重複 */
+      str(80); let last=null, gap=99, hit=0; for(let d=0;d<60;d++){ S.day++; at(1); const l=lifeOpener('tr',{type:'chat'}); if(l?.k==='tired'){ hit++; if(last!=null) gap=Math.min(gap,S.day-last); last=S.day } } o.op=[hit>=2,gap>=14];
+      /* 宣傳期:打歌那天的晚上,拿到一位就不算 */
+      S.debuted=true; S.promo={start:DEBUT_DAY,kind:'debut',title:'TEST',release:'',tracks:[],n:1,shows:3}; S.day=DEBUT_DAY+8; for(let i=0;i<10&&!promoPhases(S.day);i++) S.day++; str(10); at(3); S.wonDay=null; o.show=all(); S.wonDay=S.day; o.won=all(); S.wonDay=null; S.promo=null; S.debuted=false; S.day=61; at(2);
+      /* 回答旁邊的做法 */
+      const opt=async v=>{ localStorage.setItem('kpopGame.real',v); visitScene('practice',{sn:{code:'td1',type:'promo',who:['he'],member:'he',nodes:{start:{L:[['he','甲。']],C:[{t:'「好。」',s:'陪著',to:'he',g:1,r:[['he','嗯。']]},{t:'「不行。」',s:'嚴厲',to:'he',g:1,r:[['he','喔。']]}]}}},who:['he'],n:'測',sub:'',done:()=>{}});
+        for(let i=0;i<60&&!document.querySelector('#vopts .choice');i++){ document.querySelector('#vbox').click(); await sleep(40) } const x=[...document.querySelectorAll('#vopts .choice')].map(b=>b.textContent).join('|'); D=null; leave(); await sleep(400); return x };
+      o.on=await opt('on'); o.off=await opt('off'); localStorage.removeItem('kpopGame.real'); return o }""")
+    r.bad_if(o["noon"] != "00000" or o["eval"] != "11111" or o["high"] != "11111" or not o["same"] or not 0.1 < o["mid"] < 0.4, f"累不累的條件不對 {o}")
+    r.bad_if(o["t"] != "td-p,td-t" or o["f"] != "td-p" or not o["free"], f"累的時候挑到的隨口互動不對 {o}")
+    r.bad_if(o["op"] != [True, True], f"開場的「累了」太常重複或沒有出現 {o}")
+    r.bad_if(o["show"] != "11111" or o["won"] != "00000", f"打歌那天晚上累不累不對 {o}")
+    r.bad_if(o["on"] != "「好。」|「不行。」" or o["off"] != "「好。」陪著|「不行。」嚴厲", f"回答旁邊的做法標示不對 {o}")
+
+
 async def g_week1(r):
     """夏恩「第三小節」、藝瑟「自己的那一拍」"""
     await _week_story(r, ["he", "ys"])
@@ -3273,6 +3300,7 @@ GROUPS = [
     ("對話停頓", g_pausetap),
     ("好感計算", g_gain),
     ("說出口", g_confess),
+    ("累不累", g_tired),
     ("一週支線・夏恩藝瑟", g_week1),
     ("一週支線・河嵐日和泰梨", g_week2),
     ("每月重點", g_focus),

@@ -1234,8 +1234,9 @@ function advance(){if(!D||$("#vopts .choice")) return;
 $("#vbox").onclick=e=>{if(e.target.closest(".dia")) return; advance()};
 document.addEventListener("keydown",e=>{if(!V) return; if(e.key===" "||e.key==="Enter"){if(document.activeElement?.closest?.("#vopts")) return; e.preventDefault(); advance()}
   if(e.key==="Escape"){if($("#vlog").classList.contains("on")) $("#vlog").classList.remove("on"); else if(!D) leave()}});
-function showChoices(C){$("#vbox").classList.remove("wait"); stopAutoTimer(); stopSkip();
-  $("#vopts").innerHTML=C.map((c,i)=>`<button class="vopt choice" data-c="${i}">${esc(c.t)}${c.s?`<small>${esc(c.s)}</small>`:""}</button>`).join("");
+function showChoices(C){ const tag=!window.realMode()||!!V?.test;   // 做法(陪著、嚴厲…)只在關掉擬真模式或製作者試玩時標出來
+  $("#vbox").classList.remove("wait"); stopAutoTimer(); stopSkip();
+  $("#vopts").innerHTML=C.map((c,i)=>`<button class="vopt choice" data-c="${i}">${esc(c.t)}${c.s&&tag?`<small>${esc(c.s)}</small>`:""}</button>`).join("");
   $("#vopts").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>choose(C[+b.dataset.c])); $("#vopts button")?.focus({preventScroll:true})}
 function choose(c){
   $("#vopts").innerHTML=""; if(D) D.cp++; applyChoice(c); reactTo(c);

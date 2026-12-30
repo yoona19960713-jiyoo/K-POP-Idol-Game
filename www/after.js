@@ -83,7 +83,7 @@ const verOf=r=>r.win?"win":(r.rp-r.up)/Math.max(1,r.rp)<CLOSE?"close":"far";
 function noteShow(r,first){ const a=A(); if(first||(a.last!=null&&S.day-a.last<GAP)) return;
   const ver=verOf(r), seen=a.seen||{}, L=SHOW[ver].map((x,i)=>({i,code:`aft-${ver}-${i+1}`})).filter(x=>seen[x.code]==null||S.day-seen[x.code]>=AGAIN); if(!L.length) return;
   const x=L[Math.floor(rng(seedOf(S.day,"aft"))()*L.length)]; a.show={day:S.day,ver,k:r.gap?.k&&CAT[r.gap.k]?r.gap.k:"digital",i:x.i,code:x.code,done:0} }
-{ const o=window.onShowResult; window.onShowResult=r=>{ const out=o?.(r); try{ if(window.promoActive?.()) noteShow(r,!!out) }catch(e){ window.logErr?.("打歌之後的晚上",e) } return out } }
+{ const o=window.onShowResult; window.onShowResult=r=>{ const out=o?.(r); try{ if(r?.win) S.wonDay=S.day; if(window.promoActive?.()) noteShow(r,!!out) }catch(e){ window.logErr?.("打歌之後的晚上",e) } return out } }
 const showNow=()=>{ const s=S.aft?.show; if(!s||s.done||s.day!==S.day||blockAt().b.n!=="宿舍時間"||window.promoAtTv?.()) return null; const f=SHOW[s.ver]?.[s.i]; return f&&f.who.every(id=>byId(id)&&!busy(id))?{s,f}:null };
 /* ---------- ② 月評被點名的晚上(growth.js 的月評呼叫) ---------- */
 window.afterEvalPick=dif=>{ try{ const a=A(), ids=M.map(m=>m.id).filter(id=>EV[id]&&id!==a.evLast), ks=Object.keys(SKN), tot=id=>ks.reduce((t,k)=>t+dif(id,k),0);

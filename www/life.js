@@ -64,7 +64,7 @@ window.lifeOpener=(id,sn)=>{ try{
   const sk=window.sickOpener?.(id); if(sk) return pick(sk);
   // ④ 身體狀態
   const st=S.m[id];
-  if(st.stress>=70&&r01(id+"t")<.6) return pick(line("tired",id));
+  if(window.tiredNow?.(id)&&S.day-(lf.used[id]?.tired??-99)>=14&&r01(id+"t")<.6){ use(id,"tired"); return pick(line("tired",id)) }   // 每人只有一句,兩個星期內不重複
   if(S.slot===4&&r01(id+"s")<.4) return pick(line("sleepy",id));
   if((S.lastPrac===S.day||S.where[id]==="practice")&&S.slot>=1&&r01(id+"p")<.5) return pick(line("prac",id));
   if(st.mood>=85&&r01(id+"b")<.25) return pick(line("bright",id));
