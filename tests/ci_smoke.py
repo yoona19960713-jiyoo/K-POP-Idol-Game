@@ -51,6 +51,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   衣櫃搜尋  名稱、場合、成員、顏色、標籤、沒有空格的寫法;和分類一起用;注音組字、重畫時不斷;不多讀圖;手機鍵盤打開(2026-12-27)
   換衣服    衣櫃直接幫成員換上:現在就穿、隔天還在、挑衣服只蓋一天、換季放掉、節日、刪除改版、改回自動、今天的衣服、成員欄;沒選的看天氣和地方自動換、三天內不重複(2026-12-27)
   過場衣服  第一天的過場:衣服下載慢時夏恩、河嵐出場也穿著自己的衣服,晚到會換上,讀不到不會卡住(2026-12-27)
+  戀人短動畫  她說出口、答應之後接著播 30 秒短動畫,播完接戀人的 CG;相簿可以重看(2026-12-29)
   會動的相簿  清單、影片、CG 圖三邊對得上;戀愛紀念、雙人、回憶打開後影片真的在播,關得掉(2026-12-26)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -2788,6 +2789,76 @@ async def g_confess(r):
     r.notes.append("五個人的場景、想一想、再問一次、十四天、舊存檔")
 
 
+async def g_loverfilm(r):
+    """成為戀人的短動畫(2026-12-29):說出口、答應 → 對話一結束就在房間裡播(六段字幕、片名),播完只跳一次戀人的 CG → 相簿可以重看、可以略過;沒有影片的成員照舊只有 CG;清單裡 A、B 要成對而且有圖"""
+    d = os.path.join(WWW, "assets")
+    L = [k for k in json.load(open(os.path.join(d, "cgv", "list.json"), encoding="utf-8")) if k.startswith("film_")]
+    r.bad_if(any(k[:-1] + ("b" if k[-1] == "a" else "a") not in L for k in L), f"短動畫的 A、B 要成對({L})")
+    r.bad_if(any(not os.path.exists(os.path.join(d, "cg", k + ".webp")) for k in L), "短動畫的影片沒有對應的圖")
+    # 還沒做好的成員:檢查時借用同一位的「心動」當作 A、B
+    async def lend(route):
+        m = route.request.url.split("/film_")[1][:2]
+        f = os.path.join(d, "cg", f"{m}_heart.webp")
+        await route.fulfill(path=f, content_type="image/webp")
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    if "film_ys_a" not in L:
+        await pg.route("**/assets/cg/film_*", lend)
+    await pg.evaluate("""()=>{ RD.speed='instant'; for(const k of ['a','b']) CG_VIDEO['film_ys_'+k]=CG_VIDEO['film_ys_'+k]||'assets/cgv/ys_heart.mp4'; for(const k of ['a','b']) delete CG_VIDEO['film_hr_'+k];
+      window.lf={sleep:ms=>new Promise(k=>setTimeout(k,ms)), log:[],
+        async talk(id){ S.day=DEBUT_DAY+(id==='ys'?3:12); S.min=900; S.slot=2; S.sick=null; S.promo=null; S.debuted=true; S.cg=Object.fromEntries(M.map(m=>[m.id,{信任:1,夥伴:1,心動:1}])); S.cgInit=true; S.cgNew=[];
+          for(const m of M){ S.where[m.id]='practice'; const s=S.m[m.id]; s.xp=m.id===id?24000:12000; s.heart=75; s.trust=80 }
+          visit('practice'); for(let i=0;i<60&&!V;i++) await this.sleep(50); await this.sleep(900); talk(id); for(let i=0;i<40&&!D;i++) await this.sleep(50); const code=D?.sn.code;
+          for(let i=0;i<80&&D;i++){ const c=document.querySelector('#vopts .choice'); c?c.click():document.querySelector('#vbox').click(); await this.sleep(25) } return code },
+        watch(){ this.log=[]; this.cg=0; const seen=new Set(); this.iv=setInterval(()=>{ for(const s of document.querySelectorAll('.cine .cn-shot')){ if(!s._on||seen.has(s)) continue; seen.add(s); this.log.push([s.querySelector('.cn-cap,.cn-title b')?.textContent||'',s]) }
+            for(const x of this.log){ const v=x[1].querySelector?.('video'); if(v&&v.currentTime>.3) x[2]=1 } const c=document.querySelector('#cgView'); if(c&&c!==this.last){ this.last=c; this.cg++ } },60) } } }""")
+    await pg.evaluate("lf.watch()")
+    code = await pg.evaluate("lf.talk('ys')")
+    r.bad_if(code != "confess-ys", f"沒有演說出口({code})")
+    await pg.wait_for_function("!!document.querySelector('.cine.lf')", timeout=3000)
+    for i in range(6):
+        await pg.wait_for_function("n=>lf.log.length>n", arg=i, timeout=12000)
+        await pg.wait_for_timeout(2300)
+        await r.audit(f"短動畫第 {i+1} 段", ".cine")
+        if os.environ.get("LF_SHOTS"):
+            await r.shot(f"短動畫{i+1}")
+    await pg.wait_for_function("!!document.querySelector('#cgView')", timeout=20000)
+    await pg.wait_for_timeout(2600)
+    o = await pg.evaluate("({n:lf.log.length,play:lf.log.map(x=>x[2]||0).join(''),cap:lf.log.map(x=>x[0]),cine:!!document.querySelector('.cine'),cg:document.querySelector('#cgView h2')?.textContent,film:!!document.querySelector('#cgView [data-film]'),scene:BGM_SCENE,p:[...pausers].sort().join()})")
+    r.bad_if(o["n"] != 7 or o["play"] != "1111110" or o["cap"][6] != "不只是隊長" or o["cine"] or "後台走廊的角落" not in (o["cg"] or "") or o["film"] or o["scene"] != "memory" or o["p"] != "cg,visit", f"短動畫或播完的 CG 不對 {o}")
+    await pg.evaluate("document.querySelector('#cgView [data-close]').click()")
+    await pg.wait_for_timeout(3200)
+    o = await pg.evaluate("({cg:lf.cg,cine:!!document.querySelector('.cine'),p:[...pausers].join(),leave:!!document.querySelector('#leave')})")
+    r.bad_if(o != {"cg": 1, "cine": False, "p": "visit", "leave": True}, f"看完以後應該回到房間、不再跳一次 {o}")
+    # 相簿重看、略過
+    await pg.evaluate("document.querySelector('#leave').click()")
+    await pg.wait_for_timeout(900)
+    await pg.evaluate("""()=>{ const b=document.createElement('div'); b.id='lfT'; b.style.display='none'; document.querySelector('#stage').appendChild(b); const go=()=>{ b.innerHTML=cgAlbumHTML(); cgAlbumBind(b,go) }; go(); b.querySelector('[data-cgm="ys"]').click(); b.querySelector('[data-cgv="ys|戀人"]').click() }""")
+    await pg.wait_for_timeout(1500)
+    await r.audit("相簿的戀人 CG", "#cgView")
+    if os.environ.get("LF_SHOTS"):
+        await r.shot("短動畫相簿")
+    await pg.evaluate("document.querySelector('#cgView [data-film]').click()")
+    await pg.wait_for_timeout(2500)
+    o = [await pg.evaluate("!!document.querySelector('.cine.lf')")]
+    await pg.evaluate("document.querySelector('.cine').click(); document.querySelector('.cine .cn-skip').click()")
+    await pg.wait_for_timeout(1000)
+    o += await pg.evaluate("[!!document.querySelector('.cine'),!!document.querySelector('#cgView'),!document.querySelector('#cgView video').paused]")
+    r.bad_if(o != [True, False, True, True], f"相簿重看、略過之後不對 {o}")
+    await pg.evaluate("document.querySelector('#cgView [data-close]').click()")
+    await pg.wait_for_timeout(900)
+    # 還沒有影片的成員:照舊,離開房間後才跳 CG
+    code = await pg.evaluate("lf.talk('hr')")
+    await pg.wait_for_timeout(1800)
+    o = [code, await pg.evaluate("!!document.querySelector('.cine,#cgView')")]
+    await pg.evaluate("document.querySelector('#leave').click()")
+    await pg.wait_for_function("!!document.querySelector('#cgView')", timeout=6000)
+    o.append(await pg.evaluate("!!document.querySelector('.cine')"))
+    r.bad_if(o != ["confess-hr", False, False], f"沒有短動畫的成員應該照舊只有 CG {o}")
+    r.notes.append("答應後播放、只跳一次 CG、相簿重看、略過、沒有影片的成員")
+
+
 async def g_cgv(r):
     """2026-12-26:會動的 CG 從 2 支變 39 支。清單裡每一支都有影片和同名的 CG 圖;每一種相簿照片打開後影片都有播起來、關掉就拿掉。"""
     d = os.path.join(WWW, "assets")
@@ -2817,6 +2888,7 @@ async def g_cgv(r):
         await pg.evaluate("document.querySelector('#cgView [data-close]')?.click()")
         await pg.wait_for_timeout(650)
         r.bad_if(await pg.evaluate("!!document.querySelector('#cgView')"), f"相簿「{tab}」的照片關不掉")
+    L = [k for k in L if not k.startswith("film_")]   # 成為戀人短動畫的片段不是相簿照片,由「戀人短動畫」那一項檢查
     r.bad_if(seen != len(L), f"相簿裡會動的照片 {seen} 張,影片有 {len(L)} 支")
     # 2026-12-30:團名一週年(2017-06-17 晚上七點後全螢幕、一週後的存檔只收進相簿),出道一週年用冬天的新圖
     day = "Math.round((new Date(%s)-dateOf(0))/864e5)"
@@ -3334,6 +3406,7 @@ GROUPS = [
     ("對話停頓", g_pausetap),
     ("好感計算", g_gain),
     ("說出口", g_confess),
+    ("戀人短動畫", g_loverfilm),
     ("累不累", g_tired),
     ("一週支線・夏恩藝瑟", g_week1),
     ("一週支線・河嵐日和泰梨", g_week2),

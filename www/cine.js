@@ -24,7 +24,8 @@ const figSrc=f=>spr(f.id,figOf(f),f.e||"neutral");
 function shotEl(sh){ const L=mk("div","cn-shot");
   if(sh.bg){ const b=mk("div","cn-bg"), k=sh.kb||[1.04,1.12,0,0,0,0]; b.style.transform=`translate(${k[2]}%,${k[4]}%) scale(${k[0]})`;
     const bi=mk("img","cn-bgi"); bi.alt=""; bi.decoding="async"; bi.src=sh.bg; if(sh.pos) bi.style.objectPosition=sh.pos; b.appendChild(bi); L.appendChild(b); L._bg=b;
-    if(sh.video){ const v=mk("video","cn-vid"); Object.assign(v,{src:sh.video,muted:true,loop:true,playsInline:true,preload:"auto"}); v.setAttribute("playsinline",""); v.addEventListener("playing",()=>v.classList.add("on"),{once:true}); b.appendChild(v); L._vid=v } }   // 會動的 CG(載不到就看背景圖);鏡頭開始時才播
+    if(sh.video){ const v=mk("video","cn-vid"); Object.assign(v,{src:sh.video,muted:true,loop:true,playsInline:true,preload:"auto"}); v.setAttribute("playsinline",""); v.addEventListener("playing",()=>v.classList.add("on"),{once:true}); if(sh.once) v.loop=false; if(sh.pos) v.style.objectPosition=sh.pos; if(sh.rate) v.defaultPlaybackRate=v.playbackRate=sh.rate; if(sh.t0) v.addEventListener("loadedmetadata",()=>{ v.currentTime=sh.t0 },{once:true});   // once:播一次停在最後一格;t0、rate:從第幾秒開始、快慢(loverfilm.js)
+      b.appendChild(v); L._vid=v } }   // 會動的 CG(載不到就看背景圖);鏡頭開始時才播
   if(sh.moon&&L._bg){ const o=mk("i","cn-moon"); o.style.cssText=`left:${sh.moon[0]}%;top:${sh.moon[1]}%`; L._bg.appendChild(o) }   // 滿月(中秋)
   if(sh.fx) L.appendChild(mk("div","cn-fx "+sh.fx,Array.from({length:sh.fx==="snow"?26:14},(_,i)=>`<i style="--i:${i};--x:${(i*37)%100}%;--d:${(i*7)%10}"></i>`).join("")));
   L._figs=(sh.figs||[]).map(f=>{ const w=mk("div","cn-fig"); w.style.cssText=`left:${f.x}%;top:${f.top??10}%;height:${f.h??124}%;--c:${byId(f.id)?.c||"#fff"}`; const im=mk("img"); im.alt=""; im.decoding="async"; im.src=figSrc(f); w.appendChild(im); L.appendChild(w); return [w,f,im] });
@@ -76,7 +77,7 @@ function prepper(script,h){ h=h&&h.script===script?h:{P:[],chain:Promise.resolve
 window.cinePrep=(script,n=2)=>{ const h=prepper(script); for(let i=0;i<n;i++) h.get(i); return h };   // 標題畫面閒著時先解前兩個鏡頭(mile.js)
 const WARM=1300, WARM_EACH=130;   // 每多一張圖,多提早 0.13 秒
 /* 播放:script={shots:[...], under?:()=>{}};播完或略過都會呼叫 onEnd。h:cinePrep 先準備好的 */
-window.cinePlay=async(script,onEnd,h)=>{ if(RUN) return; const root=mk("div","cine"); root.innerHTML=`<div class="cn-stage"></div><div class="cn-bar t"></div><div class="cn-bar b"></div><div class="cn-date"></div><button class="cn-skip" hidden>略過 ›</button>`;
+window.cinePlay=async(script,onEnd,h)=>{ if(RUN) return; const root=mk("div","cine"+(script.cls?" "+script.cls:"")); root.innerHTML=`<div class="cn-stage"></div><div class="cn-bar t"></div><div class="cn-bar b"></div><div class="cn-date"></div><button class="cn-skip" hidden>略過 ›</button>`;
   const behind=!!document.getElementById("title");   // 從標題直接進來(新遊戲的第一天):標題在上面淡出,黑幕先就位,不會先露出地圖
   root.style.opacity=behind?"1":".001";
   $("#stage").appendChild(root); $("#toast2")?.classList.remove("on"); setPause("cine",true); const stage=root.querySelector(".cn-stage"); let alive=true, sk=null, under=false;
@@ -108,6 +109,7 @@ window.cinePlay=async(script,onEnd,h)=>{ if(RUN) return; const root=mk("div","ci
     await wait(sh.dur) }
   if(alive){ const d=root.querySelector(".cn-date"); d.animate([{opacity:1},{opacity:0}],{duration:500,fill:"forwards"}); await wait(400); RUN?.end() } };
 window.cineBusy=()=>!!RUN;
+window.cineStop=()=>RUN?.end();
 /* ---------- 各里程碑的分鏡 ---------- */
 const BG=(n,l="dawn")=>seasonArt("bg",n,l), SC=(n,l="dawn")=>seasonArt("scene",n,l);
 window.CINE={
