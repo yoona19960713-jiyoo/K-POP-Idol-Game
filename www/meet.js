@@ -89,16 +89,27 @@ const gateOk=(id,ca)=>RANK().indexOf(stageOf(id))>=RANK().indexOf(CA_GATE[ca]||"
 const ACT_N={practice:"練習",vocal:"練聲",studio:"錄音、寫歌",office:"開會",styling:"試裝",photo:"拍攝",lobby:"休息",living:"在客廳",kitchen:"在廚房",store:"買東西",river:"散步",bed:"在房間"};
 let MT=null, lastOpen=0;
 const bandNow=id=>DY.bandOf(stageOf(id));
-function stateOf(id){ const s=S.m[id]; if(S.slot===4) return "sleepy"; if(s.stress>=70) return "tired"; if(["practice","vocal"].includes(S.where[id])&&(S.slot===2||S.slot===3)) return "after_practice"; if(s.mood>=80) return "bright"; return "" }
+/* 她今天累不累(2026-12-30):只換她說的話,不扣任何東西。以前只看壓力 70,實際上永遠到不了,199 則「累了」的互動演不到。
+   ・壓力 55 以上,或 40 出頭以上、今天剛好比較累(每人每天一個固定的骰子,壓力愈高愈容易)
+   ・晚上和深夜:月評那天、有打歌的那天(拿到一位的那晚不算)、編舞集訓和最後一週的練習日有一半的機會
+   生病那天有自己的一套,不算。 */
+window.tiredNow=id=>{ try{ const s=S.m[id]; if(!s||window.sickIs?.(id)) return false; const u=rng(seedOf(S.day,id,"tired"))();
+  if(s.stress>=55||s.stress+u*20>=60) return true; if(S.slot<3) return false;
+  if(window.evalOn?.(S.day)) return true; if(window.promoPhases?.(S.day)) return S.wonDay!==S.day;
+  return ["camp","final"].includes(window.seasonPhase?.()?.k)&&dateOf(S.day).getDay()!==0&&u<.5 }catch(e){ window.logErr?.("累不累",e); return false } };
+/* 一次可以有兩種狀態:累了,同時剛練完或想睡 */
+function statesOf(id){ const st=stateOf(id); return window.tiredNow(id)?[st==="bright"?"":st,"tired"]:[st] }
+function stateOf(id){ const s=S.m[id]; if(S.slot===4) return "sleepy"; if(["practice","vocal"].includes(S.where[id])&&(S.slot===2||S.slot===3)) return "after_practice"; if(s.mood>=80) return "bright"; return "" }
 function nowLine(id){ const w=S.where[id]||"", base=w.startsWith("bed_")?"bed":w; return `${PL[w]?.n||""}・${S.doing?.[id]||ACT_N[base]||""}` }
 function greet(id){ const sg=window.sickGreet?.(id); if(sg) return sg;   // 1.1 第 3 輪第 2 包:她生病那天(sick.js)
   const mg=window.missGreet?.(id); if(mg) return mg;   // 冷落的心情(miss.js)
   const L=DY.GREET?.[id]?.[bandNow(id)==="A"?"A":"B"]||[["……","neutral"]], r=rng(seedOf(S.day,S.slot,"greet"+id)); return L[Math.floor(r()*L.length)] }
 /* 隨口互動:內容庫優先(同房間的更優先),沒有才用內建備用 */
+window.meetPick=(id,ca)=>pickCasual(id,ca);   // 自動檢查用
 function pickCasual(id,ca){ const sk=window.sickCasual?.(id,ca); if(sk) return sk;   // 她生病那天:在床上的版本(sick.js)
-  const st=stageOf(id), band=bandNow(id), room=S.where[id]||"", grp=DY.grpOf?.(room), state=stateOf(id);
+  const st=stageOf(id), band=bandNow(id), room=S.where[id]||"", grp=DY.grpOf?.(room), states=statesOf(id);
   const ok=sn=>sn.type==="casual"&&(sn.member===id||sn.who?.[0]===id)&&sn.ca===ca&&(!sn.band||sn.band===band)&&(!sn.stage||sn.stage===st)&&(!sn.sl?.length||sn.sl.includes(S.slot))
-    &&(!sn.room||DY.grpOf?.(sn.room)===grp)&&(!sn.state||sn.state===state)&&dateOk(sn)&&(!sn.period||sn.period===periodNow())&&(!sn.season||sn.season===seasonOf(dateOf(S.day)))&&(!sn.wx||sn.wx===wxNow())&&(S.seen[sn.code]==null||S.day-S.seen[sn.code]>=(sn.cd||3))&&sn.nodes?.start?.L?.length;
+    &&(!sn.room||DY.grpOf?.(sn.room)===grp)&&(!sn.state||states.includes(sn.state))&&dateOk(sn)&&(!sn.period||sn.period===periodNow())&&(!sn.season||sn.season===seasonOf(dateOf(S.day)))&&(!sn.wx||sn.wx===wxNow())&&(S.seen[sn.code]==null||S.day-S.seen[sn.code]>=(sn.cd||3))&&sn.nodes?.start?.L?.length;
   /* 1.1 第 2 輪:有寫到今天天氣或這個季節的,優先(天氣 65%、季節 45%) */
   const all=snips().filter(ok), wxs=all.filter(sn=>sn.wx), sea=all.filter(sn=>sn.season&&!sn.wx), cs=wxs.length&&Math.random()<.65?wxs:sea.length&&Math.random()<.45?sea:all;
   const exact=cs.filter(sn=>sn.room===room), sn=pickW(exact.length&&Math.random()<.6?exact:cs);

@@ -311,7 +311,7 @@ window.concertPlanRender=(B,rerender)=>{
 /* 演出後 STARLOG 自動發文(配這場的場館照片),另一位成員在底下留言 */
 const POST={ys:"〈{t}〉,謝謝今天來到{v}的每一位。那片手燈海,我會一直記得。",he:"〈{t}〉結束了!大家回家路上小心喔~今天真的好幸福💗",
   hr:"〈{t}〉辛苦了!!!下次還要一起大聲唱!!",tr:"〈{t}〉。……今天的舞台,謝謝你們。",hy:"〈{t}〉ありがとう!{v}、本当に最高でした!"};
-const REPLY={ys:"大家今天都好棒。",he:"最後的安可我哭了啦……",hr:"我嗓子啞了但是好開心!!",tr:"……下一場,會更好。",hy:"みんな、おつかれさま!"};
+const REPLY={ys:"大家今天都好棒。",he:"最後的安可我哭了啦……",hr:"我喉嚨啞了但是好開心!!",tr:"……下一場,會更好。",hy:"みんな、おつかれさま!"};
 function post(c,res,V0){ const ids=M.map(m=>m.id), a=ids[st().length%5], b=ids[(st().length+2)%5], fill=t=>t.replace("{t}",c.title).replace("{v}",V0.n);
   window.phonePost?.({id:a,lines:[[a,fill(POST[a])],[b,REPLY[b]]],img:V0.art,big:true,code:"concert-post-"+c.day}) }
 async function announce2(c){
