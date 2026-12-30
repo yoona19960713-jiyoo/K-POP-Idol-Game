@@ -769,6 +769,104 @@ async def g_bootorder(r):
     r.bad_if(not await pg.evaluate("typeof window.fmtGameDay==='function'&&typeof window.chartSync==='function'"), "開機完成時還有程式檔沒載入")
 
 
+async def g_goals(r):
+    """年度目標(2026-12-30):十個目標和 48 句文字 → 什麼時候可以選(出道宣傳期結束後、第二年起 1/13、頒獎典禮前)→ 已經做到的和今年不可能的不出現 →
+    早上跳卡片、之後再說、從手機補選 → 十個目標各自的算法 → 7/1 以前換一次 → 年中藝瑟報進度 → 頒獎卡之後回顧、做到才加、沒做到不扣、三個都做到記進大廳紀錄。"""
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("""()=>{ RD.speed='instant'; setPause('gl',true); window.__toast=[]; window.toast2=t=>{ __toast.push(String(t)) }; window.__say=[]; const ps=window.phoneSay; window.phoneSay=(k,l)=>{ __say.push([k,l[0][0],l[0][1]]); return ps(k,l) };
+      window.gl={sleep:ms=>new Promise(k=>setTimeout(k,ms)), Y:dateOf(DEBUT_DAY).getFullYear(),
+        base(fans=130,wins=3){ S.debuted=true; S.promo=null; S.promoHist=[{start:DEBUT_DAY,kind:'debut',title:'TEST',release:'',tracks:[],n:1,settled:true}]; S.comeback=null; S.season=null; S.sick=null; S.solo=null; S.fanc=null; S.aft=null; S.cbt=null; S.goals=null; S.concerts=[]; S.hype=0;
+          S.stats={...(S.stats||{}),fans,wins,winsByYear:{[this.Y]:wins},firstWin:true,awards:[],rec:[]}; S.mile=Object.fromEntries(Object.keys(DAILY.MILESTONES).map(k=>[k,0])); for(const k of Object.keys(S.bond||{})) S.bond[k]=50;
+          S.day=DEBUT_DAY+28; S.min=540; S.slot=1; assign() },
+        pick(ks){ S.goals={[dateOf(S.day).getFullYear()]:{asked:S.day,pick:GOALS.KEYS.filter(k=>ks.includes(k)),day:S.day,fans0:S.stats.fans,solo:{}}} },
+        async cards(){ const out=[]; for(let i=0;i<40;i++){ const c=document.querySelector('.bigev:not(.out)'); if(c){ out.push({t:c.querySelector('h2').textContent,n:c.querySelectorAll('.evl').length,who:[...c.querySelectorAll('.evl b')].map(b=>b.textContent).join(''),st:[...c.querySelectorAll('.evstats b')].map(b=>b.textContent).join('|')}); c.querySelector('.cardOk').click(); await this.sleep(1100); i=0 } else if(out.length&&i>6) break; await this.sleep(150) } return out } } }""")
+    # 內容
+    o = await pg.evaluate("""()=>{ const A=GOALS, ids=M.map(m=>m.id), bad=[], ban=/頭髮|瀏海|馬尾|外套|圍巾|帽子|眼鏡|下雪|下雨|製作人|經紀人|您|妳/, per={};
+      for(const k of A.KEYS){ const g=A.G[k]; per[g.who]=(per[g.who]||0)+1; const p={left:3};
+        const L=[A.PICK[k],[g.who,...A.OK[k]],[g.who,...A.MISS[k](p)]]; if(A.PICK[k][0]!==g.who) bad.push(k+' 說話的人');
+        for(const l of L){ if(!ids.includes(l[0])||!l[1]||l[1].length>60||ban.test(l[1])||/undefined|NaN/.test(l[1])||!EXPR.includes(l[2])) bad.push(k+' '+l[1]) }
+        if(!g.n||!g.sn||!g.how||![1,2,3].includes(g.lv)) bad.push(k+' 欄位') }
+      for(const id of ids){ const c=A.CLOSE[id]; if(!c||c.length!==2||c.some(l=>!l[0]||ban.test(l[0])||!EXPR.includes(l[1]))) bad.push('收尾 '+id) }
+      if(A.ALL3.length!==5||A.ALL3.map(l=>l[0]).join()!==ids.join()||A.ALL3.some(l=>ban.test(l[1])||!EXPR.includes(l[2]))) bad.push('三個都做到');
+      const hr=[A.PICK.arena[1],A.PICK.solo5[1],A.OK.arena[0],A.OK.solo5[0],A.MISS.arena()[0],A.MISS.solo5()[0],...A.CLOSE.hr.map(l=>l[0]),A.ALL3[4][1]].join('');
+      if(/請|謝謝您|可以嗎\\?$/.test(hr)) bad.push('河嵐半語');
+      for(const t of [A.MID([],'x'),A.MID(['a'],'x'),A.MID(['a','b','c'],'')]) if(!/^代表/.test(t)||ban.test(t)) bad.push('年中報告');
+      return {n:A.KEYS.length,per,bad} }""")
+    r.bad_if(o != {"n": 10, "per": {"ys": 2, "tr": 2, "hy": 2, "he": 2, "hr": 2}, "bad": []}, f"年度目標的內容不對 {o}")
+    # 什麼時候可以選
+    o = await pg.evaluate("""()=>{ const A=GOALS, Y=gl.Y, out={}; gl.base(); const at=d=>{ S.day=d; return A.canPick() };
+      S.debuted=false; out.pre=at(DEBUT_DAY-10); S.debuted=true; out.promo=at(DEBUT_DAY+10); out.first=at(DEBUT_DAY+28); out.nov=at(A.endOf(Y)-1); out.end=at(A.endOf(Y)); out.dec=at(A.endOf(Y)+20);
+      out.jan=at(A.startOf(Y+1)-1); out.y2=at(A.startOf(Y+1)); const d=dateOf(A.startOf(Y+1)), e=dateOf(A.endOf(Y)), m=dateOf(A.midOf(Y)); out.dates=[d.getMonth()+1,d.getDate(),e.getMonth()+1,e.getDate(),m.getMonth()+1,m.getDate()].join(); return out }""")
+    r.bad_if(o != {"pre": False, "promo": False, "first": True, "nov": True, "end": False, "dec": False, "jan": False, "y2": True, "dates": "1,13,12,2,7,1"}, f"可以選年度目標的日子不對 {o}")
+    # 哪些會出現在卡片上(出道那一年沒有演唱會;第二年起才有演唱會的兩個目標)
+    o = await pg.evaluate("""()=>{ const A=GOALS, Y=gl.Y, out={}; gl.base(60,3); out.low=A.avail(Y).join(); gl.base(300,5); out.high=A.avail(Y).join(); S.day=A.endOf(Y)-50; out.late=A.avail(Y).includes('cb2');
+      gl.base(130,3); for(const k of Object.keys(S.bond)) S.bond[k]=90; out.done=A.avail(Y).join();
+      const y2=(f,cs)=>{ gl.base(f,3); S.concertNext=null; S.concerts=cs||[]; S.day=A.startOf(Y+1); return A.avail(Y+1).filter(k=>['concertA','arena'].includes(k)).join() };
+      out.y2=y2(130); out.y2low=y2(60); out.y2had=y2(130,[{day:DEBUT_DAY+400-30,venue:'arena',title:'x'}]); S.day=A.endOf(Y+1)-30; out.y2late=A.avail(Y+1).includes('concertA'); return out }""")
+    r.bad_if(o != {"low": "bonsang,best,crown3,fans100,cb2,solo5,bond80", "high": "best,daesang,crown3,fans100,cb2,solo5,bond80", "late": False, "done": "bonsang,best,crown3,fans100,cb2,solo5",
+                   "y2": "concertA,arena", "y2low": "concertA", "y2had": "concertA", "y2late": False}, f"卡片上出現的目標不對 {o}")
+    # 早上跳卡片 → 之後再說 → 隔天不再跳 → 手機補選
+    o = await pg.evaluate("""async()=>{ const out={}; gl.base(); timelineOnDayStart(); await gl.sleep(1600); const c=document.querySelector('.evbox.glbox'); out.card=!!c; out.opts=c?c.querySelectorAll('[data-gk]').length:0; out.okOff=c?c.querySelector('#glOk').disabled:null;
+      c?.querySelector('#glLater').click(); await gl.sleep(100); out.gone=!document.querySelector('.evbox.glbox'); out.asked=S.goals?.[gl.Y]?.asked===S.day&&!S.goals[gl.Y].pick;
+      S.day++; timelineOnDayStart(); await gl.sleep(1600); out.again=!!document.querySelector('.evbox.glbox');
+      const h=goalsPhone(); out.phone=/data-goal-open/.test(h)&&/還沒選/.test(h); goalsOpen(); await gl.sleep(100); const d=document.querySelector('.evbox.glbox');
+      for(const k of ['bonsang','cb2','bond80','best']) d.querySelector(`[data-gk=${k}]`).click(); out.max=d.querySelectorAll('.fc-opt.on').length; out.say=!!d.querySelector('.gl-say .pface');
+      d.querySelector('#glOk').click(); await gl.sleep(100); const g=S.goals[gl.Y]; out.pick=(g.pick||[]).join(); out.day=g.day===S.day&&g.fans0===130; out.closed=!document.querySelector('.evbox.glbox');
+      const h2=goalsPhone(); out.rows=(h2.match(/class="ptd/g)||[]).length; out.swapBtn=/換目標/.test(h2); S.day++; timelineOnDayStart(); await gl.sleep(1600); out.after=!!document.querySelector('.evbox.glbox'); return out }""")
+    r.bad_if(o != {"card": True, "opts": 7, "okOff": True, "gone": True, "asked": True, "again": False, "phone": True, "max": 3, "say": True, "pick": "bonsang,cb2,bond80", "day": True, "closed": True, "rows": 3, "swapBtn": True, "after": False}, f"選年度目標的卡片不對 {o}")
+    # 第二年 1/13:週年的卡片先演,關掉以後才跳選目標
+    o = await pg.evaluate("""async()=>{ const A=GOALS, Y=gl.Y, out={}; gl.base(); S.day=A.startOf(Y+1); showCard({tag:'T',title:'先演的卡片',lead:''}); await gl.sleep(100); A.tick(); await gl.sleep(2600); out.wait=!document.querySelector('.evbox.glbox');
+      document.querySelector('.bigev:not(.out) .cardOk').click(); await gl.sleep(1600); const c=document.querySelector('.evbox.glbox'); out.card=!!c; c?.querySelector('#glLater').click(); out.asked=!!S.goals?.[Y+1]?.asked; return out }""")
+    r.bad_if(o != {"wait": True, "card": True, "asked": True}, f"第二年的選目標卡片不對 {o}")
+    # 十個目標各自的算法
+    o = await pg.evaluate("""()=>{ const A=GOALS, Y=gl.Y, out={}; gl.base(300,3); S.day=DEBUT_DAY+40; gl.pick(A.KEYS); S.goals[Y].pick=[...A.KEYS]; const g=S.goals[Y], ok=()=>A.KEYS.filter(k=>A.prog(k,g,Y).ok).join();
+      out.none=ok(); S.day+=100;
+      S.stats.winsByYear[Y]=5; out.w5=ok(); S.stats.winsByYear[Y]=12; out.w12=ok(); S.stats.winsByYear[Y]=30; out.w30=ok(); S.stats.fans=420; out.f420=ok(); S.stats.winsByYear[Y]=0;
+      S.stats.rec=[{k:'crown3',day:g.day-5}]; out.oldCrown=ok(); S.stats.rec.push({k:'crown3',day:S.day}); out.crown=ok(); S.stats.rec=[];
+      S.stats.fans=399; out.f99=ok(); S.stats.fans=400; out.f100=ok(); S.stats.fans=300;
+      S.promoHist.push({start:S.day-10,n:2}); out.cb1=ok(); S.promoHist.push({start:S.day,n:3}); out.cb2=ok(); S.promoHist.length=1;
+      S.concerts=[{day:S.day,venue:'hall',grade:'B'}]; out.cB=ok()+'/'+A.prog('concertA',g,Y).txt; S.concerts=[{day:S.day,venue:'hall'}]; out.cFirst=ok(); S.concerts=[{day:S.day,venue:'hall',grade:'A'}]; out.cA=ok(); S.concerts=[{day:S.day,venue:'arena',grade:'B'}]; out.arena=ok(); S.concerts=[{day:S.day-400,venue:'dome',grade:'S'}]; out.lastYear=ok(); S.concerts=[];
+      const J=SOLO.JOB, key=id=>Object.keys(J).find(k=>J[k].id===id), ids=M.map(m=>m.id); S.solo={...SOLO.X(),mem:ids.slice(0,3).map(id=>({k:key(id),day:S.day})),past:{[key(ids[3])]:{c:1,day:S.day}}}; out.s4=ok()+'/'+A.prog('solo5',g,Y).txt;
+      S.solo.past[key(ids[4])]={c:1,day:S.day-400}; out.sOld=ok(); S.solo.past[key(ids[4])]={c:1,day:S.day}; out.s5=ok(); GOALS.tick(); S.solo=null; out.kept=ok();   // 每天早上記下來,紀錄被擠掉也還算
+      g.solo={}; for(const k of Object.keys(S.bond)) S.bond[k]=80; out.bond=ok(); S.bond[Object.keys(S.bond)[0]]=79; out.bond9=ok()+'/'+A.prog('bond80',g,Y).txt; return out }""")
+    want = {"none": "", "w5": "bonsang", "w12": "bonsang,best", "w30": "bonsang,best", "f420": "bonsang,best,daesang,fans100", "oldCrown": "fans100", "crown": "crown3,fans100", "f99": "", "f100": "fans100",
+            "cb1": "", "cb2": "cb2", "cB": "/今年最好的評價是 B", "cFirst": "", "cA": "concertA", "arena": "arena", "lastYear": "", "s4": "/4/5 人・還沒有:河嵐", "sOld": "", "s5": "solo5", "kept": "solo5", "bond": "bond80", "bond9": "/9/10 組"}
+    r.bad_if(o != want, f"年度目標的算法不對 {o}")
+    # 換目標:7/1 以前一次
+    o = await pg.evaluate("""async()=>{ const A=GOALS, Y=gl.Y, out={}; gl.base(); gl.pick(['bonsang','cb2','bond80']); out.can=A.canSwap(); goalsOpen(); await gl.sleep(100); let d=document.querySelector('.evbox.glbox'); out.pre=d.querySelectorAll('.fc-opt.on').length;
+      d.querySelector('#glLater').click(); await gl.sleep(50); out.keep=A.canSwap()&&S.goals[Y].pick.join()==='bonsang,cb2,bond80';
+      goalsOpen(); await gl.sleep(100); d=document.querySelector('.evbox.glbox'); d.querySelector('[data-gk=bond80]').click(); d.querySelector('[data-gk=solo5]').click(); d.querySelector('#glOk').click(); await gl.sleep(50);
+      out.pick=S.goals[Y].pick.join(); out.once=A.canSwap(); out.open2=goalsOpen(); out.btn=/換目標/.test(goalsPhone()); out.day=S.goals[Y].day===DEBUT_DAY+28;
+      gl.base(); gl.pick(['bonsang','cb2','bond80']); S.day=A.midOf(Y); out.late=A.canSwap(); return out }""")
+    r.bad_if(o != {"can": True, "pre": 3, "keep": True, "pick": "bonsang,cb2,solo5", "once": False, "open2": False, "btn": False, "day": True, "late": False}, f"換年度目標不對 {o}")
+    # 年中報告
+    o = await pg.evaluate("""()=>{ const A=GOALS, Y=gl.Y, out={}; gl.base(130,6); gl.pick(['bonsang','cb2','bond80']); __say.length=0; S.day=A.midOf(Y)-1; A.tick(); out.before=__say.length; S.day++; A.tick(); out.n=__say.length; out.who=__say[0]?.slice(0,2).join();
+      out.txt=/「年度本賞」已經打勾了/.test(__say[0]?.[2]||'')&&/「回歸兩次」發行 0\\/2 次/.test(__say[0][2])&&/「默契 80」0\\/10 組/.test(__say[0][2]); S.day++; A.tick(); out.once=__say.length; return out }""")
+    r.bad_if(o != {"before": 0, "n": 1, "who": "group,ys", "txt": True, "once": 1}, f"年中的進度報告不對 {o}")
+    # 回顧:做到才加、沒做到不扣
+    o = await pg.evaluate("""async()=>{ const A=GOALS, Y=gl.Y, out={}; const snap=()=>JSON.stringify([M.map(m=>[S.m[m.id].mood,S.m[m.id].xp]),S.hype,S.stats.fans,S.skill,S.bond]);
+      const prep=(wins,ks)=>{ gl.base(130,wins); gl.pick(ks); S.day=A.endOf(Y); for(const m of M){ S.m[m.id].mood=50; S.m[m.id].xp=6000 } };
+      prep(0,['bonsang','cb2','bond80']); let a=snap(); out.r0=A.review(Y); out.same=snap()===a; let c=await gl.cards(); out.c0=c.map(x=>x.t+'/'+x.n+'/'+x.st).join(';'); out.who0=c[0]?.who; out.again=A.review(Y);
+      prep(6,['bonsang','cb2','bond80']); A.review(Y); out.one=JSON.stringify([M.map(m=>S.m[m.id].mood),M.map(m=>S.m[m.id].xp),S.hype]); c=await gl.cards(); out.c1=c.map(x=>x.t+'/'+x.n+'/'+x.st).join(';'); out.rec1=S.stats.rec.length;
+      out.phone=/做到 1 個/.test(goalsPhone())&&/✓ 拿到年度本賞/.test(goalsPhone());
+      prep(6,['bonsang','cb2','bond80']); S.promoHist.push({start:S.day-90,n:2},{start:S.day-40,n:3}); for(const k of Object.keys(S.bond)) S.bond[k]=85; for(const m of M) S.m[m.id].mood=95; A.review(Y);
+      out.all=JSON.stringify([M.map(m=>S.m[m.id].mood),M.map(m=>S.m[m.id].xp),S.hype]); c=await gl.cards(); out.c3=c.map(x=>x.t+'/'+x.n).join(';'); out.rec3=S.stats.rec.map(x=>x.k+x.y).join(); out.wall=(recordsList()||[]).some(x=>x.k==='goal3');
+      gl.base(130,6); S.day=A.endOf(Y); out.noPick=A.review(Y); c=await gl.cards(); out.cNo=c.length;
+      prep(6,['bonsang','cb2','bond80']); yearAwards(Y); c=await gl.cards(); out.order=c.map(x=>x.t).join(';'); out.rev=S.goals[Y].rev===S.day; return out }""")
+    want = {"r0": True, "same": True, "c0": "今年的目標/5/差 5 次|差 2 次|差 10 組", "who0": "藝瑟泰梨日和夏恩河嵐", "again": False,
+            "one": "[[60,60,60,60,60],[6030,6030,6030,6030,6030],2]", "c1": "今年的目標,做到了 1 個/5/做到了|差 2 次|差 10 組", "rec1": 0, "phone": True,
+            "all": "[[100,100,100,100,100],[6090,6090,6090,6090,6090],6]", "c3": "今年的目標,全部做到了/5;三個都打勾了/5", "rec3": "goal32017", "wall": True, "noPick": False, "cNo": 0, "rev": True}
+    order = o.pop("order", "")
+    r.bad_if(o != want, f"年度目標的回顧不對 {o}")
+    r.bad_if(not order.endswith("今年的目標,做到了 1 個") or order.count(";") != 1, f"回顧卡要排在頒獎卡之後 {order}")
+    # 版面:卡片不超出畫面、選項的字不超出框
+    o = await pg.evaluate("""async()=>{ gl.base(300,3); S.concertNext=null; S.day=GOALS.startOf(gl.Y+1); goalsOpen(); await gl.sleep(200); const st=document.querySelector('#stage').getBoundingClientRect(), c=document.querySelector('.evcard.gl'), b=c.getBoundingClientRect();
+      const over=[...c.querySelectorAll('.fc-opt')].filter(x=>x.scrollWidth>x.clientWidth+1||x.scrollHeight>x.clientHeight+1).length; const fit=b.left>=st.left-1&&b.right<=st.right+1&&b.top>=st.top-1&&b.bottom<=st.bottom+1&&c.scrollWidth<=c.clientWidth+1;
+      c.scrollTop=9999; await gl.sleep(50); const k=c.querySelector('#glOk').getBoundingClientRect(); const okIn=k.bottom<=b.bottom+1&&k.right<=b.right+1; c.querySelector('#glLater').click(); return {over,fit,okIn,n:c.querySelectorAll('.fc-opt').length} }""")
+    r.bad_if(o != {"over": 0, "fit": True, "okIn": True, "n": 10}, f"選目標的卡片版面不對 {o}")
+    r.notes.append("十個目標、選、換、年中報告、回顧都對")
+
+
 async def g_balance(r):
     """長期平衡(第 2 包之二):粉絲跟著成績漲、頒獎門檻。數字改了這裡要跟著改(growth.js 的 BALANCE;怎麼定的看 測試腳本/balance.mjs)。"""
     await r.boot()
@@ -2367,7 +2465,7 @@ async def g_after(r):
              or "表情管理" not in o["t"] or "耳機" not in o["t"] or o["aft"] != [1, 35, True, True, False] or o["hr"] != ["studio", "一個人加練"] or o["next"] != [False, True, True] or o["card"] != [True, True, True] or not o["shut"], f"月評點名的晚上不對 {o}")
 
 
-async def g_season(r):
+async def g_postdebut(r):
     """出道後的平日(2026-12-30):階段從回歸日往回算 → 出道後自己的作息(晚起、個人行程、週五拍自製內容、粉絲時間、週六下午放假)、休息週、選歌、錄音、集訓、拍 MV、總彩排 →
     出道前和宣傳期不變 → 下午不在練習室也不會少成長 → 手機行程寫階段和下一步 → 階段開始的群組通知 → 十二段對話的內容、走進去演、一天一段、一輪一次 → 跟去看 MV 拍攝。"""
     await r.boot(); await r.start(); pg = r.pg
@@ -3179,7 +3277,8 @@ GROUPS = [
     ("一週支線・河嵐日和泰梨", g_week2),
     ("每月重點", g_focus),
     ("挫折的晚上", g_after),
-    ("出道後的平日", g_season),
+    ("出道後的平日", g_postdebut),
+    ("年度目標", g_goals),
     ("平衡", g_balance),
     ("出道日", g_debut),
     ("年末頒獎", g_awards),

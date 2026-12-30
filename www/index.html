@@ -923,7 +923,7 @@ i.tg{font-style:normal;font-size:max(calc(.78*var(--u)),9px);padding:calc(.05*va
 .pcal{display:grid;grid-template-columns:4.6cqw 1fr;gap:.6cqw;align-items:center;background:#fff;border-radius:.9cqw;padding:.6cqw .8cqw;font-size:max(.85cqw,9px)}
 .pcal b{font:700 max(1cqw,11px)/1.1 var(--num)}.pcal b small{display:block;font:400 max(.7cqw,8px) "PGG Sans","PGG Serif","PGG Kai X","Iansui","LXGW WenKai TC","Noto Sans TC";color:#9A8FA0}
 .pcal.today{box-shadow:inset .25cqw 0 0 #E0457B}.pcal.rest span{color:#3E8B5A}.pcal em{font-style:normal;color:#fff;background:#E0457B;border-radius:.3cqw;padding:0 .4cqw}
-.pnote{background:#fff;border-radius:1cqw;padding:.9cqw 1.1cqw;font-size:max(.85cqw,9px);line-height:1.6}.pnote b{font-family:var(--serif)}.pnote p{margin:.3cqw 0 0;color:#6E6375}.ptodo{display:grid;gap:.5cqw;margin:0 0 .9cqw}.ptd{background:#fff;border-radius:.9cqw;padding:.6cqw .9cqw;border-left:.3cqw solid #E0457B}.ptd b{display:block;font-size:max(.9cqw,10px);line-height:1.5;color:#2E2230}.ptd small{display:block;font-size:max(.75cqw,8.5px);line-height:1.5;color:#8A7F92}
+.pnote{background:#fff;border-radius:1cqw;padding:.9cqw 1.1cqw;font-size:max(.85cqw,9px);line-height:1.6}.pnote b{font-family:var(--serif)}.pnote p{margin:.3cqw 0 0;color:#6E6375}.ptodo{display:grid;gap:.5cqw;margin:0 0 .9cqw}.ptd{background:#fff;border-radius:.9cqw;padding:.6cqw .9cqw;border-left:.3cqw solid #E0457B}.ptd b{display:block;font-size:max(.9cqw,10px);line-height:1.5;color:#2E2230}.ptd small{display:block;font-size:max(.75cqw,8.5px);line-height:1.5;color:#8A7F92}.pgoal .ptd{border-left-color:#C9A24E;position:relative}.pgoal .ptd.ok{border-left-color:#4E9A6B}.pgoal .ptd.ok b{color:#2F7A4E}.pgbtn{font:inherit;font-size:max(.8cqw,9.5px);line-height:1.6;border:0;border-radius:.8cqw;padding:.3cqw 1cqw;background:#E0457B;color:#fff;cursor:pointer;justify-self:start;margin-top:.3cqw}.pgbtn.wide{background:#fff;color:#B8323F;border:.1cqw solid #E0457B}
 .pnote .pfocus{color:#4A3F50}.pnote .pfocus b{color:#B83A68}
 /* STARLOG */
 .feed{background:#F1ECF3}
@@ -1065,6 +1065,17 @@ i.tg{font-style:normal;font-size:max(calc(.78*var(--u)),9px);padding:calc(.05*va
 .fc-opt span{display:block;font-size:max(calc(.85*var(--u)),10px);line-height:1.5;color:#6C5A50}
 .fc-opt i{position:absolute;top:calc(.7*var(--u));right:calc(.8*var(--u));font-style:normal;font-size:max(calc(.75*var(--u)),9px);line-height:1.5;color:#fff;background:#B8323F;border-radius:calc(.3*var(--u));padding:0 calc(.5*var(--u))}
 .fc-opt.on{border-color:#B8323F;background:rgba(184,50,63,.1);box-shadow:inset 0 0 0 calc(.12*var(--u)) #B8323F}
+/* 年度目標(goals.js):選目標的卡片 */
+.evcard.gl{width:min(calc(76*var(--u)),calc(100% - 2*var(--u)))}
+.gl-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gl-grid .fc-opt{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:calc(.6*var(--u)) calc(.8*var(--u))}
+.gl-grid .fc-opt b{font-size:max(calc(1.1*var(--u)),12px);letter-spacing:.04em}
+.gl-grid .fc-opt i{position:static;flex:none;margin-right:calc(.5*var(--u))}
+.gl-grid .fc-opt i.lv1{background:#5E8F6B}.gl-grid .fc-opt i.lv2{background:#B07A2E}
+.gl-grid .fc-opt em{display:block;margin-top:auto;padding-top:calc(.2*var(--u));font-style:normal;font-size:max(calc(.8*var(--u)),9.5px);line-height:1.6;color:#9C5A2E}
+.evcard .gl-say{margin:calc(.9*var(--u)) 0 0;min-height:calc(3.4*var(--u))}.gl-say .none{color:#6C5A50}
+.gl-foot{display:flex;justify-content:flex-end;gap:calc(1*var(--u))}
+.gl-foot .fbtn[disabled]{opacity:.5}
 .fc-h{margin:calc(1.1*var(--u)) 0 calc(.5*var(--u));font:700 max(calc(1.05*var(--u)),11px)/1.4 var(--serif);color:#2E2420}
 .fc-h em{font:400 max(calc(.85*var(--u)),10px)/1.4 var(--sans,inherit);font-style:normal;color:#7C6A5E;margin-left:calc(.8*var(--u))}
 .fc-who{display:flex;flex-wrap:wrap;gap:calc(.5*var(--u))}
@@ -3589,6 +3600,7 @@ html:not(.tools) .mkonly{display:none!important}
 <script src="duo.js"></script>
 <script src="after.js"></script>
 <script src="season.js"></script>
+<script src="goals.js"></script>
 <script src="bench.js"></script>
 <script src="cleanup.js"></script>
 </body>
