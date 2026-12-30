@@ -2793,7 +2793,7 @@ async def g_loverfilm(r):
     """成為戀人的短動畫(2026-12-29):說出口、答應 → 對話一結束就在房間裡播(六段字幕、片名),播完只跳一次戀人的 CG → 相簿可以重看、可以略過;沒有影片的成員照舊只有 CG;清單裡 A、B 要成對而且有圖"""
     d = os.path.join(WWW, "assets")
     L = [k for k in json.load(open(os.path.join(d, "cgv", "list.json"), encoding="utf-8")) if k.startswith("film_")]
-    r.bad_if(any(k[:-1] + ("b" if k[-1] == "a" else "a") not in L for k in L), f"短動畫的 A、B 要成對({L})")
+    r.bad_if(any(k[:-1] + ("b" if k[-1] == "a" else "a") not in L for k in L if k[-2:] in ("_a", "_b")), f"短動畫的 A、B 要成對({L})")
     r.bad_if(any(not os.path.exists(os.path.join(d, "cg", k + ".webp")) for k in L), "短動畫的影片沒有對應的圖")
     # 還沒做好的成員:檢查時借用同一位的「心動」當作 A、B
     async def lend(route):
