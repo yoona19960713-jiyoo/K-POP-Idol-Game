@@ -137,13 +137,14 @@ window.cgVideoOf=vidOf;
 function view(o,fresh,onClose){ o={...o,video:o.video||vidOf(o.img)};
   const el=document.createElement("div"); el.id="cgView"; el.className="cgview"+(fresh?" fresh":"");
   el.style.setProperty("--c",o.c);
-  el.innerHTML=`<div class="cgimg" style="background-image:url(${o.img})">${o.video?`<video class="cgvid" src="${o.video}" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>`:""}</div><div class="cgshade"></div>
+  el.innerHTML=`<div class="cgimg${o.video?" wait":""}" style="background-image:url(${o.img})">${o.video?`<video class="cgvid" src="${o.video}" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>`:""}</div><div class="cgshade"></div>
     <div class="cgcap"><small>${fresh?"NEW MEMORY":"MEMORY"} ・ ${esc(o.kind)}</small>
       <div class="cgwho">${o.who}</div><h2>「${esc(o.t)}」</h2>${o.line}
       ${fresh?`<span class="cgsaved">已收進手機「相簿」,隨時可以重看</span>`:""}</div>
     <div class="cgbtns">${o.film?`<button class="cgb" data-film>短動畫</button>`:""}<button class="cgb" data-hide>只看圖</button><button class="cgb" data-dl>下載・設桌布</button><button class="cgb pri" data-close>${fresh?"收進相簿":"關閉"}</button></div>`;
   $("#stage").appendChild(el); setPause("cg",true); if(fresh) setTimeout(()=>window.feedback?.("l"),300);
-  const vd=el.querySelector(".cgvid"); if(vd){ vd.addEventListener("playing",()=>vd.classList.add("on"),{once:true}); vd.play?.().catch(()=>{}) }
+  const vd=el.querySelector(".cgvid"); if(vd){ const im=el.querySelector(".cgimg"), still=()=>im.classList.remove("wait"); setTimeout(still,1200); vd.addEventListener("error",still,{once:true});   // 影片在播了才直接換上,不和靜圖疊著淡入(2026-12-30 使用者:「在CG時會留有殘影」);1.2 秒還沒好就先看靜圖
+    vd.addEventListener("playing",()=>{ vd.classList.add("on"); still() },{once:true}); vd.play?.().catch(()=>{}) }
   const cap=()=>el.classList.toggle("bare");
   el.querySelector("[data-hide]").onclick=e=>{e.stopPropagation();cap(); if(!S.flags.cgBareTip){S.flags.cgBareTip=1; toast2("點一下畫面,按鈕和文字就會回來")}};
   const fb=el.querySelector("[data-film]"); if(fb) fb.onclick=e=>{ e.stopPropagation(); vd?.pause(); o.film(()=>vd?.play?.().catch(()=>{})) };   // 重看成為戀人的短動畫,看完回到這張 CG

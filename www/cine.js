@@ -24,7 +24,7 @@ const figSrc=f=>spr(f.id,figOf(f),f.e||"neutral");
 function shotEl(sh){ const L=mk("div","cn-shot");
   if(sh.bg){ const b=mk("div","cn-bg"), k=sh.kb||[1.04,1.12,0,0,0,0]; b.style.transform=`translate(${k[2]}%,${k[4]}%) scale(${k[0]})`;
     const bi=mk("img","cn-bgi"); bi.alt=""; bi.decoding="async"; bi.src=sh.bg; if(sh.pos) bi.style.objectPosition=sh.pos; b.appendChild(bi); L.appendChild(b); L._bg=b;
-    if(sh.video){ const v=mk("video","cn-vid"); Object.assign(v,{src:sh.video,muted:true,loop:true,playsInline:true,preload:"auto"}); v.setAttribute("playsinline",""); v.addEventListener("playing",()=>v.classList.add("on"),{once:true}); if(sh.once) v.loop=false; if(sh.pos) v.style.objectPosition=sh.pos; if(sh.rate) v.defaultPlaybackRate=v.playbackRate=sh.rate; if(sh.t0) v.addEventListener("loadedmetadata",()=>{ v.currentTime=sh.t0 },{once:true});   // once:播一次停在最後一格;t0、rate:從第幾秒開始、快慢(loverfilm.js)
+    if(sh.video){ const v=mk("video","cn-vid"); Object.assign(v,{src:sh.video,muted:true,loop:true,playsInline:true,preload:"auto"}); v.setAttribute("playsinline",""); L._shown=new Promise(ok=>v.addEventListener("playing",()=>{ v.classList.add("on"); v.requestVideoFrameCallback?v.requestVideoFrameCallback(()=>ok()):setTimeout(ok,80) },{once:true})); if(sh.once) v.loop=false; if(sh.pos) v.style.objectPosition=sh.pos; if(sh.rate) v.defaultPlaybackRate=v.playbackRate=sh.rate; if(sh.t0) v.addEventListener("loadedmetadata",()=>{ v.currentTime=sh.t0 },{once:true});   // once:播一次停在最後一格;t0、rate:從第幾秒開始、快慢(loverfilm.js)
       b.appendChild(v); L._vid=v } }   // 會動的 CG(載不到就看背景圖);鏡頭開始時才播
   if(sh.moon&&L._bg){ const o=mk("i","cn-moon"); o.style.cssText=`left:${sh.moon[0]}%;top:${sh.moon[1]}%`; L._bg.appendChild(o) }   // 滿月(中秋)
   if(sh.fx) L.appendChild(mk("div","cn-fx "+sh.fx,Array.from({length:sh.fx==="snow"?26:14},(_,i)=>`<i style="--i:${i};--x:${(i*37)%100}%;--d:${(i*7)%10}"></i>`).join("")));
@@ -99,8 +99,15 @@ window.cinePlay=async(script,onEnd,h)=>{ if(RUN) return; const root=mk("div","ci
       else if(d._on){ d._on=0; d.animate([{opacity:1},{opacity:0}],{duration:500,fill:"forwards"}) } }
     const tr=sh.trans||"fade", T=tr==="cut"?0:tr==="slow"?1400:700;
     if(i===N-1) doUnder();   // 最後的字卡:黑幕蓋上的那一刻,下一個畫面先在底下搭好(主執行緒的工作藏在全黑的那半秒)
-    if(tr==="white"||tr==="black"){ const f=mk("div","cn-flash "+tr); root.appendChild(f); f.animate([{opacity:0},{opacity:1,offset:.45},{opacity:1,offset:.55},{opacity:0}],{duration:900,fill:"forwards"}).finished.then(()=>f.remove()); await wait(400); if(!alive) return }
-    L.animate([{opacity:i===0&&behind?1:.001},{opacity:1}],{duration:Math.max(1,T),fill:"forwards"}); L.style.opacity=""; L._on=1; animShot(L,sh);
+    /* 2026-12-30(使用者:「在CG時會留有殘影」):以前新舊兩個鏡頭疊著淡入,CG 的靜圖又再和影片疊 0.8 秒,兩張臉會重疊。
+       dip:整個蓋黑(或暖白)→ 舊的拿掉、新的放好、影片真的在播了 → 才打開。任何時候畫面上只有一張圖 */
+    if(script.dip&&tr!=="cut"){ const w=tr==="white", f=mk("div","cn-flash "+(w?"white":"black")); root.appendChild(f);
+      if(i>0){ await f.animate([{opacity:0},{opacity:1}],{duration:w?320:tr==="fade"?260:420,easing:"ease-in",fill:"forwards"}).finished; if(!alive) return }
+      f.style.opacity=1; if(prev){ LIVE.delete(prev); prev.remove(); prev=null }
+      L.style.opacity=1; if(L._vid){ L._vid.play?.().catch(()=>{}); await Promise.race([L._shown,wait(1200)]) } if(!alive) return;
+      f.animate([{opacity:1},{opacity:0}],{duration:w?620:tr==="slow"?700:480,easing:"ease-out",fill:"forwards"}).finished.then(()=>f.remove()) }
+    else if(tr==="white"||tr==="black"){ const f=mk("div","cn-flash "+tr); root.appendChild(f); f.animate([{opacity:0},{opacity:1,offset:.45},{opacity:1,offset:.55},{opacity:0}],{duration:900,fill:"forwards"}).finished.then(()=>f.remove()); await wait(400); if(!alive) return }
+    if(!script.dip) L.animate([{opacity:i===0&&behind?1:.001},{opacity:1}],{duration:Math.max(1,T),fill:"forwards"}); else L.style.opacity=1; if(!script.dip) L.style.opacity=""; L._on=1; animShot(L,sh);
     if(i===N-1&&under) setTimeout(()=>{ if(alive) root.classList.add("under") },Math.max(0,sh.dur-1300));   // 最後約 1.3 秒才讓底下的畫面開始畫(之前完全蓋住,不多畫)
     if(prev){ const pv=prev; LIVE.delete(pv); setTimeout(()=>pv.remove(),T+60) } prev=L; h.P[i]={L:null,ready:p.ready};
     const nx=h.get(i+1), t0=performance.now();

@@ -19,15 +19,16 @@ const EN={ys:"YESEUL",tr:"TAERI",hy:"HIYORI",he:"HAEUN",hr:"HARAM"};
 const vid=k=>window.CG_VIDEO?.[k];
 const has=id=>!!(T[id]&&vid(`film_${id}_a`)&&vid(`film_${id}_b`));
 window.loverFilmHas=has;
+/* 換場一律先全黑(或暖白)再打開,兩張圖不重疊(cine.js 的 dip);b 的第一格就是 a 的最後一格,所以直接接 */
 /*        圖的檔名      長度  推近            換場 */
 const CUT=[["trust",   3700,[1.02,1.07,0,0,0,0],"slow"],
            ["partner", 3700,[1.06,1.02,0,0,0,0]],
            ["heart",   4300,[1.02,1.08,0,0,0,0],"slow"],
-           ["a",       5200,[1.01,1.04,0,0,0,0],"white"],
-           ["b",       5200,[1.04,1.07,0,0,0,0]],
+           ["a",       5900,[1.01,1.04,0,0,0,0],"white"],
+           ["b",       5200,[1.04,1.07,0,0,0,0],"cut"],
            ["lover",   5000,[1.08,1.02,0,0,0,0],"slow"]];
 const script=id=>{ const x=T[id];
-  return {cls:"lf",shots:[...CUT.map(([k,dur,kb,trans],i)=>{ const own=k==="a"||k==="b", f=own?`film_${id}_${k}`:`${id}_${k}`;
+  return {cls:"lf",dip:1,shots:[...CUT.map(([k,dur,kb,trans],i)=>{ const own=k==="a"||k==="b", f=own?`film_${id}_${k}`:`${id}_${k}`;
       return {dur,kb,trans,bg:`assets/cg/${f}.webp`,video:vid(f),t0:x.t0?.[k]||0,rate:own?1:.9,once:own,pos:"50% 6%",cap:{t:x.c[i],delay:own?1100:800}} }),
     {dur:3600,trans:"black",title:{small:EN[id],big:x.big}}]} };
 window.loverFilmScript=script;
