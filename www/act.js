@@ -107,7 +107,7 @@ const GEN={
   vocal:{sc:"小燈亮著,琴鍵上放著一瓶溫水。",in:"(她試了幾個音,回頭看你。)",out:"(一個半小時後,她的聲音有點啞,眼睛卻是亮的。)",memo:"陪{名}練了一個半小時的歌。",
     C:[["(閉上眼睛,安靜地聽她唱完。)","陪著",3],["「這句很好,情緒再多一點就完美了。」","鼓勵",2],["「第三句的音有點飄,再一次。」","嚴厲",2]],
     s:{ys:["代表要聽我練唱嗎?不准笑喔~","smile"],tr:["……幫我聽一下這句的換氣。","neutral"],hy:["韓語的發音……代表可以幫我聽嗎?","shy"],he:["這首我想唱得更溫柔一點,代表聽聽看?","smile"],hr:["代表!你聽我這個高音!","laugh"]},
-    e:{ys:["唱給一個人聽,比唱給鏡子聽緊張多了……可是很開心。","shy"],tr:["……剛剛那遍,存起來。我要聽。","smile"],hy:["我的韓語,有比較好一點了嗎?……真的嗎?太好了。","laugh"],he:["下次換代表唱給我聽~不准逃!","wink"],hr:["嗓子有點啞了……可是最後那個音超讚的對吧!","laugh"]}},
+    e:{ys:["唱給一個人聽,比唱給鏡子聽緊張多了……可是很開心。","shy"],tr:["……剛剛那遍,存起來。我要聽。","smile"],hy:["我的韓語,有比較好一點了嗎?……真的嗎?太好了。","laugh"],he:["下次換代表唱給我聽~不准逃!","wink"],hr:["喉嚨有點啞了……可是最後那個音超讚的對吧!","laugh"]}},
   drama:{sc:"客廳只開了一盞落地燈,電視正演到最新一集,桌上有一包拆開的洋芋片。",in:"(她往旁邊挪了一點,拍拍沙發。)",out:"(片尾曲響起時,已經過了一個半小時。洋芋片只剩碎屑。)",memo:"跟{名}在客廳追了一集劇。",
     C:[["(坐下來,跟她一起安靜地看。)","陪著",3],["「這個反派等一下一定會反轉。」","開玩笑",2],["(她看哭的時候,遞一張衛生紙過去。)","安慰",3]],
     s:{ys:["代表也一起看嘛,這集超重要的!","laugh"],tr:["……坐。不要劇透。","neutral"],hy:["代表,這個男主角說的話……我只聽懂一半。","pout"],he:["快快快,要開始了!洋芋片分你~","laugh"],hr:["代表看過這部嗎?女主角超帥的!","laugh"]},
@@ -473,6 +473,8 @@ function finish(k,id,sn,all){ const a=DY.ACTS[k], e=a.eff||"", ids=all?M.map(m=>
   if(PL[S.where[id]]?.dest) S.whereKey="";   // 活動目的地(咖啡廳、市場…)不在地圖上:結束後下一次時鐘走時回到作息表的位置
   const used=window.spendTime?.(a.min,"活動")||0; if(used) toast2(`「${all?"全員・":""}${a.n}」・花了 ${fmtMin(used)}`); save(true) }
 window.actWindows=windows;
+/* 她現在的關係做得到、而且有內容可演的活動(不看時間地點;生病專用的不算)。todo.js「她這週想做的事」用 */
+window.actCanEver=(k,id)=>{ const a=DY.ACTS[k]; return !!a&&!a.later&&!a.sick&&(!a.who||a.who===id)&&rank(stageOf(id))>=rank(a.gate)&&(!!a.first||hasBuiltin(k)||hasLib(k,id)) };
 /* 從互動面板開始:她跟你一起過去(作息表的位置先蓋掉,到下一段才回作息) */
 window.actStart=(id,k,all)=>{ const it=window.actsFor(id).find(x=>x.k===k&&!!x.all===!!all); if(!it){ toast2("現在不能做這件事了"); return }
   if(all){ for(const m of M){ S.where[m.id]=it.room; if(S.doing) S.doing[m.id]=it.a.n } window.visitAct(it.room,id,k,1); return }

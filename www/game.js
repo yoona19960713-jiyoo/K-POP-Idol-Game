@@ -31,7 +31,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const pad=n=>String(n).padStart(2,"0");
 function toast2(t){ if(window.cineBusy?.()){ setTimeout(()=>toast2(t),900); return }   /* 過場中不跳提示,演完再說 */
-  const e=$("#toast2");e.textContent=t;e.classList.add("on");clearTimeout(toast2.t);toast2.t=setTimeout(()=>e.classList.remove("on"),2200)}
+  const e=$("#toast2");e.textContent=t;e.classList.toggle("up",!!document.querySelector("#visit.on,.evbox"));e.classList.add("on");clearTimeout(toast2.t);toast2.t=setTimeout(()=>e.classList.remove("on"),2200)}
 /* 每天早上的提醒(預告、工作邀約、生日應援…):同一天有好幾則時排隊,一則一則出現,不會互相蓋掉 */
 const DAYQ=[]; let DAYQ_T=0;
 function dayToast(){ DAYQ_T=0; if(window.cineBusy?.()){ DAYQ_T=setTimeout(dayToast,900); return } while(DAYQ.length&&DAYQ[0][0]!==S.day) DAYQ.shift();
@@ -604,7 +604,7 @@ function outfitAt(mid,room,slot){ensureWear(); const mo=window.mileOutfit?.(mid)
   if(g==="宿舍"){ if((slot===4||window.sickIs?.(mid))&&has("睡衣")) return now("睡衣");   /* 生病那天整天穿睡衣 */
     if(slot<2&&String(room).startsWith("bed_")&&/起床|補眠/.test(blockAt().b.n)&&!S.wearSet?.[mid]?.睡衣&&wearLive(S.wear.n?.[mid])) return S.wear.n[mid];   /* 剛起床、補眠:還穿著昨晚的睡衣 */
     return now("居家") }
-  if(room==="river"&&at==="river"&&slot===S.slot&&blockAt().b.n==="晨間體能") return now("練習");   /* 早上到漢江跑步:穿運動服 */
+  if(room==="river"&&at==="river"&&slot===S.slot&&/^晨間(體能|運動)$/.test(blockAt().b.n)) return now("練習");   /* 早上到漢江跑步:穿運動服 */
   return now("外出",at.startsWith("外出:")?at.slice(3):PL[room]?.n||"") }
 const outfitName=(mid,id)=>id?(ITEMS[id]?.name||id):"白 T(基本服裝)";
 /* 以前處理的換衣立繪沒有「累」「驚訝」:用最接近的表情代替(不用重新處理) */
@@ -672,7 +672,7 @@ const seedOf=(...xs)=>xs.reduce((h,x)=>Math.imul(h^(typeof x==="string"?[...x].r
 function pickKey(w,r){const ks=Object.keys(w);let x=r()*ks.reduce((s,k)=>s+w[k],0);for(const k of ks){x-=w[k];if(x<=0)return k}return ks[ks.length-1]}
 /* 作息表(改版 1.0 第 3 輪):成員依時間在不同地方(DAILY.SCHED),同一段裡位置固定;每到下一段才換位置。
    邀約的時間點由 life.js 的 lifeWhere 蓋上去(她會在約好的地方等你) */
-function blockAt(min=S.min,day=S.day){ const B0=window.promoBlocks?.(day)||(dateOf(day).getDay()===0||window.mileHoliday?.(day)?DAILY.SCHED.sun:DAILY.SCHED.wk), B=window.occBlocks?.(day,B0)||B0;   /* 出國、典禮、節日派對(occasion.js) */   /* 1.2 第 2 包:宣傳期的作息(promo.js) */   /* 中秋連假照週日 */ let b=B[0], nx=null;
+function blockAt(min=S.min,day=S.day){ const B0=window.promoBlocks?.(day)||window.seasonBlocks?.(day)||(dateOf(day).getDay()===0||window.mileHoliday?.(day)?DAILY.SCHED.sun:DAILY.SCHED.wk), B=window.occBlocks?.(day,B0)||B0;   /* 出國、典禮、節日派對(occasion.js) */   /* 1.2 第 2 包:宣傳期的作息(promo.js) */   /* 中秋連假照週日 */ let b=B[0], nx=null;
   for(let i=0;i<B.length;i++) if(min>=B[i].at){ b=B[i]; nx=B[i+1]||null } return {b,nx} }
 function doingOf(b,id,place,wd){ if(place?.startsWith("外出:")) return b.pdo||place.slice(3); let base=b.wdn?.[wd]||b.n; if(base==="評估"&&S.day>=(window.DEBUT_DAY??1e9)) base="團體練習・舞蹈";   // 2026-12-29:出道後沒有評估了,週五下午照平常練舞
   if(b.n==="自主練習"&&/^(living|kitchen|bed_)/.test(place||"")) return b.doing?.[id]==="寫詞"?"寫詞":"休息"; return b.doing?.[id]||base }
@@ -694,8 +694,8 @@ function assign(){S.where={}; S.doing={}; const wk=typeof wxNow==="function"?wxN
     const ok=Object.fromEntries(Object.entries(w).filter(([k])=>k.startsWith("外出")||PL[k==="bedroom"?"bed_"+m.id:k]?.open.includes(S.slot)));
     let w2=pickKey(Object.keys(ok).length?ok:{practice:1},r); if(w2==="bedroom") w2="bed_"+m.id; S.where[m.id]=w2; S.doing[m.id]=doingOf(b,m.id,w2,wd) }
   window.BASE_WHERE={...S.where};   // 作息表排的位置;之後被約會、深夜事件、生病等改過的人,成員之間不去動她(ovh.js)
-  window.lifeWhere?.(); window.nightWhere?.(); window.recallWhere?.(); window.mileWhere?.(); window.sickWhere?.(); window.occWhere?.(); window.soloWhere?.(); window.fancWhere?.(); window.ovhWhere?.(); S.whereKey=whereKey() }   // 1.1 第 3 輪:紀念日的記得你(她在約好的地方等你)   // 第 2 包:生病那天整天在自己房間(sick.js)   // 成員之間(ovh.js)
-const whereKey=()=>blockAt().b.at+"|"+(window.lifeInvOn?.()?1:0)+"|"+(window.nightKey?.()||"")+"|"+(window.recallKey?.()||"")+"|"+(window.ovhKey?.()||"")+"|"+(window.soloKey?.()||"")+"|"+(window.fancKey?.()||"");   // 深夜事件(night.js)開始、結束也換位置
+  window.lifeWhere?.(); window.nightWhere?.(); window.recallWhere?.(); window.mileWhere?.(); window.sickWhere?.(); window.occWhere?.(); window.soloWhere?.(); window.fancWhere?.(); window.afterWhere?.(); window.ovhWhere?.(); S.whereKey=whereKey() }   // 1.1 第 3 輪:紀念日的記得你(她在約好的地方等你)   // 第 2 包:生病那天整天在自己房間(sick.js)   // 成員之間(ovh.js)
+const whereKey=()=>blockAt().b.at+"|"+(window.lifeInvOn?.()?1:0)+"|"+(window.nightKey?.()||"")+"|"+(window.recallKey?.()||"")+"|"+(window.ovhKey?.()||"")+"|"+(window.soloKey?.()||"")+"|"+(window.fancKey?.()||"")+"|"+(window.afterKey?.()||"");   // 深夜事件(night.js)開始、結束也換位置
 let FIG_FADE=false;
 
 const stageOf=id=>window.stageOfXp?stageOfXp(id):"戒備";
@@ -893,9 +893,9 @@ function renderDrawer(){
       ${S.skill?`<div class="skl">${Object.entries(SKILL_NAMES).filter(([k])=>!(k==="kor"&&S.skill[m.id].kor>=100)).map(([k,n])=>`<span>${n}<b>${Math.round(S.skill[m.id][k])}</b></span>`).join("")}</div>`:""}
       ${S.bond?`<div class="bond">${M.filter(o=>o.id!==m.id).map(o=>({o,v:bondOf(m.id,o.id)})).sort((a,b)=>b.v-a.v).slice(0,2).map(({o,v})=>`<span style="--c:${o.c}">和${o.n}默契 ${Math.round(v)}</span>`).join("")}</div>`:""}
       <div class="mrow"><button class="mlink" data-diary="${m.id}">${m.n}的日記</button>${V?"":`<button class="mlink" data-dress="${m.id}">換衣服</button>`}</div></div></div>`}).join("")
-    +`<button class="mlink album" id="albumBtn">我們的相簿</button>`
+    +`<div class="drow2"><button class="mlink album" id="albumBtn">我們的相簿</button><button class="mlink album${window.duoBadge?.()?" nw":""}" id="bondBtn">五個人的默契</button></div>`
     +`<h4>你不在場時</h4>${S.absent.length?S.absent.map(a=>`<p class="ab">${a}</p>`).join(""):`<p class="ab" style="opacity:.7">上個時段沒有特別的事。</p>`}`}
-$("#drawerBody").addEventListener("click",e=>{ const d=e.target.closest("[data-diary]"); if(d){ e.stopPropagation(); window.diaryOpen?.(d.dataset.diary); return } const w=e.target.closest("[data-dress]"); if(w){ e.stopPropagation(); $("#drawerX").click(); window.openDress?.(w.dataset.dress); return } if(e.target.closest("#albumBtn")){ e.stopPropagation(); window.albumOpen?.() } },true);   // 擬真 ⑥:日記、相簿
+$("#drawerBody").addEventListener("click",e=>{ const d=e.target.closest("[data-diary]"); if(d){ e.stopPropagation(); window.diaryOpen?.(d.dataset.diary); return } const w=e.target.closest("[data-dress]"); if(w){ e.stopPropagation(); $("#drawerX").click(); window.openDress?.(w.dataset.dress); return } if(e.target.closest("#albumBtn")){ e.stopPropagation(); window.albumOpen?.() } if(e.target.closest("#bondBtn")){ e.stopPropagation(); window.bondOpen?.() } },true);   // 擬真 ⑥:日記、相簿
 $("#memBtn").onclick=()=>{renderDrawer();$("#drawer").classList.add("on");setPause("drawer",true)};
 $("#drawerX").onclick=()=>{$("#drawer").classList.remove("on");setPause("drawer",false)};
 function renderAll(){$("#stage").dataset.time=L(); ensureWear(); renderHud(); renderWorld(); renderInside(); FIG_FADE=false; renderWhere(); renderNews(); wxUpdate(); window.tvRoomRender?.();
@@ -956,7 +956,7 @@ function slotEnd(){
   S.absent=safe("你不在場時",()=>absentReports(r))||[]; safe("生病",()=>window.sickAbsent?.(S.absent));
   /* 壓力(改版 1.0 第 5 輪):平日上午個人課 +3、下午團體練習 +4(評估日再 +4)、清晨與晚上 +1、睡覺 −6;週日與中秋連假整天往下 */
   const hol=dateOf(S.day).getDay()===0||window.mileHoliday?.(S.day), evalD=window.evalOn?.(S.day);
-  const dS=hol?[-2,-4,-4,-3,-5][S.slot]:[1,3,4+(evalD?4:0),1,-6][S.slot];   /* 一週約打平(平日 +3、週日 −18),評估日多 +4 */
+  const sx=hol?null:window.seasonStress?.(S.slot), dS=sx!=null?sx:hol?[-2,-4,-4,-3,-5][S.slot]:[1,3,4+(evalD?4:0),1,-6][S.slot];   /* 出道後的休息週、放假的週六下午(season.js) */   /* 一週約打平(平日 +3、週日 −18),評估日多 +4 */
   for(const m of M){const s=S.m[m.id], ill=window.sickIs?.(m.id);s.stress=clamp(s.stress+(ill?[-3,-5,-5,-4,-6][S.slot]:dS),0,100);s.mood=clamp(s.mood+Math.sign((window.moodBase?.(m.id)??60)-s.mood)-(s.stress>=75&&S.slot===2?1:0),0,100)}   // 被冷落時基準點變低(miss.js)
   safe("生病",()=>window.sickOnSlotEnd?.());   // 1.1 第 3 輪第 2 包:白天壓力到 85 以上就記下來(隔天早上微燒)
   safe("養成",()=>window.growthOnSlotEnd?.());
@@ -1007,6 +1007,7 @@ function visit(pid,o={}){
     if(rc){ S.lastTalk={id:ns.id,day:S.day}; window.missSeen?.(ns.id); play(rc,()=>{ ns.done(); menu() },"talk"); return }
     play(ns.sn,()=>{ ns.done(); menu() }); return }
   if(!o.talk){ const se=window.sickEntry?.(pid); if(se){ play(se,menu,"entry"); return } }   // 1.1 第 3 輪第 2 包:她生病那天,房間裡大家照顧她的痕跡(sick.js)
+  if(!o.talk){ const af=window.afterScene?.(pid); if(af){ af.play(menu); return } }   // 打歌結束的晚上、月評被點名的晚上(after.js)
   { const fl=window.fancScene?.(pid); if(fl){ fl.play(menu); return } }   // 她拿著粉絲的信,想念給你聽(fanclub.js)
   if(!o.talk){ const oh=window.ovhScene?.(pid); if(oh){ oh.play(); return } }   // 成員之間:她們在聊天,先旁聽(ovh.js)
   if(!o.talk){ const wk=window.walkinScene?.(pid); if(wk){ wk.play(); return } }   // 擬真 ④:等你處理的狀況(life.js)
@@ -1233,8 +1234,9 @@ function advance(){if(!D||$("#vopts .choice")) return;
 $("#vbox").onclick=e=>{if(e.target.closest(".dia")) return; advance()};
 document.addEventListener("keydown",e=>{if(!V) return; if(e.key===" "||e.key==="Enter"){if(document.activeElement?.closest?.("#vopts")) return; e.preventDefault(); advance()}
   if(e.key==="Escape"){if($("#vlog").classList.contains("on")) $("#vlog").classList.remove("on"); else if(!D) leave()}});
-function showChoices(C){$("#vbox").classList.remove("wait"); stopAutoTimer(); stopSkip();
-  $("#vopts").innerHTML=C.map((c,i)=>`<button class="vopt choice" data-c="${i}">${esc(c.t)}${c.s?`<small>${esc(c.s)}</small>`:""}</button>`).join("");
+function showChoices(C){ const tag=!window.realMode()||!!V?.test;   // 做法(陪著、嚴厲…)只在關掉擬真模式或製作者試玩時標出來
+  $("#vbox").classList.remove("wait"); stopAutoTimer(); stopSkip();
+  $("#vopts").innerHTML=C.map((c,i)=>`<button class="vopt choice" data-c="${i}">${esc(c.t)}${c.s&&tag?`<small>${esc(c.s)}</small>`:""}</button>`).join("");
   $("#vopts").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>choose(C[+b.dataset.c])); $("#vopts button")?.focus({preventScroll:true})}
 function choose(c){
   $("#vopts").innerHTML=""; if(D) D.cp++; applyChoice(c); reactTo(c);

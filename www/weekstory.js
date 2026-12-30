@@ -7,6 +7,8 @@
    第 7 天那段三天內沒到現場,週日的每週整理會寫到(state().miss)
    登台後 stage:待機室「下台後」她會找你;沒去電視台,之後在宿舍、練習室說
    ・用「記得你」演(按鈕寫「她有話想說」),不看關係階段、不看好感高低,只看旗標。只在練習生期開始(出道前至少 12 天)。
+   ・2026-12-30(第三份外部評語,使用者同意):五條原本在前三個月就演完,改成錯開到一整年、避開里程碑:夏恩 1/16、藝瑟 3/7、河嵐 5/9、日和 7/11、泰梨 10/3。
+     已經開始的照舊走完。「代表的待辦」(todo.js)開始前五天起會預告,輪到的那幾段也會列出來,不說內容。
    ・一次只走一條:有人的走到一半,別人的先不開始;走完隔 7 天才換下一條。
    ・還沒選就離開的那一段,隔天會再來一次。
    ・加一條:在 ST 加一筆就好;旗標開頭一定是成員代號加大寫字母(相簿、日記靠這個認人)。
@@ -56,7 +58,7 @@ const ST=[
   C:[He("「聽清楚了。每一個字。」","鼓勵","heBarThreeStage",[N("(她把手伸到你面前,攤開。是那支筆,齒痕還在上面。)"),["he","……我今天帶著它。沒有咬喔,只是帶著。","shy"]],null,{g:3,tone:"驕傲",w:3}),
      b?He("「那四拍,我也跟著敲了。」","陪著","heBarThreeStage",[["he","真的?那我們三個,是同一拍耶!","laugh"]],null,{g:3,tone:"驕傲",w:3})
             :He("「這次,我沒有背對著妳。」","陪著","heBarThreeStage",[["he","……嗯。所以我才敢看前面。","shy"]],null,{g:3,tone:"驕傲",w:3})]}})},
- {id:"ys",pre:"wk-ys",from:20,room:"practice",hour:[12,18],mate:"hr",state:box("ys"),
+ {id:"ys",pre:"wk-ys",from:54,room:"practice",hour:[12,18],mate:"hr",state:box("ys"),
   flags:{start:["ysCountRep","ysCountHr"],back:"ysCountAgain",beat:"ysCountLoud",wrap:"ysCountDone",stage:"ysCountStage"},
   week:["藝瑟這次沒有喊拍。五個人的第一步,落在同一拍上。","練習收尾的那一遍,藝瑟沒有喊拍。五個人的第一步,落在同一拍上。"],
   sc:{start:"練習室的休息時間。藝瑟站在鏡子前面,一邊拍手,一邊小聲數著拍子。",
@@ -68,7 +70,7 @@ const ST=[
    start:{L:[N("(她數到八,自己的第一步卻慢了半拍。)"),["ys","啊,代表。……你看到了?","shy"],["ys","大家的拍子都是我在喊。喊完「八」再換氣,我自己就慢了。","smile"],["ys","老師說,隊伍很齊,只有隊長晚到。……哈,好丟臉。","laugh"]],
     C:[Ys("「今天我來喊。妳只管跳妳的。」","陪著","ysCountRep",null,"back",WARM),Ys("「讓河嵐喊一次看看?她聲音最大。」","出手幫忙","ysCountHr",null,"mate",WARM)]},
    back:{L:[N("(你站到音響旁邊,開口喊拍。喊到四,就有點太快了。)"),["ys","代表,你在趕車嗎?","laugh"],N("(第二次慢了下來。她沒有張嘴,第一步落在拍子上。)"),["ys","……原來不用喊的時候,是這種感覺。","moved"]],
-    C:[Ys("「那這首歌,妳的嗓子先休息。」","陪著",null,[["ys","好~那休息的時候,可以吃一片餅乾嗎?跳舞很耗熱量的。","wink"]]),Ys("「我喊得這麼難聽,妳還跟得上。」","開玩笑",null,[["ys","隊長的基本功~……可是,你真的有點難聽。","laugh"]])]},
+    C:[Ys("「那這首歌,妳的喉嚨先休息。」","陪著",null,[["ys","好~那休息的時候,可以吃一片餅乾嗎?跳舞很耗熱量的。","wink"]]),Ys("「我喊得這麼難聽,妳還跟得上。」","開玩笑",null,[["ys","隊長的基本功~……可是,你真的有點難聽。","laugh"]])]},
    mate:{L:[["ys","河嵐?她一喊,整棟樓都會一起跳喔。","laugh"],N("(她笑完,低頭看著地板上貼的站位膠帶。)"),["ys","……我沒有問過她。我以為,這個就是隊長要做的。","serious"]],
     C:[Ys("「問一次就好。她可能一直在等。」","鼓勵",null,[["ys","等這個?……好,我等一下去問我們老么。","smile"]]),Ys("「隊長也是站在隊伍裡的人。」","陪著",null,[["ys","……嗯。這句我先收著。","shy"]])]}}),
   back:()=>({
@@ -86,7 +88,7 @@ const ST=[
   stage:(b,here)=>({start:{L:[...(here?[N("(藝瑟讓大家先坐下喝水,最後一個才走到你旁邊。)"),["ys","代表~今天開場前,你有看到我的嘴巴嗎?","wink"]]:[["ys","代表~這次上台,開場前我的嘴巴,你有看到嗎?","wink"]]),["ys","沒有動喔。一拍都沒有喊。","smile"],
      b?["ys","河嵐在後面偷偷喊的。小小聲。她真的會小聲耶。","laugh"]:["ys","你喊的那個太快的五六七八,我放在心裡了。","moved"]],
    C:[Ys("「第一步,很準時。」","鼓勵","ysCountStage",[["ys","……嗯。今天的隊長,也是五個人裡面的一個。","moved"]],null,PROUD),Ys("「看到了。妳一直看著前面。」","陪著","ysCountStage",[["ys","燈好亮,前面什麼都看不到。……可是好開心。","laugh"]],null,PROUD)]}})},
- {id:"hr",pre:"wk-hr",from:35,room:"vocal",hour:[9,22],mate:"ys",state:box("hr"),
+ {id:"hr",pre:"wk-hr",from:117,room:"vocal",hour:[9,22],mate:"ys",state:box("hr"),
   flags:{start:["hrSoftDoor","hrSoftYeseul"],back:"hrSoftStairs",beat:"hrSoftBacks",wrap:"hrSoftDone",stage:"hrSoftStage"},
   week:["河嵐把最小聲的那一句唱完了。沒有伴奏,也沒有變大聲。","聲樂室裡,河嵐關掉了伴奏,把最小聲的那一句唱完了。沒有變大聲。"],
   sc:{start:"聲樂室的門沒關好。一個很亮的高音衝出來,後面接著一小段,幾乎聽不見的。",
@@ -117,7 +119,7 @@ const ST=[
   stage:(b,here)=>({start:{L:[...(here?[N("(河嵐第一個衝出來,差點撞到你。她用手遮著嘴巴,靠了過來。)")]:[]),["hr","……代表。這麼小聲,聽得到嗎?","smile"],["hr","上台前,我在後面唱了那一句。就這麼小聲。","shy"],
      b?["hr","藝瑟歐尼跟我一起唱。唱到一半又偷停!","laugh"]:["hr","沒有人敲門。所以我自己敲了一下牆壁!","laugh"]],
    C:[Hr("(也壓低聲音。)「聽得到。」","陪著","hrSoftStage",[["hr","噓——這個是我們的祕密音量。","laugh"]],null,PROUD),Hr("「台上大聲的,我也聽到了。」","鼓勵","hrSoftStage",[["hr","那當然!那個整條街都聽得到啦!","laugh"]],null,PROUD)]}})},
- {id:"hy",pre:"wk-hy",from:50,room:"practice",hour:[13,18],mate:"he",state:box("hy"),
+ {id:"hy",pre:"wk-hy",from:180,room:"practice",hour:[13,18],mate:"he",state:box("hy"),
   flags:{start:["hySayFinger","hySayHaeun"],back:"hySayOne",beat:"hySayOwn",wrap:"hySayDone",stage:"hySayStage"},
   week:["日和在大家面前說了「我有一點累」。五個人一起坐了五分鐘。","練習到一半,日和第一次舉手說「我有一點累」。五個人一起坐了五分鐘。"],
   sc:{start:"練習室的休息時間。日和坐在地板上,把單字卡一張一張排開。",
@@ -148,7 +150,7 @@ const ST=[
      b?["hy","夏恩歐尼說,這種時候可以用那句。……累死我了啦。","laugh"]:["hy","你看。這次是兩根。","laugh"]],
    C:[b?Hy("「這次,沒有說謝謝。」","開玩笑","hySayStage",[["hy","ふふ。夏恩歐尼說,我可以畢業了。","laugh"]],null,PROUD):Hy("「兩根。那大家一起坐。」","陪著","hySayStage",[["hy","はい。代表也坐。我有留位子。","smile"]],null,PROUD),
       Hy("「辛苦了,日和。」","鼓勵","hySayStage",[["hy","……はい。歐尼她們也很辛苦。真的,好開心。","moved"]],null,PROUD)]}})},
- {id:"tr",pre:"wk-tr",from:65,room:"studio",hour:[9,22],mate:"hy",state:box("tr"),
+ {id:"tr",pre:"wk-tr",from:264,room:"studio",hour:[9,22],mate:"hy",state:box("tr"),
   flags:{start:["trLineWait","trLineHiyori"],back:"trLineShown",beat:"trLineAsked",wrap:"trLineDone",stage:"trLineStage"},
   week:["泰梨把空了很久的最後一行寫完了。先聽。聽完了,再看我。","泰梨的歌詞本,最後一行不再是空的了。上面寫著:先聽。聽完了,再看我。"],
   sc:{start:"錄音室裡很安靜。泰梨盯著歌詞本,整頁寫滿了,只有最後一行是空的。",
@@ -206,6 +208,16 @@ window.weekStorySync=()=>{ const d=S.recall?.done; if(d) for(const s of ST) for(
 /* 每週整理(growth.js weeklyCheck):第 7 天那段,在場或錯過都寫到 */
 window.weekStoryWeek=()=>{ try{ return ST.map(s=>{ const d=at(s.flags.wrap); if(d!=null&&S.day-d>=0&&S.day-d<7) return s.week[0];
     const w=wrapDay(s); if(w==null||over(s)||S.day<w+3&&!S.debuted) return ""; s.state().miss=S.day; save(true); return s.week[1] }).filter(Boolean).slice(0,2).join("<br>") }catch(e){ window.logErr?.("一週支線",e); return "" } };
+
+/* 代表的待辦(todo.js):{t,go,now}。now=這幾天的事,排在每月重點前面;放了一週以上還沒去的排後面。開始前五天先提一句;輪到了就說去哪裡找她。只看日子,不看她現在人在不在 */
+const ROOM_T={practice:"公司 4F 練習室",vocal:"公司的聲樂室",studio:"製作中心的錄音室"};
+window.weekStoryTodo=()=>{ try{ if(S.debuted||S.day>(window.DEBUT_DAY??366)-1) return null; let soon=null;
+  for(const s of ST){ const n=byId(s.id).n, a=day0(s), b=day3(s), beat=a!=null&&b==null&&viaMate(s), h=beat?Math.max(12,s.hour[0]):s.hour[0], e=beat?18:s.hour[1], go=`${h>=12?"下午":`${h}~${e} 點`}到${ROOM_T[beat?"practice":s.room]}找她`;
+    if(a==null){ if(!free(s)||S.day>(window.DEBUT_DAY??366)-12) continue; if(S.day>=s.from) return {t:`${n}有話想跟你說`,go,now:S.day<s.from+7}; if(S.day>=s.from-5) soon=soon||{t:`這幾天可以多去看看${n}`,go,now:true}; continue }
+    if(over(s)||S.day-a>21) continue;
+    if(b==null){ if(S.day>=a+2) return {t:`去看看${n}後來怎麼樣了`,go,now:true}; continue }
+    if(S.day>=wrapDay(s)) return {t:`${n}想讓你看看這一週的結果`,go,now:true} }
+  return soon }catch(e){ window.logErr?.("一週支線待辦",e); return null } };
 
 /* 登台後:一場演出只輪到一個人;夏恩那條要主打歌有分 Rap 給她 */
 const prev=window.onShowResult;

@@ -58,10 +58,13 @@ const EXTRA={concert_first:{tag:"首場演唱會",t:"謝幕,和一整片的手�
   /* 團體里程碑 CG(2026-10-28 設計;圖:assets/cg/g_*.webp 與 _s 縮圖,使用者生好才會有) */
   g_debut:{tag:"出道日",t:"上台前的五分鐘",line:"五隻手疊在一起。藝瑟小聲說:「不管等一下怎樣,我們都是一起的。」",lock:"出道 Showcase 那天收進相簿",c:"#C8102E"},
   g_firstwin:{tag:"第一個一位",t:"我們做到了",line:"紙花落下來的那一刻,五個人一起轉頭找你。",lock:"拿到第一個一位時收進相簿",c:"#E9CF8F"},
+  /* 團名一週年(2016-06-17 取名,2026-12-30 加):原本出道一週年那張夏天的圖移到這裡,一月的出道一週年換成冬天的新圖 */
+  g_name1:{tag:"團名一週年",t:"名字滿一歲的晚上",line:"「我們的名字,今天一歲了!」第一塊蛋糕,先遞給了你。",lock:"團名滿一年的那天晚上收進相簿",c:"#8FB04A"},
   g_daesang:{tag:"第一個大賞",t:"這座獎,是六個人的",line:"藝瑟握著獎盃,哭著說完最後一句:「謝謝我們的代表。」",lock:"第一次拿到年度大賞時收進相簿",c:"#D9B56E"},
-  g_anniv1:{tag:"出道一週年",t:"一根蠟燭的草莓蛋糕",line:"「第一塊給代表!」五個人異口同聲。",lock:"出道一週年那天收進相簿",c:"#E9746A"},
+  g_anniv1:{tag:"出道一週年",t:"又是一根蠟燭的草莓蛋糕",line:"「第一塊,還是給代表!」五個人異口同聲。",lock:"出道一週年那天收進相簿",c:"#E9746A"},
   g_newyear:{tag:"第一個跨年",t:"雪中的漢江倒數",line:"「三、二、一——新年快樂!」藝瑟回頭,把你拉進圈子裡。",lock:"出道後第一次年末歌謠祭之後收進相簿",c:"#7B4FBF"}};
-const GROUP_CG=["g_debut","g_firstwin","g_daesang","g_anniv1","g_newyear"];
+const NAME1=Math.round((new Date(2017,5,17)-dateOf(0))/864e5);
+const GROUP_CG=["g_debut","g_firstwin","g_name1","g_daesang","g_anniv1","g_newyear"];
 /* 團體里程碑:事件發生時呼叫;fresh=全螢幕顯示(等事件卡關掉、沒有畫面開著才跳出),否則只收進相簿 */
 window.cgGroupUnlock=(k,fresh=true)=>{ try{ if(!EXTRA[k]) return; S.cgEx=S.cgEx||{}; if(S.cgEx[k]!=null) return;
   S.cgExtra=[...new Set([...(S.cgExtra||[]),k])]; S.cgEx[k]=S.day; (S.cgNew=S.cgNew||[]).push("extra|"+k); if(fresh) QUEUE.push(["extra",k]); save?.(true) }catch(e){window.logErr?.("cg",e)} };
@@ -105,6 +108,8 @@ function scan(){
   if(DD!=null){ if(S.day>=DD+1&&S.cgEx.g_debut==null) window.cgGroupUnlock("g_debut",false);
     if(S.stats?.firstWin&&S.cgEx.g_firstwin==null) window.cgGroupUnlock("g_firstwin",false);
     if((S.stats?.awards||[]).some(a=>(a.got||[]).some(g=>g.includes("大賞")))&&S.cgEx.g_daesang==null) window.cgGroupUnlock("g_daesang",false);
+    /* 團名一週年:當天晚上七點以後、之後一週內進遊戲都全螢幕;更晚的存檔只收進相簿 */
+    if(S.day>=DD+1&&S.cgEx.g_name1==null&&(S.day>NAME1||(S.day===NAME1&&S.min>=19*60))) window.cgGroupUnlock("g_name1",S.day<NAME1+7);
     if(S.day>=DD+365&&S.cgEx.g_anniv1==null) window.cgGroupUnlock("g_anniv1",S.day<DD+372);
     if(S.festYear&&S.cgEx.g_newyear==null) window.cgGroupUnlock("g_newyear",false) }
   if(first){ S.cgInit=true; if(n) setTimeout(()=>toast2(`手機「相簿」收進了 ${n} 張戀愛紀念照`),1500); save?.(true) }
