@@ -53,6 +53,9 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   換衣服    衣櫃直接幫成員換上:現在就穿、隔天還在、挑衣服只蓋一天、換季放掉、節日、刪除改版、改回自動、今天的衣服、成員欄;沒選的看天氣和地方自動換、三天內不重複(2026-12-27)
   過場衣服  第一天的過場:衣服下載慢時夏恩、河嵐出場也穿著自己的衣服,晚到會換上,讀不到不會卡住(2026-12-27)
   戀人短動畫  她說出口、答應之後接著播 30 秒短動畫,播完接戀人的 CG;相簿可以重看(2026-12-29)
+  音樂重看  手機的「音樂」:播歌、每個地方的背景音樂自選、收手機就停、MV/舞台/短動畫重看(2026-12-31)
+  五人封面  排封面、五種站位、存檔、出道前 10 天自動公開(2026-12-31)
+  結尾鏡頭  待機室選最後三秒的表情、轉播真的換表情、粉絲站和 STARLOG 的反應(2026-12-31)
   會動的相簿  清單、影片、CG 圖三邊對得上;戀愛紀念、雙人、回憶打開後影片真的在播,關得掉(2026-12-26)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -602,6 +605,9 @@ async def g_promo(r):
     await pg.evaluate("""()=>{ const g={}; for(const b of document.querySelectorAll('#stageFac .topt')){ if(!b.offsetParent||b.disabled) continue; (g[b.dataset.g]=g[b.dataset.g]||[]).push(b) }
         for(const k in g){ if(!g[k].some(b=>b.classList.contains('on'))) g[k][g[k].length-1].click() } }""")
     await pg.wait_for_timeout(500)
+    await pg.evaluate("document.querySelector('[data-g=endx][data-k=wink]')?.click()")   # 結尾最後三秒的表情(2026-12-31):下面看完轉播要記到這一場
+    await pg.wait_for_timeout(200)
+    r.bad_if(not await pg.evaluate("document.querySelector('[data-g=endx][data-k=wink]')?.classList.contains('on')"), "選不了結尾的表情")
     # 2026-12-24 跟一整天:生放送照節目時間。還沒開始只能「確認準備單」,時間到了才能上台
     early = await pg.evaluate("({go:!!document.querySelector('#tvGo'),ok:!!document.querySelector('#tvOk')&&!document.querySelector('#tvOk').disabled,wait:document.querySelector('.golive .tvwait')?.textContent||'',gate:window.promoLiveGate?.()})")
     r.bad_if(early["go"] or not early["ok"] or "生放送" not in early["wait"], f"生放送還沒開始,待機室應該只能確認準備單({early})")
@@ -663,6 +669,8 @@ async def g_promo(r):
     r.bad_if(await pg.evaluate("!!document.querySelector('#tvRank')"), "一位發表關不掉")
     aft = await pg.evaluate("({min:Math.round(S.min),shown:S.pday?.shown,res:!!S.pday?.res})")
     r.bad_if(abs(aft["min"] - (live["live"] + 75)) > 3 or not aft["shown"] or not aft["res"], f"看完轉播以後時間應該是一位發表之後({live['live'] + 75}),今天這場要記下來({aft})")
+    e = await pg.evaluate("(()=>{ const x=(S.endLog||[]).at(-1); return x?{day:x.day===S.day,ex:x.ex,fan:fanPosts().some(p=>p.day===S.day&&ENDING.fansOf(x).some(q=>q.text===p.text))}:null })()")
+    r.bad_if(e != {"day": True, "ex": "wink", "fan": True}, f"打完歌以後,結尾鏡頭沒有記下來或粉絲站沒有反應({e})")
     r.notes.append("打了一場歌")
     await pg.evaluate("document.querySelectorAll('#evOk').forEach(b=>b.click()); document.querySelectorAll('#fcOk').forEach(b=>b.click()); document.querySelector('#cgView')?.remove()")
     await pg.wait_for_timeout(400)
@@ -3424,6 +3432,135 @@ async def g_hair(r):
     r.notes.append("選髮型、髮色、換上、存檔、換衣服、變回原本都正常")
 
 
+REAL_SONGS = """()=>{ const R=SONGS_API.R, a=R.tracks[0], b=JSON.parse(JSON.stringify(a)); a.id='tmvdsymiw0'; a.name='Chase'; b.id='tmvdsymiw1'; b.name='LETTER';
+  R.tracks=[a,b]; R.title=R.cur=a.id; R.name='Chase'; SONGS_API.save(); S.groupName='AURORA' }"""   # 測試用的歌沒有音檔:換成兩首定案歌的代號
+
+
+async def g_musicbox(r):
+    """手機的音樂:播歌、換背景音樂、收手機就停、讀不到就換回原本的;影片頁沒解鎖的只寫提示;設定在右上角(2026-12-31)"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    await pg.evaluate(REAL_SONGS)
+    await pg.evaluate("S.day=DEBUT_DAY+20; S.debuted=true; S.promo={start:DEBUT_DAY,kind:'debut',title:'Chase',release:'',tracks:[],n:1}; S.promoHist=[{...S.promo}]; songsArchive(1); S.cg=Object.fromEntries(M.map(m=>[m.id,{戀人:1}])); S.cg.hr={}; S.cgInit=true; S.cgNew=[]; openPhone()")
+    await pg.wait_for_timeout(500)
+    await r.audit("手機主畫面", "#phone")
+    r.bad_if(await pg.evaluate("document.querySelectorAll('#phone .papp').length") != 8 or not await pg.evaluate("!!document.querySelector('#phone .pgear')"), "手機主畫面應該是 8 個圖示,設定在右上角")
+    await pg.evaluate("document.querySelector('#phone [data-app=music]').click()")
+    await pg.wait_for_timeout(400)
+    await r.audit("音樂", "#phone")
+    r.bad_if(await pg.evaluate("document.querySelectorAll('.murow[data-play]').length") != 2, "音樂裡沒有兩首歌")
+    await pg.evaluate("document.querySelector('.murow[data-play]').click()")
+    await pg.wait_for_timeout(700)
+    r.bad_if(not await pg.evaluate("musicBoxOn()"), "按了歌沒有開始播")
+    await r.audit("播放中", "#phone")
+    await pg.evaluate("document.querySelector('[data-setbg]').click(); document.querySelector('[data-at=dorm_night]').click()")
+    await pg.wait_for_timeout(300)
+    await r.audit("設成背景音樂", "#phone")
+    r.bad_if(await pg.evaluate("S.bgmSel?.dorm_night") != "song:tmvdsymiw0", "把歌設成宿舍晚上的背景音樂,沒有記下來")
+    await pg.evaluate("document.querySelector('[data-back]').click(); document.querySelector('.muscroll').scrollTop=9999")
+    await r.audit("背景音樂的清單", "#phone")
+    await pg.evaluate("document.querySelector('[data-place=practice]').click()")
+    await pg.wait_for_timeout(300)
+    await r.audit("選一個地方的背景音樂", "#phone")
+    await pg.evaluate("document.querySelector('[data-back]').click(); document.querySelector('[data-tab=film]').click()")
+    await pg.wait_for_timeout(500)
+    await r.audit("影片", "#phone")
+    f = await pg.evaluate("[document.querySelectorAll('[data-mv]').length,document.querySelectorAll('[data-stage]').length,document.querySelectorAll('[data-film]').length,!!document.querySelector('.mulock')]")
+    r.bad_if(f != [2, 2, 4, True], f"影片頁的數量不對(MV、舞台、短動畫、還沒解鎖的提示){f}")
+    # 〈Chase〉有整首舞台影片:衣櫃有《赤夜追光》才放影片,第一次打開就要認得出來
+    look = await pg.evaluate("new Promise(ok=>{ const F=StageFilm.lookOf, t={id:'tmvdsymiw0'}, v=F(t,()=>ok(F(t))); if(v!=null) ok(v) })")
+    await pg.evaluate("c=>{ ITEMS[c]=ITEMS[c]||{code:c,name:'赤夜追光'}; closePhone(); openPhone(); document.querySelector('#phone [data-app=music]').click(); document.querySelector('[data-tab=film]')?.click() }", look)
+    await pg.wait_for_timeout(700)
+    r.bad_if(not look or await pg.evaluate("MUSICBOX.stage['tmvdsymiw0']") != look, f"〈Chase〉的舞台影片沒有認出來({look})")
+    await pg.evaluate("closePhone()")
+    await pg.wait_for_timeout(300)
+    r.bad_if(await pg.evaluate("musicBoxOn()"), "收起手機以後音樂還在播")
+    await pg.evaluate("S.bgmSel.practice='song:gone'; bgmPick('practice')")
+    r.bad_if(not await pg.evaluate("bgmPick('practice')==null||!/gone/.test(String(bgmPick('practice')))"), "選的歌已經不在了,應該用回原本的背景音樂")
+
+
+async def g_cover(r):
+    """五人回歸封面:排、存、五種站位的版面、出道前 10 天自動公開(STARLOG、粉絲站)、音樂裡看得到(2026-12-31)"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    await pg.evaluate(REAL_SONGS)
+    await pg.evaluate("S.day=DEBUT_DAY-12; S.debuted=false; openFac('planning')")
+    await pg.wait_for_timeout(600)
+    await r.audit("企劃室的封面按鈕", "#songFac")
+    await pg.evaluate("document.querySelector('#cbCover').click()")
+    try:
+        await pg.wait_for_function("COVER.state().ready>0", timeout=15000)
+    except Exception:
+        raise Fail("封面沒有畫出來")
+    await r.audit("封面・背景", ".cvw")
+    for ly in await pg.evaluate("Object.keys(COVER.LY)"):
+        n = await pg.evaluate("+COVER.state().ready")
+        await pg.evaluate("k=>{ document.querySelector('[data-t=ly]').click(); document.querySelector(`[data-ly=${k}]`).click() }", ly)
+        try:
+            await pg.wait_for_function("n=>COVER.state().ready!=n||COVER.state().R.ly==='line'", arg=n, timeout=8000)
+        except Exception:
+            r.problems.append(f"換成站位 {ly} 以後封面沒有重畫")
+        await pg.wait_for_timeout(300)
+        await r.audit(f"封面・站位 {ly}", ".cvw")
+    for t in ["mem", "tx"]:
+        await pg.evaluate("k=>document.querySelector(`[data-t=${k}]`).click()", t)
+        await pg.wait_for_timeout(300)
+        await r.audit(f"封面・分頁 {t}", ".cvw")
+    await pg.evaluate("document.querySelector('[data-t=mem]').click(); document.querySelector('[data-m=hr]').click(); document.querySelector('[data-e=laugh]').click()")
+    await pg.wait_for_timeout(500)
+    await pg.evaluate("document.querySelector('.cvok').click()")
+    await pg.wait_for_timeout(900)
+    c = await pg.evaluate("[!!S.cover?.[1],S.cover?.[1]?.m?.hr?.e,coverHas(1),!!document.querySelector('.cvw')]")
+    r.bad_if(c[0] is not True or c[1] != "laugh" or c[2] is not True or c[3], f"封面存檔不對 {c}")
+    await pg.evaluate("document.querySelector('#sfClose').click(); S.day=DEBUT_DAY-10; timelineOnDayStart(); timelineOnDayStart()")
+    p = await pg.evaluate("[S.phone.feed.filter(x=>x.cov).length,!!S.cover[1].pub,fanPosts().length>0]")
+    r.bad_if(p != [1, True, True], f"出道前 10 天,封面應該公開一次、只有一則 STARLOG、粉絲站有反應 {p}")
+    await pg.evaluate("openPhone(); document.querySelector('#phone [data-app=star]').click()")
+    await pg.wait_for_timeout(700)
+    await r.audit("STARLOG 的封面", "#phone")
+    r.bad_if(not await pg.evaluate("coverURL(1).length>5"), "存好的封面讀不回來")
+
+
+async def g_ending(r):
+    """結尾鏡頭:每個人每種表情的圖都有、轉播最後真的換表情、瘋傳附截圖、她只隔幾場才發文、舊存檔不出錯(2026-12-31)"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    bad = await pg.evaluate("""async()=>{ const o=[]; for(const m of M) for(const k in ENDING.EX) for(const [e] of endingScript(m.id,k).f){ const im=new Image(); im.src=spr(m.id,null,e); try{ await im.decode() }catch(x){ o.push(m.id+k+e) } } return o }""")
+    r.bad_if(bad, f"結尾表情的圖讀不到 {bad}")
+    await pg.evaluate(REAL_SONGS)
+    await pg.evaluate("window._ed=0; openStagePlay(SONGS_API.R.tracks[0],{looks:{},fan:'he',bc:{show:{n:'SHOW',day:'TUE'},group:'AURORA',title:'Chase',album:'',tag:'',end:'hy',endx:'breath',mode:'hl',segs:[[0,1.2]],onDone:()=>{_ed=1}}})")
+    try:
+        await pg.wait_for_selector("#bcEnd.on", timeout=30000)
+    except Exception:
+        raise Fail("轉播最後沒有出現結尾鏡頭")
+    await pg.wait_for_timeout(300)
+    a = await pg.evaluate("[document.querySelectorAll('#bcEnd .who img').length,document.querySelector('#bcEnd .who img.on')?.src]")
+    await r.audit("結尾鏡頭", "#spv")
+    await pg.wait_for_timeout(2300)
+    b = await pg.evaluate("document.querySelector('#bcEnd .who img.on')?.src")
+    r.bad_if(a[0] != 2 or not b or a[1] == b, f"結尾的表情沒有換 {a} {b}")
+    try:
+        await pg.wait_for_function("_ed===1", timeout=8000)
+    except Exception:
+        raise Fail("結尾鏡頭播完沒有接下去")
+    x = await pg.evaluate("""()=>{ S.stats=S.stats||{fans:30}; const n0=(S.phone?.feed||[]).length, go=(d,v)=>{ S.day=d; endingLog({end:'hy',endx:'tear',endViral:v,looks:{hy:''},rest:{}},d) }, d0=S.day;
+        go(d0,true); go(d0,true); go(d0+1,true); const n1=S.phone.feed.length-n0; for(let i=2;i<6;i++) go(d0+i,false); go(d0+6,true); const n2=S.phone.feed.length-n0;
+        endingLog({end:'hy',endx:'x',looks:{},rest:{hy:1}},d0+7); endingLog({end:'hy',looks:{},rest:{}},null);
+        return {n1,n2,log:S.endLog.length,snap:fanPosts().filter(p=>p.snap).length,ex:endingScript('hy','沒有這種').f.length} }""")
+    r.bad_if(x != {"n1": 1, "n2": 2, "log": 7, "snap": 3, "ex": 1}, f"結尾鏡頭的紀錄、貼文或粉絲站不對 {x}")
+    await pg.evaluate("openPhone(); document.querySelector('#phone [data-app=fan]').click()")
+    await pg.wait_for_timeout(500)
+    await pg.evaluate("document.querySelector('.fsnap')?.scrollIntoView({block:'center'})")
+    await pg.wait_for_timeout(300)
+    await r.audit("粉絲站的結尾截圖", "#phone")
+    await pg.evaluate("document.querySelector('#phone [data-go]').click(); document.querySelector('#phone [data-app=star]').click()")
+    await pg.wait_for_timeout(500)
+    await r.audit("STARLOG 的結尾截圖", "#phone")
+
+
 GROUPS = [
     ("停頓", g_smooth),
     ("開機", g_boot),
@@ -3455,6 +3592,9 @@ GROUPS = [
     ("好感計算", g_gain),
     ("說出口", g_confess),
     ("戀人短動畫", g_loverfilm),
+    ("音樂重看", g_musicbox),
+    ("五人封面", g_cover),
+    ("結尾鏡頭", g_ending),
     ("累不累", g_tired),
     ("一週支線・夏恩藝瑟", g_week1),
     ("一週支線・河嵐日和泰梨", g_week2),

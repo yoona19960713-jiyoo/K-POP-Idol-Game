@@ -32,8 +32,8 @@ window.phoneSnip=(key,sn)=>{ const p=ph(); if(p.pend[key]) return false; S.seen[
 /* 其他模組發的貼文(例如演唱會後):o={id,lines,sc?,img?(完整路徑),big?,code?} */
 window.phonePost=o=>{ const p=ph(), r=Math.random, pop=Math.max(5,(S.m[o.id]?.trust||10)), k=o.big?6:1;
   p.feed.unshift({code:o.code||("post-"+S.day+"-"+o.id),id:o.id,sc:o.sc||"",lines:o.lines||[],likes:Math.round((800+r()*2200)*(1+pop/40)*k),cm:Math.round((40+r()*260)*(1+pop/60)*k),...stamp(),seen:false,choice:null,
-    ...(o.img?{photo:null,img:o.img}:{}),...(o.snap?{photo:null,snap:o.snap}:{})});
-  p.feed=p.feed.slice(0,40); if(!o.img&&!o.snap) fillPhotos(); recount(); save?.(true) };
+    ...(o.img?{photo:null,img:o.img}:{}),...(o.snap?{photo:null,snap:o.snap}:{}),...(o.cov?{photo:null,cov:o.cov}:{})});
+  p.feed=p.feed.slice(0,40); if(!o.img&&!o.snap&&!o.cov) fillPhotos(); recount(); save?.(true) };
 /* 1.1 第 3 輪:代表幫她拍的照片(拍 STARLOG 活動)。存的是「地點的背景+她那天穿的造型+表情」,顯示時才疊起來,不佔存檔空間 */
 const snapHTML=(sn,big)=>`<span class="snapimg${big?" big":""}" style="background-image:url(${sn.bg});--bx:${sn.x??50}%"><img src="${spr(sn.id,sn.of||null,sn.e||"smile")}" alt="" style="--sx:${sn.sx??50}%"><i class="snapd">${esc(sn.d||"")}</i></span>`;
 window.phoneIncoming=r=>{
@@ -67,7 +67,7 @@ function shell(){
   $("#pClose").onclick=close; el.onclick=e=>{if(e.target===el) close()};
 }
 function open(){ shell(); APP="home"; CHAT=null; $("#phone").classList.add("on"); setPause("phone",true); render() }
-function close(){ $("#phone").classList.remove("on"); setPause("phone",false); save() }
+function close(){ window.musicBoxStop?.(); $("#phone").classList.remove("on"); setPause("phone",false); save() }
 function status(){ $("#pTime").textContent=hm(); const b=Math.max(8,Math.round(100-(S.min-360)/1440*88)); const e=$("#pBat"); e.style.width=b+"%"; e.classList.toggle("low",b<25) }   // 電量跟著一天的時間慢慢下降
 function pfx(t,c){ if(window.realMode?.()&&/[+\-−]\s*\d/.test(t)) return; const e=document.createElement("span"); e.style.setProperty("--c",c||"#E85C8A"); e.textContent=t; $("#pFx").appendChild(e); setTimeout(()=>e.remove(),2400)}
 /* 桌布:合照是橫的,直接鋪滿只會剩中間一人,所以用「完整合照 + 同一張模糊放大當底」;場景類照樣鋪滿 */
@@ -83,13 +83,14 @@ function appIn(B,ic){ if(!ic||APP==="home"||APP==="album"||!B.animate) return; c
   B.animate(calm?[{opacity:0},{opacity:1}]:[{opacity:0,transform:"scale(.94)"},{opacity:1,transform:"none"}],{duration:200,easing:"cubic-bezier(.23,1,.32,1)"}) }
 function render(){ status(); const B=$("#pBody"); B.className="pbody app-"+APP;
   B.innerHTML=APP==="home"?home():APP==="news"?newsApp():APP==="fan"?fanApp():APP==="chats"?chats():APP==="chat"?chat():APP==="sched"?sched():APP==="star"?star():APP==="set"?settings():APP==="chart"&&window.chartAppHTML?chartAppHTML():APP==="album"&&window.cgAlbumHTML?cgAlbumHTML():"";
-  bind(B); if(APP==="album"&&window.cgAlbumBind) cgAlbumBind(B,render); if(APP==="chart"&&window.chartAppBind) chartAppBind(B,render); if(APP==="chat"){const L=$("#pLog"); if(L) L.scrollTop=L.scrollHeight} }
+  bind(B); if(APP==="music"&&window.musicBind){ musicBind(B,()=>{APP="home";render()}); return } if(APP==="album"&&window.cgAlbumBind) cgAlbumBind(B,render); if(APP==="chart"&&window.chartAppBind) chartAppBind(B,render); if(APP==="chat"){const L=$("#pLog"); if(L) L.scrollTop=L.scrollHeight} }
 
 /* ---------- 主畫面 ---------- */
 function icon(k,n,svg,badge,grad){return `<button class="papp" data-app="${k}"><span class="pico" style="background:${grad}">${svg}${badge?`<i class="pbadge">${badge>99?"99+":badge}</i>`:""}</span><small>${n}</small></button>`}
 function home(){ const p=ph(), d=dateOf(S.day), WDN=["日","一","二","三","四","五","六"];
   const msgN=Object.keys(p.threads).filter(k=>k!=="group").reduce((a,k)=>a+unreadOf(k),0), grpN=unreadOf("group"), feedN=p.feed.filter(f=>!f.seen).length;
   return `${wallHTML(curWall())}
+    <button class="pgear" data-app="set" aria-label="設定"><svg viewBox="0 0 24 24"><path d="M18.98 9.87 L21.30 10.61 L21.30 13.39 L18.98 14.13 L18.45 15.43 L19.56 17.59 L17.59 19.56 L15.43 18.45 L14.13 18.98 L13.39 21.30 L10.61 21.30 L9.87 18.98 L8.57 18.45 L6.41 19.56 L4.44 17.59 L5.55 15.43 L5.02 14.13 L2.70 13.39 L2.70 10.61 L5.02 9.87 L5.55 8.57 L4.44 6.41 L6.41 4.44 L8.57 5.55 L9.87 5.02 L10.61 2.70 L13.39 2.70 L14.13 5.02 L15.43 5.55 L17.59 4.44 L19.56 6.41 L18.45 8.57Z"/><circle cx="12" cy="12" r="3.1"/></svg></button>
     <div class="pclock"><b>${hm()}</b><span>${d.getMonth()+1}月${d.getDate()}日 星期${WDN[d.getDay()]}・${SLOTS[S.slot].n}</span></div>
     <div class="pgrid">
       ${icon("chats","訊息",'<svg viewBox="0 0 24 24"><path d="M5.2 4.8h13.6a2.2 2.2 0 0 1 2.2 2.2v7.4a2.2 2.2 0 0 1-2.2 2.2h-7.6l-4.6 3.6v-3.6H5.2A2.2 2.2 0 0 1 3 14.4V7a2.2 2.2 0 0 1 2.2-2.2z"/><circle class="f" cx="8.2" cy="10.7" r="1.05"/><circle class="f" cx="12" cy="10.7" r="1.05"/><circle class="f" cx="15.8" cy="10.7" r="1.05"/></svg>',msgN,"linear-gradient(160deg,#FFB3CA 0%,#F0628F 52%,#C2306A 100%)")}
@@ -97,9 +98,9 @@ function home(){ const p=ph(), d=dateOf(S.day), WDN=["日","一","二","三","�
       ${icon("sched","行程",`<svg viewBox="0 0 24 24"><rect x="3.6" y="5" width="16.8" height="15.4" rx="2.4"/><path d="M3.6 9.6h16.8M8.4 3.2v3.6M15.6 3.2v3.6"/><path class="f" d="M12 11.6l.85 2.15 2.15.85-2.15.85L12 17.6l-.85-2.15-2.15-.85 2.15-.85z"/></svg>`,0,"linear-gradient(160deg,#FFE4A8 0%,#F4AE4C 52%,#C9721E 100%)")}
       ${icon("star","STARLOG",'<svg viewBox="0 0 24 24"><path class="f" d="M12 2.6C12.8 9 15 11.2 21.4 12 15 12.8 12.8 15 12 21.4 11.2 15 9 12.8 2.6 12 9 11.2 11.2 9 12 2.6Z"/><path class="f" d="M19 2.8l.5 1.4 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5z"/></svg>',feedN,"linear-gradient(160deg,#ABF1E7 0%,#3FB7AE 52%,#1D767A 100%)")}
       ${icon("album","相簿",'<svg viewBox="0 0 24 24"><rect x="3.4" y="4.8" width="17.2" height="14.4" rx="2.4"/><path d="M3.8 16.6l4.8-4.4 3.6 3.1 3-2.5 5 4.2"/><path class="f" d="M15.6 7.4c-1.5-.9-2.1-1.6-2.1-2.3 0-.6.5-1 1-1 .5 0 .8.3 1.1.7.3-.4.6-.7 1.1-.7.5 0 1 .4 1 1 0 .7-.6 1.4-2.1 2.3z" transform="translate(-6.2 3.4)"/></svg>',window.cgNewCount?cgNewCount():0,"linear-gradient(160deg,#FFC6D4 0%,#E8566E 52%,#A3122B 100%)")}
+      ${icon("music","音樂",'<svg viewBox="0 0 24 24"><path d="M9.2 17.4V6.2l9.6-2v11"/><path d="M9.2 9.6l9.6-2"/><ellipse class="f" cx="6.9" cy="17.6" rx="2.6" ry="2.1"/><ellipse class="f" cx="16.5" cy="15.4" rx="2.6" ry="2.1"/></svg>',0,"linear-gradient(160deg,#BFD2FF 0%,#5B7BE0 52%,#2F438F 100%)")}
       ${icon("news","新聞",'<svg viewBox="0 0 24 24"><rect x="3.4" y="4.6" width="17.2" height="14.8" rx="2.2"/><path d="M6.6 8.6h6.2M6.6 12h10.8M6.6 15.2h10.8"/><rect class="f" x="14.4" y="7.6" width="3" height="2.4" rx=".5"/></svg>',0,"linear-gradient(160deg,#E3E7EE 0%,#8C97A8 52%,#4C5566 100%)")}
       ${icon("fan","粉絲站",'<svg viewBox="0 0 24 24"><path d="M12 20.2c-5.6-3.6-8.6-6.8-8.6-10.2a4.4 4.4 0 0 1 8.6-1.4 4.4 4.4 0 0 1 8.6 1.4c0 3.4-3 6.6-8.6 10.2z"/><path class="f" d="M12 9.6l.7 1.6 1.7.2-1.3 1.1.4 1.7-1.5-.9-1.5.9.4-1.7-1.3-1.1 1.7-.2z"/></svg>',window.fancBadge?.()||0,"linear-gradient(160deg,#FFD0DE 0%,#F0789E 52%,#B83A68 100%)")}
-      ${icon("set","設定",'<svg viewBox="0 0 24 24"><path d="M18.98 9.87 L21.30 10.61 L21.30 13.39 L18.98 14.13 L18.45 15.43 L19.56 17.59 L17.59 19.56 L15.43 18.45 L14.13 18.98 L13.39 21.30 L10.61 21.30 L9.87 18.98 L8.57 18.45 L6.41 19.56 L4.44 17.59 L5.55 15.43 L5.02 14.13 L2.70 13.39 L2.70 10.61 L5.02 9.87 L5.55 8.57 L4.44 6.41 L6.41 4.44 L8.57 5.55 L9.87 5.02 L10.61 2.70 L13.39 2.70 L14.13 5.02 L15.43 5.55 L17.59 4.44 L19.56 6.41 L18.45 8.57Z"/><circle cx="12" cy="12" r="3.1"/></svg>',0,"linear-gradient(160deg,#E6E9F0 0%,#A3AAB8 52%,#666D7E 100%)")}
     </div>
     ${window.cbTeaseDockHTML?.()||window.chartDockHTML?.()||window.teaseDockHTML?.()||(S.day<3?`<div class="pdock"><span>看手機不花行動，時間會暫停</span></div>`:"")}`}   // 出道後這一條變成今天的音源榜名次,點了進「榜單」(chart.js)
 
@@ -187,7 +188,7 @@ function fillPhotos(){ const p=ph(); if(!SLP().length) return false; let ch=fals
   for(let i=p.feed.length-1;i>=0;i--){ const f=p.feed[i]; if(f.photo!==undefined&&(f.photo===null||SLP().some(x=>x.key===f.photo))) continue;
     f.photo=pickPhoto(f,[p.feed[i+1]?.photo,p.feed[i+2]?.photo].filter(Boolean)); ch=true }
   return ch }
-function viewPhoto(i){ const f=ph().feed[i]; if(!f?.photo&&!f?.img&&!f?.snap) return; const m=byId(f.id)||M[0], src=f.snap?f.snap.bg:(f.img||slSrc(f.photo));
+function viewPhoto(i){ const f=ph().feed[i]; if(!f?.photo&&!f?.img&&!f?.snap&&!f?.cov) return; const m=byId(f.id)||M[0], src=f.cov?window.coverURL?.(f.cov)||"":f.snap?f.snap.bg:(f.img||slSrc(f.photo));
   document.getElementById("slView")?.remove();
   const el=document.createElement("div"); el.id="slView"; el.className="slview"; el.style.setProperty("--c",m.c);
   el.innerHTML=`<div class="slbg" style="background-image:url(${src})"></div>
@@ -212,9 +213,9 @@ function star(){ const p=ph(); p.feed.forEach(f=>f.seen=true); if(fillPhotos()) 
   return head(era,"home","").replace('class="phead"','class="phead slhead"')+`<div class="pscroll feed">${p.feed.length?p.feed.map((f,i)=>{const m=byId(f.id)||M[0];
     const ln=(f.lines||[]).filter(l=>l[1]&&l[0]!=="@"), own=l=>l[0]===f.id||!byId(l[0]);   // 她自己的話放照片上面,別人的留言放按讚那一排下面
     const says=l=>`<p class="pfan"><b style="--c:${byId(l[0]).c}">${byId(l[0]).n}</b> ${esc(l[1])}</p>`;
-    return `<article class="ppost"><header>${face(m.id,"sm")}<b>${m.n}</b><small>@perfect_${m.f}</small><time>${whenTxt(f)}</time></header>
+    return `<article class="ppost"><header>${face(m.id,"sm")}<b>${m.n}</b><small>@perfect_${m.f}</small><time>${f.day===S.day||f.day==null?whenTxt(f):whenTxt(f).replace(/ [\d:]+$/,"")}</time></header>
       ${f.sc?`<p class="psc">${esc(f.sc)}</p>`:""}${ln.filter(own).map(l=>`<p>${esc(l[1])}</p>`).join("")}
-      ${f.snap?`<button class="pphoto snap" data-photo="${i}" aria-label="放大照片">${snapHTML(f.snap)}</button>`:f.img||f.photo?`<button class="pphoto" data-photo="${i}" aria-label="放大照片"><img src="${f.img||slSrc(f.photo)}" alt="" loading="lazy"></button>`:""}
+      ${f.snap?`<button class="pphoto snap" data-photo="${i}" aria-label="放大照片">${snapHTML(f.snap)}</button>`:f.cov?`<button class="pphoto cov" data-photo="${i}" aria-label="放大封面"><img data-cov="${f.cov}" ${window.coverURL?.(f.cov)?`src="${coverURL(f.cov)}"`:""} alt=""></button>`:f.img||f.photo?`<button class="pphoto" data-photo="${i}" aria-label="放大照片"><img src="${f.img||slSrc(f.photo)}" alt="" loading="lazy"></button>`:""}
       <footer><button class="plike${f.liked?" on":""}" data-like="${i}" aria-pressed="${!!f.liked}" aria-label="按讚">${SVG_LIKE}<span>${f.likes.toLocaleString()}</span></button><span class="pcm">${SVG_CM}${f.cm.toLocaleString()}</span></footer>
       ${ln.filter(l=>!own(l)).map(says).join("")}${cmtsOf(f).map(l=>l[0]==="me"?`<p class="pmy"><b>你:</b>${esc(l[1])}</p>`:byId(l[0])?says(l):`<p class="pfan psc">${esc(l[1])}</p>`).join("")}
       ${f.choice?(()=>{const sn=snipBy(f.code),n=sn?.nodes?.[f.choice]; return n?.C?.length?`<div class="popts in">${n.C.map((c,j)=>`<button data-cmt="${i}:${j}">${esc(stripQ(c.t))}</button>`).join("")}</div>`:""})():""}</article>`}).join("")
@@ -225,7 +226,7 @@ const ymd=d=>{ const t=dateOf(d); return `${t.getFullYear()}.${t.getMonth()+1}.$
 function newsApp(){ const L=(window.pubList?.()||[]).map(x=>({x,n:window.newsOf?.(x)})).filter(o=>o.n);
   return head("新聞")+`<div class="pscroll pnews">${L.length?L.map(({x,n})=>`<article class="pnewsi"><small>${ymd(x.day)}</small><h5>${esc(n.head)}</h5>${n.body?`<p>${esc(n.body)}。</p>`:""}</article>`).join(""):`<p class="pempty">出道之後,媒體就會開始寫她們的消息。</p>`}</div>` }
 function fanApp(){ const L=window.fanPosts?.()||[];
-  return head("粉絲站")+(window.fancBar?.()||"")+`<div class="pscroll pfans">${L.length?L.slice(0,60).map(p=>`<article class="pfanp${p.recap?" recap":""}"><header><b>${esc(p.user)}</b><small>${ymd(p.day)}</small></header><p>${esc(p.text)}</p><footer>♡ ${p.likes.toLocaleString()}</footer></article>`).join(""):`<p class="pempty">還沒有粉絲。出道之後,這裡會熱鬧起來。</p>`}</div>` }
+  return head("粉絲站")+(window.fancBar?.()||"")+`<div class="pscroll pfans">${L.length?L.slice(0,60).map(p=>`<article class="pfanp${p.recap?" recap":""}"><header><b>${esc(p.user)}</b><small>${ymd(p.day)}</small></header><p>${esc(p.text)}</p>${p.snap?`<div class="pphoto fsnap">${snapHTML(p.snap)}</div>`:""}<footer>♡ ${p.likes.toLocaleString()}</footer></article>`).join(""):`<p class="pempty">還沒有粉絲。出道之後,這裡會熱鬧起來。</p>`}</div>` }
 
 /* ---------- 設定 ---------- */
 function settings(){ const p=ph();
@@ -233,7 +234,7 @@ function settings(){ const p=ph();
     <h4>關於</h4><div class="pnote"><b>完美女團 ・ 公司配發手機</b><p>她們的訊息、群組聊天和社群貼文都會出現在這裡。</p></div></div>`}
 
 function bind(B){
-  B.querySelectorAll("[data-app]").forEach(b=>b.onclick=()=>{ const a=b.dataset.app; if(a==="tease"){ close(); window.teaseOpen?.(); return } if(a==="cbtease"){ close(); window.cbTeaseOpen?.(); return } if(a==="solo"){ close(); window.soloOpen?.(); return } if(a==="group"){APP="chat";CHAT="group"} else APP=a; if(a==="album") window.cgAlbumOpen?.(); appIn($("#pBody"),b); render() });
+  B.querySelectorAll("[data-app]").forEach(b=>b.onclick=()=>{ const a=b.dataset.app; if(a==="tease"){ close(); window.teaseOpen?.(); return } if(a==="cbtease"){ close(); window.cbTeaseOpen?.(); return } if(a==="solo"){ close(); window.soloOpen?.(); return } if(a==="group"){APP="chat";CHAT="group"} else APP=a; if(a==="album") window.cgAlbumOpen?.(); if(a==="music") window.musicBoxOpen?.(); appIn($("#pBody"),b); render() });
   B.querySelectorAll("[data-promo-go]").forEach(b=>b.onclick=()=>{ const k=b.dataset.promoGo; if(k==="tv"){ close(); (window.openTvRoom||window.openStageRoom)?.() } else if(k==="live") window.promoWatchLive?.(); else if(k.startsWith("van:")) window.promoVan?.(k.slice(4)); else window.promoGo?.(k) });   // 1.2 第 2 包:跟去
   B.querySelectorAll("[data-goal-open]").forEach(b=>b.onclick=()=>{ close(); window.goalsOpen?.() });   // 年度目標(goals.js)
   B.querySelectorAll("[data-fanc]").forEach(b=>b.onclick=()=>{ close(); window.fancOpen?.(b.dataset.fanc) });   // 粉絲文化(fanclub.js)

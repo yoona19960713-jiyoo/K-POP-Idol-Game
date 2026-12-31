@@ -72,8 +72,6 @@ function hlSegs(L){ const tot=L.total, ch=L.secs.filter(x=>x.chorus);
   const a=ch[0], z=ch.find(x=>/最後/.test(x.n))||ch.at(-1); if(a===z) return [[Math.max(0,a.t0-1.2),tot]];
   const s1=[Math.max(0,a.t0-1.2),a.t1], s2=[Math.max(s1[1],z.t0-1),tot]; return s2[0]-s1[1]<3?[[s1[0],tot]]:[s1,s2] }
 window.stageHighlight=T=>{ try{ const L=(window.choreoStage?.(T)||{}).L||window.songTimeline(T), segs=hlSegs(L); return {segs,dur:segs.reduce((a,s)=>a+s[1]-s[0],0),total:L.total} }catch(e){ return null } };
-/* Ending 鏡頭的表情(每個人自己的招牌表情) */
-const END_EX={ys:"smile",tr:"shy",hy:"laugh",he:"wink",hr:"laugh"};
 function closeSP(){ if(!CUR) return; const c=CUR; CUR=null; cancelAnimationFrame(c.raf); c.au?.pause(); c.film?.end(); c.off?.(); clearTimeout(c.bcT); c.el.querySelectorAll("canvas").forEach(x=>{ x.width=x.height=0 }); c.el.remove(); setPause("spv",false);
   if(c.bcCb){ const f=c.bcCb; c.bcCb=null; try{ f(c.skipAll?"all":"") }catch(e){ window.logErr?.("打歌轉播",e) } } }   // 1.2 第 1 包:打歌轉播看完(或按看結果、返回鍵)→ 一位發表
 window.closeStagePlay=closeSP;
@@ -121,8 +119,9 @@ window.openStagePlay=async(T,opts={})=>{ if(!T) return; closeSP(); const A=API()
   await Promise.all(IDS.map(async id=>{ const m=memOf(id); try{ FIG[id]=await paint(await loadImg(await spriteURL(id,LK.out[id]?.code,ex)),chMax,m.c) }
     catch(e){ window.logErr?.("舞台預覽立繪",e); try{ FIG[id]=await paint(await loadImg(spr(id,null,"smile")),chMax,m.c) }catch(_){} } }));
   if(CUR!==me) return;
-  let endURL=""; if(BC&&IDS.includes(BC.end)){ const ee=END_EX[BC.end]||"smile"; endURL=spr(BC.end,null,ee);   // 先用平常的立繪,打歌服的做好就換上
-    (async()=>{ try{ const u=await spriteURL(BC.end,LK.out[BC.end]?.code,ee); if(u){ const im=new Image(); im.decoding="async"; im.src=u; await im.decode?.().catch(()=>{}); endURL=u } }catch(e){ window.logErr?.("Ending 鏡頭立繪",e) } })() }
+  /* Ending 鏡頭:最後三秒的表情照待機室選的一張一張換(ending.js);先用平常的立繪,打歌服的都做好才一起換上,衣服不會中途變 */
+  const END=window.endingScript?.(BC?.end,BC?.endx)||{f:[["smile",0]],ms:3800,cls:""}; let endURLs=null; if(BC&&IDS.includes(BC.end)){ endURLs=END.f.map(([e])=>spr(BC.end,null,e));
+    (async()=>{ try{ const us=[]; for(const [e] of END.f){ const u=await spriteURL(BC.end,LK.out[BC.end]?.code,e), im=new Image(); im.decoding="async"; im.src=u; await im.decode?.().catch(()=>{}); us.push(u) } endURLs=us }catch(e){ window.logErr?.("Ending 鏡頭立繪",e) } })() }
   const floor=q("#spFloor");
   for(const id of IDS){ const m=memOf(id), F=FIG[id]; if(!F) continue; const d=document.createElement("div"); d.className="sp2-fig"; d.dataset.m=id; d.style.setProperty("--c",m.c);
     d.innerHTML=`<i class="sp2-sh"></i><i class="sp2-glow"></i><div class="sp2-card"></div>`; F.f.className="f"; F.b.className="b"; F.g.className="g"; d.lastChild.append(F.g,F.f,F.b); floor.appendChild(d); F.el=d; F.card=d.lastChild; F.cm=(m.cm||165)/168 }
@@ -166,12 +165,14 @@ window.openStagePlay=async(T,opts={})=>{ if(!T) return; closeSP(); const A=API()
     KPT.style.bottom=titleOn?`${58+q("#bcT").offsetHeight+6}px`:""; KPT.classList.add("on") };   // 歌名還在就排在它上面,不要蓋住
   const endShot=()=>{ const E=q("#bcEnd"); if(!E||me.bcEnd) return; me.bcEnd=1; setPlay(false); const id=BC.end, nm=E.dataset.nm||"";
     if(BC.noEnd){ DIP.classList.add("on"); me.bcT=setTimeout(closeSP,450); return }   // 1.2 第 3 包:加演的收錄曲沒有 Ending 鏡頭,黑場後接主打
-    if(!IDS.includes(id)||!endURL){ me.bcT=setTimeout(closeSP,900); return }
+    if(!IDS.includes(id)||!endURLs){ me.bcT=setTimeout(closeSP,900); return }
     const sp=[[18,22,10,.9],[26,64,6,.7],[71,18,12,.95],[80,52,7,.8],[63,74,5,.6],[34,40,4,.6],[88,30,5,.7],[12,80,6,.5]].map(([x,y,z,o],i)=>`<i class="sp" style="left:${x}%;top:${y}%;width:${z}px;height:${z}px;--o:${o};animation-delay:${(i*.17).toFixed(2)}s"></i>`).join("");
-    E.innerHTML=`<div class="bg"></div><div class="halo" style="--c:${memOf(id).c}"></div><img src="${endURL}" alt=""><div class="flare"></div>${sp}<i class="lb t"></i><i class="lb b"></i>
+    const us=endURLs; if(END.cls) E.classList.add(END.cls);
+    E.innerHTML=`<div class="bg"></div><div class="halo" style="--c:${memOf(id).c}"></div><div class="who">${us.map((u,i)=>`<img src="${u}" alt=""${i?"":' class="on"'}>`).join("")}</div><div class="flare"></div>${sp}<i class="lb t"></i><i class="lb b"></i>
       <div class="tag"><small>ENDING</small><i></i><b>${esc(nm)}</b></div>`;
     el.classList.add("ending"); requestAnimationFrame(()=>E.classList.add("on")); window.feedback?.("m");
-    me.bcT=setTimeout(closeSP,3800) };
+    const im=E.querySelectorAll(".who img"); END.f.forEach(([,ms],i)=>{ if(i) setTimeout(()=>{ if(CUR===me) im.forEach((x,j)=>x.classList.toggle("on",j===i)) },ms) });
+    me.bcT=setTimeout(closeSP,END.ms) };
   q("#spInfo").innerHTML=[lookNames.length?`穿〈${esc(lookNames.join("、"))}〉`:"",CS.has?`熟練度 ${avgProf}`:"還沒編舞:先用預設站位"].filter(Boolean).join("<i>・</i>")+
     (LK.missing.length?`<button class="sp2-mk" id="spMk">打歌服還沒做立繪(${LK.missing.length} 位)▸</button>`:"");
 
