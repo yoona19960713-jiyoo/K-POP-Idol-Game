@@ -39,6 +39,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   存檔安全  新裝置先玩再登入、本機存檔壞掉、上傳後沒收到回覆、兩個分頁、重新開始、同一天的備份、小功能出錯、空間滿、台灣時區(2026-12-26 健檢)
   圖庫      這台沒有的衣服圖先讀公開圖庫,內容跟編號對得上才用;圖庫沒有、壞掉、連不上都照舊讀雲端(2026-12-27)
   免費次數  雲端每天的免費次數用完:說清楚幾點恢復、衣服清單不動、不寫回雲端、不一直重試,恢復後照常;快用完先提醒;換掉的圖直接刪不先讀(2026-12-27)
+  下載新版  安裝檔只放 Releases:App 的「下載新版」開 Releases 的網址,舊版 App 開的舊網址會自動轉過去(2026-12-31)
   清舊圖    備份寫進資料夾、讀回來比對才算數;只刪備份過的,刪之前重新看雲端,現在有人用的、三天內的、不完整的都留著(2026-12-26)
   存檔備份  手動備份 → 回到那一份(回去前先另外備份目前的進度)(2026-11-30)
   停頓      對話、演唱會、過場的圖都先備好再出現(A55 自測的停頓,2026-12-25)
@@ -1394,6 +1395,38 @@ async def g_gallery(r):
     r.bad_if(asked[-1] != 5, "圖庫連不上時沒有改讀雲端")
     await pg.evaluate("localStorage.removeItem('kpopGame.errlog')")
     r.notes.append("圖庫 1 張、改讀雲端 4 張,內容都一樣")
+
+
+async def g_update(r):
+    """網頁版不再放一份安裝檔(網站上限 1 GB)。App 要開 Releases 的網址;1.0.307 以前的 App 會開舊網址,要能轉過去。"""
+    import subprocess, tempfile
+    apk = "https://github.com/yoona19960713-jiyoo/K-POP-Idol-Game/releases/download/build-999/KPOP-Game.apk"
+    ver = {"version": "1.0.999", "build": 999, "notes": "測試", "apk": apk}
+    d = tempfile.mkdtemp(); json.dump(ver, open(os.path.join(d, "version.json"), "w"))
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(WWW), "tools", "apk_page.py"), d], check=True, capture_output=True)
+    page = open(os.path.join(d, "KPOP-Game.apk", "index.html"), encoding="utf-8").read(); got = []
+    async def site(route):
+        u = route.request.url
+        if "version.json" in u: return await route.fulfill(json=ver, headers={"Access-Control-Allow-Origin": "*"})
+        if "KPOP-Game.apk" in u: return await route.fulfill(content_type="text/html", body=page)
+        await route.abort()
+    async def gh(route): got.append(route.request.url); await route.fulfill(content_type="text/plain", body="ok")
+    await r.ctx.route("https://yoona19960713-jiyoo.github.io/**", site)
+    await r.ctx.route("https://github.com/**", gh)
+    await r.ctx.add_init_script("window.Capacitor={isNativePlatform:()=>true,Plugins:{}}")
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("window.PAGES_URL='https://yoona19960713-jiyoo.github.io/K-POP-Idol-Game/'; window.APP_BUILD=307; window.__o=[]; window.open=u=>{ __o.push(u); return {} }; checkUpdate(true)")
+    await pg.wait_for_function("document.querySelector('#updDlg').open", timeout=8000)
+    await pg.evaluate("document.querySelector('#updGo').click()"); await pg.wait_for_function("__o.length", timeout=8000)
+    o = await pg.evaluate("__o"); r.bad_if(o != [apk], f"「下載新版」開的網址不對({o})")
+    q = await r.ctx.new_page()   # 舊版 App 開的網址
+    try: await q.goto("https://yoona19960713-jiyoo.github.io/K-POP-Idol-Game/KPOP-Game.apk?v=999")
+    except Exception: pass
+    for _ in range(50):
+        if got: break
+        await q.wait_for_timeout(100)
+    r.bad_if(not got or got[0] != apk, f"舊的下載網址沒有轉到 Releases({got})"); await q.close()
+    r.notes.append("新網址、舊網址都到同一個安裝檔")
 
 
 async def g_quota(r):
@@ -3429,6 +3462,7 @@ GROUPS = [
     ("清舊圖", g_oldpics),
     ("圖庫", g_gallery),
     ("免費次數", g_quota),
+    ("下載新版", g_update),
     ("舊裝置", g_olddev),
     ("存檔安全", g_safe), ("企劃備份", g_docs),
     ("存檔備份", g_backup),

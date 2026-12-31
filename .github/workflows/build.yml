@@ -71,7 +71,8 @@ jobs:
           PAGES="https://${OWNER}.github.io/${{ github.event.repository.name }}/"
           N=${{ github.run_number }}
           printf 'window.APP_VERSION = "1.0.%s";\nwindow.APP_BUILD = %s;\nwindow.PAGES_URL = "%s";\n' "$N" "$N" "$PAGES" > www/version.js
-          jq -n --arg v "1.0.$N" --argjson b "$N" --arg n "${NOTES:-}" '{version:$v,build:$b,notes:$n}' > www/version.json
+          APK="https://github.com/${{ github.repository }}/releases/download/build-$N/KPOP-Game.apk"   # 安裝檔只放 Releases,遊戲的「下載新版」讀這個網址
+          jq -n --arg v "1.0.$N" --argjson b "$N" --arg n "${NOTES:-}" --arg a "$APK" '{version:$v,build:$b,notes:$n,apk:$a}' > www/version.json
           cat www/version.js www/version.json
 
       - name: 安裝套件
@@ -264,7 +265,9 @@ jobs:
 
       - name: 準備網頁版
         run: |
-          cp KPOP-Game.apk www/KPOP-Game.apk
+          # 網頁版不再放一份安裝檔(網站上限 1 GB,重複放會讓每個素材算兩次)。
+          # 1.0.307 以前的 App 按「下載新版」會開 KPOP-Game.apk 這個舊網址,所以在那裡放一頁,自動轉去下載
+          python3 tools/apk_page.py www
           touch www/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3
@@ -281,4 +284,4 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
         with:
-          timeout: 1800000   # 2.0 第六個大腦:網頁版(含 APK 下載檔)約 300 MB,GitHub 忙的時候同步超過預設的 10 分鐘會被取消;放寬到 30 分鐘
+          timeout: 1800000   # 2.0 第六個大腦:網頁版有幾百 MB,GitHub 忙的時候同步超過預設的 10 分鐘會被取消;放寬到 30 分鐘

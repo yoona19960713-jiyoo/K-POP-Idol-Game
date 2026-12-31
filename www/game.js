@@ -1495,7 +1495,7 @@ function showUpdate(v){$("#updInfo").textContent=`目前 ${window.APP_VERSION},�
 $("#updDlg").addEventListener("close",()=>setPause("upd",false));
 $("#updLater").onclick=()=>{updDismissed=+(updLatest?.build||0);$("#updDlg").close()};
 $("#updGo").onclick=async()=>{save(); await pushSave();
-  if(isNative){const url=window.PAGES_URL+"KPOP-Game.apk?v="+(updLatest?.build||Date.now());const w=window.open(url,"_blank");if(!w) location.href=url;return}
+  if(isNative){const url=/^https:\/\/github\.com\//.test(updLatest?.apk||"")?updLatest.apk:window.PAGES_URL+"KPOP-Game.apk/";const w=window.open(url,"_blank");if(!w) location.href=url;return}
   $("#updGo").disabled=true;$("#updGo").textContent="更新中…";try{const files=["index.html","manifest.webmanifest",...[...document.scripts].map(s=>s.getAttribute("src")).filter(Boolean)];   // 頁面上所有的程式檔,新增檔案也不會漏
     await Promise.all(files.map(u=>fetch(u,{cache:"reload"}).catch(()=>{})))}catch(e){window.logErr?.("game",e)}location.reload()};
 $("#updCheck").onclick=()=>checkUpdate(true);
