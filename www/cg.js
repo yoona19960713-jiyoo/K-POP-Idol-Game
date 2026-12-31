@@ -71,8 +71,9 @@ window.cgGroupUnlock=(k,fresh=true)=>{ try{ if(!EXTRA[k]) return; S.cgEx=S.cgEx|
 const extraSrc=(k,small)=>`assets/cg/${k}${small?"_s":""}.webp`;
 const DUO_C="#C9A24B";
 /* 每場自己辦的演唱會一張紀念卡(場館照片 + 標題),代號 concert@遊戲日 */
-const memKeys=()=>(S.concerts||[]).filter(c=>!c.first).map(c=>"concert@"+c.day);
-const memOf=k=>{ const day=+String(k).split("@")[1], c=(S.concerts||[]).find(x=>x.day===day); if(!c) return null; const v=window.concertVenue?.(c.venue)||{n:c.venue,art:"assets/bg/ev_stage.webp"};
+const memKeys=()=>(S.concerts||[]).filter(c=>!c.first).map(c=>"concert@"+c.day).concat(Object.entries(S.cover||{}).filter(([,c])=>c.pub!=null).map(([n])=>"cover@"+n));   // 公開過的五人封面也收進來(cover.js)
+const memOf=k=>{ if(k.startsWith("cover@")){ const n=+k.slice(6), u=window.coverURL?.(n)||"assets/bg/photo_evening.webp"; return S.cover?.[n]?{tag:"封面",t:window.SONGS_API?.albums?.().find(a=>a.n===n)?.name||"專輯封面",line:n===1?"出道專輯的封面":`第 ${n-1} 次回歸的封面`,img:u,th:u,c:"#D6336C",lock:"",dl:`完美女團_封面_${n}`}:null }
+  const day=+String(k).split("@")[1], c=(S.concerts||[]).find(x=>x.day===day); if(!c) return null; const v=window.concertVenue?.(c.venue)||{n:c.venue,art:"assets/bg/ev_stage.webp"};
   return {tag:"演唱會",t:`〈${c.title}〉`,line:`${v.n}・${(c.att||0).toLocaleString()} 名觀眾${c.sold?"・全場售罄":""}${c.grade?`・演出評價 ${c.grade}`:""}`,img:v.art,th:v.art.replace(".webp","_s.webp"),c:"#FF2E63",lock:"",dl:`完美女團_演唱會_${c.title}`} };
 const exKeys=()=>[...Object.keys(EXTRA),...memKeys()];
 const exInfo=k=>EXTRA[k]?{...EXTRA[k],img:extraSrc(k),th:extraSrc(k,true),dl:`完美女團_${EXTRA[k].tag}`}:memOf(k);

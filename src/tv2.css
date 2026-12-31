@@ -47,6 +47,9 @@
 .bcx-end.on{opacity:1}
 .bcx-end .bg{position:absolute;inset:-6%;background:url(assets/bg/ev_stage.webp) center 30%/cover no-repeat;filter:blur(3px) saturate(1.15) brightness(.5);transform:scale(1.08)}
 .bcx-end .halo{position:absolute;left:50%;top:44%;width:120%;height:140%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 55%,transparent),color-mix(in srgb,var(--c) 16%,transparent) 55%,transparent 78%)}
+.bcx-end .who{position:absolute;inset:0}.bcx-end .who img{opacity:0}.bcx-end .who img.on{opacity:1}   /* 表情一張一張換:同一個姿勢,只有臉變 */
+.bcx-end.breath.on .who{animation:bcxPant .85s ease-in-out 3 .5s}
+@keyframes bcxPant{45%{transform:translateY(-.9%) scale(1.012)}}
 .bcx-end img{position:absolute;left:50%;height:300%;top:-5%;transform:translate3d(-50%,0,0) scale(.94);transform-origin:50% 18%;filter:drop-shadow(0 0 14px rgba(255,220,210,.3))}
 .bcx-end.on img{animation:bcxIn .9s cubic-bezier(.2,.8,.2,1) both,bcxBreath 2.6s ease-in-out .9s infinite}
 @keyframes bcxIn{from{transform:translate3d(-50%,0,0) scale(.94)}to{transform:translate3d(-50%,0,0) scale(1)}}
