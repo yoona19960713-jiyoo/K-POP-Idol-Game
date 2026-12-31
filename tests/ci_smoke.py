@@ -2793,7 +2793,7 @@ async def g_loverfilm(r):
     """成為戀人的短動畫(2026-12-29):說出口、答應 → 對話一結束就在房間裡播(六段字幕、片名),播完只跳一次戀人的 CG → 相簿可以重看、可以略過;沒有影片的成員照舊只有 CG;清單裡 A、B 要成對而且有圖"""
     d = os.path.join(WWW, "assets")
     L = [k for k in json.load(open(os.path.join(d, "cgv", "list.json"), encoding="utf-8")) if k.startswith("film_")]
-    r.bad_if(any(k[:-1] + ("b" if k[-1] == "a" else "a") not in L for k in L), f"短動畫的 A、B 要成對({L})")
+    r.bad_if(any(k[:-1] + ("b" if k[-1] == "a" else "a") not in L for k in L if k[-2:] in ("_a", "_b")), f"短動畫的 A、B 要成對({L})")
     r.bad_if(any(not os.path.exists(os.path.join(d, "cg", k + ".webp")) for k in L), "短動畫的影片沒有對應的圖")
     # 還沒做好的成員:檢查時借用同一位的「心動」當作 A、B
     async def lend(route):
@@ -2813,6 +2813,9 @@ async def g_loverfilm(r):
           for(let i=0;i<80&&D;i++){ const c=document.querySelector('#vopts .choice'); c?c.click():document.querySelector('#vbox').click(); await this.sleep(25) } return code },
         watch(){ this.log=[]; this.cg=0; const seen=new Set(); this.iv=setInterval(()=>{ for(const s of document.querySelectorAll('.cine .cn-shot')){ if(!s._on||seen.has(s)) continue; seen.add(s); this.log.push([s.querySelector('.cn-cap,.cn-title b')?.textContent||'',s]) }
             for(const x of this.log){ const v=x[1].querySelector?.('video'); if(v&&v.currentTime>.3) x[2]=1 } const c=document.querySelector('#cgView'); if(c&&c!==this.last){ this.last=c; this.cg++ } },60) } } }""")
+    # 2026-12-30(使用者:「在CG時會留有殘影」):每一格都看,換場時不能有兩個鏡頭疊著,影片也不能半透明疊在靜圖上
+    await pg.evaluate("""()=>{ lf.ghost=0; const op=e=>+getComputedStyle(e).opacity; const f=()=>{ const R=document.querySelector('.cine.lf'); if(R){ const c=Math.max(0,...[...R.querySelectorAll('.cn-flash')].map(op));
+        if(c<.98&&[...R.querySelectorAll('.cn-shot,.cn-vid')].some(v=>v.isConnected&&op(v)>.02&&op(v)<.98)) lf.ghost++ } requestAnimationFrame(f) }; f() }""")
     await pg.evaluate("lf.watch()")
     code = await pg.evaluate("lf.talk('ys')")
     r.bad_if(code != "confess-ys", f"沒有演說出口({code})")
@@ -2826,6 +2829,8 @@ async def g_loverfilm(r):
     await pg.wait_for_function("!!document.querySelector('#cgView')", timeout=20000)
     await pg.wait_for_timeout(2600)
     o = await pg.evaluate("({n:lf.log.length,play:lf.log.map(x=>x[2]||0).join(''),cap:lf.log.map(x=>x[0]),cine:!!document.querySelector('.cine'),cg:document.querySelector('#cgView h2')?.textContent,film:!!document.querySelector('#cgView [data-film]'),scene:BGM_SCENE,p:[...pausers].sort().join()})")
+    g = await pg.evaluate("lf.ghost")
+    r.bad_if(g > 3, f"換場時有 {g} 格是兩張圖疊在一起")
     r.bad_if(o["n"] != 7 or o["play"] != "1111110" or o["cap"][6] != "不只是隊長" or o["cine"] or "後台走廊的角落" not in (o["cg"] or "") or o["film"] or o["scene"] != "memory" or o["p"] != "cg,visit", f"短動畫或播完的 CG 不對 {o}")
     await pg.evaluate("document.querySelector('#cgView [data-close]').click()")
     await pg.wait_for_timeout(3200)
