@@ -422,9 +422,9 @@ function renderRec(){
         const mood=!C.secOf[m.id]?["dn","心情大跌"]:d<-.07?["dn","有點失落"]:d>.08?["up","很開心,但怕被說偏心"]:["","心情平穩"];
         const ls=[]; if(kill) ls.push(isT?"拿到主打的 killing part":"拿到這首的 killing part"); if(center) ls.push("副歌站 C 位"); if(fl.length) ls.push(`${fl.slice(0,2).join("、")}很吃力,但進步快`);
         const gs=Object.entries(g).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,v])=>`${{vocal:"唱功",rap:"Rap",expr:"表情管理"}[k]} +${Math.max(1,Math.round(v/6))}`); if(gs.length) ls.push("成長:"+gs.join("、"));
-        return `<div class="sr-mem">${face(m.id)}<div><p><b style="color:color-mix(in srgb,${m.c} 72%,#fff)">${m.n}</b><span class="${mood[0]}">${mood[1]}</span><span class="num">${Math.round(sc[m.id])} 秒・${Math.round(sh[m.id]*100)}%</span></p>
+        return `<div class="sr-mem">${face(m.id)}<div><p><b style="color:color-mix(in srgb,${m.c} 66%,#2E2420)">${m.n}</b><span class="${mood[0]}">${mood[1]}</span><span class="num">${Math.round(sc[m.id])} 秒・${Math.round(sh[m.id]*100)}%</span></p>
           <span class="strk"><i style="width:${Math.min(100,sh[m.id]*250)}%;background:${m.c}"></i><em style="left:${m.exp*250}%"></em></span>${ls.length?`<small>${ls.join("・")}</small>`:""}</div></div>`}).join("")}
-      <p class="sr-tip">白線是她期待的分量。</p>`,
+      <p class="sr-tip">直線是她期待的分量。</p>`,
     note:()=>`<ul class="notes dark">${(warn?C.warns:[["g","目前看起來沒有明顯問題。"]]).map(note).join("")}</ul>`};
   if(!side[RTAB]) RTAB="score";
   headActs(`<button class="cbtn pri" id="rSug">建議分配</button><button class="cbtn" id="rPlay">舞台預覽</button><button class="cbtn" id="rMore" aria-haspopup="menu">更多</button>`);

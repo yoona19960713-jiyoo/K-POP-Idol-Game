@@ -360,6 +360,10 @@ window.stageDoneToday=()=>{ try{ loadLinked(); checkToday(); return TODAY.state=
 window.stageMoodAdd=(id,n)=>{ if(S.m?.[id]){ S.m[id].mood=Math.max(0,Math.min(100,S.m[id].mood+n)); save() } };   // 1.2 第 2 包:安慰之後(promo.js)
 const optB=(group,key,o,on,dis)=>`<button class="topt${on?" on":""}" data-g="${group}" data-k="${key}" ${dis?"disabled":""}>${o.n}${o.s?`<small>${o.s}</small>`:""}</button>`;
 const syncSkill=()=>{ const k=window.gameSkill?.(); if(!k) return; for(const m of M){ const s=k[m.id]; if(!s) continue; for(const f of ["vocal","dance","rap","expr","kor"]) if(m[f]!=null&&s[f]!=null) m[f]=Math.round(s[f]) } };
+/* 有舞台影片的歌(stagefilm.js):說明要穿哪一套才看得到,一個按鈕讓五個人換上(只影響這一場;2026-12-31) */
+function filmTip(T,p){ const c=T?window.StageFilm?.lookOf?.(T,()=>render()):""; if(!c||!M.every(m=>LOOKS.some(l=>l.id===c&&(l.g||l.own===m.id))&&hasSpr(c,m.id))) return "";
+  const nm=`《${esc(lookName(c))}》`, all=M.every(m=>String(p.looks[m.id]||"").split("@")[0]===c), rest=M.some(m=>p.rest[m.id]);
+  return `<div class="tvx-film${all&&!rest?" on":""}"><i aria-hidden="true">▶</i><span>${rest?`有人休息時,用平常的舞台。五個人都上台、都穿${nm},會播這首歌的舞台影片。`:all?`五個人都穿${nm},這場會播這首歌的舞台影片。`:`五個人都穿${nm},會播這首歌的舞台影片;穿別套是平常的舞台。`}</span>${all?"":`<button class="tbtn sm" id="tvFilm" data-c="${esc(c)}">五人換上${nm}</button>`}</div>` }
 function render(){ if(!OPEN) return; syncSkill();
   const done=S.idx>=TOTAL, wk=weekOf(Math.min(S.idx,TOTAL-1)), sh=showOf(Math.min(S.idx,TOTAL-1)), base=(wk-1)*6;
   $("#tvOnair").innerHTML=done?`<b>宣傳期結束</b><span>四週共拿下 ${S.wins} 個一位</span>`:`<i class="lamp"></i><b>${sh.n}</b><span>〈${esc(SONG.name)}〉第 ${(TODAY.state!=="test"&&window.promoWeekOfIdx?.(Math.min(S.idx,TOTAL-1)))||wk} 週・${sh.d}・第 ${played()+1}/${planned()} 場${+S.year===2020||+S.year===2021?"・無觀眾錄影":""}</span>`;
@@ -368,7 +372,7 @@ function render(){ if(!OPEN) return; syncSkill();
     prep=`<div class="cue"><div class="cuehead"><h3>打歌準備單</h3><button class="tbtn" id="tvReuse" ${S.prev?"":"disabled"}>沿用上一場</button></div>
       <h4>造型 <select id="tvGroup" aria-label="全員的打歌服"><option value="">一鍵全員套用團體服…</option>${LOOKS.filter(l=>l.g).map(l=>`<option value="${l.id}">${esc(l.n)}</option>`).join("")}</select></h4>
       ${(()=>{ const T=songT(), rp=T?rotPick(T):null, nm=esc(T?.name||SONG.name);
-        return `<div class="tvx-rot">${rp?`<span>今天輪到</span><b>${esc(ITEMS?.[rp.code]?.name||"")}</b><small>〈${nm}〉第 ${rp.i+1} 套・共 ${rp.N} 套${rp.e.mode==="week"?"・每週換":"・每場換"}</small>`:`<span>〈${nm}〉還沒有排打歌服</span><small>造型室的團體打歌服可以排進來輪流穿</small>`}${T?`<button class="tbtn sm" id="tvRot">〈${nm}〉的打歌服…</button>`:""}</div>` })()}
+        return `<div class="tvx-rot">${rp?`<span>今天輪到</span><b>${esc(ITEMS?.[rp.code]?.name||"")}</b><small>〈${nm}〉第 ${rp.i+1} 套・共 ${rp.N} 套${rp.e.mode==="week"?"・每週換":"・每場換"}</small>`:`<span>〈${nm}〉還沒有排打歌服</span><small>造型室的團體打歌服可以排進來輪流穿</small>`}${T?`<button class="tbtn sm" id="tvRot">〈${nm}〉的打歌服…</button>`:""}</div>`+filmTip(T,p) })()}
       ${M.map(m=>{const st=S.m[m.id], L=LOOKS.find(l=>l.id===p.looks[m.id]), ls=L?lookScore(L,m.id):{s:0,used:0}, tags=[];
         if(st.cond==="sick") tags.push(`<i class="tg w">感冒</i>`); if(st.cond==="hurt") tags.push(`<i class="tg n">腳踝舊傷</i>`); if(st.stamina<40) tags.push(`<i class="tg w">體力低</i>`); if(ls.used>=2) tags.push(`<i class="tg w">這套已穿 ${ls.used} 場</i>`);
         return `<div class="trow${p.rest[m.id]?" rest":""}">${face(m.id)}<div class="tn"><b style="color:${m.c}">${m.n}</b>${tags.join("")}<small>概念契合 <em>${Math.round(ls.s)}</em></small></div>
@@ -400,6 +404,7 @@ function bind(){ const B=$("#tvBody"), p=S.plan;
   B.querySelectorAll("[data-rest]").forEach(e=>e.onchange=()=>{p.rest[e.dataset.rest]=e.checked;save();render()});
   B.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{p[b.dataset.g]=b.dataset.k;save();render()});
   const g=$("#tvGroup"); if(g) g.onchange=e=>{if(e.target.value){M.forEach(m=>{p.looks[m.id]=e.target.value;(p.manual=p.manual||{})[m.id]=true});save();render()}};
+  const fl=$("#tvFilm"); if(fl) fl.onclick=()=>{ M.forEach(m=>{ p.looks[m.id]=fl.dataset.c; (p.manual=p.manual||{})[m.id]=true }); save(); render() };
   const r=$("#tvReuse"); if(r) r.onclick=()=>{S.plan=JSON.parse(JSON.stringify(S.prev));S.plan.manual=Object.fromEntries(M.map(m=>[m.id,true]));ensurePlan();save();render()};
   const ro=$("#tvRot"); if(ro) ro.onclick=()=>rotSheet();
   const go=$("#tvGo"); if(go) go.onclick=()=>confirmSheet();

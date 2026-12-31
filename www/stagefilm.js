@@ -46,5 +46,9 @@ function make(host,clips,{onCover,again}){
     else if(!cur.on&&v.readyState>=2&&!v.seeking&&Math.abs(gap)<.25) show(true) };   // 畫面真的好了、時間也對了才淡入
   return {tick,end:drop,state:()=>({dead,covered,on:!!cur?.on,src:cur?.c.src||"",t0:cur?.c.t0,v:cur?.v||null})} }
 
-window.StageFilm={clipsOf,make};
+/* 這首歌的影片要穿哪一套(待機室的說明用,stage.js):清單還沒讀到先回 null,讀好時叫一次 done;沒有影片是 "" */
+let WANT=null;
+const lookOf=(T,done)=>{ if(WANT) return WANT[T?.id]||""; list().then(L=>{ if(!LIST) return; WANT=Object.fromEntries(Object.entries(L).map(([k,a])=>[k,(Array.isArray(a)?a.find(c=>c&&c.t1>c.t0&&SRC.test(c.src))?.look:"")||""])); done?.() }); return null };
+
+window.StageFilm={clipsOf,make,lookOf};
 })();
