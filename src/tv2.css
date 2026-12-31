@@ -50,10 +50,10 @@
 .bcx-end .who{position:absolute;inset:0}.bcx-end .who img{opacity:0}.bcx-end .who img.on{opacity:1}   /* 表情一張一張換:同一個姿勢,只有臉變 */
 .bcx-end.breath.on .who{animation:bcxPant .85s ease-in-out 3 .5s}
 @keyframes bcxPant{45%{transform:translateY(-.9%) scale(1.012)}}
-.bcx-end img{position:absolute;left:50%;height:300%;top:-5%;transform:translate3d(-50%,0,0) scale(.94);transform-origin:50% 18%;filter:drop-shadow(0 0 14px rgba(255,220,210,.3))}
-.bcx-end.on img{animation:bcxIn .9s cubic-bezier(.2,.8,.2,1) both,bcxBreath 2.6s ease-in-out .9s infinite}
+.bcx-end img{position:absolute;left:50%;height:300%;top:2%;transform:translate3d(-50%,0,0) scale(.94);transform-origin:50% 18%;filter:drop-shadow(0 0 14px rgba(255,220,210,.3))}
+.bcx-end.on img{animation:bcxIn .9s cubic-bezier(.2,.8,.2,1) both,bcxPush 4.2s linear .9s both}
 @keyframes bcxIn{from{transform:translate3d(-50%,0,0) scale(.94)}to{transform:translate3d(-50%,0,0) scale(1)}}
-@keyframes bcxBreath{50%{transform:translate3d(-50%,0,0) scale(1.012)}}
+@keyframes bcxPush{from{transform:translate3d(-50%,0,0) scale(1)}to{transform:translate3d(-50%,0,0) scale(1.09)}}   /* 鏡頭慢慢推近 */
 .bcx-end .sp{position:absolute;border-radius:50%;background:radial-gradient(circle,#fff 0,rgba(255,240,214,.9) 22%,transparent 70%);opacity:0;animation:bcxSp 2.4s ease-in-out infinite}
 @keyframes bcxSp{0%,100%{opacity:0;transform:scale(.6)}50%{opacity:var(--o,.8);transform:scale(1)}}
 .bcx-end .flare{position:absolute;left:-60%;top:0;width:60%;height:100%;background:linear-gradient(100deg,transparent 35%,rgba(255,240,220,.22) 50%,transparent 65%);transform:skewX(-12deg)}

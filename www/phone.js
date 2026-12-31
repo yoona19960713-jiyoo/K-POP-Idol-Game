@@ -213,7 +213,7 @@ function star(){ const p=ph(); p.feed.forEach(f=>f.seen=true); if(fillPhotos()) 
   return head(era,"home","").replace('class="phead"','class="phead slhead"')+`<div class="pscroll feed">${p.feed.length?p.feed.map((f,i)=>{const m=byId(f.id)||M[0];
     const ln=(f.lines||[]).filter(l=>l[1]&&l[0]!=="@"), own=l=>l[0]===f.id||!byId(l[0]);   // 她自己的話放照片上面,別人的留言放按讚那一排下面
     const says=l=>`<p class="pfan"><b style="--c:${byId(l[0]).c}">${byId(l[0]).n}</b> ${esc(l[1])}</p>`;
-    return `<article class="ppost"><header>${face(m.id,"sm")}<b>${m.n}</b><small>@perfect_${m.f}</small><time>${whenTxt(f)}</time></header>
+    return `<article class="ppost"><header>${face(m.id,"sm")}<b>${m.n}</b><small>@perfect_${m.f}</small><time>${f.day===S.day||f.day==null?whenTxt(f):whenTxt(f).replace(/ [\d:]+$/,"")}</time></header>
       ${f.sc?`<p class="psc">${esc(f.sc)}</p>`:""}${ln.filter(own).map(l=>`<p>${esc(l[1])}</p>`).join("")}
       ${f.snap?`<button class="pphoto snap" data-photo="${i}" aria-label="放大照片">${snapHTML(f.snap)}</button>`:f.cov?`<button class="pphoto cov" data-photo="${i}" aria-label="放大封面"><img data-cov="${f.cov}" ${window.coverURL?.(f.cov)?`src="${coverURL(f.cov)}"`:""} alt=""></button>`:f.img||f.photo?`<button class="pphoto" data-photo="${i}" aria-label="放大照片"><img src="${f.img||slSrc(f.photo)}" alt="" loading="lazy"></button>`:""}
       <footer><button class="plike${f.liked?" on":""}" data-like="${i}" aria-pressed="${!!f.liked}" aria-label="按讚">${SVG_LIKE}<span>${f.likes.toLocaleString()}</span></button><span class="pcm">${SVG_CM}${f.cm.toLocaleString()}</span></footer>
