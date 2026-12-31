@@ -34,7 +34,7 @@ const FAN={sig:[n=>`今天的結尾是${n}。直接封神。`,n=>`畫面停在${
   shy:[n=>`跳舞的時候那麼帥,鏡頭一停,${n}就害羞了。這個反差。`,n=>`${n}害羞的那一秒,我把枕頭丟出去了。`],
   tear:[n=>`${n}的眼眶紅了,我也跟著哭了。`,()=>"不知道她那時候在想什麼。只想跟她說,今天做得很好。"]};
 const BIG=[n=>`今天的結尾妖精是${n},沒有異議。`,()=>"結尾那張截圖到處都是,沒在追星的朋友也傳給我了。",n=>`${n}的結尾被做成貼圖了,我已經存了六張。`];
-const SNAP=x=>({id:x.id,bg:"assets/bg/ev_stage.webp",of:x.of||undefined,e:(EX[kOf(x.ex)].f||[[SIG[x.id]]]).at(-1)[0],d:(t=>`${t.getFullYear()}.${t.getMonth()+1}.${t.getDate()}`)(dateOf(x.day))});
+const SNAP=x=>({id:x.id,bg:"assets/bg/ev_stage.webp",of:x.of||undefined,e:x.ex==="wink"?"wink":(EX[kOf(x.ex)].f||[[SIG[x.id]]]).at(-1)[0],d:(t=>`${t.getFullYear()}.${t.getMonth()+1}.${t.getDate()}`)(dateOf(x.day))});
 /* stage.js 每場算完叫一次(沒去、經紀組代排的也算);day 是那一場的日子,練習模式沒有日子就不記 */
 window.endingLog=(r,day)=>{ if(day==null||!r?.end||!byId(r.end)||r.rest?.[r.end]) return; const L=S.endLog=S.endLog||[]; if(L.some(x=>x.day===day)) return;
   const x={day,id:r.end,ex:kOf(r.endx),of:String(r.looks?.[r.end]||"").split("@")[0],v:r.endViral?1:0}; L.push(x); if(L.length>40) L.splice(0,L.length-40);
