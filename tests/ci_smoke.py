@@ -103,6 +103,11 @@ window.__audit=function(scopeSel){
         if(d>3||e>slack) out.push(['超出外框',path(el),txt,Math.round(Math.max(d,e))]); break } }
     if(!inScroll&&(t.right>stage.right+2||t.left<stage.left-2||t.bottom>stage.bottom+slack||t.top<stage.top-slack)) out.push(['超出畫面',path(el),txt,Math.round(Math.max(t.right-stage.right,stage.left-t.left,t.bottom-stage.bottom,stage.top-t.top))]);
   }
+  // 會捲的框本身要在畫面內:框比畫面高的話,最上面那一截永遠捲不到(2026-12-31,打歌結果卡)
+  for(const el of root.querySelectorAll('*')){ const cs=getComputedStyle(el); if(!/(auto|scroll)/.test(cs.overflowY)||!visible(el)) continue; let sc=false;
+    for(let a=el.parentElement;a&&a.id!=='stage';a=a.parentElement){ if(scrolls(getComputedStyle(a))){sc=true;break} }
+    if(sc) continue; const r=el.getBoundingClientRect(), d=Math.max(stage.top-r.top,r.bottom-stage.bottom);
+    if(d>3) out.push(['捲動框超出畫面',path(el),(el.textContent||'').trim().slice(0,12),Math.round(d)]) }
   // 按鈕整顆要在畫面內(捲動區裡的不算),不然手機上會按不到、卡住
   for(const el of root.querySelectorAll('button,select,input,textarea,[role=button]')){
     if(!visible(el)) continue; let sc=false;
@@ -2388,6 +2393,11 @@ async def g_gain(r):
     want = {"neg": 0, "pos": [17, 16, 8], "drink": [17, 5, 0, 0], "notice": [17], "other": [1], "reload": 0, "nextday": 1, "part": 2, "small": [True, True], "trust": True, "nth": ["gnA", "gnA", "gnB", "gnB"], "letter": 193}
     r.bad_if(any(out.get(k) != v for k, v in want.items()), "好感或場次算錯 " + str({k: (out.get(k), v) for k, v in want.items() if out.get(k) != v}))
     r.bad_if("好感" in out["chips"], "擬真模式的互動面板還是跳好感數字")
+    # 內建片段的回應方式都要是七種之一,不然不會照她的個性算(2026-12-31,外部評語:天氣片段寫了「捧場」「關心」)
+    bad = await pg.evaluate("""()=>{ const out=[], seen=new Set(), walk=(o,at)=>{ if(!o||typeof o!=='object'||seen.has(o)) return; seen.add(o);
+        if(typeof o.t==='string'&&typeof o.s==='string'&&'g' in o&&!['安慰','鼓勵','嚴厲','開玩笑','轉移話題','陪著','出手幫忙'].includes(o.s)) out.push(at+':'+o.s); for(const k of Object.keys(o)) walk(o[k],o.code||at) };
+      WX_SNIPS.forEach(x=>walk(x,x.code)); walk(FIRST_SNOW,'初雪'); return [WX_SNIPS.length,out] }""")
+    r.bad_if(bad[0] < 20 or bad[1], f"內建片段的回應方式不是七種之一 {bad}")
     r.bad_if("12" in out["real"] or "+3" in out["real"] or "唱功" not in out["real"], f"擬真模式飄出來的字不對:{out['real']}")
     r.notes.append(f"遞飲料連四次 {out['drink']};〈LETTER〉數拍 {out['letter']} 秒")
 
@@ -2799,11 +2809,11 @@ async def g_confess(r):
     o = await pg.evaluate("""async()=>{ const o={}; __toast.length=0; o.t=await cf.run(0); await cf.quit(); o.st=cf.st(); o.f=[S.flags.hrConfess,S.stageAt['hr:戀人'],S.memx.hrConfess?.tone,S.memx.hrConfess?.w]; o.who=S.memx.hrConfess?.who; o.back=V?null:0; o.toast=__toast.filter(t=>/戀人/.test(t)).length; o.turn=confessTurn(); o.ready=cf.ready('hr');
       cf.day(cf.D+9); o.gap=confessTurn(); cf.day(cf.D+10); o.next=confessTurn(); return o }""")
     r.bad_if("我喜歡代表" not in o["t"] or "不可以反悔" not in o["t"] or o["st"] != "心動,心動,心動,心動,戀人" or o["f"] != [1, await pg.evaluate("cf.D+3"), "心動", 3] or o["toast"] != 1 or o["turn"] or o["ready"] or o["gap"] or o["next"] != "he" or o["who"] != ["hr"], f"河嵐答應之後不對 {o}")
-    # 夏恩:「讓我想一想」→ 什麼都不少、輪到下一位;三十天後再問(短的版本)
+    # 夏恩:「讓我想一想」→ 什麼都不少、滿七天才輪到下一位;三十天後再問(短的版本)
     o = await pg.evaluate("""async()=>{ const o={}; const x0=S.m.he.xp, m0=S.m.he.mood, h0=S.m.he.heart; await cf.open('he'); o.t=await cf.run(2); await cf.quit(); o.st=cf.st(); o.keep=[S.m.he.xp>=x0,S.m.he.mood>=m0,S.m.he.heart>=h0,!!S.flags.heConfessWait,!S.flags.heConfess];
-      o.turn=confessTurn(); cf.day(cf.D+11); o.turn2=[confessTurn(),cf.ready('he')]; await cf.open('hy'); o.hy=await cf.run(1); await cf.quit(); o.st2=cf.st();
+      o.turn=[confessTurn()]; cf.day(cf.D+11); o.turn.push(confessTurn(),cf.ready('hy')); cf.day(cf.D+16); o.turn.push(confessTurn()); cf.day(cf.D+17); o.turn2=[confessTurn(),cf.ready('he')]; await cf.open('hy'); o.hy=await cf.run(1); await cf.quit(); o.st2=cf.st();
       cf.day(cf.D+39); o.early=cf.ready('he'); cf.day(cf.D+40); o.late=cf.ready('he'); await cf.open('he'); await cf.sleep(80); o.first=document.querySelector('#vtext').textContent; return o }""")
-    r.bad_if("我喜歡你啦" not in o["t"] or "照樣每天去煩你" not in o["t"] or o["st"] != "心動,心動,心動,心動,戀人" or o["keep"] != [True] * 5 or o["turn"] != "hy" or o["turn2"] != ["hy", None]
+    r.bad_if("我喜歡你啦" not in o["t"] or "照樣每天去煩你" not in o["t"] or o["st"] != "心動,心動,心動,心動,戀人" or o["keep"] != [True] * 5 or o["turn"] != [None] * 4 or o["turn2"] != ["hy", None]
              or "沒有查字典" not in o["hy"] or o["st2"] != "心動,心動,戀人,心動,戀人" or o["early"] or o["late"] != "confess-he", f"讓我想一想之後不對 {o}")
     await r.audit("說出口 夏恩 再問一次", "#visit")
     o = await pg.evaluate("""async()=>{ const o={}; o.t=await cf.run(1); await cf.quit(); o.st=cf.st(); cf.day(cf.D+47); await cf.open('tr'); await cf.sleep(80); return o }""")
@@ -2960,8 +2970,8 @@ async def g_todo(r):
     o = await pg.evaluate("""()=>{ const o={}; tq.blank(); S.todo=null; S.wish=null; S.focus=null; const p=prodStatus(); o.p=[p.named,p.empty>0,p.dance];
       S.day=10; o.early=tq.list(); S.day=tq.D-200; o.mid=tq.list(); S.day=tq.D-100; o.late=tq.list(); S.focus={k:'dance',who:null,day:S.day}; S.focusN=null; o.focus=tq.list(); S.focus=null;
       o.wish=M.map(m=>{ const k=wishOf(m.id), a=DAILY.ACTS[k]; return !!a&&(!a.who||a.who===m.id)&&!a.sick&&STAGE_RANK.indexOf(stageOf(m.id))>=STAGE_RANK.indexOf(a.gate) }); return o }""")
-    r.bad_if(o["p"] != [False, True, False] or len(o["early"]) != 3 or o["early"][2] != "夏恩有話想跟你說" and o["early"][0] != "夏恩有話想跟你說" or sum("這週想" in t for t in o["early"]) != 2 or o["mid"][0] != "出道曲還沒取名" or len(o["mid"]) != 3
-             or o["late"][:2] != ["出道曲還沒取名", "出道曲還沒有編舞"] or len(o["late"]) != 3 or "這個月的重點「舞蹈」:已經陪練習 0/8 次" not in o["focus"] or len(o["focus"]) != 3 or not all(o["wish"]), f"待辦的內容不對 {o}")
+    r.bad_if(o["p"] != [False, True, False] or len(o["early"]) != 3 or o["early"][2] != "夏恩有話想跟你說" and o["early"][0] != "夏恩有話想跟你說" or sum("這週想" in t for t in o["early"]) != 2 or o["mid"][0] != "出道曲的歌名、歌詞的分配還沒定" or sum("這週想" in t for t in o["mid"]) < 1 or len(o["mid"]) != 3
+             or o["late"][0] != "出道曲的歌名、歌詞的分配、編舞還沒定" or sum("出道曲" in t for t in o["late"]) != 1 or len(o["late"]) != 3 or "這個月的重點「舞蹈」:已經陪練習 0/8 次" not in o["focus"] or len(o["focus"]) != 3 or not all(o["wish"]), f"待辦的內容不對 {o}")
     await pg.evaluate("openPhone(); document.querySelector('[data-app=sched]')?.click()"); await pg.wait_for_timeout(600)
     n = await pg.evaluate("document.querySelectorAll('#phone .ptodo .ptd').length")
     r.bad_if(n != 3, f"手機行程的待辦不是三條({n})")

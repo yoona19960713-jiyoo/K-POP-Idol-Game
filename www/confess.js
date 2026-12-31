@@ -5,7 +5,7 @@
    現在要她親口說過(旗標 <成員>Confess)才算戀人:
    ・條件:出道滿兩天、好感 20,000、心動 70、還在「心動」。用「記得你」演(聊天按鈕寫「她好像有話想說」),在哪個房間、幾點都可以
      (她把代表帶到沒有其他人的角落,演的時候畫面上只留她一個人:片段的 aside,game.js 的 talk;台詞不寫房間、季節、時段)。
-   ・一次一個人:好感最高的先;上一位說完滿 GAP 天才輪下一位。
+   ・一次一個人:好感最高的先;上一位說完滿 GAP 天才輪下一位(不管那次是答應還是想一想)。
    ・最後三個回應:兩個是答應(設 <成員>Confess,當下變成戀人),一個是「讓我想一想」(設 <成員>ConfessWait)。
      想一想不扣任何東西,她照常相處,AGAIN 天後會再問一次(短的版本)。
    ・中途離開、還沒回應:不算演過,之後再來。
@@ -20,8 +20,10 @@ const said=id=>F(id+"Confess")||!!S.confessOld?.[id];
 const can=id=>{ const s=S.m?.[id]; return !!s&&S.day>=(window.DEBUT_DAY??1e9)+2&&!said(id)&&(s.xp||0)>=20000&&(s.heart||0)>=70 };
 const waiting=id=>{ const w=st()[id]?.wait; return w!=null&&S.day-w<AGAIN };
 const lastYes=()=>Math.max(-1e9,...IDS.map(id=>at(id+"Confess")??-1e9));
+/* 上一次聽到「讓我想一想」是哪一天(剛說完、sync 還沒跑時看 recall.done)。這種時候也隔 GAP 天,才不會隔天就換另一位來說(2026-12-31) */
+const lastWait=()=>Math.max(-1e9,...IDS.map(id=>{ const o=st()[id]||{}, n=+S.flags?.[id+"ConfessWait"]||0; return n>(o.n||0)?S.recall?.done?.["confess-"+id]??-1e9:o.wait??-1e9 }));
 /* 現在輪到誰(沒有人就 null) */
-const turn=()=>{ if(S.day-lastYes()<GAP) return null; const L=IDS.filter(id=>can(id)&&!waiting(id)); L.sort((a,b)=>(S.m[b].xp||0)-(S.m[a].xp||0)); return L[0]||null };
+const turn=()=>{ if(S.day-Math.max(lastYes(),lastWait())<GAP) return null; const L=IDS.filter(id=>can(id)&&!waiting(id)); L.sort((a,b)=>(S.m[b].xp||0)-(S.m[a].xp||0)); return L[0]||null };
 window.confessTurn=turn;
 window.confessNear=id=>can(id);   // 成員檔案的「下一個階段」提示用(growth.js)
 

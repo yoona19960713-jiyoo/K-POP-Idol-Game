@@ -38,8 +38,10 @@ window.spendTime=(min,why)=>{ const out=sp(min,why); if(why==="活動") try{ wis
 /* ---------- 待辦(最多三條) ---------- */
 window.todoList=()=>{ try{ const out=[], p=prod(), d=dd(), add=(t,go)=>out.push({t,go});
   if(d>0){
-    if(p){ if(d<=240&&!p.named) add("出道曲還沒取名","製作中心 3F 企劃室"); else if(d<=240&&p.empty) add(`出道曲還有 ${p.empty} 秒的歌詞沒分配`,"製作中心 3F 企劃室");
-      if(d<=150&&!p.dance) add("出道曲還沒有編舞","公司 4F 練習室"); else if(d<=30&&p.dance&&p.prof<60) add(`出道曲的編舞熟練度 ${p.prof}%`,"到練習室帶全員練習") }
+    if(p){ const g=gaps(p).filter(k=>d<=(k==="編舞"?150:240));   // 缺好幾樣時寫成一條,才不會把一週支線和她想做的事擠掉
+      if(g.length>1) add(`出道曲的${g.join("、")}還沒定`,"製作中心 3F 企劃室"+(g.includes("編舞")?"、公司 4F 練習室":""));
+      else if(g[0]==="歌名") add("出道曲還沒取名","製作中心 3F 企劃室"); else if(g[0]==="編舞") add("出道曲還沒有編舞","公司 4F 練習室"); else if(g[0]) add(`出道曲還有 ${p.empty} 秒的歌詞沒分配`,"製作中心 3F 企劃室");
+      if(d<=30&&p.dance&&p.prof<60) add(`出道曲的編舞熟練度 ${p.prof}%`,"到練習室帶全員練習") }
     const ws=window.weekStoryTodo?.(); if(ws?.now) add(ws.t,ws.go);   // 一週支線的預告(weekstory.js)
     const F=window.focusNow?.(); if(F&&F.join<F.goal) add(`這個月的重點「${F.n}」:已經陪練習 ${F.join}/${F.goal} 次`,"上午、下午、晚上到場陪她們"); if(ws&&!ws.now) add(ws.t,ws.go) }
   else { const pt=window.promoToday?.();

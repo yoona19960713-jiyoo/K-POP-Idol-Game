@@ -200,6 +200,7 @@ window.CINE={
     {dur:6000,bg:"assets/bg/ev_stage.webp",kb:[1.14,1.02,0,0,0,0],trans:"white",flash:3,fx:"dust",figs:G5("practice",2,["smile","serious","smile","smile","laugh"],v.look),cap:{t:v.name?`「大家好,我們是${v.name}!」`:"「大家好!」",delay:2300}},
     ...[["hr","r","laugh","最高的那一句,她唱上去了。"],["tr","l","serious","她寫的每一個字,都有人聽見。"],["hy","r","smile","這一次,她是笑著轉圈的。"],["he","l","smile","台下喊的,是她的名字。"],["ys","r","moved","那一年沒有走到的地方,她走到了。"]].map(([id,side,e,t],i)=>({dur:3600,bg:"assets/bg/ev_stage.webp",kb:[1.2,1.26,i%2?1:-1,0,0,0],flash:1,figs:[{id,x:side==="r"?42:58,h:124,from:side==="r"?"l":"r",e,drift:1,outfit:v.look||undefined,room:"practice",slot:2}],plate:{id,side,delay:400},cap:{t,delay:900}})),
     {dur:5400,trans:"black",title:{small:"DEBUT 2017.01.13",big:v.name||"正式出道"}}]})};
-/* 五人並排(左到右:日和、夏恩、藝瑟、泰梨、河嵐;跟主視覺一樣) */
-function G5(room,slot,ex,outfit){ return [["hy",12],["he",31],["ys",50],["tr",69],["hr",88]].map(([id,x],i)=>({id,x,top:14,h:92,delay:200+i*250,e:ex[[2,3,0,1,4][i]]||"smile",room,slot,outfit:outfit||undefined})) }
+/* 五人並排(左到右:日和、夏恩、藝瑟、泰梨、河嵐;跟主視覺一樣)。照身高排,腳底對齊(和對話畫面同一個比例) */
+function tall(id){ return (byId(id)?.cm||168)/168 }
+function G5(room,slot,ex,outfit){ return [["hy",12],["he",31],["ys",50],["tr",69],["hr",88]].map(([id,x],i)=>({id,x,top:14+92*(1-tall(id)),h:92*tall(id),delay:200+i*250,e:ex[[2,3,0,1,4][i]]||"smile",room,slot,outfit:outfit||undefined})) }
 })();

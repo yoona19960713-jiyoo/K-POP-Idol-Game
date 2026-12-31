@@ -48,7 +48,7 @@
 .th-writer .msheet h3{color:var(--ink)}
 .mk-dlg{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(0,0,0,.55)}
 .mk-dlg.hide{display:none}
-.mdlg{width:calc(80*var(--u));max-height:calc(50*var(--u));display:flex;flex-direction:column;background:#FBF8F1;color:var(--ink);border-radius:calc(.6*var(--u));padding:calc(1.6*var(--u)) calc(2*var(--u))}
+.mdlg{width:calc(80*var(--u));max-height:min(calc(50*var(--u)),calc(100% - 2.4*var(--u)));display:flex;flex-direction:column;background:#FBF8F1;color:var(--ink);border-radius:calc(.6*var(--u));padding:calc(1.6*var(--u)) calc(2*var(--u))}
 .mdlg h3{margin:0;font:700 max(calc(1.5*var(--u)),14px)/1.2 var(--serif);letter-spacing:.2em;color:var(--ink)}
 .mdlg textarea{flex:1;min-height:calc(26*var(--u));font:max(calc(.95*var(--u)),11px)/1.5 ui-monospace,Menlo,monospace;border:calc(.1*var(--u)) solid #e0d5ca;border-radius:calc(.3*var(--u));padding:calc(.8*var(--u));color:var(--ink);background:#fff}
 .hidden{display:none!important}
