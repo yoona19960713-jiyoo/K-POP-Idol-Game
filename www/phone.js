@@ -77,6 +77,10 @@ const wallHTML=k=>{const src=WALLS[k]||WALLS.title; return FIT[k]==="group"
   ?`<div class="pwall blur" style="background-image:url(${src})"></div><div class="pwall fit${k==="title"?" low":""}" style="background-image:url(${src})"></div>`
   :k==="portrait"?`<div class="pwall dark"></div><div class="pwall portrait" style="background-image:url(${src})"></div>`
   :`<div class="pwall" style="background-image:url(${src})"></div>`};
+/* 從主畫面點開 App:從那顆圖示的位置展開(0.2 秒,只動 transform 和 opacity)。換頁內的重畫、回主畫面不動 */
+function appIn(B,ic){ if(!ic||APP==="home"||APP==="album"||!B.animate) return; const b=B.getBoundingClientRect(), i=ic.getBoundingClientRect(), calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  B.style.transformOrigin=`${(i.left+i.width/2-b.left)/b.width*100}% ${(i.top+i.height/2-b.top)/b.height*100}%`;
+  B.animate(calm?[{opacity:0},{opacity:1}]:[{opacity:0,transform:"scale(.94)"},{opacity:1,transform:"none"}],{duration:200,easing:"cubic-bezier(.23,1,.32,1)"}) }
 function render(){ status(); const B=$("#pBody"); B.className="pbody app-"+APP;
   B.innerHTML=APP==="home"?home():APP==="news"?newsApp():APP==="fan"?fanApp():APP==="chats"?chats():APP==="chat"?chat():APP==="sched"?sched():APP==="star"?star():APP==="set"?settings():APP==="chart"&&window.chartAppHTML?chartAppHTML():APP==="album"&&window.cgAlbumHTML?cgAlbumHTML():"";
   bind(B); if(APP==="album"&&window.cgAlbumBind) cgAlbumBind(B,render); if(APP==="chart"&&window.chartAppBind) chartAppBind(B,render); if(APP==="chat"){const L=$("#pLog"); if(L) L.scrollTop=L.scrollHeight} }
@@ -97,7 +101,7 @@ function home(){ const p=ph(), d=dateOf(S.day), WDN=["日","一","二","三","�
       ${icon("fan","粉絲站",'<svg viewBox="0 0 24 24"><path d="M12 20.2c-5.6-3.6-8.6-6.8-8.6-10.2a4.4 4.4 0 0 1 8.6-1.4 4.4 4.4 0 0 1 8.6 1.4c0 3.4-3 6.6-8.6 10.2z"/><path class="f" d="M12 9.6l.7 1.6 1.7.2-1.3 1.1.4 1.7-1.5-.9-1.5.9.4-1.7-1.3-1.1 1.7-.2z"/></svg>',window.fancBadge?.()||0,"linear-gradient(160deg,#FFD0DE 0%,#F0789E 52%,#B83A68 100%)")}
       ${icon("set","設定",'<svg viewBox="0 0 24 24"><path d="M18.98 9.87 L21.30 10.61 L21.30 13.39 L18.98 14.13 L18.45 15.43 L19.56 17.59 L17.59 19.56 L15.43 18.45 L14.13 18.98 L13.39 21.30 L10.61 21.30 L9.87 18.98 L8.57 18.45 L6.41 19.56 L4.44 17.59 L5.55 15.43 L5.02 14.13 L2.70 13.39 L2.70 10.61 L5.02 9.87 L5.55 8.57 L4.44 6.41 L6.41 4.44 L8.57 5.55 L9.87 5.02 L10.61 2.70 L13.39 2.70 L14.13 5.02 L15.43 5.55 L17.59 4.44 L19.56 6.41 L18.45 8.57Z"/><circle cx="12" cy="12" r="3.1"/></svg>',0,"linear-gradient(160deg,#E6E9F0 0%,#A3AAB8 52%,#666D7E 100%)")}
     </div>
-    ${window.cbTeaseDockHTML?.()||window.chartDockHTML?.()||window.teaseDockHTML?.()||`<div class="pdock"><span>看手機不花行動,時間會暫停</span></div>`}`}   // 出道後這一條變成今天的音源榜名次,點了進「榜單」(chart.js)
+    ${window.cbTeaseDockHTML?.()||window.chartDockHTML?.()||window.teaseDockHTML?.()||(S.day<3?`<div class="pdock"><span>看手機不花行動，時間會暫停</span></div>`:"")}`}   // 出道後這一條變成今天的音源榜名次,點了進「榜單」(chart.js)
 
 /* ---------- 訊息列表 ---------- */
 function head(title,back="home",right=""){return `<div class="phead"><button class="pback" data-go="${back}">‹</button><b>${title}</b><span>${right}</span></div>`}
@@ -201,15 +205,18 @@ function comment(i,j){ const f=ph().feed[i], sn=f&&snipBy(f.code), n=sn?.nodes?.
   for(const l of [...(c.r||[]),...(next?.L||[])]){ const z=T[T.length-1]; if(!l||!l[1]||l[0]==="@"||(z[0]===l[0]&&z[1]===l[1])) continue; T.push(l) }   // r 和下一段開頭寫了同一句時只顯示一次
   f.choice=next?.C?.length?c.next:null; save(); return true }
 window.phoneComment=(i,j)=>{ const ok=comment(i,j); if(ok&&$("#phone")?.classList.contains("on")) render(); return ok };   // 測試用
+const SVG_LIKE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.4C6.2 16.6 3 13.4 3 9.5A4.8 4.8 0 0 1 12 7.1a4.8 4.8 0 0 1 9 2.4c0 3.9-3.2 7.1-9 10.9z"/></svg>',
+  SVG_CM='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.2c-5 0-9 3.3-9 7.5 0 2.4 1.3 4.5 3.4 5.9l-.7 3 3.5-1.8c.9.2 1.8.4 2.8.4 5 0 9-3.3 9-7.5s-4-7.5-9-7.5z"/></svg>';
 function star(){ const p=ph(); p.feed.forEach(f=>f.seen=true); if(fillPhotos()) save(); recount();
   const era=dateOf(S.day).getFullYear()>=2020?"粉絲通訊":"STARLOG";
-  return head(era)+`<div class="pscroll feed">${p.feed.length?p.feed.map((f,i)=>{const m=byId(f.id)||M[0];
-    const ln=(f.lines||[]).filter(l=>l[1]&&l[0]!=="@");
-    return `<article class="ppost"><header>${face(m.id,"sm")}<div><b>${m.n}</b><small>@perfect_${m.f} ・ ${whenTxt(f)}</small></div></header>
-      ${f.sc?`<p class="psc">${esc(f.sc)}</p>`:""}${ln.map(l=>l[0]===f.id||!byId(l[0])?`<p>${esc(l[1])}</p>`:`<p class="pfan"><b style="color:${byId(l[0]).c}">${byId(l[0]).n}</b> ${esc(l[1])}</p>`).join("")}
+  return head(era,"home","").replace('class="phead"','class="phead slhead"')+`<div class="pscroll feed">${p.feed.length?p.feed.map((f,i)=>{const m=byId(f.id)||M[0];
+    const ln=(f.lines||[]).filter(l=>l[1]&&l[0]!=="@"), own=l=>l[0]===f.id||!byId(l[0]);   // 她自己的話放照片上面,別人的留言放按讚那一排下面
+    const says=l=>`<p class="pfan"><b style="--c:${byId(l[0]).c}">${byId(l[0]).n}</b> ${esc(l[1])}</p>`;
+    return `<article class="ppost"><header>${face(m.id,"sm")}<b>${m.n}</b><small>@perfect_${m.f}</small><time>${whenTxt(f)}</time></header>
+      ${f.sc?`<p class="psc">${esc(f.sc)}</p>`:""}${ln.filter(own).map(l=>`<p>${esc(l[1])}</p>`).join("")}
       ${f.snap?`<button class="pphoto snap" data-photo="${i}" aria-label="放大照片">${snapHTML(f.snap)}</button>`:f.img||f.photo?`<button class="pphoto" data-photo="${i}" aria-label="放大照片"><img src="${f.img||slSrc(f.photo)}" alt="" loading="lazy"></button>`:""}
-      <footer><span>♡ ${f.likes.toLocaleString()}</span><span>💬 ${f.cm.toLocaleString()}</span>${f.liked?`<span class="on">你按了讚</span>`:`<button data-like="${i}">按讚</button>`}</footer>
-      ${cmtsOf(f).map(l=>l[0]==="me"?`<p class="pmy">你:${esc(l[1])}</p>`:byId(l[0])?`<p class="pfan"><b style="color:${byId(l[0]).c}">${byId(l[0]).n}</b> ${esc(l[1])}</p>`:`<p class="pfan psc">${esc(l[1])}</p>`).join("")}
+      <footer><button class="plike${f.liked?" on":""}" data-like="${i}" aria-pressed="${!!f.liked}" aria-label="按讚">${SVG_LIKE}<span>${f.likes.toLocaleString()}</span></button><span class="pcm">${SVG_CM}${f.cm.toLocaleString()}</span></footer>
+      ${ln.filter(l=>!own(l)).map(says).join("")}${cmtsOf(f).map(l=>l[0]==="me"?`<p class="pmy"><b>你:</b>${esc(l[1])}</p>`:byId(l[0])?says(l):`<p class="pfan psc">${esc(l[1])}</p>`).join("")}
       ${f.choice?(()=>{const sn=snipBy(f.code),n=sn?.nodes?.[f.choice]; return n?.C?.length?`<div class="popts in">${n.C.map((c,j)=>`<button data-cmt="${i}:${j}">${esc(stripQ(c.t))}</button>`).join("")}</div>`:""})():""}</article>`}).join("")
     :`<p class="pempty">還沒有貼文。成員會不定時發文或開直播。</p>`}</div>`}
 
@@ -226,7 +233,7 @@ function settings(){ const p=ph();
     <h4>關於</h4><div class="pnote"><b>完美女團 ・ 公司配發手機</b><p>她們的訊息、群組聊天和社群貼文都會出現在這裡。</p></div></div>`}
 
 function bind(B){
-  B.querySelectorAll("[data-app]").forEach(b=>b.onclick=()=>{ const a=b.dataset.app; if(a==="tease"){ close(); window.teaseOpen?.(); return } if(a==="cbtease"){ close(); window.cbTeaseOpen?.(); return } if(a==="solo"){ close(); window.soloOpen?.(); return } if(a==="group"){APP="chat";CHAT="group"} else APP=a; if(a==="album") window.cgAlbumOpen?.(); render() });
+  B.querySelectorAll("[data-app]").forEach(b=>b.onclick=()=>{ const a=b.dataset.app; if(a==="tease"){ close(); window.teaseOpen?.(); return } if(a==="cbtease"){ close(); window.cbTeaseOpen?.(); return } if(a==="solo"){ close(); window.soloOpen?.(); return } if(a==="group"){APP="chat";CHAT="group"} else APP=a; if(a==="album") window.cgAlbumOpen?.(); appIn($("#pBody"),b); render() });
   B.querySelectorAll("[data-promo-go]").forEach(b=>b.onclick=()=>{ const k=b.dataset.promoGo; if(k==="tv"){ close(); (window.openTvRoom||window.openStageRoom)?.() } else if(k==="live") window.promoWatchLive?.(); else if(k.startsWith("van:")) window.promoVan?.(k.slice(4)); else window.promoGo?.(k) });   // 1.2 第 2 包:跟去
   B.querySelectorAll("[data-goal-open]").forEach(b=>b.onclick=()=>{ close(); window.goalsOpen?.() });   // 年度目標(goals.js)
   B.querySelectorAll("[data-fanc]").forEach(b=>b.onclick=()=>{ close(); window.fancOpen?.(b.dataset.fanc) });   // 粉絲文化(fanclub.js)
@@ -235,8 +242,9 @@ function bind(B){
   B.querySelectorAll("[data-rep]").forEach(b=>b.onclick=()=>{B.querySelectorAll("[data-rep]").forEach(x=>x.disabled=true); reply(+b.dataset.rep)});
   B.querySelectorAll("[data-wall]").forEach(b=>b.onclick=()=>{const p=ph(); p.wall=b.dataset.wall; p.wallSet=true; save(); render()});
   B.querySelectorAll("[data-photo]").forEach(b=>b.onclick=()=>viewPhoto(+b.dataset.photo));
-  B.querySelectorAll("[data-like]").forEach(b=>b.onclick=()=>{const f=ph().feed[+b.dataset.like]; f.liked=true; f.likes++; save(); render()});
-  B.querySelectorAll("[data-cmt]").forEach(b=>b.onclick=()=>{ const [i,j]=b.dataset.cmt.split(":").map(Number); if(comment(i,j)) render() });
+  B.querySelectorAll("[data-like]").forEach(b=>b.onclick=()=>{const f=ph().feed[+b.dataset.like]; if(f.liked) return; f.liked=true; f.likes++; save();
+    b.classList.add("on","pop"); b.setAttribute("aria-pressed","true"); b.querySelector("span").textContent=f.likes.toLocaleString() });   // 只換這一顆:整頁重畫會跳回最上面
+  B.querySelectorAll("[data-cmt]").forEach(b=>b.onclick=()=>{ const [i,j]=b.dataset.cmt.split(":").map(Number); const y=B.querySelector(".feed")?.scrollTop||0; if(comment(i,j)){ render(); const f=B.querySelector(".feed"); if(f) f.scrollTop=y } });
 }
 every(2000,()=>{ if($("#phone")?.classList.contains("on")) status() });
 /* 有直式合照(assets/bg/wall_group.webp)時才出現在選項裡,並自動當預設桌布 */

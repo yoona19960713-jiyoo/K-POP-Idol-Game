@@ -1,0 +1,79 @@
+/* =====================================================================
+   質感整理(2026-12-31):手機主畫面、STARLOG、衣櫃。最後載入
+   只動位置、大小、留白和按下回饋;金色、奶油紙、代表色、字體都照原本的
+   ===================================================================== */
+/* ---- 手機主畫面:五個人的臉都露出來,字不壓在花的地方 ---- */
+.app-home .pwall.portrait{top:4.3%;bottom:auto;height:89%;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 9%,#000 80%,transparent);mask-image:linear-gradient(180deg,transparent 0,#000 9%,#000 80%,transparent)}
+.app-home .pwall.fit{background-position:center 28%;-webkit-mask-image:linear-gradient(180deg,transparent 17%,#000 21%,#000 44%,transparent 52%);mask-image:linear-gradient(180deg,transparent 17%,#000 21%,#000 44%,transparent 52%)}
+.app-home .pwall.fit.low{background-position:center 30%;-webkit-mask-image:linear-gradient(180deg,transparent 19%,#000 29%,#000 48%,transparent 57%);mask-image:linear-gradient(180deg,transparent 19%,#000 29%,#000 48%,transparent 57%)}
+.app-home::before{background:linear-gradient(180deg,rgba(10,2,8,.4),rgba(10,2,8,0) 26%,rgba(18,4,14,0) 48%,rgba(18,4,14,.5) 66%,rgba(18,4,14,.82))}
+.pscreen:has(.app-home) #pTime{visibility:hidden}   /* 下面就是大時鐘,同一個時間不寫兩次 */
+.pclock{margin-top:3.05cqw}
+.pclock b{font:600 4cqw/1 var(--num);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.pclock span{display:block;margin-top:.1cqw;font-size:max(.9cqw,10px);line-height:1.3;letter-spacing:.06em}
+.pgrid{gap:1.1cqw .4cqw;padding-bottom:1.6cqw}
+.pgrid:last-child{padding-bottom:3cqw}
+.papp{min-width:0;gap:.45cqw}
+.papp small{line-height:1.25;text-shadow:0 .1cqw .3cqw rgba(0,0,0,.7)}
+.papp[data-app=star] small{font:600 max(.72cqw,8px)/1.55 var(--num);letter-spacing:.02em}
+.pdock{background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 .07cqw rgba(255,255,255,.22)}
+/* ---- STARLOG:照片滿版、一則一則連著看、圖示同一種線條 ---- */
+.phead.slhead{background:#fff}
+.phead.slhead b{font:800 max(1.15cqw,12px)/1.3 var(--num);letter-spacing:.14em;color:#2A1F30}
+.feed{padding:0 0 3cqw;background:#fff}
+.ppost{margin:0;padding:1.1cqw 0 1.2cqw;border-radius:0;box-shadow:none;color:#2A1F30}
+.ppost+.ppost{border-top:.6cqw solid #F3EEF5}
+.ppost>*{margin-left:1.4cqw;margin-right:1.4cqw}
+.ppost header{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;column-gap:.7cqw;align-items:center;margin-bottom:.7cqw}
+.ppost header .pface{width:2.9cqw;height:2.9cqw}
+.ppost header b{font-size:max(1.05cqw,11px);line-height:1.2;white-space:nowrap}
+.ppost header small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2;color:#857989}
+.ppost header time{font-size:max(.78cqw,9px);line-height:1.2;color:#857989;white-space:nowrap}
+.ppost p{margin:0 1.4cqw .35cqw;line-height:1.6;text-wrap:pretty}
+.ppost .pphoto{width:100%;aspect-ratio:8/7;margin:.7cqw 0 0;border-radius:0;box-shadow:none}
+.ppost footer{gap:1.6cqw;margin-top:.15cqw;margin-bottom:.25cqw;color:#5D5164;font-size:max(.85cqw,9.5px)}
+.ppost footer svg{width:1.75cqw;height:1.75cqw;min-width:17px;min-height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.ppost footer .plike,.pcm{display:inline-flex;align-items:center;gap:.45cqw;font-variant-numeric:tabular-nums}
+.ppost footer .plike{margin:0 0 0 -.6cqw;padding:0 .6cqw;min-height:32px;color:#5D5164}
+.ppost footer .plike.on{margin-left:-.6cqw;color:#D6336C}.plike.on svg{fill:currentColor}
+.plike.pop svg{animation:plike .3s cubic-bezier(.23,1,.32,1)}
+@keyframes plike{from{transform:scale(.7)}55%{transform:scale(1.18)}to{transform:none}}
+.pfan b{color:color-mix(in srgb,var(--c) 78%,#2A1F30)}
+/* ---- 衣櫃:左邊選人、上面選分類,一打開就看得到整套衣服和名字 ---- */
+#facility .fac-head:has([data-ft="closet"]:not([hidden])){height:calc(6*var(--u))}
+#facility .fac-head:has([data-ft="closet"]:not([hidden]))~.fac-body{top:calc(6*var(--u))}
+#facility .fac-head:has([data-ft="closet"]:not([hidden]))::after{display:none}
+#facility .fac-tabs [data-ft="closet"],#facility .fac-tabs [data-ft="hair"]{letter-spacing:.06em}
+#facility .fac-body:has(.cl){padding:0 calc(2*var(--u)) 0 0}
+#facility .fac-veil{background:linear-gradient(180deg,rgba(251,246,238,.8),rgba(246,239,227,.92))}
+.cl{display:grid;grid-template-columns:calc(8.4*var(--u)) minmax(0,1fr);gap:calc(1.2*var(--u));min-height:100%}
+.clmem{position:sticky;top:0;align-self:start;height:calc(56.25cqw - 6*var(--u));display:flex;flex-direction:column;justify-content:space-evenly;padding:calc(.4*var(--u)) 0;background:rgba(255,253,248,.72);border-right:1px solid rgba(184,149,90,.35)}
+.clm{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(.3*var(--u));min-height:30px;color:var(--soft)}
+.clm b{font:600 max(calc(1*var(--u)),11px)/1.2 var(--serif);letter-spacing:.06em}
+.clm .pface{width:calc(3.3*var(--u));height:calc(3.3*var(--u));box-shadow:0 0 0 1px rgba(184,149,90,.45);transition:box-shadow .16s ease}
+.clm.on{color:var(--ink)}.clm.on .pface{box-shadow:0 0 0 2px #FFFDF8,0 0 0 4px var(--mc)}
+.clm.on b{font-weight:700}
+.clm[data-fm=all].on{color:#8A6529}
+.clbar{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:calc(.8*var(--u));margin:0 calc(-2*var(--u)) 0 calc(-1.2*var(--u));padding:calc(.7*var(--u)) calc(2*var(--u)) calc(.6*var(--u)) calc(1.2*var(--u));background:#F8F2E8}
+.clbar .fchips{flex:1;min-width:0;flex-wrap:nowrap;gap:calc(.3*var(--u));overflow-x:auto;scrollbar-width:none}
+.clbar .fchips::-webkit-scrollbar{display:none}
+.clbar .fchip{flex:none;white-space:nowrap;padding:0 calc(1*var(--u));letter-spacing:.06em;border-color:transparent;background:transparent}
+.clbar .fchip.on{border-color:#A8834A}
+.clbar .fbtns{flex:none;display:flex;flex-wrap:wrap;gap:calc(.6*var(--u))}
+.fac-wrap .clbar .fbtn{border-radius:calc(3*var(--u));padding:0 calc(1.3*var(--u));letter-spacing:.06em;white-space:nowrap}
+.cl .fsumrow{flex-wrap:nowrap;margin:calc(.4*var(--u)) 0 calc(.7*var(--u));min-height:calc(1.6*var(--u))}
+.cl .fsumrow .fsum{margin-left:auto;text-align:right;letter-spacing:.03em;color:#75625C;font-variant-numeric:tabular-nums}
+.cl .fchips.sub{flex:none;gap:calc(.4*var(--u))}
+.cl .fchips.sub .fchip{padding:0 calc(.8*var(--u));letter-spacing:.04em}
+.cl .wgrid{gap:calc(1.1*var(--u));padding-bottom:calc(2*var(--u));grid-template-columns:repeat(auto-fill,minmax(calc(13*var(--u)),1fr))}
+.cl .wcard{aspect-ratio:2/3.5;border-radius:calc(.7*var(--u));box-shadow:0 0 0 1px rgba(184,149,90,.55),0 calc(.3*var(--u)) calc(.9*var(--u)) rgba(80,55,30,.14)}
+.cl .wframe{display:none}
+.cl .wimg{left:calc(.4*var(--u));right:calc(.4*var(--u));top:calc(.4*var(--u));bottom:calc(4.9*var(--u));background-position:center 0}
+.cl .wcard::after{display:none}
+.cl .wname{left:calc(.8*var(--u));right:calc(.8*var(--u));bottom:calc(2.35*var(--u));letter-spacing:.02em}
+.cl .wmeta{left:calc(.8*var(--u));right:calc(.8*var(--u));bottom:calc(.8*var(--u));letter-spacing:.02em;color:#75625C}
+.cl .wwho{top:calc(.8*var(--u));right:calc(.8*var(--u));display:flex;align-items:center;gap:.4em;padding:calc(.2*var(--u)) calc(.7*var(--u));background:rgba(255,253,248,.92);color:var(--ink);letter-spacing:.04em}
+.cl .wwho::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--mc)}
+.cl.one .wwho{display:none}   /* 已經選了一個人,每張卡不用再寫她的名字 */
+@media (hover:none){.wcard:hover{transform:none}.pphoto:hover img{transform:none}.pphoto.snap:hover img{transform:translateX(-50%)}}   /* 手機點一下會卡在滑過的樣子 */
+@media (prefers-reduced-motion:reduce){.plike.pop svg{animation:none}}

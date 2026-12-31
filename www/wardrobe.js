@@ -849,7 +849,7 @@ function cardHTML(lk,mid,hit){   // hit:搜尋找到的(名稱裡符合的字標
   return `<button class="wcard" data-look="${esc(lk.code)}" data-slot="${slot}">
     <span class="wframe"></span><span class="wimg" data-ref="${has?esc(o.img):""}">${has?"":`<span class="wnone">尚未生圖</span>`}</span>
     ${m?`<span class="wwho" style="--mc:${m.c}">${lk.type==="group"?"全員":m.n}</span>`:""}
-    ${o.model==="gpt-image-1.5"?`<span class="wmod mkonly">1.5</span>`:""}${Object.values(lk.members||{}).some(x=>x?.redo)?`<span class="wrev mkonly">改版待生圖</span>`:REPL_SET.has(lk.code)?`<span class="wrev wold mkonly">已有改版</span>`:""}<span class="wname">${hit?markHit(lk.name||lk.code,hit.words):esc(lk.name||lk.code)}</span><span class="wmeta">${hit?.why?markHit(hit.why,hit.words):esc(wIsDaily(lk.occasion)?lk.occasion.replace("日常・",""):(wCatOf(lk.occasion)==="song"||wCatOf(lk.occasion)==="photo")&&lk.album?albumShort(lk.album):lk.occasion||"")}${wSeasonText(lk.seasons)!=="四季"?"・"+wSeasonText(lk.seasons):""}${lk.pose&&lk.pose!=="stand"?"・"+poseOf(lk.pose)[1]:""}${(P=>P.length?`・<b class="wpin">${P.length===M.length?"全員":P.map(x=>x.n).join("、")}指定</b>`:sprite?"・可穿":"")(pinnedBy(lk.code))}</span></button>`}
+    ${o.model==="gpt-image-1.5"?`<span class="wmod mkonly">1.5</span>`:""}${Object.values(lk.members||{}).some(x=>x?.redo)?`<span class="wrev mkonly">改版待生圖</span>`:REPL_SET.has(lk.code)?`<span class="wrev wold mkonly">已有改版</span>`:""}<span class="wname">${hit?markHit(lk.name||lk.code,hit.words):esc(lk.name||lk.code)}</span><span class="wmeta">${hit?.why?markHit(hit.why,hit.words):esc(wIsDaily(lk.occasion)?lk.occasion.replace("日常・",""):(wCatOf(lk.occasion)==="song"||wCatOf(lk.occasion)==="photo")&&lk.album?albumShort(lk.album):lk.occasion||"")}${wSeasonText(lk.seasons)!=="四季"?"・"+wSeasonText(lk.seasons):""}${(P=>P.length?`・<b class="wpin">${P.length===M.length?"全員":P.map(x=>x.n).join("、")}指定</b>`:sprite?"・可穿":"")(pinnedBy(lk.code))}</span></button>`}
 /* ---------- 衣櫃搜尋(2026-12-27,使用者要求) ----------
    搜尋框在標題列,不在會整塊重畫的內容區:生圖、做立繪完成時衣櫃重畫,正在打的字和輸入法的組字都不會斷。
    找:名稱、代號、成員、場合與分類、季節、專輯、團體服/個人、姿勢、標籤、概念、小巧思、顏色;空格隔開=每個詞都要符合。
@@ -907,7 +907,7 @@ function closetList(){
 function markHit(s,words){ const n=wNorm(s); let at=-1, len=0; if(n.length===s.length) for(const w of words){ const i=n.indexOf(w); if(i>=0&&w.length>len){ at=i; len=w.length } }
   return at<0?esc(s):`${esc(s.slice(0,at))}<mark>${esc(s.slice(at,at+len))}</mark>${esc(s.slice(at+len))}` }
 const sumHTML=({list,hits,total})=>{ const have=list.filter(l=>Object.values(l.members||{}).some(o=>o?.img)).length, all=wLooks().length;
-  return `${hits?`「${esc(wQtx.trim())}」找到 ${list.length} 套`:`共 ${list.length} 套`},已有圖 ${have} 套${hits&&total>list.length?` <button class="flink" id="fQall">不分類別有 ${total} 套,全部顯示</button>`:""}${all?"":(syAuth()?"。還沒讀到造型:到選單按「立即同步」":"。還沒讀到造型:請先在選單登入雲端同步")}` };
+  return `${hits?`「${esc(wQtx.trim())}」找到 ${list.length} 套`:`共 ${list.length} 套`}${have<list.length?`，已有圖 ${have} 套`:""}${hits&&total>list.length?` <button class="flink" id="fQall">不分類別有 ${total} 套,全部顯示</button>`:""}${all?"":(syAuth()?"。還沒讀到造型:到選單按「立即同步」":"。還沒讀到造型:請先在選單登入雲端同步")}` };
 const gridHTML=({list,hits})=>list.map(l=>cardHTML(l,fMem==="all"?hits?.get(l).mid||null:fMem,hits?.get(l))).join("")||`<p class="fempty">${hits?"找不到符合的衣服。可以少打幾個字,或換成場合、季節、顏色試試,例如「睡衣」「冬天 藍色」":"這個分類還沒有造型"}</p>`;
 function bindCards(body){ body.querySelectorAll("[data-look]").forEach(b=>b.onclick=()=>openDetail(b.dataset.look,b.dataset.slot));
   const a=$("#fQall"); if(a) a.onclick=()=>{ fMem=fCat=fSub="all"; renderFacility() };
@@ -936,9 +936,12 @@ function renderCloset(){
   const mems=[["all","全員"],...M.map(m=>[m.id,m.n,m.c])];
   const subs=subChips(fCat); if(!subs.some(([k])=>k===fSub)) fSub="all";
   const r=closetList();
-  return `<div class="fbar"><div class="fchips">${chipRow(mems,fMem,"fm")}</div><div class="fchips">${chipRow(W_CATS,fCat,"fc")}</div>${subs.length>1?`<div class="fchips sub">${chipRow(subs,fSub,"fs")}</div>`:""}</div>
-    <div class="fsumrow"><p class="fsum" aria-live="polite">${sumHTML(r)}</p><span class="fbtns">${wLooks().length?`<button class="fbtn pri" id="fWorn">今天的衣服</button>`:""}${RL.length?`<button class="fbtn mkonly" id="fReplOld">刪除已被改版取代的舊造型(${RL.length})</button>`:""}${(n=>n?`<button class="fbtn mkonly" id="fSprAll" title="打歌、演唱會、頒獎、綜藝、寫真、機場的造型裡,已經有圖、還沒做成遊戲立繪的成員一次處理">一次做立繪(${n} 位)</button>`:"")(sprQueue().length)}${wLooks().length?`<button class="fbtn mkonly" id="fExport" title="衣櫃全部造型的清單(JSON),給服裝批次設計對話比對用">${isNative?"複製造型清單":"匯出造型清單"}</button>`:""}</span></div>
-    <div class="wgrid">${gridHTML(r)}</div>`}
+  /* 2026-12-31:成員改成左邊一欄(頭像),分類和「今天的衣服」同一排,一打開就看得到整套衣服和名字 */
+  const rail=mems.map(([k,n,c])=>`<button class="clm${k===fMem?" on":""}" data-fm="${k}" aria-pressed="${k===fMem}" ${c?`style="--mc:${c}"`:""}>${k==="all"?"":`<span class="pface" style="background-image:url(${spr(k,null,"smile")})"></span>`}<b>${n}</b></button>`).join("");
+  return `<div class="cl${fMem==="all"?"":" one"}"><nav class="clmem" aria-label="成員">${rail}</nav><div class="clmain">
+    <div class="clbar"><div class="fchips">${chipRow(W_CATS,fCat,"fc")}</div><span class="fbtns">${wLooks().length?`<button class="fbtn pri" id="fWorn">今天的衣服</button>`:""}${RL.length?`<button class="fbtn mkonly" id="fReplOld">刪除已被改版取代的舊造型(${RL.length})</button>`:""}${(n=>n?`<button class="fbtn mkonly" id="fSprAll" title="打歌、演唱會、頒獎、綜藝、寫真、機場的造型裡,已經有圖、還沒做成遊戲立繪的成員一次處理">一次做立繪(${n} 位)</button>`:"")(sprQueue().length)}${wLooks().length?`<button class="fbtn mkonly" id="fExport" title="衣櫃全部造型的清單(JSON),給服裝批次設計對話比對用">${isNative?"複製造型清單":"匯出造型清單"}</button>`:""}</span></div>
+    <div class="fsumrow">${subs.length>1?`<div class="fchips sub">${chipRow(subs,fSub,"fs")}</div>`:""}<p class="fsum" aria-live="polite">${sumHTML(r)}</p></div>
+    <div class="wgrid">${gridHTML(r)}</div></div></div>`}
 function renderStudio(){
   const o=oai(), todo=todoList(), pend=Object.entries(PENDING), waiting=JOBS.filter(j=>j.state==="wait"||j.state==="run").length, errs=JOBS.filter(j=>j.state==="err");
   const cost=(todo.length*qCost(o.quality||"medium")).toFixed(2);
