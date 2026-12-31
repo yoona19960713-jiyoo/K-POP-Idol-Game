@@ -24,10 +24,9 @@
 .th-office .pbtn.pri,.th-office .pchip.on,.th-office .prod.on{background:linear-gradient(rgba(36,22,14,.7),rgba(36,22,14,.78)),url(assets/ui/walnut.webp) 0 0/300px}
 .tape{background:linear-gradient(rgba(30,22,18,.82),rgba(30,22,18,.88)),url(assets/ui/alu.webp) 0 0/256px}
 
-/* ---- 錄音室:深色拉絲鋁 ---- */
-.th-studio .fac-veil{background:linear-gradient(180deg,rgba(10,9,16,.72),rgba(8,7,12,.82)),url(assets/ui/alu.webp) 0 0/320px}
-.th-studio .fac-head{background:linear-gradient(180deg,rgba(26,23,36,.82),rgba(18,16,25,.9)),url(assets/ui/alu.webp) 0 0/320px}
-.cbtn{background:linear-gradient(180deg,rgba(60,56,78,.55),rgba(30,27,42,.75)),url(assets/ui/alu.webp) 0 0/200px}
+/* ---- 錄音室:米白麻布(和造型室同一種) ---- */
+.th-studio .fac-veil{background:linear-gradient(180deg,rgba(251,246,238,.76),rgba(246,239,227,.88))}
+.th-studio .fac-head{background:linear-gradient(180deg,rgba(255,252,246,.72),rgba(251,246,238,.55)),url(assets/ui/silk.webp) 0 0/256px}
 .th-studio .cbtn.pri,.th-studio .seg button.on{background:url(assets/ui/gold.webp) center/220% 220%;color:#1C160C}
 
 /* ---- 待機室:深紫絲絨布幕 ---- */

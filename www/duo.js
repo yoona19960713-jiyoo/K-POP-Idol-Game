@@ -202,7 +202,7 @@ const POS={ys:[50,13],he:[88,41],hr:[73,86],hy:[27,86],tr:[12,41]}, RING=["ys","
 /* 數字放哪裡:相鄰的兩人放在邊的中間;對角線放在靠近「順時針往前數兩個」那一端,每個角旁邊剛好一個,十個數字不會疊在一起 */
 const tagAt=(a,b)=>{ const i=RING.indexOf(a), j=RING.indexOf(b), d=(j-i+5)%5, [x1,y1]=POS[a], [x2,y2]=POS[b];
   if(d===1||d===4) return [(x1+x2)/2,(y1+y2)/2]; const [p,q]=d===2?[POS[a],POS[b]]:[POS[b],POS[a]]; return [p[0]+(q[0]-p[0])*.3,p[1]+(q[1]-p[1])*.3] };
-const colOf=v=>v>=100?"#F2C14E":v>=80?"#E85C8A":v>=60?"#C9A6E8":"#8A7F8C";
+const colOf=v=>v>=100?"#D9A32B":v>=80?"#E0608A":v>=60?"#A883CF":"#A59A8E";
 let SEL="";
 function mapHtml(){ const K=Object.keys(SC).filter(k=>two(k).every(byId)), P=new Set(pending().map(x=>x.k));
   const ln=K.map(k=>{ const [a,b]=two(k), v=bo(k), [x1,y1]=POS[a], [x2,y2]=POS[b];
@@ -216,12 +216,12 @@ function infoHtml(){ const k=SEL, [a,b]=two(k).map(byId), v=bo(k), live=window.O
   const rows=TH.map(t=>{ const f=SC[k][t], ok=v>=t, sn=seen(k,t), here=live&&live.code===codeOf(k,t);
     return `<div class="bd-sc${sn?" seen":t===nx?" rdy":""}"><em>${t}</em><b>${sn?esc(f.t):t===nx?"新的一段":"還沒看"}</b><small>${sn?"":t===nx?(here?`她們現在在${esc(PL[live.room]?.n||"")}聊天,走進去聽`:"她們晚上有空的時候會聊起來"):ok?"看完上一段之後":`默契到 ${t} 就有`}</small>${sn?`<button class="mlink" data-rd="${t}">重看</button>`:""}</div>` }).join("");
   const B=S.buddy?.k===k;
-  return `<h3><b style="color:${a.c}">${esc(a.n)}</b> 和 <b style="color:${b.c}">${esc(b.n)}</b><em style="--c:${colOf(v)}">默契 ${Math.round(v)}</em></h3>
+  return `<h3><b style="--c:${a.c}">${esc(a.n)}</b> 和 <b style="--c:${b.c}">${esc(b.n)}</b><em style="--c:${colOf(v)}">默契 ${Math.round(v)}</em></h3>
     <div class="bd-bar"><i style="width:${Math.min(100,v)}%;background:${colOf(v)}"></i>${TH.slice(0,2).map(t=>`<u style="left:${t}%"></u>`).join("")}</div>
     <p class="bd-how">${v<60?"她們待在一起就會慢慢變熟,到 60 為止。":v<100?"60 以後要靠你:走進去聽她們聊天、加入她們、一起活動,或指定成搭檔。":"已經不用說也懂了。"}${adj?`這首主打裡她們常站在一起${v>=60?",默契高,舞台會更穩":""}。`:""}</p>
     ${rows}
     ${v>=100?"":`<button class="fbtn${B?"":" pri"} bd-bud" data-bud="${B?"":k}">${B?"取消搭檔":"指定成搭檔"}</button><p class="bd-tip">${B?`她們是現在的搭檔,已經 ${S.buddy.n||0} 天。每天晚上默契 +${BUDDY}。`:`搭檔一次一組,每天晚上默契 +${BUDDY}${S.buddy?`(現在是${nm(S.buddy.k)})`:""}。`}</p>`}` }
-function readHtml(t){ const f=SC[SEL][t], say=l=>l[0]?`<p><b style="color:${byId(l[0]).c}">${esc(byId(l[0]).n)}</b>${esc(l[1])}</p>`:`<p class="nar">${esc(l[1])}</p>`;
+function readHtml(t){ const f=SC[SEL][t], say=l=>l[0]?`<p><b style="color:color-mix(in srgb,${byId(l[0]).c} 66%,#2E2420)">${esc(byId(l[0]).n)}</b>${esc(l[1])}</p>`:`<p class="nar">${esc(l[1])}</p>`;
   return `<h3>${esc(f.t)}<em>默契 ${t}</em></h3><div class="bd-read"><p class="nar">${esc(f.sc)}</p>${f.H.map(say).join("")}</div><button class="mlink" data-rd="">回到這一組</button>` }
 window.bondOpen=()=>{ try{ if(!S.bond||!window.memPanel) return; const K=Object.keys(SC).filter(k=>two(k).every(byId));
   SEL=S.buddy?.k&&K.includes(S.buddy.k)?S.buddy.k:(pending()[0]?.k||K.slice().sort((x,y)=>bo(y)-bo(x))[0]);

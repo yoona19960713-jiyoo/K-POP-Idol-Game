@@ -601,6 +601,19 @@ async def g_promo(r):
         raise Fail("宣傳期的待機室打不開")
     await pg.wait_for_timeout(900)
     await r.audit("宣傳期的待機室", "#stageFac")
+    # 有舞台影片的歌:說明要穿哪一套,一個按鈕讓五個人換上;有人休息、還沒做好立繪時不會亂說(2026-12-31)
+    want = await pg.evaluate("async()=>{ const L=await (await fetch('assets/stage/list.json')).json(), k=Object.keys(L)[0]; let v; await new Promise(z=>{ v=StageFilm.lookOf({id:k},z); if(v) z() }); return [StageFilm.lookOf({id:k})===L[k][0].look,StageFilm.lookOf({id:'沒有影片'})===''] }")
+    r.bad_if(want != [True, True], f"舞台影片要穿哪一套讀錯 {want}")
+    o = await pg.evaluate("""async()=>{ const o={}, tip=()=>document.querySelector('#stageFac .tvx-film'), keep=[WMEM,StageFilm.lookOf], again=async()=>{ openStageRoom(); await new Promise(z=>setTimeout(z,500)) };
+      WMEM=Object.fromEntries(M.map((m,i)=>['m'+(i+1),m.id])); const mk=c=>ITEMS[c]={kind:'look',type:'group',code:c,name:c==='CI-FILM'?'赤夜追光':'別套',occasion:'打歌舞台',seasons:[],tags:[],members:Object.fromEntries(Object.keys(WMEM).map(k=>[k,{sprites:{neutral:'x'}}]))}; mk('CI-FILM'); mk('CI-OTHER');
+      await again(); o.none=!!tip(); StageFilm.lookOf=()=>'CI-FILM'; const g=()=>document.querySelector('#tvGroup'); g().value='CI-OTHER'; g().onchange({target:g()}); o.off=[tip()?.classList.contains('on'),/赤夜追光/.test(tip()?.textContent||''),!!document.querySelector('#tvFilm')];
+      window.__tip=()=>{ document.querySelector('#tvFilm').click(); o.on=[tip().classList.contains('on'),!document.querySelector('#tvFilm'),[...document.querySelectorAll('[data-look]')].every(e=>e.value==='CI-FILM')];
+        delete ITEMS['CI-FILM'].members.m1.sprites; g().value='CI-OTHER'; g().onchange({target:g()}); o.nospr=!!tip(); [WMEM,StageFilm.lookOf]=keep; delete ITEMS['CI-FILM']; delete ITEMS['CI-OTHER']; return o }; return o }""")
+    await r.audit("待機室的舞台影片說明", "#stageFac")
+    await r.shot("舞台影片說明")
+    o = await pg.evaluate("__tip()")
+    r.bad_if(o != {"none": False, "off": [False, True, True], "on": [True, True, True], "nospr": False}, f"舞台影片的說明或一鍵換上不對 {o}")
+    await pg.evaluate("openStageRoom()"); await pg.wait_for_timeout(500)
     # 準備單:每一組都要有選(Ending 鏡頭預設是空的,沒選不能上台)
     await pg.evaluate("""()=>{ const g={}; for(const b of document.querySelectorAll('#stageFac .topt')){ if(!b.offsetParent||b.disabled) continue; (g[b.dataset.g]=g[b.dataset.g]||[]).push(b) }
         for(const k in g){ if(!g[k].some(b=>b.classList.contains('on'))) g[k][g[k].length-1].click() } }""")

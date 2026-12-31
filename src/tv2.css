@@ -71,6 +71,10 @@
 .tvx-rot b{font:700 14px/1.2 var(--serif);color:#FFE3A0;letter-spacing:.04em}
 .tvx-rot small{color:#E8C470;font-size:11px}
 .tvx-rot .tbtn{margin-left:auto}
+.tvx-film{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:0 0 8px;padding:6px 9px;border-radius:9px;border:1px solid rgba(176,71,63,.35);background:rgba(255,244,236,.9);color:#4A2E34;font-size:12px;line-height:1.5}
+.tvx-film i{font-style:normal;font-size:10px;color:#B0473F}.tvx-film span{flex:1;min-width:12em}
+.tvx-film.on{border-color:rgba(156,118,40,.5);background:#FFF6DA}.tvx-film.on i{color:#8A6420}
+.cue .tvx-film .tbtn{margin-left:auto;color:#8E2F27;background:#fff;border-color:#C98A80;box-shadow:none}
 /* ---------- 上台前確認、這首歌的打歌服(待機室上面的面板) ---------- */
 .tvx-sheet{position:absolute;inset:0;z-index:8;font-family:var(--sans);color:#3A2A1C;background:radial-gradient(ellipse at 50% 30%,rgba(40,14,40,.35),rgba(16,6,20,.78));animation:tvxIn .25s ease both}
 @keyframes tvxIn{from{opacity:0}}
