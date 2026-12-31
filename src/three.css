@@ -1,0 +1,99 @@
+
+/* =====================================================================
+   手機「音樂」、五人封面、結尾鏡頭(2026-12-31,使用者選的三項)
+   ===================================================================== */
+.pscreen:has(.app-music) .pstat{color:#221A28;text-shadow:none}
+.app-music{background:#FBF8FC;color:#2A1F30}
+.app-music button{font-family:inherit;color:inherit;text-align:left}
+.app-music .phead{border-bottom:0}
+.mutabs{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:.3cqw;margin:.2cqw 1.4cqw .8cqw;padding:.3cqw;border-radius:1.4cqw;background:#EDE6F0}
+.app-music .mutabs button{min-height:32px;border-radius:1.1cqw;text-align:center;font:600 max(1.05cqw,11px)/1 var(--sans);color:#6B5D72}
+.app-music .mutabs [aria-selected=true]{background:#fff;color:#2A1F30;box-shadow:0 .1cqw .4cqw rgba(60,30,70,.16)}
+.muscroll{padding:0 1.4cqw 2.6cqw}
+.muscroll h4{margin:1.6cqw 0 .5cqw;font:700 max(1.05cqw,11px)/1.3 var(--sans);color:#6B5D72}
+.muscroll h4:first-child{margin-top:.4cqw}
+.muart{position:relative;flex:none;display:block;width:5.6cqw;height:5.6cqw;border-radius:.6cqw;background:#ddd center/cover;box-shadow:0 .2cqw .7cqw rgba(40,20,50,.22)}
+.muart.cd{background:linear-gradient(150deg,var(--a),var(--b));overflow:hidden}
+.muart.cd i{position:absolute;inset:16%;border-radius:50%;background:radial-gradient(circle,var(--b) 0 13%,rgba(255,255,255,.55) 14% 17%,rgba(255,255,255,.12) 18% 100%);box-shadow:0 0 0 .08cqw rgba(255,255,255,.28)}
+.muart.sm{width:32px;height:32px;border-radius:6px}
+.mualb+.mualb{margin-top:1.6cqw}
+.muh{display:flex;align-items:center;gap:1.1cqw;padding:.3cqw 0 .6cqw}
+.muh>div{min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.muh b{font:700 max(1.2cqw,13px)/1.3 var(--sans)}
+.muh span:not(.muart){max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:max(.95cqw,10.5px);line-height:1.4;color:#75687C}
+.mucv{padding:0}
+.app-music .mulk{min-height:28px;margin:0 0 -.3cqw;padding:0;font:600 max(.95cqw,10.5px)/1 var(--sans);color:#C0305F}
+.murow,.mupl{display:flex;align-items:center;gap:.8cqw;width:100%;min-height:44px;padding:0;border-top:1px solid #EEE7F1}
+.murow .ic{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#5B4A63}
+.app-music svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.app-music svg .f{fill:currentColor;stroke:none}
+.murow b,.mupl b{flex:1;min-width:0;font:600 max(1.1cqw,12px)/1.3 var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.murow small,.mupl small{flex:none;max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:max(.88cqw,10px);color:#75687C}
+.murow.on b,.murow.on .ic{color:#C0305F}
+.murow:disabled{opacity:.5}
+.mupl{gap:.4cqw}.mupl.set small{color:#C0305F}.mupl svg{flex:none;width:15px;height:15px;color:#A99DAF}
+.mutip{margin:.4cqw 0 .8cqw;font-size:max(.95cqw,10.5px);line-height:1.55;color:#75687C}
+.muvs{display:grid;grid-template-columns:1fr 1fr;gap:1cqw}
+.muvid{min-width:0;padding:0}
+.muvid .th{position:relative;display:block;aspect-ratio:16/10;border-radius:.8cqw;background:#2A1F30 center/cover}
+.muvid[data-film] .th{background-position:50% 12%}
+.muvid .th i{position:absolute;right:.45cqw;bottom:.45cqw;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(20,8,24,.62);color:#fff}
+.muvid .th svg{width:13px;height:13px}
+.muvid{align-self:start}.muvid b{display:block;margin-top:.45cqw;font:600 max(1cqw,11.5px)/1.3 var(--sans);text-wrap:balance}
+.muvid small{display:block;font-size:max(.85cqw,10px);line-height:1.35;color:#75687C}
+.mulock{display:flex;align-items:flex-start;gap:.5cqw;margin:.4cqw 0;font-size:max(.95cqw,10.5px);line-height:1.5;color:#75687C}
+.mulock svg{flex:none;width:15px;height:15px}
+.munow{position:relative;flex:none;display:flex;align-items:center;gap:.7cqw;margin:0;padding:.7cqw 1.2cqw 1.7cqw;background:#fff;box-shadow:0 -.1cqw .9cqw rgba(60,30,70,.12)}
+.munow .mub{position:absolute;left:0;right:0;top:0;height:2px;background:#EDE6F0}.munow .mub u{display:block;height:100%;background:#D6336C;transform:scaleX(0);transform-origin:0 50%}
+.munow b{flex:1;min-width:0;font:600 max(1.05cqw,11.5px)/1.3 var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app-music .muset{flex:none;min-height:36px;padding:0 .4cqw;font:600 max(.92cqw,10.5px)/1 var(--sans);color:#C0305F}
+.mupp{flex:none;display:grid;place-items:center;width:40px;height:40px;margin:-2px -.6cqw -2px 0;border-radius:50%}.mupp svg{width:22px;height:22px}
+.murow:active,.mupl:active,.muvid:active,.mucv:active{opacity:.7}
+/* 主畫面多了「音樂」:設定改成右上角的齒輪,圖示維持兩排,才不會蓋到臉 */
+.pgear{position:absolute;right:.5cqw;top:3.1cqw;z-index:3;display:grid;place-items:center;width:44px;height:44px;color:#fff}
+.pgear svg{width:max(1.9cqw,17px);height:max(1.9cqw,17px);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;filter:drop-shadow(0 .1cqw .3cqw rgba(0,0,0,.6))}
+.ppost .pphoto.cov{aspect-ratio:1}.pphoto.cov img{object-position:50% 50%}
+.tw-cov{display:block;flex:none;width:9cqw;height:9cqw;background:#3A2A22 center/cover;box-shadow:0 .4cqw 1.2cqw rgba(0,0,0,.4)}.tw-cov+.tw-disc{display:none}
+.tzw .tzt.goal{color:#17332B}.tzw .tzt.goal.cov{color:#fff;background-size:cover;background-position:50% 20%;text-shadow:0 0 .5cqw #000}.tzw.cb .tzt.goal.cov b{color:#fff}
+/* ---- 五人封面:左邊是封面,右邊是四頁選項 ---- */
+.cvw{position:absolute;inset:0;z-index:70;display:grid;grid-template:100%/49cqw minmax(0,1fr);background:#F7F3F8;color:#2A1F30;animation:tzin .2s ease both}
+.cvw.out{opacity:0;transition:opacity .2s;pointer-events:none}
+.cvw button{font-family:inherit;color:inherit;cursor:pointer}
+.cvl{display:grid;place-items:center;background:#2A2230}.cvsq{position:relative;width:46cqw;height:46cqw;box-shadow:0 .6cqw 2.4cqw rgba(0,0,0,.45)}.cvsq canvas{display:block;width:100%;height:100%}
+.cvm{position:absolute;width:0;height:0;margin-left:-7px;border:7px solid transparent;border-top:9px solid #fff;filter:drop-shadow(0 0 1.5px var(--c)) drop-shadow(0 1px 2px rgba(0,0,0,.5));pointer-events:none}.cvm[hidden]{display:none}
+.cvb{position:absolute;left:10px;top:10px;padding:5px 10px;border-radius:20px;font-size:max(1.3cqw,11px);background:rgba(20,8,24,.7);color:#fff}
+.cvr{min-width:0;min-height:0;display:flex;flex-direction:column;padding:1cqw 2cqw 1.1cqw 1.8cqw}
+.cvr header{display:flex;align-items:center;min-height:40px}.cvr header>div{flex:1;min-width:0;display:flex;align-items:baseline;gap:1cqw}
+.cvr header b{font:600 max(2.1cqw,15px)/1.25 var(--serif);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cvr header small{flex:none;font-size:max(1.35cqw,11px);color:#75687C}
+.cvx{width:44px;height:44px;margin-right:-10px;font-size:15px}
+.cvr nav{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid #DDD2E1}
+.cvr nav button{min-height:40px;margin-bottom:-1px;border-bottom:2px solid transparent;font:600 max(1.55cqw,12.5px)/1 var(--sans);color:#75687C}.cvr nav [aria-selected=true]{color:#C0305F;border-color:#C0305F}
+.cvp{flex:1;min-height:0;overflow-y:auto;padding:1.1cqw 2px .6cqw;scrollbar-width:none}
+.cvp h5{display:flex;align-items:center;gap:1.2cqw;min-height:22px;margin:.9cqw 0 .5cqw;font:600 max(1.35cqw,11px)/1.2 var(--sans);color:#75687C}.cvp h5:first-child{margin-top:0}
+.cvbg,.cvly{display:grid;grid-template-columns:repeat(4,1fr);gap:1cqw}.cvly{grid-template-columns:repeat(5,1fr)}
+.cvbg button,.cvly button{padding:0;font:500 max(1.35cqw,11px)/1.3 var(--sans);text-align:center}
+.cvbg i{display:block;height:6.2cqw;margin-bottom:.8cqw;border-radius:.8cqw;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(60,30,70,.12)}
+.cvly i{position:relative;display:block;aspect-ratio:1;margin-bottom:.8cqw;border-radius:.8cqw;overflow:hidden;background:#E4DAE8}
+.cvly u{position:absolute;transform:translateX(-50%);border-radius:40% 40% 0 0;background:#8E7A99;box-shadow:0 0 0 1.5px #E4DAE8}.cvly u:first-child{background:#C0305F}
+.cvly .strip u{top:0;bottom:0;width:calc(20% - 2px);transform:none;border-radius:0;box-shadow:none}
+.cvw [aria-pressed=true]>i{box-shadow:0 0 0 2px #F7F3F8,0 0 0 4.5px #D6336C}.cvw .cvp [aria-pressed=true]{color:#C0305F;font-weight:700}
+.cvmb~.cvc{flex-wrap:nowrap;margin:0 -2cqw 0 -4px;padding:1px 2cqw 1px 4px;overflow-x:auto;scrollbar-width:none}.cvmb~.cvc button{flex:none}
+.cvtip{margin:1.3cqw 0 0;font-size:max(1.45cqw,11.5px);line-height:1.5;color:#5F5266}
+.cvc{display:flex;flex-wrap:wrap;gap:.7cqw}
+.cvc button{display:inline-flex;align-items:center;gap:.6cqw;min-height:36px;padding:0 1.5cqw;border-radius:20px;background:#fff;box-shadow:inset 0 0 0 1px #DDD2E1;font:500 max(1.45cqw,12px)/1 var(--sans)}
+.cvw .cvc [aria-pressed=true]{background:#FFE9F0;box-shadow:inset 0 0 0 1.5px #D6336C}
+.cvc s{width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 1px rgba(60,30,70,.25)}
+.cvmb{display:grid;grid-template-columns:repeat(5,1fr)}
+.cvmb button{display:flex;flex-direction:column;align-items:center;gap:.4cqw;padding:3px 0 0;min-height:44px;font:500 max(1.35cqw,11px)/1.2 var(--sans)}
+.cvmb i{width:4.4cqw;height:4.4cqw;border-radius:50%;background:#EADFE6 no-repeat 50% 1.6%/auto 820%}
+.cvw .cvmb [aria-pressed=true]>i{box-shadow:0 0 0 2px #F7F3F8,0 0 0 4px var(--c)}
+.cvp .cvall{min-height:32px;margin:-5px 0;font:600 max(1.35cqw,11px)/1 var(--sans);color:#C0305F}
+.cvlk{display:flex;gap:1cqw;margin:0 -2cqw 0 -4px;padding:4px 2cqw 4px 5px;overflow-x:auto;scrollbar-width:none}
+.cvlk button{flex:0 0 8.6cqw;min-width:0;padding:0}.cvlk i{display:block;height:10cqw;border-radius:.8cqw;background:#fff 50% 3%/170% auto no-repeat}
+.cvlk small{display:block;margin-top:.5cqw;font-size:max(1.2cqw,10.5px);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cvr footer{display:flex;align-items:center;gap:1cqw;padding-top:.7cqw}.cvr footer p{flex:1;margin:0;font-size:max(1.3cqw,11px);line-height:1.4;color:#75687C}
+.cvs,.cvok{flex:none;min-height:44px;padding:0 2cqw;border-radius:24px;font:600 max(1.6cqw,13px)/1 var(--sans)}.cvs{background:#E9DFEC}.cvw .cvok{padding:0 3.4cqw;color:#fff;background:#D6336C}.cvs:disabled{opacity:.5}
+.cvw button:active{opacity:.75}
+/* ---- 粉絲站:瘋傳的結尾附截圖 ---- */
+.pfanp .fsnap{position:relative;width:100%;aspect-ratio:16/10;margin:.5cqw 0;border-radius:.7cqw;overflow:hidden}
+.pfanp .fsnap .snapimg img{top:2%;height:300%}

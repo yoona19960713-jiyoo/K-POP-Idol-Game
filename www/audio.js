@@ -3,6 +3,7 @@
    - 三條匯流排:音樂、音效、語音 → 總音量;滑桿 0~100 依人耳感受換算(平方曲線)
    - 背景音樂依「目前畫面」自動切換:標題、地圖(白天/夜晚)、各設施、拜訪地點、事件、回憶(CG)、演唱會
      換場景時 1.5 秒淡入淡出;同一個場景有好幾首時輪流放、不連續重複同一首
+   - 代表可以在手機「音樂」替每個地方換一首(musicbox.js 的 bgmPick),沒換的照舊
    - 語音播放時音樂自動壓低(之後的角色語音用);音效每次播放音高隨機 ±4%,不會像機關槍
    - 地圖的場景:清晨 dawn、白天與傍晚 map_day、晚上與深夜 map_night(清晨沒有曲子時用 map_night)
    - 曲目清單:assets/bgm/list.json({"場景代號":["檔名.m4a",…]});沒有清單就安靜,不影響遊戲
@@ -28,9 +29,12 @@ window.audioCtx=()=>{ try{ ctx(); return {ctx:AC,sfx:bus.sfx} }catch(e){ return 
 
 /* ---------- 背景音樂:兩個播放器交替淡入淡出 ---------- */
 const P=[0,1].map(()=>{ const a=new Audio(); a.preload="auto"; return {a,g:null} });
-let cur=0, curTrack="";
+let cur=0, curTrack="", curOv="", curPool=[];   // curOv:代表在手機「音樂」替這個地方選的曲子(musicbox.js),沒選就是空的
+/* 清單裡的曲子只有檔名;代表選的歌是完整路徑,而且比背景音樂大聲(-14 對 -18 LUFS),放小聲一點 */
+const srcOf=f=>/[:/]/.test(f)?f:"assets/bgm/"+f, volOf=f=>/[:/]/.test(f)?.62:1;
 function wire(p){ if(p.g) return; const s=AC.createMediaElementSource(p.a); p.g=AC.createGain(); p.g.gain.value=0; s.connect(p.g); p.g.connect(bus.duck);
   p.a.onended=()=>{ if(P[cur]===p) nextTrack() };
+  p.a.onerror=()=>{ if(P[cur]===p&&curOv&&curTrack===curOv&&p.a.getAttribute("src")){ curTrack=""; window.bgmPickBad?.(curOv) } };   // 選的歌讀不到(沒網路):回到這個地方原本的音樂
   /* 2026-11-01:曲子快結束時(淡入淡出的長度之前)就交叉淡入下一首;只有一首時就接回自己的開頭,不會有空白 */
   p.a.ontimeupdate=()=>{ const d=p.a.duration; if(P[cur]!==p||!curTrack||!isFinite(d)||d<FADE*4||p.xf) return; if(p.a.currentTime>d-FADE-.3){ p.xf=1; nextTrack() } } }
 const FALL={dawn:"map_night",practice:"map_day",recording:"practice",office:"map_day",wardrobe:"office",stage:"practice",dorm:"map_night",outside:"map_day",event:"map_day",memory:"dorm",concert:"event",title:"map_day",map_night:"map_day",map_day:"title"};
@@ -41,17 +45,17 @@ function pick(L){ const c=L.filter(f=>f!==curTrack); return (c.length?c:L)[Math.
 const POS={}, LASTOF={}, FRESH=new Set(["title","event","memory","concert"]);
 function resume(k,L){ if(FRESH.has(k)) return [pick(L),0]; const f=LASTOF[k], p=POS[f]; return f&&L.includes(f)&&p&&Date.now()-p.at<6e5?[f,p.t]:[pick(L),0] }
 function play(file,from=0){ ctx(); const nx=P[1-cur], old=P[cur]; wire(nx); wire(old); LASTOF[curScene]=file;
-  nx.xf=0; nx.a.src="assets/bgm/"+file; nx.a.currentTime=from; nx.a.play().catch(()=>{});
-  const t=AC.currentTime; nx.g.gain.cancelScheduledValues(t); nx.g.gain.setValueAtTime(0,t); nx.g.gain.linearRampToValueAtTime(1,t+FADE);
+  nx.xf=0; nx.a.src=srcOf(file); nx.a.currentTime=from; nx.a.play().catch(()=>{});
+  const t=AC.currentTime; nx.g.gain.cancelScheduledValues(t); nx.g.gain.setValueAtTime(0,t); nx.g.gain.linearRampToValueAtTime(volOf(file),t+FADE);
   old.g.gain.cancelScheduledValues(t); old.g.gain.setValueAtTime(old.g.gain.value,t); old.g.gain.linearRampToValueAtTime(0,t+FADE);
   setTimeout(()=>{ if(P[cur]!==old) old.a.pause() },FADE*1000+150); cur=1-cur; curTrack=file }
 const keep=()=>{ const a=P[cur].a, d=a.duration; if(!curTrack) return; if(isFinite(d)&&a.currentTime<d-15) POS[curTrack]={t:Math.max(0,a.currentTime-.5),at:Date.now()}; else delete POS[curTrack] };
 function silence(){ if(!AC) return; const p=P[cur]; if(!p.g) return; const t=AC.currentTime; p.g.gain.cancelScheduledValues(t); p.g.gain.setValueAtTime(p.g.gain.value,t); p.g.gain.linearRampToValueAtTime(0,t+FADE);
   setTimeout(()=>{ if(!curTrack) p.a.pause() },FADE*1000+150); curTrack="" }
-function nextTrack(){ delete POS[curTrack]; const L=pool(curScene); if(L.length) play(pick(L)); else silence() }
-function setScene(k){ if(k===curScene) return; const was=pool(curScene), now=pool(k); curScene=k; window.BGM_SCENE=k;
+function nextTrack(){ delete POS[curTrack]; const L=curPool; if(L.length) play(pick(L)); else silence() }
+function setScene(k){ const ov=window.bgmPick?.(k)||""; if(k===curScene&&ov===curOv) return; const was=curPool, now=ov?[ov]:pool(k); curScene=k; curOv=ov; curPool=now; window.BGM_SCENE=k;
   if(!LIST||!unlocked) return;
-  if(now.length&&was.length&&now===was&&curTrack) return;   // 同一組曲目(例如設施沒有自己的歌、退回地圖曲)就繼續放
+  if(now.length&&curTrack&&(now===was||now.includes(curTrack))) return;   // 同一組曲目(例如設施沒有自己的歌、退回地圖曲)、或剛好正在放這一首,就繼續放
   keep(); now.length?play(...resume(k,now)):silence() }
 window.bgmNow=()=>({scene:curScene,track:curTrack,t:P[cur].a.currentTime,paused:P[cur].a.paused,err:P[cur].a.error?.code||0});   // 測試用
 window.bgm=setScene;
@@ -59,7 +63,7 @@ window.bgm=setScene;
 const ROOM={practice:"practice",studio:"recording",office:"office",styling:"wardrobe",living:"dorm",kitchen:"dorm",bedroom:"dorm",out:"outside",river:"outside",store:"outside",tvroom:"stage"};
 function resolve(){ const on=s=>{ const e=document.querySelector(s); return !!(e&&e.offsetParent!==null) };
   if(document.querySelector("#exitv")) return "exit";
-  if(document.querySelector("#spv,.mvv,.mvp,.c2ed.songplay,#c2tap,.tzv.play")) return "song";   // 2026-11-01:舞台預覽、動態 MV、排舞模式在播歌,背景音樂淡出   // 離開遊戲的動畫:音樂淡出(沒有這個場景的曲目)
+  if(document.querySelector("#spv,.mvv,.mvp,.c2ed.songplay,#c2tap,.tzv.play")||window.musicBoxOn?.()) return "song";   // 2026-11-01:舞台預覽、動態 MV、排舞模式在播歌,背景音樂淡出   // 離開遊戲的動畫:音樂淡出(沒有這個場景的曲目)
   if(document.querySelector("#title:not(.out):not(.leaving)")) return "title";
   if(document.querySelector("#cnView")) return "concert";
   if(document.querySelector("#cgView,.cine.lf")) return "memory";   // .lf:成為戀人的短動畫,接著顯示 CG 時同一首繼續放

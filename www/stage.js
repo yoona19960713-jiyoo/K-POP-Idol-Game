@@ -236,7 +236,7 @@ function perform(){ syncSkill(); pullHype();
   /* 沒拿到一位:輸最多的是哪一項(差距 × 這個節目的比重最大的那一項)。結果畫面和當晚宿舍的對話(after.js)都用這個 */
   const gap=win?null:Object.keys(sh.w).map(k=>({k,d:(rv[k]-us[k])*sh.w[k],us:Math.round(us[k]),rv:Math.round(rv[k]),w:sh.w[k]})).filter(x=>x.d>0).sort((a,b)=>b.d-a.d)[0]||null;
   return {i,wk,sh,O,src,stage,grade,views,social,us,rv,up,rp,win,gap,mistakes,dmiss,viral,caught,endViral,log,kpRes,kp:DN?.kp||null,
-    rival:{n:RV.n,song:RV.songName},looks:{...p.looks},bside:p.bside||"",end:p.end||(byId(SONG.center)?SONG.center:"he"),cam:p.cam,ver:p.ver,rest:{...p.rest}};
+    rival:{n:RV.n,song:RV.songName},looks:{...p.looks},bside:p.bside||"",end:p.end||(byId(SONG.center)?SONG.center:"he"),endx:p.endx||"sig",cam:p.cam,ver:p.ver,rest:{...p.rest}};
 }
 function applyResult(r){
   S.hype=(S.hype||0)*.81+(r.viral?13:0)+(r.grade==="S"?2.5:0)+(r.kpRes>0?1:0)+(r.endViral?1:0);   // 這次回歸的話題度(2026-11-10)
@@ -260,7 +260,7 @@ function applyResult(r){
   S.m[p.cam].pop+=Math.round(r.views/40); S.camCount[p.cam]=(S.camCount[p.cam]||0)+1;
   const top=Object.entries(S.camCount).sort((a,b)=>b[1]-a[1])[0];
   for(const m of M){ if(m.id!==p.cam&&top&&top[0]!==m.id&&top[1]>=4) S.m[m.id].mood=Math.max(0,S.m[m.id].mood-3) }
-  if(r.endViral) S.m[p.end].pop+=6;
+  if(r.endViral) S.m[p.end].pop+=6; if(p.end) window.endingLog?.(r,dayOfIdx(r.i));   // 粉絲站、STARLOG 的反應(ending.js)
   r.mistakes.forEach(m=>{S.m[m.id].mood-=8}); (r.dmiss||[]).forEach(m=>{S.m[m.id].mood-=5}); if(r.caught) M.forEach(m=>S.m[m.id].mood-=4);
   if(r.win){S.wins++; M.forEach(m=>S.m[m.id].mood=Math.min(100,S.m[m.id].mood+8)); window.pubAdd?.("win",{title:S.promo?.title||null,wins:S.wins})}   // 擬真 ⑤:一位也是世界記得的事
   // 隔天恢復一點,偶爾生病或受傷
@@ -382,7 +382,7 @@ function render(){ if(!OPEN) return; syncSkill();
       ${(()=>{ const bw=bsideWeek(), bt=bsideTracks(); if(!bw||!bt.length) return ""; return `<h4>加演收錄曲 <small>${bw==="cb"&&window.promoInfo?.()?.kind==="debut"?"出道週":BWK[bw]}・主打和收錄曲連演,一位只算主打</small></h4><div class="topts">${bt.map(t=>optB("bside",t.id,{n:`〈${esc(t.name)}〉`,s:rotOf(t).list.length?esc(lookName(rotOf(t).list[0])):""},p.bside===t.id)).join("")}${optB("bside","",{n:"不加演"},!p.bside)}</div>` })()}
       <h4>收音方式</h4><div class="topts">${Object.entries(MICS).map(([k,o])=>optB("mic",k,o,p.mic===k)).join("")}</div>
       <h4>主推直拍</h4><div class="topts">${M.map(m=>optB("cam",m.id,{n:m.n,s:`已主推 ${S.camCount[m.id]||0} 次${m.id===SONG.killer?"・killing part":""}`},p.cam===m.id,!!p.rest[m.id])).join("")}</div>
-      ${+S.year>=2017?`<h4>Ending 鏡頭</h4><div class="topts">${M.map(m=>optB("end",m.id,{n:m.n,s:m.id===SONG.center?"副歌 C 位":""},p.end===m.id,!!p.rest[m.id])).join("")}</div>`:""}
+      ${+S.year>=2017?`<h4>Ending 鏡頭</h4><div class="topts">${M.map(m=>optB("end",m.id,{n:m.n,s:m.id===SONG.center?"副歌 C 位":""},p.end===m.id,!!p.rest[m.id])).join("")}</div>${p.end&&window.endingList?`<h4>最後三秒的表情</h4><div class="topts">${endingList(p.end).map(o=>optB("endx",o.k,o,(p.endx||"sig")===o.k)).join("")}</div>`:""}`:""}
       <div class="golive">${TODAY.state==="holiday"?`<span class="tvwait">今天${esc(TODAY.hol?.n||"連假")},各台播節日特輯,打歌停播</span>`:TODAY.state==="none"?`<span class="tvwait">今天(週一)沒有打歌,好好休息</span>`:TODAY.state==="done"?`<span class="tvwait">今天的打歌已經結束了,明天見</span>`
         :(()=>{ const need=!p.end&&+S.year>=2017, G=TODAY.state==="ready"?window.promoLiveGate?.():null;
           if(G&&!G.open) return `<span class="tvwait">${G.now<G.at?`生放送 ${G.t} 開始,到時候在哪裡都能用手機看轉播`:"今天的生放送已經結束了"}</span>${G.now<G.at?`<button class="tbtn go${S.okIdx===S.idx?" okd":""}" id="tvOk" ${need?"disabled":""}>${need?"先選 Ending 鏡頭":S.okIdx===S.idx?"準備單已確認":"確認準備單"}</button>`:""}`;
@@ -430,7 +430,7 @@ function confirmSheet(){ ensurePlan(); const p=S.plan, T=songT(), rp=T?rotPick(T
       <div class="tvx-look"><div class="nm"><b>${esc(main||"(還沒選)")}</b>${rp?`<em>第 ${rp.i+1} 套・共 ${rp.N} 套</em>`:""}</div>
         ${rp&&rp.N>1?`<p>${S.prev?.looks?`上一場穿${esc(lookName(Object.values(S.prev.looks)[0])||"")}。`:""}下一場輪到${esc(lookName(rp.e.list[(rp.i+1)%rp.N]))}。</p>`:""}
         ${rot?`<div class="rot">${rot}</div>`:""}<div class="mem">${mem}</div></div>
-      <dl class="chips"><dt>主推直拍</dt><dd><b>${byId(p.cam)?.n||""}</b>${p.cam===SONG.killer?"・killing part":p.cam===SONG.center?"・副歌 C 位":""}</dd>${p.end?`<dt>Ending 鏡頭</dt><dd><b>${byId(p.end)?.n||""}</b></dd>`:""}<dt>收音</dt><dd>${MICS[p.mic]?.n||""}・${VERS[p.ver]?.n||""}</dd>${TB?`<dt>加演</dt><dd><b>〈${esc(TB.name)}〉</b>・先唱,再接主打</dd>`:""}</dl></div>
+      <dl class="chips"><dt>主推直拍</dt><dd><b>${byId(p.cam)?.n||""}</b>${p.cam===SONG.killer?"・killing part":p.cam===SONG.center?"・副歌 C 位":""}</dd>${p.end?`<dt>Ending 鏡頭</dt><dd><b>${byId(p.end)?.n||""}</b>${window.endingName?`・${endingName(p.endx)}`:""}</dd>`:""}<dt>收音</dt><dd>${MICS[p.mic]?.n||""}・${VERS[p.ver]?.n||""}</dd>${TB?`<dt>加演</dt><dd><b>〈${esc(TB.name)}〉</b>・先唱,再接主打</dd>`:""}</dl></div>
      <div><h4>看舞台<small>選了會記住</small></h4><div class="opts">${Object.entries(VIEWS).map(([k,[n,d]])=>`<button class="opt${k===v0?" on":""}" data-vw="${k}" ${k!=="result"&&!T?"disabled":""}><span class="rd"></span><span><b>${n}${sub[k]?`・${sub[k]}`:""}</b><small>${d}</small></span></button>`).join("")}</div></div></div>
     <div class="tvx-foot"><p>${TODAY.state==="test"?"練習模式:結果不會影響正式宣傳期。":(G=>G?`看舞台時時間暫停。看完是一位發表之後(${G.endT})。`:"看舞台時時間暫停。跟去電視台照舊扣 3 小時。")(window.promoLiveGate?.())}</p><button class="tvx-go" id="cfGo">上台</button></div>`);
   let v=v0; el.querySelectorAll("[data-vw]").forEach(b=>b.onclick=()=>{ v=b.dataset.vw; el.querySelectorAll("[data-vw]").forEach(x=>x.classList.toggle("on",x===b)) });
@@ -466,7 +466,7 @@ async function goLive(v){ if(LIVE) return; LIVE=true; try{
     if(TB){ const hb=v==="hl"?window.stageHighlight?.(TB):null, bl=Object.fromEntries(M.map(m=>[m.id,res.rest[m.id]?"":(bsideLook(TB,m.id)||res.looks[m.id])]));
       await new Promise(ok=>{ window.openStagePlay(TB,{looks:bl,fan:res.cam,bc:{show:res.sh,group:window.groupName?.()||"",title:TB.name,album:window.songSummary?.()?.release||"",tag,end:null,noEnd:true,mode:v,segs:hb?[hb.segs.at(-1)]:null,onDone:r=>{ all=r==="all"; ok() }}})?.catch?.(e=>{ window.logErr?.("加演收錄曲",e); ok() }) }) }
     if(!all){ const looks=Object.fromEntries(M.map(m=>[m.id,res.rest[m.id]?"":res.looks[m.id]]));
-    await new Promise(ok=>{ window.openStagePlay(T,{looks,fan:res.cam,bc:{show:res.sh,group:window.groupName?.()||"",title:T.name||SONG.name,album:window.songSummary?.()?.release||"",tag,end:res.rest[res.end]?(M.find(m=>!res.rest[m.id])?.id):res.end,mode:v,segs:hl?.segs||null,onDone:ok}})?.catch?.(e=>{ window.logErr?.("打歌轉播",e); ok() }) }) } }
+    await new Promise(ok=>{ window.openStagePlay(T,{looks,fan:res.cam,bc:{show:res.sh,group:window.groupName?.()||"",title:T.name||SONG.name,album:window.songSummary?.()?.release||"",tag,end:res.rest[res.end]?(M.find(m=>!res.rest[m.id])?.id):res.end,endx:res.endx,mode:v,segs:hl?.segs||null,onDone:ok}})?.catch?.(e=>{ window.logErr?.("打歌轉播",e); ok() }) }) } }
   showRank(res) }finally{ LIVE=false } }
 const RK_LINES={win:[["ys","大家……我們拿到一位了。謝謝,真的謝謝。","moved"],["he","一位!代表,今天晚上吃烤肉!","laugh"],["hr","代表!!我們是一位!!","laugh"],["tr","……嗯。今天的舞台,我很滿意。","smile"],["hy","やった!啊,是太好了!一位!","laugh"]],
   lose:[["ys","沒關係,下一場我們再拿回來。","smile"],["tr","……分數差一點。下一場不會輸。","serious"],["he","第二名也很棒啦!先吃飯再說~","smile"],["hr","哎咕,好可惜!下一場我要唱得更大聲!","pout"],["hy","大丈夫です!下一場、がんばる!","smile"]]};
