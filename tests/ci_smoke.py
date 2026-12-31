@@ -3468,6 +3468,11 @@ async def g_musicbox(r):
     await r.audit("影片", "#phone")
     f = await pg.evaluate("[document.querySelectorAll('[data-mv]').length,document.querySelectorAll('[data-stage]').length,document.querySelectorAll('[data-film]').length,!!document.querySelector('.mulock')]")
     r.bad_if(f != [2, 2, 4, True], f"影片頁的數量不對(MV、舞台、短動畫、還沒解鎖的提示){f}")
+    # 〈Chase〉有整首舞台影片:衣櫃有《赤夜追光》才放影片,第一次打開就要認得出來
+    look = await pg.evaluate("new Promise(ok=>{ const F=StageFilm.lookOf, t={id:'tmvdsymiw0'}, v=F(t,()=>ok(F(t))); if(v!=null) ok(v) })")
+    await pg.evaluate("c=>{ ITEMS[c]=ITEMS[c]||{code:c,name:'赤夜追光'}; closePhone(); openPhone(); document.querySelector('#phone [data-app=music]').click(); document.querySelector('[data-tab=film]')?.click() }", look)
+    await pg.wait_for_timeout(700)
+    r.bad_if(not look or await pg.evaluate("MUSICBOX.stage['tmvdsymiw0']") != look, f"〈Chase〉的舞台影片沒有認出來({look})")
     await pg.evaluate("closePhone()")
     await pg.wait_for_timeout(300)
     r.bad_if(await pg.evaluate("musicBoxOn()"), "收起手機以後音樂還在播")

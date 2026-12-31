@@ -63,7 +63,8 @@ function films(){ const L=albums().flatMap(A=>A.tracks.filter(t=>!t.inst&&has(t)
     <h4>短動畫</h4>${got.length?`<div class="muvs">${got.map(m=>card(`data-film="${m.id}"`,`assets/cg/film_${m.id}_a.webp`,window.loverFilmScript(m.id).shots.at(-1).title.big,m.n)).join("")}</div>`:""}${got.length<lov.length?`<p class="mulock">${I.lock}成為戀人的那一天,短動畫會收在這裡。</p>`:""}` }
 /* 有 MV 檔案的、有整首舞台影片而且衣櫃裡有那一套的:先查好再寫在卡片上 */
 let PROBED=""; async function probe(){ const L=albums().flatMap(A=>A.tracks).filter(t=>!t.inst&&has(t)), k=L.map(t=>t.id).join()+Object.keys(ITEMS||{}).length; if(k===PROBED) return; PROBED=k;
-  for(const t of L){ FILE[t.id]=!!await window.mvFileOf?.(t); const c=await window.StageFilm?.lookOf?.(t)||""; STAGE_LOOK[t.id]=c&&ITEMS?.[c]&&!ITEMS[c].deleted?c:"" } if(TAB==="film"&&!SUB) paint() }
+  for(const t of L){ FILE[t.id]=!!await window.mvFileOf?.(t); const F=window.StageFilm?.lookOf, c=F?await new Promise(ok=>{ const v=F(t,()=>ok(F(t))); if(v!=null) ok(v); else setTimeout(()=>ok(""),4000) }):"";   // 影片清單第一次問時還沒讀到
+     STAGE_LOOK[t.id]=c&&ITEMS?.[c]&&!ITEMS[c].deleted?c:"" } if(TAB==="film"&&!SUB) paint() }
 function paint(){ const B=HOST; if(!B?.isConnected||!B.classList.contains("app-music")) return; const key=TAB+(SUB?.t||"")+(SUB?.k||""), old=B.querySelector(".pscroll"), y=B.dataset.mk===key?old?.scrollTop||0:0;
   if(SUB?.from!=null&&B.dataset.mk!==key) SUB.y=old?.scrollTop||0;
   const back=B._y; B._y=0; B.dataset.mk=key;
