@@ -30,13 +30,13 @@ let AU=null, NOW=null, PLAY=false, raf=0;
 const vol=()=>{ let c={}; try{ c=JSON.parse(localStorage.getItem("kpopGame.audio")||"{}") }catch(e){} const g=v=>(Math.max(0,Math.min(100,v))/100)**2; return g(c.master??90)*g(c.music??70) };
 const stop=()=>{ NOW=null; PLAY=false; cancelAnimationFrame(raf); if(AU){ AU.pause(); AU.removeAttribute("src"); AU.load() } };
 window.musicBoxStop=stop; window.musicBoxOn=()=>PLAY;
-async function play(v){ if(NOW===v&&AU){ if(PLAY){ AU.pause(); PLAY=false } else { PLAY=true; AU.play().catch(()=>{ PLAY=false; paint() }) } paint(); return }
+async function play(v){ if(NOW===v&&AU){ if(PLAY){ AU.pause(); PLAY=false } else { PLAY=true; AU.play().catch(()=>{ PLAY=false; paint() }) } paint(); return }   // 暫停時進度條不再每一格重算(paint 會畫一次)
   const song=v.startsWith("song:"), T=song?track(v.slice(5)):null; NOW=v; PLAY=true; paint();
   const u=song?(URLS[v]||await window.songAudioURL(T).catch(()=>null)):"assets/bgm/"+v; if(NOW!==v) return; if(!u){ stop(); paint(); toast2("這首歌現在讀不到"); return } if(song) URLS[v]=u;
   if(!AU){ AU=new Audio(); AU.preload="auto"; AU.onended=()=>{ const n=nextSong(); PLAY=false; if(n) play(n); else paint() }; AU.onerror=()=>{ if(!AU.getAttribute("src")) return; stop(); paint(); toast2("這首歌現在讀不到") } }
   AU.volume=vol(); AU.src=u; AU.play().catch(()=>{ if(NOW===v){ PLAY=false; paint() } }); cancelAnimationFrame(raf); tick() }
 const nextSong=()=>{ if(!NOW?.startsWith("song:")) return null; const id=NOW.slice(5), A=albums().find(a=>a.tracks.some(t=>t.id===id)), L=(A?.tracks||[]).filter(has), i=L.findIndex(t=>t.id===id); return L[i+1]?"song:"+L[i+1].id:null };
-const tick=()=>{ raf=requestAnimationFrame(tick); const b=document.querySelector("#muBar"); if(b&&AU?.duration) b.style.transform=`scaleX(${(AU.currentTime/AU.duration).toFixed(4)})` };
+const tick=()=>{ cancelAnimationFrame(raf); raf=PLAY?requestAnimationFrame(tick):0; const b=document.querySelector("#muBar"); if(b&&AU?.duration) b.style.transform=`scaleX(${(AU.currentTime/AU.duration).toFixed(4)})` };
 document.addEventListener("visibilitychange",()=>{ if(document.hidden&&PLAY&&AU){ AU.pause(); PLAY=false; paint() } });
 /* ---------- 畫面 ---------- */
 let TAB="song", SUB=null, HOST=null, HOME=null, STAGE_LOOK={}, FILE={};
@@ -71,7 +71,7 @@ function paint(){ const B=HOST; if(!B?.isConnected||!B.classList.contains("app-m
   B.innerHTML=`<div class="phead"><button class="pback" data-back aria-label="返回">‹</button><b>${SUB?.t==="pick"?PLACES.find(p=>p[0]===SUB.k)[1]:SUB?.t==="at"?"設成背景音樂":"音樂"}</b><span></span></div>
     ${SUB?"":`<div class="mutabs" role="tablist"><button role="tab" aria-selected="${TAB==="song"}" data-tab="song">音樂</button><button role="tab" aria-selected="${TAB==="film"}" data-tab="film">影片</button></div>`}
     <div class="pscroll muscroll">${SUB?.t==="pick"?pickBg():SUB?.t==="at"?setBg():TAB==="film"?films():songs()}</div>${nowBar()}`;
-  B.querySelector(".pscroll").scrollTop=back||y; wire(B) }
+  B.querySelector(".pscroll").scrollTop=back||y; wire(B); tick() }
 function setSel(k,v){ const o=S.bgmSel=S.bgmSel||{}; if(v) o[k]=v; else delete o[k]; save() }
 const over=f=>{ stop(); paint(); f() };   // 看影片前先停掉手機的音樂
 function wire(B){ const all=(s,f)=>B.querySelectorAll(s).forEach(b=>b.onclick=()=>f(b.dataset,b));

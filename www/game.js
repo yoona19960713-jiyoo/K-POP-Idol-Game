@@ -461,7 +461,9 @@ function fillVars(sn){ if(!varsOf(sn).length) return sn;
   return {...sn,sc:rep(sn.sc),nodes} }
 /* 2026-11-25(⑦ 健檢 K-14):標點統一成遊戲內建文字的寫法(半形 , ! ? : ;)。Gemini 多用全形、⑦ 和內建都用半形,同一個畫面會交錯;只在顯示時換,內容庫本身不改 */
 const PUN_RE=/[\uff0c\uff01\uff1f\uff1a\uff1b]/g, PUN={"\uff0c":",","\uff01":"!","\uff1f":"?","\uff1a":":","\uff1b":";"};
-const punZh=t=>typeof t==="string"?t.replace(PUN_RE,c=>PUN[c]):t;
+/* 2027-01-01(第六份外部評語):生成時黏在句尾的英文碎字(「…站直。)nes」「…蕾把桿上。)id」)和「我会」也在顯示時拿掉;只認緊接在句號、括號後面的 1~4 個小寫字母 */
+const TAIL_RE=/([。!?！？…」)）])[a-z]{1,4}$/;
+const punZh=t=>typeof t==="string"?t.replace(TAIL_RE,"$1").replace(/我会/g,"我會").replace(PUN_RE,c=>PUN[c]):t;
 function punctSn(sn){ if(!sn?.nodes) return sn; const L=a=>(a||[]).map(l=>Array.isArray(l)&&l[0]!=="@"?[l[0],punZh(l[1]),...l.slice(2)]:l);
   const nodes={}; for(const [k,n] of Object.entries(sn.nodes)) nodes[k]={...n,L:L(n.L),C:(n.C||[]).map(c=>({...c,t:punZh(c.t),...(c.r?{r:L(c.r)}:{})}))};
   return {...sn,sc:punZh(sn.sc),nodes} }

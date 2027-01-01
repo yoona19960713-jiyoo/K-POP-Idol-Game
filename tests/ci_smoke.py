@@ -2722,6 +2722,8 @@ async def g_smooth(r):
     await r.boot()
     await r.start()
     pg = r.pg
+    t = await pg.evaluate("[punZh('(站直。)nes'),punZh('我会去'),punZh('這首叫 Chase'),punZh('(好。)OK')]")
+    r.bad_if(t != ["(站直。)", "我會去", "這首叫 Chase", "(好。)OK"], f"句尾黏著的英文碎字沒有拿掉,或拿錯了 {t}")
     await pg.evaluate("""testPlay({code:'smooth',type:'casual',who:M.map(m=>m.id),room:'practice',at:'practice',nodes:{start:{L:[['ys','今天先跑一次全曲。','smile'],['he','好!','laugh']],C:[]}}},()=>{})""")
     r.bad_if(not await pg.evaluate("document.querySelector('#visit').classList.contains('prep')"), "對話進場沒有先把圖備好")
     await pg.wait_for_timeout(2500)
@@ -2925,6 +2927,10 @@ async def g_loverfilm(r):
     await pg.wait_for_function("!!document.querySelector('#cgView')", timeout=6000)
     o.append(await pg.evaluate("!!document.querySelector('.cine')"))
     r.bad_if(o != ["confess-hr", False, False], f"沒有短動畫的成員應該照舊只有 CG {o}")
+    # 日和說出口的鏡頭(2027-01-01):拿著紙時只有第一句,換成近景才出第二句;兩句不同時出現
+    o = await pg.evaluate("""new Promise(ok=>{ document.querySelector('#cgView [data-close]')?.click(); const c=loverFilmScript('hy'); cinePlay({...c,shots:[c.shots[3]]}); const see=()=>[...document.querySelectorAll('.cine .cn-shot')].filter(s=>s._on).flatMap(s=>[...s.querySelectorAll('.cn-cap')]).map(e=>+(+getComputedStyle(e).opacity>.3)).join('');
+      const t0=performance.now(), L=[]; const f=()=>{ const s=see(); if(s&&L.at(-1)!==s) L.push(s); performance.now()-t0<5500?requestAnimationFrame(f):ok(L) }; f() })""")
+    r.bad_if("10" not in o or "01" not in o or "11" in o, f"日和的兩句字幕應該一前一後 {o}")
     r.notes.append("答應後播放、只跳一次 CG、相簿重看、略過、沒有影片的成員")
 
 
@@ -3467,6 +3473,9 @@ async def g_musicbox(r):
     await pg.wait_for_timeout(700)
     r.bad_if(not await pg.evaluate("musicBoxOn()"), "按了歌沒有開始播")
     await r.audit("播放中", "#phone")
+    # 暫停以後不能每一格還在重算(2027-01-01,第六份外部評語:手機發熱)
+    o = await pg.evaluate("""new Promise(ok=>{ const q=document.querySelector.bind(document); document.querySelector('.mupp').click(); setTimeout(()=>{ let n=0; document.querySelector=s=>{ if(s==='#muBar') n++; return q(s) }; setTimeout(()=>{ delete document.querySelector; q('.mupp').click(); setTimeout(()=>ok([n,musicBoxOn()]),200) },500) },200) })""")
+    r.bad_if(o != [0, True], f"音樂暫停後還在每一格重算,或按播放接不回來 {o}")
     await pg.evaluate("document.querySelector('[data-setbg]').click(); document.querySelector('[data-at=dorm_night]').click()")
     await pg.wait_for_timeout(300)
     await r.audit("設成背景音樂", "#phone")
