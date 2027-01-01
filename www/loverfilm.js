@@ -30,10 +30,12 @@ const CUT=[["trust",   3700,[1.02,1.07,0,0,0,0],"slow"],
            ["b",       5200,[1.04,1.07,0,0,0,0],"cut"],
            ["lover",   5000,[1.08,1.02,0,0,0,0],"slow"]];
 /* A、B 剪掉換姿勢的格子之後,各人的長度不一樣(影片播完會停在最後一格,停太久會像當機) */
-const LEN={tr:{b:4200},hy:{a:4600,b:5000},he:{b:5000},hr:{a:5700,b:4400}};
+const LEN={tr:{a:5750,b:4200},hy:{a:5000,b:5000},he:{b:5000},hr:{a:5700,b:4400}};
+/* 日和的 A:拿著紙的鏡頭到第 2.3 秒,換成近景才說「最後,沒有看」(2027-01-01,第五份外部評語) */
+const TWO={hy:{a:[["準備了一張紙。",450,1850],["最後,沒有看。",2350]]}};
 const script=id=>{ const x=T[id];
   return {cls:"lf",dip:1,shots:[...CUT.map(([k,dur,kb,trans],i)=>{ const ab=k==="a"||k==="b", own=ab||!!vid(`film_${id}_${k}`), f=own?`film_${id}_${k}`:`${id}_${k}`;
-      return {dur:LEN[id]?.[k]||dur,kb,trans,bg:`assets/cg/${f}.webp`,video:vid(f),rate:own?1:.9,once:own,pos:"50% 6%",cap:{t:x.c[i],delay:ab?1100:800}} }),
+      return {dur:LEN[id]?.[k]||dur,kb,trans,bg:`assets/cg/${f}.webp`,video:vid(f),rate:own?1:.9,once:own,pos:"50% 6%",...(c2=>c2?{cap:{t:c2[0][0],delay:c2[0][1],dur:c2[0][2]},cap2:{t:c2[1][0],delay:c2[1][1]}}:{cap:{t:x.c[i],delay:ab?1100:800}})(TWO[id]?.[k])} }),
     {dur:3600,trans:"black",title:{small:EN[id],big:x.big}}]} };
 window.loverFilmScript=script;
 /* 播放;沒有片子就回傳 false(由呼叫的人照舊顯示 CG)。done 一定會被叫到 */

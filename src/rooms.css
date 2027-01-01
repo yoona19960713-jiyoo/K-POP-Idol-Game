@@ -213,3 +213,5 @@
 .dr-start{width:min(100%,680px);padding:calc(1.6*var(--u)) calc(2*var(--u))}
 .dr-start h3{margin:0 0 calc(.6*var(--u));font:700 max(calc(1.6*var(--u)),16px)/1.3 var(--serif)}.dr-start p{margin:0;line-height:1.7;font-size:max(calc(1*var(--u)),12.5px)}
 .dr-bpm input{width:9em;min-height:34px;padding:0 10px;border-radius:6px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font:600 15px/1 var(--num)}
+/* 2027-01-01(第六份外部評語:分配的圓鈕太小):看起來一樣大,手指可以按的範圍加到上下都滿一行 */
+.sr-ln .mb,.sr-ln .kill{position:relative}.sr-ln .mb::after,.sr-ln .kill::after{content:"";position:absolute;inset:-9px -3px}
