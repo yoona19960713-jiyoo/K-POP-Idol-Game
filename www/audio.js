@@ -5,7 +5,7 @@
      換場景時 1.5 秒淡入淡出;同一個場景有好幾首時輪流放、不連續重複同一首
    - 代表可以在手機「音樂」替每個地方換一首(musicbox.js 的 bgmPick),沒換的照舊
    - 語音播放時音樂自動壓低(之後的角色語音用);音效每次播放音高隨機 ±4%,不會像機關槍
-   - 地圖的場景:清晨 dawn、白天與傍晚 map_day、晚上與深夜 map_night(清晨沒有曲子時用 map_night)
+   - 地圖的場景:清晨 dawn、上午與下午 map_day、晚上(18 點起)與深夜 map_night(清晨沒有曲子時用 map_night)
    - 曲目清單:assets/bgm/list.json({"場景代號":["檔名.m4a",…]});沒有清單就安靜,不影響遊戲
    ===================================================================== */
 (()=>{
@@ -37,12 +37,14 @@ function wire(p){ if(p.g) return; const s=AC.createMediaElementSource(p.a); p.g=
   p.a.onerror=()=>{ if(P[cur]===p&&curOv&&curTrack===curOv&&p.a.getAttribute("src")){ curTrack=""; window.bgmPickBad?.(curOv) } };   // 選的歌讀不到(沒網路):回到這個地方原本的音樂
   /* 2026-11-01:曲子快結束時(淡入淡出的長度之前)就交叉淡入下一首;只有一首時就接回自己的開頭,不會有空白 */
   p.a.ontimeupdate=()=>{ const d=p.a.duration; if(P[cur]!==p||!curTrack||!isFinite(d)||d<FADE*4||p.xf) return; if(p.a.currentTime>d-FADE-.3){ p.xf=1; nextTrack() } } }
-const FALL={dawn:"map_night",practice:"map_day",recording:"practice",office:"map_day",wardrobe:"office",stage:"practice",dorm:"map_night",outside:"map_day",event:"map_day",memory:"dorm",concert:"event",title:"map_day",map_night:"map_day",map_day:"title"};
-function pool(k){ const seen=new Set(); while(k&&!seen.has(k)){ seen.add(k); const L=LIST?.[k]; if(L?.length) return L; k=FALL[k] } return [] }
+const FALL={dawn:"map_night",practice:"map_day",recording:"practice",office:"map_day",wardrobe:"office",stage:"practice",dorm:"map_night",dorm_night:"dorm",outside:"map_day",event:"map_day",memory:"dorm",love:"memory",film:"memory",recall:"memory",concert:"event",title:"map_day",map_night:"map_day",map_day:"title"};
+/* 2027-01-01(第七份外部評語):回憶的兩首前 30 秒差很多(12~23 秒差 8 LU)。一個人或兩人的戀愛紀念、成為戀人的短動畫用安靜的第 1 首,五個人的回憶用有拍子的第 2 首 */
+const OWN={}, ONLY={love:"memory_1.m4a",film:"memory_1.m4a",recall:"memory_2.m4a"};
+function pool(k){ if(ONLY[k]&&LIST?.memory?.includes(ONLY[k])) return OWN[k]=OWN[k]||[ONLY[k]]; const seen=new Set(); while(k&&!seen.has(k)){ seen.add(k); const L=LIST?.[k]; if(L?.length) return L; k=FALL[k] } return [] }
 function pick(L){ const c=L.filter(f=>f!==curTrack); return (c.length?c:L)[Math.floor(Math.random()*(c.length?c.length:L.length))] }
 /* 2026-12-23:在地圖和房間之間進進出出時,每次都從頭放會一直聽到同樣的前奏。被打斷的曲子記住放到哪裡,十分鐘內回來就接著放;
    標題、大事件、回憶每次都從頭 */
-const POS={}, LASTOF={}, FRESH=new Set(["title","event","memory","concert"]);
+const POS={}, LASTOF={}, FRESH=new Set(["title","event","memory","love","film","recall","concert"]);
 function resume(k,L){ if(FRESH.has(k)) return [pick(L),0]; const f=LASTOF[k], p=POS[f]; return f&&L.includes(f)&&p&&Date.now()-p.at<6e5?[f,p.t]:[pick(L),0] }
 function play(file,from=0){ ctx(); const nx=P[1-cur], old=P[cur]; wire(nx); wire(old); LASTOF[curScene]=file;
   nx.xf=0; nx.a.src=srcOf(file); nx.a.currentTime=from; nx.a.play().catch(()=>{});
@@ -53,28 +55,30 @@ const keep=()=>{ const a=P[cur].a, d=a.duration; if(!curTrack) return; if(isFini
 function silence(){ if(!AC) return; const p=P[cur]; if(!p.g) return; const t=AC.currentTime; p.g.gain.cancelScheduledValues(t); p.g.gain.setValueAtTime(p.g.gain.value,t); p.g.gain.linearRampToValueAtTime(0,t+FADE);
   setTimeout(()=>{ if(!curTrack) p.a.pause() },FADE*1000+150); curTrack="" }
 function nextTrack(){ delete POS[curTrack]; const L=curPool; if(L.length) play(pick(L)); else silence() }
-function setScene(k){ const ov=window.bgmPick?.(k)||""; if(k===curScene&&ov===curOv) return; const was=curPool, now=ov?[ov]:pool(k); curScene=k; curOv=ov; curPool=now; window.BGM_SCENE=k;
+function setScene(k){ const ov=window.bgmPick?.(k)||""; const was=curPool, now=ov?[ov]:pool(k==="dorm"&&dark()?"dorm_night":k); if(k===curScene&&ov===curOv&&(ov||now===was||!now.length&&!was.length)) return; curScene=k; curOv=ov; curPool=now; window.BGM_SCENE=k;
   if(!LIST||!unlocked) return;
-  if(now.length&&curTrack&&(now===was||now.includes(curTrack))) return;   // 同一組曲目(例如設施沒有自己的歌、退回地圖曲)、或剛好正在放這一首,就繼續放
+  if(k!=="film"&&now.length&&curTrack&&(now===was||now.includes(curTrack))) return;   // 短動畫每次都從頭放,畫面和音樂才對得上。同一組曲目(例如設施沒有自己的歌、退回地圖曲)、或剛好正在放這一首,就繼續放
   keep(); now.length?play(...resume(k,now)):silence() }
 window.bgmNow=()=>({scene:curScene,track:curTrack,t:P[cur].a.currentTime,paused:P[cur].a.paused,err:P[cur].a.error?.code||0});   // 測試用
 window.bgm=setScene;
 /* 目前畫面 → 場景代號 */
 const ROOM={practice:"practice",studio:"recording",office:"office",styling:"wardrobe",living:"dorm",kitchen:"dorm",bedroom:"dorm",out:"outside",river:"outside",store:"outside",tvroom:"stage"};
+const dark=window.bgmDark=()=>typeof SLOTS!=="undefined"&&typeof S!=="undefined"&&["evening","night"].includes(SLOTS[S.slot]?.light);   // 晚上(18 點起)和深夜
 function resolve(){ const on=s=>{ const e=document.querySelector(s); return !!(e&&e.offsetParent!==null) };
   if(document.querySelector("#exitv")) return "exit";
   if(document.querySelector("#spv,.mvv,.mvp,.c2ed.songplay,#c2tap,.tzv.play")||window.musicBoxOn?.()) return "song";   // 2026-11-01:舞台預覽、動態 MV、排舞模式在播歌,背景音樂淡出   // 離開遊戲的動畫:音樂淡出(沒有這個場景的曲目)
   if(document.querySelector("#title:not(.out):not(.leaving)")) return "title";
   if(document.querySelector("#cnView")) return "concert";
-  if(document.querySelector("#cgView,.cine.lf")) return "memory";   // .lf:成為戀人的短動畫,接著顯示 CG 時同一首繼續放
-  if(document.querySelector(".bigev:not(.out)")) return "event";
+  if(document.querySelector(".cine.lf")) return "film";   // 成為戀人的短動畫,接著顯示 CG 時同一首繼續放
+  const cgv=document.querySelector("#cgView"); if(cgv) return cgv.classList.contains("lovecg")?"love":"recall";
+  if(document.querySelector(".bigev:not(.out):not(.calm)")) return "event";   // .calm:每週整理、宣傳期結算、日記、相簿這類看數字和重看的卡片,沿用底下場景的音樂
   if(document.querySelector("#songFac:not(.hide)")) return document.querySelector("#songFac.th-studio")?"recording":document.querySelector("#songFac.th-dance")?"practice":"office";
   if(document.querySelector("#facility:not(.hide)")) return "wardrobe";
   if(document.querySelector("#stageFac:not(.hide)")) return "stage";
   const v=typeof V!=="undefined"?V:null;   // game.js 的全域變數(不在 window 上)
-  if(document.querySelector("#visit.on")) return ROOM[v?.room]||(String(v?.room||"").startsWith("bed")?"dorm":"map_day");
+  if(document.querySelector("#visit.on")) return v?.room==="river"&&dark()&&!S.bgmSel?.outside?"map_night":ROOM[v?.room]||(String(v?.room||"").startsWith("bed")?"dorm":"map_day");
   if(document.querySelector("#tvRoom:not(.hide)")) return "stage";   // 2026-12-27:打歌日待在電視台待機室(promoday.js)
-  const light=typeof SLOTS!=="undefined"&&typeof S!=="undefined"?SLOTS[S.slot]?.light:"day"; return light==="dawn"?"dawn":light==="night"?"map_night":"map_day" }   // 2026-11-01:清晨有自己的曲子(dawn),沒有就用晚上的
+  return dark()?"map_night":typeof SLOTS!=="undefined"&&typeof S!=="undefined"&&SLOTS[S.slot]?.light==="dawn"?"dawn":"map_day" }   // 2026-11-01:清晨有自己的曲子(dawn),沒有就用晚上的
 every(1000,()=>{ try{ setScene(resolve()); ambTick() }catch(e){window.logErr?.("audio",e)} });
 /* ---------- 環境音(2026-11-11 全面審視):不用素材檔,用雜訊加濾波即時合成 ----------
    下雨天的雨聲、下雪天的風聲、夏天夜晚的蟲鳴。在地圖上最清楚;進到建築物、房間、對話時像隔著窗戶(變悶、變小聲);

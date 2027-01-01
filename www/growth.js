@@ -337,7 +337,7 @@ window.onShowResult=r=>{ const out=_osr(r);
 const CQ=[];
 function card(o){ if(document.querySelector(".bigev:not(.out)")){ CQ.push(o); if(CQ.length===1) waitNext(); return } showCardNow(o) }
 function waitNext(){ const t=setInterval(()=>{ if(!document.querySelector(".bigev:not(.out)")&&CQ.length){ const o=CQ.shift(); showCardNow(o); if(!CQ.length) clearInterval(t) } else if(!CQ.length) clearInterval(t) },400) }
-function showCardNow(o){ const el=document.createElement("div"); el.className="bigev";
+function showCardNow(o){ const el=document.createElement("div"); el.className="bigev"+(o.calm?" calm":"");
   el.innerHTML=`<div class="bg-shot"${o.bg?` style="background-image:url(${o.bg})"`:""}></div><div class="bg-veil"></div><div class="bigcard"><small>${o.tag}</small><h2>${o.title}</h2><p class="lead">${o.lead}</p>
     ${o.stats?`<div class="evstats">${o.stats.map(([n,v])=>`<div><b>${v}</b><span>${n}</span></div>`).join("")}</div>`:""}
     ${o.html||""}
@@ -356,7 +356,7 @@ function settle(P){ const s=st(), w=P.wins||0, n=P.shows||0, sum=window.songSumm
     return `<div style="--c:${m.c}"><b>${esc(m.n)}</b><span>${up.length?up.map(([k,v])=>`${SKN[k]} +${Math.round(v)}`).join("<br>"):"穩定維持"}</span></div>` }).join("");
   if(S.skill) S.evalSnap=JSON.parse(JSON.stringify(S.skill));
   const rank=w>=12?"打歌節目全面制霸":w>=6?"音源與打歌雙雙登頂":w>=1?"拿下了一位":"每一場都留下了好舞台";
-  card({tag:`${P.kind==="debut"?"DEBUT":"COMEBACK"} RESULT`,bg:"assets/bg/ev_stage.webp",title:`〈${esc(P.title)}〉宣傳期結算`,
+  card({tag:`${P.kind==="debut"?"DEBUT":"COMEBACK"} RESULT`,calm:1,bg:"assets/bg/ev_stage.webp",title:`〈${esc(P.title)}〉宣傳期結算`,
     lead:`四週的${P.kind==="debut"?"出道":"回歸"}活動結束了:${rank}。公司為大家準備了慶功宴,成員們的壓力都放下了一些。下一次回歸日可以到 2F 企劃室決定。`,
     stats:[["一位",`${w} 次`],["完成打歌",`${n} 場`],["新增粉絲",`+${gain} 萬`],["粉絲總數",fansText()]],html:`<h4 class="evgh">這次宣傳期的成長</h4><div class="evgrow">${grow}</div>`,ok:"慶功宴乾杯"}) }
 /* 年末:12/2 亞洲音樂大獎、12/31 年末歌謠大祭典 */
@@ -435,7 +435,7 @@ function diaryList(id){ const X=S.memx||{}, P=S.diaryPick=S.diaryPick||{}, out=[
     const raw=sn?.text||sn?.nodes?.start?.L?.[0]?.[1]||DIARY_FB[m.tone]||DIARY_FB.溫暖;
     out.push({day:m.day,tone:m.tone,text:fillOne(raw,k),k}) }
   return out.sort((a,b)=>b.day-a.day) }
-function panel(tag,title,html,cls=""){ const el=document.createElement("div"); el.className="bigev memp";
+function panel(tag,title,html,cls=""){ const el=document.createElement("div"); el.className="bigev memp calm";
   el.innerHTML=`<div class="bg-veil"></div><div class="bigcard memcard ${cls}"><small>${tag}</small><h2>${title}</h2>${html}<button class="fbtn pri cardOk">闔上</button></div>`;
   $("#stage").appendChild(el); setPause("card",true); el.querySelector(".cardOk").onclick=()=>{ el.classList.add("out"); setPause("card",false); setTimeout(()=>el.remove(),500) }; return el }
 const closeDrawer=()=>{ $("#drawer")?.classList.remove("on"); setPause("drawer",false) };
@@ -469,7 +469,7 @@ function weeklyCheck(){ try{ if(paused()||(typeof V!=="undefined"&&V)||(typeof D
   const bm=best?byId(best[1].who?.[0]):null, mm=M[Math.floor(rng(seedOf(S.day,"weeklym"))()*M.length)];
   const lead=[wline("open",{}),best?wline("best",{member:bm?.n},best[0]):"",window.weekStoryWeek?.()||"",wline("work",{work}),wline("member",{member:mm.n}),wline("close",{})].filter(Boolean).join("<br>");
   const gname=typeof STORY_VARS!=="undefined"&&STORY_VARS["團名"]?.()||"我們";
-  window.showCard?.({tag:"WEEKLY",title:`這週的${/^[A-Za-z0-9]/.test(String(gname))?" ":""}${esc(String(gname))}`,lead}) }catch(e){ window.logErr?.("每週整理",e) } }
+  window.showCard?.({tag:"WEEKLY",calm:1,title:`這週的${/^[A-Za-z0-9]/.test(String(gname))?" ":""}${esc(String(gname))}`,lead}) }catch(e){ window.logErr?.("每週整理",e) } }
 window.weeklyCheck=weeklyCheck;
 every(2000,weeklyCheck);
 })();
