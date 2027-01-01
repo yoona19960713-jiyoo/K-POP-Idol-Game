@@ -136,7 +136,7 @@ fetch("assets/cgv/list.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(
 const vidOf=img=>{ const m=String(img||"").match(/assets\/cg\/([\w-]+?)(_s)?\.webp/); return m?CG_VIDEO[m[1]]||null:null };
 window.cgVideoOf=vidOf;
 function view(o,fresh,onClose){ o={...o,video:o.video||vidOf(o.img)};
-  const el=document.createElement("div"); el.id="cgView"; el.className="cgview"+(fresh?" fresh":"");
+  const el=document.createElement("div"); el.id="cgView"; el.className="cgview"+(fresh?" fresh":"")+(o.kind==="戀愛紀念"?" lovecg":"");
   el.style.setProperty("--c",o.c);
   el.innerHTML=`<div class="cgimg${o.video?" wait":""}" style="background-image:url(${o.img})">${o.video?`<video class="cgvid" src="${o.video}" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>`:""}</div><div class="cgshade"></div>
     <div class="cgcap"><small>${fresh?"NEW MEMORY":"MEMORY"} ・ ${esc(o.kind)}</small>

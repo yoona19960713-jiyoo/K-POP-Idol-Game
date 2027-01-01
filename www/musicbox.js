@@ -9,7 +9,7 @@
 (()=>{
 /* 可以換的地方(標題、事件、回憶、演唱會照舊)。宿舍分白天和晚上 */
 const PLACES=[["dawn","清晨的街上"],["map_day","白天的街上"],["map_night","晚上的街上"],["dorm","宿舍的白天"],["dorm_night","宿舍的晚上"],["practice","練習室"],["recording","錄音室"],["office","企劃室和辦公室"],["wardrobe","造型室"],["outside","外出的地方"],["stage","打歌待機室"]];
-const BGM_N={title:"主畫面",dawn:"清晨",map_day:"白天的街",map_night:"晚上的街",dorm:"宿舍",practice:"練習室",recording:"錄音室",office:"辦公室",wardrobe:"造型室",outside:"外出",event:"大日子",memory:"回憶",stage:"待機室",concert:"演唱會"};
+const BGM_N={title:"主畫面",dawn:"清晨",map_day:"白天的街",map_night:"晚上的街",dorm:"宿舍",dorm_night:"宿舍的晚上",practice:"練習室",recording:"錄音室",office:"辦公室",wardrobe:"造型室",outside:"外出",event:"大日子",memory:"回憶",stage:"待機室",concert:"演唱會"};
 const POSTER={mv:{tmvdsymiw0:"assets/mv/tmvdsymiw0_p.webp",tmvdsymiw1:"assets/mv/tmvdsymiw1_p.webp"},stage:{tmvdsymiw0:"assets/stage/chase_p.webp"}};
 const I={play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M8 5.4v13.2l10.6-6.6z"/></svg>',pause:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5.6v12.8M15.4 5.6v12.8"/></svg>',next:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5l6.5 6.5-6.5 6.5"/></svg>',ok:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19 7.4"/></svg>',lock:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.6" y="10.6" width="12.8" height="9" rx="2"/><path d="M8.4 10.6V8.2a3.6 3.6 0 0 1 7.2 0v2.4"/></svg>'};
 /* ---------- 歌 ---------- */
@@ -20,7 +20,7 @@ let BGMS=[]; fetch("assets/bgm/list.json",{cache:"no-store"}).then(r=>r.ok?r.jso
 const labelOf=v=>{ if(!v) return "照原本"; if(v.startsWith("song:")){ const T=track(v.slice(5)); return T?`〈${nameOf(T)}〉`:"照原本" } return BGMS.find(b=>b.v===v)?.n||"照原本" };
 /* ---------- 背景音樂:audio.js 每秒問一次,要馬上回答,所以歌的網址先查好 ---------- */
 const URLS={}, WAIT={}, BAD={};
-const keyOf=k=>k==="dorm"&&typeof SLOTS!=="undefined"&&SLOTS[S.slot]?.light==="night"?"dorm_night":k;
+const keyOf=k=>k==="dorm"&&window.bgmDark?.()?"dorm_night":k;
 window.bgmPick=k=>{ const v=typeof S!=="undefined"&&S?.bgmSel?.[keyOf(k)]; if(!v) return ""; if(!v.startsWith("song:")) return BGMS.some(b=>b.v===v)?v:"";
   if(BAD[v]>Date.now()) return ""; if(URLS[v]) return URLS[v];
   const T=track(v.slice(5)); if(T&&has(T)&&!WAIT[v]) WAIT[v]=window.songAudioURL(T).then(u=>{ if(u) URLS[v]=u }).catch(()=>{}).finally(()=>{ delete WAIT[v] }); return "" };

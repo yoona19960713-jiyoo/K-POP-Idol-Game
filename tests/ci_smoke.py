@@ -2882,6 +2882,7 @@ async def g_loverfilm(r):
     # 2026-12-30(使用者:「在CG時會留有殘影」):每一格都看,換場時不能有兩個鏡頭疊著,影片也不能半透明疊在靜圖上
     await pg.evaluate("""()=>{ lf.ghost=0; const op=e=>+getComputedStyle(e).opacity; const f=()=>{ const R=document.querySelector('.cine.lf'); if(R){ const c=Math.max(0,...[...R.querySelectorAll('.cn-flash')].map(op));
         if(c<.98&&[...R.querySelectorAll('.cn-shot,.cn-vid')].some(v=>v.isConnected&&op(v)>.02&&op(v)<.98)) lf.ghost++ } requestAnimationFrame(f) }; f() }""")
+    await pg.mouse.click(5, 5)   # 第一次觸碰以後才有聲音
     await pg.evaluate("lf.watch()")
     code = await pg.evaluate("lf.talk('ys')")
     r.bad_if(code != "confess-ys", f"沒有演說出口({code})")
@@ -2897,7 +2898,9 @@ async def g_loverfilm(r):
     o = await pg.evaluate("({n:lf.log.length,play:lf.log.map(x=>x[2]||0).join(''),cap:lf.log.map(x=>x[0]),cine:!!document.querySelector('.cine'),cg:document.querySelector('#cgView h2')?.textContent,film:!!document.querySelector('#cgView [data-film]'),scene:BGM_SCENE,p:[...pausers].sort().join()})")
     g = await pg.evaluate("lf.ghost")
     r.bad_if(g > 3, f"換場時有 {g} 格是兩張圖疊在一起")
-    r.bad_if(o["n"] != 7 or o["play"] != "1111110" or o["cap"][6] != "不只是隊長" or o["cine"] or "後台走廊的角落" not in (o["cg"] or "") or o["film"] or o["scene"] != "memory" or o["p"] != "cg,visit", f"短動畫或播完的 CG 不對 {o}")
+    r.bad_if(o["n"] != 7 or o["play"] != "1111110" or o["cap"][6] != "不只是隊長" or o["cine"] or "後台走廊的角落" not in (o["cg"] or "") or o["film"] or o["scene"] != "love" or o["p"] != "cg,visit", f"短動畫或播完的 CG 不對 {o}")
+    bn = await pg.evaluate("bgmNow()")
+    r.bad_if(bn["track"] != "memory_1.m4a" or bn["t"] < 15, f"短動畫和接著的紀念圖沒有連續放回憶 1({bn})")   # 2027-01-01,第七份外部評語
     await pg.evaluate("document.querySelector('#cgView [data-close]').click()")
     await pg.wait_for_timeout(3200)
     o = await pg.evaluate("({cg:lf.cg,cine:!!document.querySelector('.cine'),p:[...pausers].join(),leave:!!document.querySelector('#leave')})")
@@ -2913,6 +2916,8 @@ async def g_loverfilm(r):
     await pg.evaluate("document.querySelector('#cgView [data-film]').click()")
     await pg.wait_for_timeout(2500)
     o = [await pg.evaluate("!!document.querySelector('.cine.lf')")]
+    bn = await pg.evaluate("bgmNow()")
+    r.bad_if(bn["scene"] != "film" or bn["track"] != "memory_1.m4a" or bn["t"] > 3, f"相簿重看短動畫,音樂沒有從回憶 1 的開頭放({bn})")
     await pg.evaluate("document.querySelector('.cine').click(); document.querySelector('.cine .cn-skip').click()")
     await pg.wait_for_timeout(1000)
     o += await pg.evaluate("[!!document.querySelector('.cine'),!!document.querySelector('#cgView'),!document.querySelector('#cgView video').paused]")
@@ -3498,6 +3503,26 @@ async def g_musicbox(r):
     await pg.evaluate("closePhone()")
     await pg.wait_for_timeout(300)
     r.bad_if(await pg.evaluate("musicBoxOn()"), "收起手機以後音樂還在播")
+    # 晚上(18 點起)街上和宿舍都換成晚上的音樂;每週整理這類卡片不搶音樂,大事件照舊(2027-01-01)
+    await pg.evaluate("S.bgmSel={}; S.slot=2; S.min=14*60")
+    await pg.mouse.click(5, 5)
+    async def bgm(js, want):
+        await pg.evaluate(js)
+        try:
+            await pg.wait_for_function("w=>bgmNow().track.startsWith(w)", arg=want, timeout=4000)
+        except Exception:
+            r.bad_if(True, f"{js} 之後應該放 {want},結果是 {await pg.evaluate('bgmNow()')}")
+    await bgm("1", "map_day_")
+    await bgm("S.slot=3; S.min=19*60", "map_night_")
+    await bgm("window._v=document.createElement('div'); _v.className='bigev'; document.body.appendChild(_v)", "event_1")
+    await bgm("_v.classList.add('calm')", "map_night_")
+    await bgm("_v.remove(); document.querySelector('#visit').classList.add('on'); V={room:'living'}", "dorm_night_")
+    await bgm("V={room:'river'}", "map_night_")
+    await pg.evaluate("S.slot=2; S.min=14*60; V={room:'living'}")
+    await pg.wait_for_timeout(2200)
+    await bgm("1", "dorm_")
+    r.bad_if("night" in await pg.evaluate("bgmNow().track"), "下午的宿舍放了晚上的曲子")
+    await pg.evaluate("V=null; document.querySelector('#visit').classList.remove('on')")
     await pg.evaluate("S.bgmSel.practice='song:gone'; bgmPick('practice')")
     r.bad_if(not await pg.evaluate("bgmPick('practice')==null||!/gone/.test(String(bgmPick('practice')))"), "選的歌已經不在了,應該用回原本的背景音樂")
 
