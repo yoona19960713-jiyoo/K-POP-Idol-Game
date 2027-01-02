@@ -329,7 +329,7 @@ function renderPlan(){
     <h4>曲目</h4>
     <div class="tapes">${R.tracks.map((x,i)=>{const c=RL.res.find(r=>r.T.id===x.id).c;return `<button class="tape${x.id===R.cur?" on":""}" data-tk="${x.id}">
       <span class="tno">${String(i+1).padStart(2,"0")}</span><span class="tnm">${esc(x.name||"未命名")}${x.id===R.title?`<i class="stamp">主打</i>`:""}${x.inst?`<i class="stamp inst">純音樂</i>`:""}</span>
-      <span class="tgn">${GENRES[x.g[0]].n}</span><span class="tsc">${Math.round(c.score)}</span></button>`}).join("")}
+      <span class="tgn">${x.by?`${esc(window.worksBy?.(x)||"")}・`:""}${GENRES[x.g[0]].n}</span><span class="tsc">${Math.round(c.score)}</span></button>`}).join("")}
       ${R.tracks.length<RT.max?`<button class="tape add" id="pAdd">+ 新增曲目</button>`:""}
       ${ALBUM_T.includes(R.type)&&R.tracks.length<RT.max?Object.keys(INSTK).filter(k=>!R.tracks.some(x=>x.inst===k)).map(k=>`<button class="tape add" data-inst="${k}">+ ${INSTK[k]}(純音樂)</button>`).join(""):""}</div>
     ${fixed!=null?"":`<h4>預計發行</h4><div class="pl-date"><select id="pYear" aria-label="發行年">${YEARS.map(y=>`<option value="${y}" ${+R.year===y?"selected":""}>${y} 年</option>`).join("")}</select>
@@ -381,6 +381,7 @@ function renderPlan(){
   const cs=$("#cbSet"); if(cs) cs.onclick=()=>{ const v=$("#cbDate").value; if(!v) return; const day=dayOfIso(v);
     if(day<GS().day+14){toast2("回歸日至少要在兩週以後");return} window.setComeback(day); render() };
   const cvr=$("#cbCover"); if(cvr) cvr.onclick=()=>window.coverOpen?.();
+  window.worksBind?.(B);
   const ct=$("#cbTease"); if(ct) ct.onclick=()=>window.cbTeaseOpen?.();
   const cc=$("#cbClear"); if(cc) cc.onclick=()=>{ window.gameState().comeback=null; toast2("已取消回歸日"); render() };
 }
@@ -389,9 +390,10 @@ function renderPlan(){
 function releaseBox(){ const G=window; if(!G.promoInfo) return "";
   const P=G.promoInfo(), dd=G.DEBUT_DAY-GS().day, cvb=G.coverOpen?`<button class="pbtn ghost" id="cbCover">專輯封面</button>`:"", cv=cvb&&`<div class="prow">${cvb}</div>`;
   if(dd>0) return `<h4>發行日</h4><div class="relbox"><b>出道日 ${G.fmtGameDay?G.fmtGameDay(window.DEBUT_DAY):"2017/1/13"}</b><span>${G.debutText()}・這張是出道作品,出道當天開始四週宣傳期</span>${cv}</div>`;
+  const wk=P?.active?"":window.worksBox?.()||"";   // 試聽會、作品本、開始新的一張(works.js)
   if(P?.active) return `<h4>發行日</h4><div class="relbox live"><b>宣傳期進行中</b><span>到 ${G.fmtGameDay(P.end)} 為止,結束後就能決定下一次回歸</span><div class="prow">${G.cbTeaseCan?.()?`<button class="pbtn ghost" id="cbTease">看這次的回歸預告</button>`:""}${cvb}</div></div>`;
   const cb=GS().comeback, min=GS().day+14, sug=P?Math.max(min,P.end+42):min;
-  return `<h4>下一次回歸</h4><div class="relbox">${cb!=null?`<b>回歸日 ${G.fmtGameDay(cb)}</b><span>還有 ${cb-GS().day} 天。當天會舉行回歸 Showcase,接著四週宣傳期</span>${rivalsHTML(cb)}<div class="prow"><button class="pbtn ghost" id="cbClear">取消回歸日</button>${cvb}<button class="pbtn pri" id="cbTease">排預告日程</button></div>`
+  return `${wk}<h4>下一次回歸</h4><div class="relbox">${cb!=null?`<b>回歸日 ${G.fmtGameDay(cb)}</b><span>還有 ${cb-GS().day} 天。當天會舉行回歸 Showcase,接著四週宣傳期</span>${rivalsHTML(cb)}<div class="prow"><button class="pbtn ghost" id="cbClear">取消回歸日</button>${cvb}<button class="pbtn pri" id="cbTease">排預告日程</button></div>`
     :`<span>${P?`上一次宣傳期在 ${G.fmtGameDay(P.end)} 結束。`:""}建議留至少 6 週準備(${G.fmtGameDay(sug)} 以後),新歌和打歌服都準備好再回歸。</span>
       <div class="prow"><input type="date" id="cbDate" min="${isoOf(min)}" value="${isoOf(sug)}"><button class="pbtn pri" id="cbSet">定為回歸日</button></div><div id="cbRivBox">${rivalsHTML(sug)}</div>`}</div>` }
 /* 那四週同期回歸的對手(2026-11-15 第 2 包之一):避開強敵還是正面對上,由代表決定 */
@@ -571,10 +573,23 @@ function importLyricsUI(T){ const box=document.createElement("div"); box.classNa
     save(); close(); render(); toast2("已匯入歌詞:"+done.join(";")+(skip?`;略過 ${skip} 份`:"")) } }
 /* 給 choreo.js(練習室)用 */
 /* 專輯紀錄(2026-10-29):每次出道、回歸開始時把這次的發行存一份(R.archive),MV 室、唱片室可以選以前的專輯 */
-window.songsArchive=n=>{ R.archive=R.archive||[]; if(R.archive.some(a=>a.n===n)) return; R.archive.push({n,name:R.name||"",type:R.type,title:R.title,tracks:JSON.parse(JSON.stringify(R.tracks))}); save() };
+window.songsArchive=n=>{ R.archive=R.archive||[]; if(R.archive.some(a=>a.n===n)) return; R.archive.push({n,name:R.name||"",type:R.type,title:R.title,tracks:JSON.parse(JSON.stringify(R.tracks))}); delete R.undo; save() };
 function albumsAll(){ const A=(R.archive||[]).map(a=>({...a,released:true})), last=A.at(-1), same=last&&last.tracks.map(x=>x.id).join()===R.tracks.map(x=>x.id).join();
   if(!same) A.push({n:(last?.n||0)+1,name:R.name||"",type:R.type,title:R.title,tracks:R.tracks,current:true}); return A }
-window.SONGS_API={get R(){return R},cur,save,audioSync:()=>audioSync(),applyLyrics,computeTrack,lengthOf,suggest,template,render:()=>render(),open:k=>open(k),songTabs,headActs,sfMenu,vocalTracks,M,byId,instOf,fmt,GENRES,MOODS,sheetOf:T=>sheetOf(T),
+/* 2027-01-02(works.js,試聽會):開始新的一張。上一張發行過的歌都在 R.archive 裡,從桌上收掉;還沒發行的歌、專輯紀錄都留著。
+   收掉前的樣子記在 R.undo,可以放回來(只留一份,下次發行時清掉) */
+const relIds=()=>new Set((R.archive||[]).flatMap(a=>a.tracks.map(t=>t.id))), oldTracks=()=>{ const I=relIds(); return R.tracks.filter(t=>I.has(t.id)) };
+const blankOf=T=>!!T.blank&&!String(T.name||"").trim()&&T.g[0]===T.blank&&!T.secs.some(s=>s.lines.some(l=>l.zh||l.ko))&&!window.choreoSummary?.(T)?.has;
+function fitType(){ const RT=RTYPES[R.type], n=R.tracks.length; if(!RT||n<RT.min||n>RT.max) R.type=n<=1?"digital":n<=3?"single":n<=6?"mini":"full" }   // 7 首放正規專輯(企劃室會提醒還差一首)
+const snapR=()=>{ R.undo=JSON.parse(JSON.stringify({name:R.name,type:R.type,title:R.title,cur:R.cur,tracks:R.tracks})) };
+function startNew(){ const I=relIds(); if(!R.tracks.some(t=>I.has(t.id))) return false; snapR(); const left=R.tracks.filter(t=>!I.has(t.id)), g=R.tracks[0]?.g[0]||"poprock";
+  if(!left.some(t=>!t.inst)){ const N=newTrack("",g); suggest(N); N.blank=g; left.push(N) } R.tracks=left; R.name=""; if(!left.some(t=>t.id===R.title&&!t.inst)) R.title=left.find(t=>!t.inst).id; R.cur=R.title; fitType(); save(); return true }
+/* 把試聽會或作品本的歌放進現在這張;main = 當主打的那一首 */
+function addTracks(L,main){ const I=relIds(); snapR(); const old=R.tracks.some(t=>I.has(t.id)); R.tracks=R.tracks.filter(t=>!I.has(t.id)&&!blankOf(t)); if(old) R.name="";
+  R.tracks.push(...L); const ok=t=>t&&!t.inst; if(main) R.title=main.id; else if(!R.tracks.some(t=>t.id===R.title&&ok(t))) R.title=(R.tracks.find(ok)||R.tracks[0]).id;
+  const i=R.tracks.findIndex(t=>t.id===R.title); if(main&&i>0){ const [t]=R.tracks.splice(i,1); R.tracks.splice(R.tracks[0]?.inst==="intro"?1:0,0,t) } R.cur=(main||L[0]||R.tracks[0]).id; fitType(); save() }
+function undoNew(){ const u=R.undo; if(!u) return false; Object.assign(R,u); delete R.undo; save(); return true }
+window.SONGS_API={PRODS,RTYPES,newTrack,startNew,addTracks,undoNew,oldTracks,get R(){return R},cur,save,audioSync:()=>audioSync(),applyLyrics,computeTrack,lengthOf,suggest,template,render:()=>render(),open:k=>open(k),songTabs,headActs,sfMenu,vocalTracks,M,byId,instOf,fmt,GENRES,MOODS,sheetOf:T=>sheetOf(T),
   albums:albumsAll,track:id=>albumsAll().flatMap(a=>a.tracks).find(t=>t.id===id)||null};
 /* 2026-11-01(2.0 第 2 包):歌曲的音檔。定案 mp3 交給主體開發,處理後放 assets/song/<歌曲代號>.m4a、寫進 assets/song/list.json;
    遊戲用歌曲代號(製作單的 code)找;T.audio(雲端 blob)有的話優先 */

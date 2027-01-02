@@ -1577,6 +1577,7 @@ function titleReady(){
     ()=>window.coverBack?.(),   // 五人封面(cover.js)
     ()=>window.stagePlayBack?.(),   // 舞台預覽(2026-11-01 第 4 包:以前返回鍵關不掉,反而會關掉底下的排舞模式)
     ()=>{ if(document.querySelector(".mvp,.mvv")&&window.closeMV){ closeMV(); return true } },   // 動態 MV
+    ()=>window.worksBack?.(),   // 試聽會、作品本(works.js)
     ()=>window.dormBack?.(),   // 冰箱上的便條、展示櫃(dorm.js)
     ()=>window.meetBack?.(),   // 互動面板
     ()=>window.actPickBack?.(),   // 1.1 第 3 輪:幫她挑衣服(返回 = 讓她自己決定)
