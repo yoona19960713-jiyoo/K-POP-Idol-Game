@@ -62,6 +62,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   試聽會    她們的作品和意見:四首歌、五個人的意見和數字對得上、三種決定方式、定案後的企劃室、沒選上的下次改好再來、作品本、選歌週走進錄音室(2027-01-02)
   拍照      選成員、衣服、場景、表情、尺寸,讀不到的衣服退回原本那套,拖她移動,存起來、設桌布、刪掉,不動時間和數值(2027-01-02)
   小卡      每一箱都收得齊、拆到一半下次接著拆、換卡、看背面、設桌布、舊存檔、衣服讀不到、發行那天提醒(2027-01-02)
+  生活音效  便條、展示櫃、小卡的聲音檔,動手才響,23:00 以後按鈕和說話的提示音放輕(2027-01-02)
   陪伴      選人、五個人各自的陪法(熱水和打瞌睡、借耳機、一回 25 分鐘、離開再回來、橘子)、久坐省電、調暗、天色跟著真的時間、返回鍵,不動存檔(2027-01-02)
   自製團綜  什麼時候能拍、企劃會、跟拍的兩次選擇、剪掉和留著的差別、沒看初剪、播出的留言、每一集都走得完,節目的片頭、字幕、採訪、(中略),只加不扣(2027-01-02)
   從頭再一次  練習室的固定相機:三次拍攝、寫膠帶、多看一眼、一年後撕起來唸、同一拍切換、只看一個人、沒到場也看得到、別首出道曲用照片(2027-01-02)
@@ -3326,6 +3327,18 @@ async def g_closetfind(r):
     await pg.wait_for_timeout(500)
     r.bad_if(await pg.evaluate(names) != "CIF-3", "選好字以後沒有搜尋")
     await r.audit("衣櫃搜尋", "#facility")
+    # 2027-01-02:最愛(排最前面、只看最愛、重新開始也留著、改版接手)和色系(主色排前面;選了成員只看她那一件)
+    o = await pg.evaluate("""()=>{ const q=s=>document.querySelector('#facBody '+s), names=()=>[...document.querySelectorAll('#facBody .wcard')].map(c=>c.dataset.look).filter(c=>c.startsWith('CI')), out={};
+      document.querySelector('#wQ').value=''; runFind(); ITEMS['CIF-3'].updatedAt=0; renderFacility(); q('.wcell [data-look=CIF-2]').parentElement.querySelector('.wfav').click(); q('.wcell [data-look=CIF-3]').parentElement.querySelector('.wfav').click(); out.stay=names()[0]!=='CIF-3';
+      renderFacility(); out.top=names().slice(0,2).sort().join(); q('#fFav').click(); out.only=names().sort().join(); ITEMS['CIF-9']={...ITEMS['CIF-3'],code:'CIF-9',replaces:['CIF-3']}; ITEMS['CIF-3'].deleted=true; renderFacility(); out.rev=names().sort().join();
+      document.querySelector('#facBody [data-fav=CIF-9]').click(); out.off=S.favLooks.join(); renderFacility(); out.one=names().join(); delete ITEMS['CIF-9']; delete ITEMS['CIF-3'].deleted; document.querySelector('#facBody [data-fav=CIF-2]').click(); renderFacility(); out.none=!!q('.fempty'); q('#fFav').click();
+      const sl=id=>Object.keys(WMEM).find(k=>WMEM[k]===id), T=(t,tags,outfit)=>WTONE.of({code:'t'+Math.random(),type:'solo',tags:tags||[],members:{[sl('ys')]:{outfit:t}}},sl('ys')).join(); out.tone=[T('A wine-red wool coat with gold buttons over a black skirt.'),T('A sky-blue cotton shirt dress, white buttons.'),T('Matte black satin gown, five fine silver chains.'),T('A plain cotton set.',['墨綠','燈芯絨']),T('A periwinkle dance top with pearl studs.')];
+      const a=sl('ys'), b=sl('tr'); ITEMS['CIF-4'].members[a].outfit='A white satin gown.'; ITEMS['CIF-4'].members[b].outfit='A black leather jacket.'; for(const [k,o] of Object.entries(ITEMS['CIF-4'].members)) if(k!==a&&k!==b) o.outfit='A green velvet dress.';
+      q('#fTone').click(); q('[data-tn=black]').click(); out.all=names().includes('CIF-4'); document.querySelector('[data-fm=ys]').click(); out.ys=names().includes('CIF-4'); document.querySelector('[data-fm=tr]').click(); out.tr=names().join(); return out }""")
+    r.bad_if(o != {"stay": True, "top": "CIF-2,CIF-3", "only": "CIF-2,CIF-3", "rev": "CIF-2,CIF-9", "off": "CIF-2", "one": "CIF-2", "none": True, "tone": ["red,black", "blue", "black", "green", "blue"], "all": True, "ys": False, "tr": "CIF-4"}, f"最愛或色系不對 {o}")
+    await r.audit("衣櫃色系", "#facility")
+    await pg.evaluate("document.querySelector('#facBody [data-tn=black]').click(); document.querySelector('#fTone').click(); document.querySelector('[data-fm=all]').click()")
+    await pg.evaluate(find, "紫陽")
     # 手機鍵盤打開(畫面變矮):舞台不能縮小
     w = await pg.evaluate("document.querySelector('#stage').offsetWidth")
     await pg.set_viewport_size({"width": r.vw, "height": r.vh // 2})
@@ -4444,6 +4457,11 @@ async def g_photo(r):
       add.forEach(c=>delete ITEMS[c]); PHOTO.state().R.w.forEach(w=>{ if(w[1].startsWith('CI-X')) w[1]='CI-P2' }); return [a<b,b>=130,same,new Set(all).size===all.length,on,worn] }""")
     r.bad_if(o != [True] * 6, f"衣服很多時往下捲不對 {o}")
     await pg.wait_for_function(CAM_READY, timeout=20000)
+    # 最愛和色系跟衣櫃同一套(2027-01-02)
+    o = await pg.evaluate("""()=>{ const w=document.querySelector('.phw'), n=()=>[...w.querySelectorAll('.phlk [data-of]')].map(b=>b.dataset.of).filter(Boolean).join(), t=ITEMS['CI-P2'].tags; w.querySelector('[data-t=who]').click(); w.querySelector('[data-t=wear]').click(); w.querySelector('[data-of=CI-P2]').click(); w.querySelector('.phfav [data-fav]').click(); w.querySelector('[data-ff]').click(); const a=n(); w.querySelector('[data-ff]').click();
+      ITEMS['CI-P2'].tags=['淡藍']; w.querySelector('[data-tn=blue]').click(); const b=n(); w.querySelector('[data-tn=red]').click(); const c=n(), tip=!!w.querySelector('.cvtip'); w.querySelector('[data-tn=red]').click(); ITEMS['CI-P2'].tags=t; S.favLooks=[]; return [a,b,c,tip,n().includes('CI-P1')] }""")
+    r.bad_if(o != ["CI-P2", "CI-P2", "", True, True], f"相機的最愛或色系不對 {o}")
+    await pg.wait_for_function(CAM_READY, timeout=20000)
     # 換衣服;讀不到的衣服要退回原本那套、還能繼續拍
     await pg.evaluate("document.querySelector('.phw [data-t=who]').click(); document.querySelector('.phw [data-m=hr]').click(); document.querySelector('.phw [data-t=wear]').click(); document.querySelector('.phw [data-of=CI-P1]').click()")
     await pg.wait_for_function(CAM_READY, timeout=15000)
@@ -4502,6 +4520,28 @@ async def g_phototidy(r):
     await r.boot(); await r.start()
     o = await r.pg.evaluate("""async()=>{ const b=new Blob(['x']); S.photos=[{i:'keep'}]; S.cards={1:{p:[1,2],z:3}}; const k=[...cardKeys()]; for(const x of ['pho:keep','pho:gone','card:'+k[0],'card:9:9:zz','ciOther']) await IDB.set(x,b); const n=await photoTidy(), K=await IDB.keys(); S.photos=[]; S.cards={}; return [n>=2,K.includes('pho:keep'),K.includes('card:'+k[0]),K.includes('ciOther'),K.includes('pho:gone'),K.includes('card:9:9:zz')] }""")
     r.bad_if(o != [True, True, True, True, False, False], f"清掉舊的小圖不對 {o}")
+
+
+async def g_lifesfx(r):
+    """生活音效和深夜放輕:聲音檔都在、真的動手時才響、23:00 以後小聲(2027-01-02)"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    await pg.evaluate("setPause('ci',true)")
+    bad = await pg.evaluate("""async()=>{ const L=await (await fetch('assets/sfx/list.json')).json(), n=Array.isArray(L)?L:Object.keys(L), o=[]; for(const k of ['peel','stick','wood','wrap','card']){ if(!n.includes(k)){ o.push(k+' 不在清單'); continue }
+      const r=await fetch('assets/sfx/'+k+'.m4a'), b=await r.arrayBuffer(); if(!r.ok||b.byteLength<1000||b.byteLength>16000) o.push(k+' '+r.status+' '+b.byteLength) } return o }""")
+    r.bad_if(bad, f"生活音效的檔案不對 {bad}")
+    # 便條和展示櫃:動手的那一下各響一次
+    await pg.evaluate(DORM_RICH)
+    o = await pg.evaluate("""()=>{ const real=window.sfx, log=[]; window.sfx=n=>{ log.push(n) }; try{ DORM.X(); DORM.openFridge(); document.querySelector('.dm-note').click(); const a=log.includes('peel'); dormBack(); dormBack(); document.querySelector('.dorm-wrap')&&dormBack(); log.length=0;
+      DORM.openCase(); const c=[...document.querySelectorAll('.dm-cell[data-k]')].filter(x=>!x.classList.contains('on')); c[1].click(); const b=log.filter(x=>x==='wood').length; document.querySelector('[data-pin]').click(); const d=log.filter(x=>x==='wood').length; return [a,b,d] } finally{ window.sfx=real } }""")
+    r.bad_if(o != [True, 1, 2], f"便條或展示櫃的聲音沒有接好 {o}")
+    await pg.evaluate("document.querySelector('.dorm-wrap')&&dormBack()")
+    # 深夜:按鈕和說話的提示音都放輕,開頭畫面不算
+    o = await pg.evaluate("""async()=>{ const P=AudioParam.prototype, lin=P.linearRampToValueAtTime, out={}, v=V; let peak=[]; P.linearRampToValueAtTime=function(x,t){ peak.push(x); return lin.call(this,x,t) };
+      try{ V=V||{}; for(const s of [3,4]){ S.slot=s; peak=[]; blip('ys'); out[s]=[lateNight(),Math.max(0,...peak)] } }finally{ P.linearRampToValueAtTime=lin; V=v; S.slot=1 }
+      const d=document.createElement('div'); d.id='cnView'; document.body.append(d); S.slot=4; out.mv=lateNight(); d.remove(); S.slot=1; return out }""")
+    r.bad_if(o["3"] != [False, 0.05] or o["4"] != [True, 0.022] or o["mv"], f"深夜的說話提示音沒有放輕 {o}")
 
 
 async def g_cards(r):
@@ -4789,7 +4829,7 @@ GROUPS = [
     ("紀錄與一鍵工具", g_records),
     ("會動的相簿", g_cgv),
     ("衣服記憶體", g_dynmem),
-    ("拍照", g_photo), ("小卡", g_cards), ("清舊小圖", g_phototidy), ("陪伴", g_stay),
+    ("拍照", g_photo), ("小卡", g_cards), ("生活音效", g_lifesfx), ("清舊小圖", g_phototidy), ("陪伴", g_stay),
 ]
 
 

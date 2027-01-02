@@ -181,7 +181,12 @@ const SYN={
   vrtitle:o=>{ [N.C5,N.E5,N.G5,N.C6,N.E6].forEach((f,i)=>{ tone(o,{f,type:"triangle",t:i*.16,d:.16,g:.06,rev:.3}) }); noise(o,{t:.8,type:"bandpass",f:700,f2:5200,d:.3,g:.05}); bell(o,N.C6,.96,.07,1); bell(o,N.G6,.96,.06,1.1); tone(o,{f:130,f2:65,t:.96,d:.3,g:.12}) },
   bye:o=>{ bell(o,N.G5,0,.035,1.1); bell(o,N.E5,.22,.032,1.2); bell(o,N.C5,.44,.03,1.6) },
 };
-window.sfx=async(name,vol=1)=>{ try{ ctx(); if(AC.state==="suspended") AC.resume?.(); if(name!=="tap") lastSfx=performance.now();
+/* 生活音效(2027-01-02,使用者同意):便條、封膜、展示櫃。短錄音(freesound 的 CC0,做法在 tools/素材處理/生活音效.py),沒有人聲 */
+const SOFT={peel:.5,stick:.5,wood:.35,wrap:.5,card:.45};
+/* 深夜(23:00 到清晨 6:00):她們說話的提示音低一點、小聲一點,按鈕的聲音也放輕,像怕吵醒隔壁房 */
+const HUSH=new Set(["tap","tab","on","off","open","close","select",...Object.keys(SOFT)]);
+const late=window.lateNight=()=>{ try{ return S.slot===4&&!document.querySelector("#title,#cnView") }catch(e){ return false } };
+window.sfx=async(name,vol=SOFT[name]||1)=>{ try{ if(HUSH.has(name)&&late()) vol*=.5; ctx(); if(AC.state==="suspended") AC.resume?.(); if(name!=="tap") lastSfx=performance.now();
     if(SFXL?.has(name)){ if(!(name in BUF)) BUF[name]=fetch("assets/sfx/"+name+".m4a").then(r=>r.ok?r.arrayBuffer():null).then(b=>b?AC.decodeAudioData(b):null).catch(()=>null);
       const b=await BUF[name]; if(!b) return; const s=AC.createBufferSource(), g=AC.createGain(); s.buffer=b; s.playbackRate.value=.96+Math.random()*.08; g.gain.value=vol; s.connect(g); g.connect(bus.sfx); s.start(); return }
     const f=SYN[name]; if(!f) return; let o=bus.sfx; if(vol!==1){ o=AC.createGain(); o.gain.value=vol; o.connect(bus.sfx) } f(o) }catch(e){window.logErr?.("audio",e)} };

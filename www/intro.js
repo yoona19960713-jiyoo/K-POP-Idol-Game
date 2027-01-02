@@ -321,8 +321,8 @@ const BLIP_ON=()=>{ try{ return localStorage.getItem("kpopGame.blip")!=="0" }cat
 let ACX=null;
 function exBlip(id){ if(!BLIP_ON()) return; const f=(typeof BLIP_HZ!=="undefined"&&BLIP_HZ[id])||520;
   try{ const A=window.audioCtx?.(), ac=A?.ctx||(ACX=ACX||new (window.AudioContext||window.webkitAudioContext)()); if(ac.state==="suspended") ac.resume();
-    const t=ac.currentTime, o=ac.createOscillator(), g=ac.createGain(); o.type="triangle"; o.frequency.value=f*(.96+Math.random()*.08);
-    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.045,t+.008); g.gain.exponentialRampToValueAtTime(.0001,t+.075);
+    const q=!!window.lateNight?.(), t=ac.currentTime, o=ac.createOscillator(), g=ac.createGain(); o.type="triangle"; o.frequency.value=f*(q?.8:1)*(.96+Math.random()*.08);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(q?.02:.045,t+(q?.014:.008)); g.gain.exponentialRampToValueAtTime(.0001,t+.075);
     o.connect(g); g.connect(A?.sfx||ac.destination); o.start(t); o.stop(t+.09) }catch(e){} }
 
 /* 存檔與雲端:本機立刻存;有登入就推一次雲端,最多等 4.5 秒 */

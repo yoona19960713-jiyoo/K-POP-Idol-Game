@@ -389,7 +389,7 @@ function openWorn(){ const d=$("#facDetail"); ensureWear(); let n=0;
 </div></div>`;
   d.classList.remove("hide"); fDetail=null; d.querySelectorAll(".wnimg").forEach(el=>{ const r=el.dataset.ref; if(r) getThumb(r).then(t=>{ if(t) el.style.backgroundImage=`url(${t})` }) });   // 最多 20 張,直接讀
   $("#dClose").onclick=()=>d.classList.add("hide");
-  d.querySelectorAll("[data-wn]").forEach(b=>b.onclick=()=>{ const [mid,k]=b.dataset.wn.split("|"); fMem=mid; fCat=k==="練習"?k:"daily"; fSub=k==="練習"?"all":CAT[k]; setQ(""); d.classList.add("hide"); renderFacility(); $("#facBody").scrollTop=0 });
+  d.querySelectorAll("[data-wn]").forEach(b=>b.onclick=()=>{ const [mid,k]=b.dataset.wn.split("|"); fMem=mid; fCat=k==="練習"?k:"daily"; fSub=k==="練習"?"all":CAT[k]; fFav=false; fTone=""; setQ(""); d.classList.add("hide"); renderFacility(); $("#facBody").scrollTop=0 });
   const back=L=>{ for(const [mid,k] of L) window.wearAuto(mid,k); renderFacility(); openWorn(); toast2("改回自動搭配了") };
   d.querySelectorAll("[data-wa]").forEach(b=>b.onclick=()=>back([b.dataset.wa.split("|")]));
   const a=$("#wnAll"); if(a) a.onclick=()=>back(M.flatMap(m=>Object.keys(DRESS).filter(k=>pinOf(m.id,k)).map(k=>[m.id,k]))) }
@@ -855,7 +855,7 @@ window.openFacility=async (kind,room)=>{ facShell(); FAC=kind; FROOM=room==="des
   el.setAttribute("aria-label",D?"設計工作室":"造型室");
   el.querySelectorAll("[data-ft]").forEach(b=>b.hidden=(D&&toolsOn())===["closet","hair"].includes(b.dataset.ft));   // 衣櫃、髮型・髮色;設計工作室打開製作工具時(game.js 的 setTools)換成其他三個
   fTab=D&&toolsOn()?(["closet","hair"].includes(fTab)?"design":fTab):"closet"; HPICK={};
-  setQ("");
+  setQ(""); fFav=false; fTone=""; fToneOn=false;
   await renderFacility(); window.facShow?facShow(el,bgU):el.classList.remove("hide") };   // 內容排好、背景解好才淡入
 function closeFacility(){ HPICK={}; $("#wQ").blur(); $("#facility").classList.add("hide"); $("#facDetail").classList.add("hide"); setPause("fac",false); FAC=null }
 
@@ -864,10 +864,10 @@ function cardHTML(lk,mid,hit){   // hit:搜尋找到的(名稱裡符合的字標
   const slot=mid?slotOf(mid):Object.keys(lk.members||{}).find(s=>lk.members[s]?.img&&midOf(s))||Object.keys(lk.members||{})[0];
   const m=byId(midOf(slot)), o=lk.members?.[slot]||{}, has=!!o.img;
   const sprite=Object.values(lk.members||{}).some(x=>x?.sprites);
-  return `<button class="wcard" data-look="${esc(lk.code)}" data-slot="${slot}">
+  return `<div class="wcell">${favBtn(lk.code,"c")}<button class="wcard" data-look="${esc(lk.code)}" data-slot="${slot}">
     <span class="wframe"></span><span class="wimg" data-ref="${has?esc(o.img):""}">${has?"":`<span class="wnone">尚未生圖</span>`}</span>
     ${m?`<span class="wwho" style="--mc:${m.c}">${lk.type==="group"?"全員":m.n}</span>`:""}
-    ${o.model==="gpt-image-1.5"?`<span class="wmod mkonly">1.5</span>`:""}${Object.values(lk.members||{}).some(x=>x?.redo)?`<span class="wrev mkonly">改版待生圖</span>`:REPL_SET.has(lk.code)?`<span class="wrev wold mkonly">已有改版</span>`:""}<span class="wname">${hit?markHit(lk.name||lk.code,hit.words):esc(lk.name||lk.code)}</span><span class="wmeta">${hit?.why?markHit(hit.why,hit.words):esc(wIsDaily(lk.occasion)?lk.occasion.replace("日常・",""):(wCatOf(lk.occasion)==="song"||wCatOf(lk.occasion)==="photo")&&lk.album?albumShort(lk.album):lk.occasion||"")}${wSeasonText(lk.seasons)!=="四季"?"・"+wSeasonText(lk.seasons):""}${(P=>P.length?`・<b class="wpin">${P.length===M.length?"全員":P.map(x=>x.n).join("、")}指定</b>`:sprite?"・可穿":"")(pinnedBy(lk.code))}</span></button>`}
+    ${o.model==="gpt-image-1.5"?`<span class="wmod mkonly">1.5</span>`:""}${Object.values(lk.members||{}).some(x=>x?.redo)?`<span class="wrev mkonly">改版待生圖</span>`:REPL_SET.has(lk.code)?`<span class="wrev wold mkonly">已有改版</span>`:""}<span class="wname">${hit?markHit(lk.name||lk.code,hit.words):esc(lk.name||lk.code)}</span><span class="wmeta">${hit?.why?markHit(hit.why,hit.words):esc(wIsDaily(lk.occasion)?lk.occasion.replace("日常・",""):(wCatOf(lk.occasion)==="song"||wCatOf(lk.occasion)==="photo")&&lk.album?albumShort(lk.album):lk.occasion||"")}${wSeasonText(lk.seasons)!=="四季"?"・"+wSeasonText(lk.seasons):""}${(P=>P.length?`・<b class="wpin">${P.length===M.length?"全員":P.map(x=>x.n).join("、")}指定</b>`:sprite?"・可穿":"")(pinnedBy(lk.code))}</span></button></div>`}
 /* ---------- 衣櫃搜尋(2026-12-27,使用者要求) ----------
    搜尋框在標題列,不在會整塊重畫的內容區:生圖、做立繪完成時衣櫃重畫,正在打的字和輸入法的組字都不會斷。
    找:名稱、代號、成員、場合與分類、季節、專輯、團體服/個人、姿勢、標籤、概念、小巧思、顏色;空格隔開=每個詞都要符合。
@@ -890,6 +890,44 @@ function lookText(l){ const ow=Object.keys(l.members||{}).filter(x=>midOf(x)), m
     concept:String(l.concept||""),twist:Object.fromEntries(ow.map(x=>[x,String(ms[x]?.twist||"")])),
     look:Object.fromEntries(ow.map(x=>[x,wNorm(`${l.base||""} ${String(ms[x]?.outfit||"").slice(0,160)}`)]))} }
 const snip=(t,w)=>{ const i=Math.max(0,wNorm(t).indexOf(w)), a=Math.max(0,i-3); return (a?"…":"")+t.slice(a,a+24) };
+/* ---------- 最愛、色系(2027-01-02,使用者同意;衣櫃和相機的衣服分頁共用) ----------
+   最愛:S.favLooks=[造型代號],新按的在前面;排在最前面,也可以只看最愛。改版取代的新造型接手舊的。
+   色系:照標籤和服裝描述的文字判斷(不讀圖),一套最多算兩種,先寫到、寫得多的是主色;主色符合的排前面。
+   團體服每個人的顏色可能不同,選了成員就只看她那一件。新衣服的標籤寫中文顏色會更準 */
+const HEART=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3C6.2 16 3.5 12.8 3.5 9.1A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.4c0 3.7-2.7 6.9-8.5 11.2z"/></svg>`;
+const favSet=()=>new Set(S.favLooks||[]), favHas=(l,F)=>F.has(l.code)||reps(l).some(c=>F.has(c));
+const isFav=code=>!!ITEMS[code]&&favHas(ITEMS[code],favSet());
+function favToggle(code){ const l=ITEMS[code]; if(!l) return false; const on=!isFav(code), drop=new Set([code,...reps(l)]); S.favLooks=(S.favLooks||[]).filter(c=>!drop.has(c)); if(on) S.favLooks.unshift(code); save(true); return on }
+const favBtn=(code,cls)=>{ const on=isFav(code); return `<button class="wfav ${cls||""}" data-fav="${esc(code)}" aria-pressed="${on}" aria-label="最愛">${HEART}</button>` };
+/* 只換這一套的愛心,不重排(按完不會跳走) */
+const bindFav=root=>root.querySelectorAll("[data-fav]").forEach(b=>{ b.onclick=()=>{ const on=favToggle(b.dataset.fav); window.sfx?.(on?"on":"off"); document.querySelectorAll("[data-fav]").forEach(x=>{ if(x.dataset.fav===b.dataset.fav){ x.setAttribute("aria-pressed",on); x.classList.toggle("pop",on) } }) } });
+/* [代號, 名稱, 圓點的顏色, 標籤的字, 英文] */
+const W_TONES=[["black","黑灰","#3A3639",/黑|灰(?![藍綠粉紫])|銀/,"black onyx jet ebony charcoal graphite ink obsidian gray grey silver"],
+  ["white","白","#FFFFFF",/白|奶油色/,"white ivory cream milk pearl off-white ecru chalk oat oatmeal"],
+  ["red","紅","#B3263A",/紅(?!茶|豆)|緋/,"red crimson scarlet burgundy wine maroon ruby cherry vermilion garnet oxblood cranberry"],
+  ["pink","粉","#EFA9B8",/粉(?!藍|紫|綠)|玫瑰色|珊瑚/,"pink rose blush peach coral fuchsia magenta"],
+  ["purple","紫","#8A67B5",/紫|丁香|薰衣草/,"purple violet lilac lavender plum mauve orchid aubergine wisteria amethyst"],
+  ["blue","藍","#3F6FB4",/藍|藏青|丹寧|海軍/,"blue navy indigo denim cobalt azure teal sapphire cerulean aqua turquoise periwinkle"],
+  ["green","綠","#5E8A62",/綠/,"green mint sage emerald lime matcha moss jade pistachio olive"],
+  ["yellow","黃橘","#E9AE3E",/黃|橘(?!子)|橙|香檳|金色/,"yellow lemon mustard butter orange tangerine apricot gold golden champagne persimmon"],
+  ["earth","大地","#A47C58",/棕|駝|焦糖|可可|咖啡色|卡其|米色|沙色|楓糖|大地|杏/,"brown beige camel caramel chestnut coffee cocoa chocolate mocha tan taupe khaki sand biscuit cinnamon walnut terracotta rust bronze copper espresso toffee"]];
+const TONE_OF=Object.fromEntries(W_TONES.flatMap(t=>t[4].split(" ").map(w=>[w,t[0]])));
+const TONE_RE=new RegExp("\\b("+Object.keys(TONE_OF).sort((a,b)=>b.length-a.length).join("|")+")\\b","g");
+const TONE_BODY=/\b(dress|gown|skirt|trousers|pants|shorts|shirt|blouse|jacket|coat|cardigan|sweater|knit|hoodie|sweatshirt|vest|top|tee|t-shirt|jumpsuit|suit|set|pajamas?|robe|blazer|turtleneck|pullover|tank|camisole|bodice|jeans|culottes|leggings|tunic|parka|overalls|dungarees|pinafore|two-piece|jersey|velvet|satin|cotton|linen|tweed|wool|denim|corduroy|fleece|chiffon|silk|organza|leather|gauze|flannel|jacquard|poplin|cashmere|mesh|seersucker|terry|crepe|taffeta|tulle|neoprene|joggers?|leotard|bolero|cape|trench|windbreaker|bomber|tailcoat|corset|hanbok|jeogori)\b/;
+const TONE_TRIM=/\b(buttons?|piping|trim|trimmed|\w*stitch\w*|threads?|embroider\w*|chains?|buckles?|zips?|zippers?|snaps?|hardware|ribbons?|laces?|edg\w+|hem|lining|beads?|studs?|earrings?|necklace|bracelet|sneakers|shoes|boots|loafers|slippers|socks|heels|pumps|sandals|bows?|pinstripes?|stars?|drawstrings?|cords?|motifs?|logo|patch\w*|flowers?|print|brooch|pin|clasp|tassels?|braid|fringe|cuffs|collar|toggles?|foil|sequins?|rings?|bands?|accents?|soles?|belt|scarf|bag|tights|stockings|dots?|marks?|underlayer|waistband)\b/;
+const TONE_NEXT=new RegExp("^[- ]("+Object.keys(TONE_OF).join("|")+")\\b");   // wine-red、navy blue 是一個顏色,不算兩次
+const TONEMEM=new Map();
+/* 一件衣服的色系,主色在前(最多兩種) */
+function toneOf(l,slot){ const t=String(l.members?.[slot]?.outfit||l.base||"").toLowerCase().slice(0,700), k=l.code+"|"+slot, sig=t.length+"|"+(l.tags||[]).join(); const was=TONEMEM.get(k); if(was?.[0]===sig) return was[1];
+  const P={}; let n=0, m, any=null; TONE_RE.lastIndex=0;
+  while(m=TONE_RE.exec(t)){ const c=TONE_OF[m[1]]; any=any||c; if(TONE_OF[t.slice(m.index+m[0].length).match(TONE_NEXT)?.[1]]===c) continue; const a=t.slice(m.index+m[0].length,m.index+m[0].length+60).split(/[.,;:]/)[0], b=a.match(TONE_BODY), x=a.match(TONE_TRIM); if(!b||x&&x.index<b.index) continue; P[c]=(P[c]||0)+Math.pow(.72,n++) }
+  for(const g of l.tags||[]) for(const q of W_TONES) if(q[3].test(g)) P[q[0]]=(P[q[0]]||0)+(l.type==="group"?.5:.9);
+  let L=Object.entries(P).sort((a,b)=>b[1]-a[1]); L=L.filter((x,i)=>!i||i<2&&x[1]>=L[0][1]*.45).map(x=>x[0]); if(!L.length&&any) L=[any]; TONEMEM.set(k,[sig,L]); return L }
+/* 符合幾分:2 主色、1 第二色、0 不符合 */
+const toneHit=(l,tone,mid)=>{ let p=0; for(const s in l.members||{}){ const w=midOf(s); if(!w||mid&&w!==mid) continue; const i=toneOf(l,s).indexOf(tone); if(i>=0) p=Math.max(p,2-i) } return p };
+const toneDots=(cur,attr)=>W_TONES.map(([k,n,c])=>`<button data-${attr}="${k}" aria-pressed="${cur===k}" aria-label="${n}"><i style="background:${c}"></i><small>${n}</small></button>`).join("");
+window.WTONE={list:W_TONES,of:toneOf,hit:toneHit,dots:toneDots,isFav,favSet,favHas,favBtn,bindFav,HEART};
+let fFav=false, fTone="", fToneOn=false;
 /* 一個詞有沒有符合:回傳 {p 分數, why 卡片上看不到的理由, who 符合的成員};沒有符合回 null */
 function wordHit(t,w,only){ const m=M.find(x=>w===wNorm(x.n)||w===x.f);
   if(m){ const s=t.ow.find(x=>midOf(x)===m.id); return s?{p:t.l.type==="group"?40:60,who:s}:null }
@@ -919,16 +957,17 @@ function closetList(){
   if(wNorm(wQtx).trim()){ const T=list.map(lookText), words=wWords(wQtx,T), only=fMem==="all"?null:fMem; hits=new Map();
     for(const t of T){ let p=0, why="", who=""; if(!words.every(w=>{ const h=wordHit(t,w,only); if(h){ p+=h.p; why=why||h.why||""; who=who||h.who||"" } return h })) continue; hits.set(t.l,{p,why,mid:midOf(who)||null,words}) }
     list=list.filter(l=>hits.has(l)); total=list.length }
-  list=list.filter(inF);
-  list.sort((a,b)=>(hits?hits.get(b).p-hits.get(a).p:0)||(fCat==="song"||fCat==="photo"?(albumN(b.album)-albumN(a.album))||((b.type==="group")-(a.type==="group")):0)||(b.updatedAt||0)-(a.updatedAt||0)||String(b.code).localeCompare(String(a.code)));
+  const F=favSet(), mid=fMem==="all"?null:fMem, tn=new Map(); list=list.filter(l=>inF(l)&&(!fFav||favHas(l,F))&&(!fTone||(tn.set(l,toneHit(l,fTone,mid)),tn.get(l))));
+  list.sort((a,b)=>(hits?hits.get(b).p-hits.get(a).p:0)||favHas(b,F)-favHas(a,F)||(fTone?tn.get(b)-tn.get(a):0)||(fCat==="song"||fCat==="photo"?(albumN(b.album)-albumN(a.album))||((b.type==="group")-(a.type==="group")):0)||(b.updatedAt||0)-(a.updatedAt||0)||String(b.code).localeCompare(String(a.code)));
   return {list,hits,total} }
 function markHit(s,words){ const n=wNorm(s); let at=-1, len=0; if(n.length===s.length) for(const w of words){ const i=n.indexOf(w); if(i>=0&&w.length>len){ at=i; len=w.length } }
   return at<0?esc(s):`${esc(s.slice(0,at))}<mark>${esc(s.slice(at,at+len))}</mark>${esc(s.slice(at+len))}` }
 const sumHTML=({list,hits,total})=>{ const have=list.filter(l=>Object.values(l.members||{}).some(o=>o?.img)).length, all=wLooks().length;
   return `${hits?`「${esc(wQtx.trim())}」找到 ${list.length} 套`:`共 ${list.length} 套`}${have<list.length?`，已有圖 ${have} 套`:""}${hits&&total>list.length?` <button class="flink" id="fQall">不分類別有 ${total} 套,全部顯示</button>`:""}${all?"":(syAuth()?"。還沒讀到造型:到選單按「立即同步」":"。還沒讀到造型:請先在選單登入雲端同步")}` };
-const gridHTML=({list,hits})=>list.map(l=>cardHTML(l,fMem==="all"?hits?.get(l).mid||null:fMem,hits?.get(l))).join("")||`<p class="fempty">${hits?"找不到符合的衣服。可以少打幾個字,或換成場合、季節、顏色試試,例如「睡衣」「冬天 藍色」":"這個分類還沒有造型"}</p>`;
+const gridHTML=({list,hits})=>list.map(l=>cardHTML(l,fMem==="all"?hits?.get(l).mid||null:fMem,hits?.get(l))).join("")||`<p class="fempty">${hits?"找不到符合的衣服。可以少打幾個字,或換成場合、季節、顏色試試,例如「睡衣」「冬天 藍色」":fFav&&!(S.favLooks||[]).length?"點衣服左上角的愛心,就會收在這裡。":fFav||fTone?"這個分類裡沒有符合的衣服。換一個分類,或把上面的最愛、色系關掉。":"這個分類還沒有造型"}</p>`;
 function bindCards(body){ body.querySelectorAll("[data-look]").forEach(b=>b.onclick=()=>openDetail(b.dataset.look,b.dataset.slot));
-  const a=$("#fQall"); if(a) a.onclick=()=>{ fMem=fCat=fSub="all"; renderFacility() };
+  const a=$("#fQall"); if(a) a.onclick=()=>{ fMem=fCat=fSub="all"; fFav=false; fTone=""; renderFacility() };
+  bindFav(body);
   lazyThumbs(body,".wimg[data-ref]","ref") }   // 縮圖:看得到的先做,已經做好的直接顯示
 /* 打字時只換總數和卡片 */
 function setQ(v){ clearTimeout(wQtm); const i=$("#wQ"); if(i.value!==v) i.value=v; $("#wQx").hidden=!v; wQtx=v }
@@ -958,7 +997,7 @@ function renderCloset(){
   const rail=mems.map(([k,n,c])=>`<button class="clm${k===fMem?" on":""}" data-fm="${k}" aria-pressed="${k===fMem}" ${c?`style="--mc:${c}"`:""}>${k==="all"?"":`<span class="pface" style="background-image:url(${spr(k,null,"smile")})"></span>`}<b>${n}</b></button>`).join("");
   return `<div class="cl${fMem==="all"?"":" one"}"><nav class="clmem" aria-label="成員">${rail}</nav><div class="clmain">
     <div class="clbar"><div class="fchips">${chipRow(W_CATS,fCat,"fc")}</div><span class="fbtns">${wLooks().length?`<button class="fbtn pri" id="fWorn">今天的衣服</button>`:""}${RL.length?`<button class="fbtn mkonly" id="fReplOld">刪除已被改版取代的舊造型(${RL.length})</button>`:""}${(n=>n?`<button class="fbtn mkonly" id="fSprAll" title="打歌、演唱會、頒獎、綜藝、寫真、機場的造型裡,已經有圖、還沒做成遊戲立繪的成員一次處理">一次做立繪(${n} 位)</button>`:"")(sprQueue().length)}${wLooks().length?`<button class="fbtn mkonly" id="fExport" title="衣櫃全部造型的清單(JSON),給服裝批次設計對話比對用">${isNative?"複製造型清單":"匯出造型清單"}</button>`:""}</span></div>
-    <div class="fsumrow">${subs.length>1?`<div class="fchips sub">${chipRow(subs,fSub,"fs")}</div>`:""}<p class="fsum" aria-live="polite">${sumHTML(r)}</p></div>
+    <div class="fsumrow">${subs.length>1?`<div class="fchips sub">${chipRow(subs,fSub,"fs")}</div>`:""}<span class="wfl"><button class="wflb" id="fFav" aria-pressed="${fFav}">${HEART}最愛</button><button class="wflb" id="fTone" aria-pressed="${!!fTone}" aria-expanded="${fToneOn}">${(t=>t?`<i style="background:${t[2]}"></i>${t[1]}`:`<i class="mix"></i>色系`)(W_TONES.find(t=>t[0]===fTone))}</button></span><p class="fsum" aria-live="polite">${sumHTML(r)}</p></div>${fToneOn?`<div class="wtones" role="group" aria-label="色系">${toneDots(fTone,"tn")}${fTone?`<button data-tn="" class="all"><small>全部顏色</small></button>`:""}</div>`:""}
     <div class="wgrid">${gridHTML(r)}</div></div></div>`}
 function renderStudio(){
   const o=oai(), todo=genTodoList(), pend=Object.entries(PENDING), waiting=JOBS.filter(j=>j.state==="wait"||j.state==="run").length, errs=JOBS.filter(j=>j.state==="err");
@@ -987,6 +1026,8 @@ async function renderFacility(){
   if(fTab==="design") bindDesign(body); if(fTab==="bases") bindBases(body);
   body.querySelectorAll("[data-fm]").forEach(b=>b.onclick=()=>{fMem=b.dataset.fm;renderFacility()});
   body.querySelectorAll("[data-fc]").forEach(b=>b.onclick=()=>{fCat=b.dataset.fc;fSub="all";renderFacility()});
+  const ff=$("#fFav"), ft=$("#fTone"); if(ff) ff.onclick=()=>{ fFav=!fFav; renderFacility(); body.scrollTop=0 }; if(ft) ft.onclick=()=>{ fToneOn=!fToneOn; renderFacility(); body.scrollTop=0 };
+  body.querySelectorAll("[data-tn]").forEach(b=>b.onclick=()=>{ fTone=fTone===b.dataset.tn?"":b.dataset.tn; renderFacility(); body.scrollTop=0 });
   body.querySelectorAll("[data-fs]").forEach(b=>b.onclick=()=>{fSub=b.dataset.fs;renderFacility()});
   body.querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>{ if(!BULK) approve(b.dataset.ok) });
   const oa=$("#fOkAll"); if(oa) oa.onclick=approveAll;
@@ -1101,7 +1142,7 @@ async function openDetail(code,slot){
   const d=$("#facDetail");
   d.innerHTML=`<div class="dcard"><button class="fac-close dx" id="dClose">關閉</button><button class="fac-close dx2 mkonly" id="dEdit">編輯</button>
     <div class="dimg" id="dImg">${o.img?"":`<span class="wnone">${o.outfit?"這套還沒有圖":"沒有服裝描述"}</span>`}</div>
-    <div class="dtext"><small><span class="mkonly">${esc(lk.code)}・</span>${lk.type==="group"?"團體服":"個人造型"}</small><h2>${esc(lk.name||"")}</h2>
+    <div class="dtext"><small><span class="mkonly">${esc(lk.code)}・</span>${lk.type==="group"?"團體服":"個人造型"}</small><h2>${esc(lk.name||"")}${favBtn(lk.code)}</h2>
       <p class="dtags">${esc(lk.occasion||"")}・${wSeasonText(lk.seasons)}・${poseOf(lk.pose)[1]}</p>
       <div class="fchips">${slots.map(s=>{const mm=byId(midOf(s));return `<button class="fchip${s===slot?" on":""}" data-ds="${s}" style="--mc:${mm.c}">${mm.n}${lk.members[s]?.img?"":" ・未生圖"}</button>`}).join("")}</div>
       ${dressBox(lk,slot)}
@@ -1118,7 +1159,7 @@ async function openDetail(code,slot){
       ${o.twist?`<p class="dcon"><b style="color:${m?.c}">${m?.n} 的小巧思</b> ${esc(o.twist)}</p>`:""}
       <details class="mkonly"><summary>服裝描述(英文)</summary><p class="dout">${esc(o.outfit||"")}</p></details></div></div>`;
   d.classList.remove("hide");
-  $("#dClose").onclick=()=>d.classList.add("hide"); $("#dEdit").onclick=()=>editLook(code); bindDress(code,slot);
+  $("#dClose").onclick=()=>d.classList.add("hide"); bindFav(d); $("#dEdit").onclick=()=>editLook(code); bindDress(code,slot);
   /* 2026-11-01(主體 2.0):只先生這一套。這套的待生圖排到佇列最前面(已經在排隊的也移上來),其他照舊排在後面,不會被一起開始 */
   const gl=$("#dGenLook"); if(gl) gl.onclick=()=>{ if(!oai().key){ toast2("先到設計工作台填好 OpenAI 金鑰"); return }
     const ids=genTodoList().filter(t=>t.code===code).map(t=>({id:jobId(t.code,t.slot),...t,state:"wait"}));
