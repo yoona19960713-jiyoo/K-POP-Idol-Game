@@ -102,7 +102,7 @@ function ideaNodes(w){ const I=TX.IDEA[w], W=TX.WORK[w], id=W.by, c=(t,s,ch,r,ne
   const three=[c("「妳繼續寫。寫完第一個放給我聽。」","鼓勵",{ch:"go"},I.go), c("「要不要找一個人一起改?」",help,null,null,"who"), c("「先留著,不急。妳想拿來的時候再拿來。」","陪著",{ch:"hold"},I.hold)];
   return {start:{L:I.L,C:[...three,c("「現在就聽聽看。」","陪著",{ch:"hear"},null,"hear")]}, hear:{L:[["",`(〈${W.n}〉)`],...W.k.map(t=>["",`(「${t}」)`]),...I.hear],C:three}, who:{L:I.mate,C:IDS.filter(x=>x!==id).map(x=>c(`「${nm(x)}。」`,help,{ch:"mate",h:x},I.pick[x]))}} }
 /* game.js 的 choose:選了怎麼回她;「現在就聽聽看」真的放那 20 秒,回她的時候停 */
-window.worksChoice=a=>{ try{ if(a.ch==="hear"){ if(clip(a.w)&&AK!==a.w) hearClip(a.w); return } hush(); const o=X(), n=albN(), B=o.book[a.w]=o.book[a.w]||{v:0,day:S.day,miss:0}; o.idea={n,w:a.w,id:TX.WORK[a.w].by,d:S.day,ch:a.ch,...(a.h?{h:a.h}:{})}; if(a.h) B.h=a.h; if(a.ch==="hold") B.hold=n }catch(e){ err(e) } };
+window.worksChoice=a=>{ try{ if(a.echo) return window.echoChoice?.(a); if(a.ch==="hear"){ if(clip(a.w)&&AK!==a.w) hearClip(a.w); return } hush(); const o=X(), n=albN(), B=o.book[a.w]=o.book[a.w]||{v:0,day:S.day,miss:0}; o.idea={n,w:a.w,id:TX.WORK[a.w].by,d:S.day,ch:a.ch,...(a.h?{h:a.h}:{})}; if(a.h) B.h=a.h; if(a.ch==="hold") B.hold=n }catch(e){ err(e) } };
 const mateDay=(w,h)=>{ const i=S.works?.idea; return i&&i.n===albN()&&i.w===w&&i.h===h&&!held()&&S.day>=i.d+2?i.d+2:null };
 const lostOf=id=>Object.entries(S.works?.book||{}).filter(([k])=>TX.WORK[k]?.by===id).flatMap(([k,b])=>(b.lost||[]).map(d=>[d,k])).sort((a,b)=>a[0]-b[0]);
 const pairOf=(w,h)=>TX.PAIR[w+"|"+h]||TX.PAIR[TX.WORK[w].by+"|"+h];
@@ -192,9 +192,9 @@ function openBook(){ const o=X(), L=TX.ORDER.filter(k=>o.book[k]); if(!L.length)
 /* ---------- 企劃室的入口(songs.js 的「下一次回歸」上面) ---------- */
 window.worksBox=()=>{ try{ if(!can()) return ""; const o=S.works, a=A(), old=a.oldTracks().length, nb=Object.keys(o?.book||{}).length, h=held(), cb=S.comeback!=null;
   return `<h4>選歌</h4><div class="relbox wk-box"><b>${h?"試聽會開過了":cb?"試聽會還沒開":"先定回歸日,再開試聽會"}</b><span>${h?(o.held.main?`主打選了〈${esc((TX.WORK[o.held.main]||DEMO[o.held.main]).n)}〉。之後想換,直接在這裡改就好。`:"收錄曲選好了,主打還沒定。"):cb?"四首歌、五個人的意見,由你決定。想自己企劃也可以不開。":"定了回歸日,她們會帶著自己的作品來。"}</span>
-    <div class="prow">${cb&&!h?`<button class="pbtn pri" id="wkMeet">開試聽會</button>`:""}${old?`<button class="pbtn" id="wkNew">開始新的一張</button>`:a.R.undo?`<button class="pbtn ghost" id="wkUndo">放回剛才的曲目</button>`:""}${nb?`<button class="pbtn ghost" id="wkBook">作品本 ${nb}</button>`:""}</div></div>` }catch(e){ err(e); return "" } };
+    <div class="prow">${cb&&!h?`<button class="pbtn pri" id="wkMeet">開試聽會</button>`:""}${old?`<button class="pbtn" id="wkNew">開始新的一張</button>`:a.R.undo?`<button class="pbtn ghost" id="wkUndo">放回剛才的曲目</button>`:""}${nb?`<button class="pbtn ghost" id="wkBook">作品本 ${nb}</button>`:""}${window.echoLeadBtn?.()||""}</div></div>` }catch(e){ err(e); return "" } };
 window.worksBind=B=>{ const on=(q,f)=>{ const b=B.querySelector(q); if(b) b.onclick=()=>{ try{ f() }catch(e){ err(e) } } };
-  on("#wkMeet",()=>openMeeting()); on("#wkBook",openBook); on("#wkNew",()=>{ if(A().startNew()){ A().render(); toast2("上一張的歌收進專輯紀錄了,可以開始新的一張") } });
+  on("#wkMeet",()=>openMeeting()); on("#wkLead",()=>window.echoLeadOpen?.()); on("#wkBook",openBook); on("#wkNew",()=>{ if(A().startNew()){ A().render(); toast2("上一張的歌收進專輯紀錄了,可以開始新的一張") } });
   on("#wkUndo",()=>{ if(A().undoNew()){ A().render(); toast2("放回剛才的曲目了") } }) };
 window.worksTodo=()=>{ try{ if(!ready()) return ""; const a=A(), L=a.vocalTracks(); return L.length&&L.length===a.oldTracks().filter(t=>!t.inst).length?"回歸的歌還沒選:可以開試聽會":"" }catch(e){ return "" } };
 /* 選歌週的對話(season.js):試聽會開過就不演「還在選」的那兩段;兩段輪流,哪一段在週一看是第幾次回歸 */
@@ -203,5 +203,5 @@ window.worksPick=(code,wd)=>{ if(held()) return false; const odd=albN()%2===0; r
 const studioNow=()=>{ if(!ready()||S.works?.auto===S.day) return false; const p=window.seasonPhase?.(S.day), b=blockAt().b, wd=dateOf(S.day).getDay(); return p?.k==="pick"&&b.ssn&&b.wdn?.[wd]==="選歌會議"&&IDS.every(id=>V?.present?.includes(id)) };
 { const a=window.afterScene; window.afterScene=pid=>{ let go=false; try{ go=pid==="studio"&&studioNow() }catch(e){ err(e) } const o=a?.(pid); if(!go) return o;
   return {play:done=>{ const meet=()=>{ try{ X().auto=S.day; openMeeting(done) }catch(e){ err(e); done() } }; o?o.play(meet):meet() }} } }
-window.WORKS={X,can,ready,held,cands,infoOf,build,analyse,vote,lead,commit,after,openMeeting,openBook,fav,albN,ideaOpen,hearClip,hush};
+window.WORKS={room,talk,promoEnd,X,can,ready,held,cands,infoOf,build,analyse,vote,lead,commit,after,openMeeting,openBook,fav,albN,ideaOpen,hearClip,hush};
 })();

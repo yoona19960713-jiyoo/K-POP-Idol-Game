@@ -185,6 +185,7 @@ function kpOf(T,D,SI){ const k=D.kp; if(!k||!k.name&&k.b==null) return null; con
   return {...k,sec:i,mv,every,len:+k.len||4,pos} }
 const kpPos=k=>[k.b,...(Array.isArray(k.also)?k.also.map(a=>a.b):[])].filter(b=>b!=null);
 window.choreoEval=T=>evalDance(T);
+window.CHOREO={getD,suggest,secInfo,kindOf,place,orderFor,bestDancer};   // works_echo.js 日和的舞蹈段用
 /* 朝向的角度(俯視:0 面向觀眾、90 朝右、180 背對、-90 朝左;左右照觀眾看過去);朝外、朝內看當下隊形的中心 */
 function faceDeg(code,id,pos){ if(code==="back"||code==="look") return 180; if(code==="left") return -90; if(code==="right") return 90;
   if(code==="out"||code==="in"){ const ps=IDS.map(i=>pos[i]).filter(Boolean); if(!ps.length) return 0; const cx=ps.reduce((a,p)=>a+p[0],0)/ps.length, cy=ps.reduce((a,p)=>a+p[1],0)/ps.length, p=pos[id]||[cx,cy];
@@ -349,7 +350,7 @@ function render(body,rerender){ const A=API(), R=A.R; if(A.cur().inst){ const v=
     ...(done?[{n:"整首換成建議版",s:"隊形、動作、焦點都會被取代",warn:1,f:()=>{ if(!confirm("整首換成建議版?目前這首的隊形、動作、焦點都會被取代(熟練度保留一部分)。")) return; const pr=T.dance.prof, nm=T.dance.hook; T.dance=suggest(T); T.dance.prof=pr; T.dance.hook=nm; commit(T,true,rerender) }}]:[])]) };
   if(!T.dance){ body.innerHTML=`<div class="dr-card dr-start"><h3>《${esc(T.name||"未命名")}》還沒有編舞</h3>
       <p>依這首歌的段落,一段一段決定隊形、動作和焦點成員。主打的編舞會影響打歌舞台、短影音挑戰和音源反應;還沒編之前,用公司的預設編舞(普通)。</p>
-      <div class="dr-btns"><button class="pbtn pri" id="dNewSug">用建議版開始</button><button class="pbtn" id="dNewBlank">從空白開始</button></div></div>`;
+      <div class="dr-btns"><button class="pbtn pri" id="dNewSug">用建議版開始</button><button class="pbtn" id="dNewBlank">從空白開始</button>${window.echoDanceBtn?.(T)||""}</div></div>`; window.echoDanceBind?.(body,T,()=>commit(T,false,rerender),i=>{ SEL=i });
     $("#dNewSug").onclick=()=>{ T.dance=suggest(T); commit(T,false,rerender) }; $("#dNewBlank").onclick=()=>{ T.dance=blank(T); commit(T,false,rerender) }; return }
   const D=getD(T), SI=secInfo(T), e=evalDance(T); SEL=cl(SEL,0,SI.length-1); const s=D.secs[SEL], si=SI[SEL], E=expectE(si,T);
   const isT=R.title===T.id, bar=([n,v])=>`<div class="cr-bar"><span>${n}</span><span class="t"><i style="width:${cl(v,0,100)}%"></i></span><span class="num">${Math.round(v)}</span></div>`;
@@ -374,10 +375,10 @@ function render(body,rerender){ const A=API(), R=A.R; if(A.cur().inst){ const v=
   const keep=["#dPane","#dRes"].map(q=>body.querySelector(q)?.scrollTop||0), same=body.querySelector("#dPane")?.dataset.t===TAB;
   body.innerHTML=`<div class="dr-ribbon">${SI.map((x,i)=>`<button class="cr-sec${i===SEL?" on":""}" data-si="${i}" style="flex-grow:${Math.max(1,Math.round(x.dur))};--c:${D.secs[i].focus?byId(D.secs[i].focus).c:"#8D9BA8"}" title="${esc(x.n)}">${esc(x.n)}</button>`).join("")}</div>
   <div class="dr-grid${WIDE0?" wide":""}">
-    <div class="dr-card dr-main"><div class="dr-info"><b>${esc(si.n)}</b><span>${Math.round(si.dur)} 秒${bpmOf(T)?`・${Math.round(si.beats)} 拍`:""}</span><span title="這段歌適合的動作強度">期待強度 ${E.toFixed(1)}</span></div>
+    <div class="dr-card dr-main"><div class="dr-info"><b>${esc(si.n)}${s.by==="hy"?"<i class=\"dr-by\">日和編</i>":""}</b><span>${Math.round(si.dur)} 秒${bpmOf(T)?`・${Math.round(si.beats)} 拍`:""}</span><span title="這段歌適合的動作強度">期待強度 ${E.toFixed(1)}</span></div>
       <div class="dr-stagebox"><div class="cr-stage" id="dStage"><span class="cr-back">鏡子</span><span class="cr-front">觀眾</span><span class="cr-mvlab" id="dMvLab">${esc(MV[s.mv]?.n||"")}</span>${PICK?`<span class="dr-pick">選了${byId(PICK).n},再點一個人互換</span>`:""}
         ${IDS.map(id=>{ const p=s.pos[id]||[.5,.5], m=byId(id); return `<button class="cr-dot${PICK===id?" sel":""}${s.focus===id?" foc":""}" data-dot="${id}" style="--c:${m.c};left:${6+p[0]*88}%;top:${10+(1-p[1])*80}%" aria-label="${m.n}">${dface(id)}</button>` }).join("")}</div></div>
-      <div class="dr-btns"><button class="pbtn pri" id="dEdit">排舞模式</button><button class="pbtn" id="dPrev">${PREV?"■ 停止":"▶ 隊形預覽"}</button></div></div>
+      <div class="dr-btns"><button class="pbtn pri" id="dEdit">排舞模式</button><button class="pbtn" id="dPrev">${PREV?"■ 停止":"▶ 隊形預覽"}</button>${window.echoDanceBtn?.(T)||""}</div></div>
     <div class="dr-card dr-side"><div class="sf-tabs" role="tablist">${tabs.map(([k,n])=>`<button role="tab" data-dt="${k}" aria-selected="${TAB===k}">${n}</button>`).join("")}</div>
       <div class="dr-pane sf-scroll" id="dPane" data-t="${TAB}">${pane[TAB]()}</div></div>
     ${WIDE0?`<div class="dr-card dr-res sf-scroll" id="dRes">${pane.score()}${pane.prac()}</div>`:""}
@@ -393,7 +394,7 @@ function render(body,rerender){ const A=API(), R=A.R; if(A.cur().inst){ const v=
     s.mv=b.dataset.mv; if(s.cues?.length) s.cues=[{b:0,len:Math.max(.5,si.beats),mv:s.mv,who:"all",focus:s.focus}]; commit(T,true,rerender) });
   body.querySelectorAll("[data-foc]").forEach(b=>b.onclick=()=>{ s.focus=s.focus===b.dataset.foc?null:b.dataset.foc; commit(T,false,rerender) });
   if($("#dHook")) $("#dHook").onchange=ev=>{ D.hook={name:ev.target.value.trim()}; if(D.kp) D.kp.name=D.hook.name; commit(T,false,rerender) };
-  on("#dPrac",()=>{ practice(T); rerender() });
+  on("#dPrac",()=>{ practice(T); rerender() }); window.echoDanceBind?.(body,T,()=>{ stopPrev(); commit(T,true,rerender) },i=>{ SEL=i });
   $("#dEdit").onclick=()=>edOpen(T,SEL,rerender); $("#dPrev").onclick=()=>preview(T,rerender);
   $("#dCopy")&&($("#dCopy").onclick=()=>{ const p=D.secs[SEL-1]; s.f=p.f; s.pos=JSON.parse(JSON.stringify(p.pos)); commit(T,true,rerender) });
   /* 隊形:點兩人互換,或拖曳 */
