@@ -917,7 +917,7 @@ i.tg{font-style:normal;font-size:max(calc(.78*var(--u)),9px);padding:calc(.05*va
 .ptr{margin:.35cqw 0}.ptr span:not(.pface){font-size:max(.68cqw,8px);text-align:center;line-height:1.2;padding:.35cqw .1cqw;border-radius:.4cqw;background:#F6F0F7;color:#4A3F50;overflow:hidden}
 .ptr span.past:not(.pface){opacity:.45}.ptr span.now:not(.pface){background:#FFE3EC;color:#B02E5C;font-weight:700}
 .pweek{display:flex;flex-direction:column;gap:.35cqw}
-.pcal{display:grid;grid-template-columns:4.6cqw 1fr;gap:.6cqw;align-items:center;background:#fff;border-radius:.9cqw;padding:.6cqw .8cqw;font-size:max(.85cqw,9px)}
+.pcal{display:grid;grid-template-columns:max(4.6cqw,44px) 1fr;gap:.6cqw;align-items:center;background:#fff;border-radius:.9cqw;padding:.6cqw .8cqw;font-size:max(.85cqw,9px)}
 .pcal b{font:700 max(1cqw,11px)/1.1 var(--num)}.pcal b small{display:block;font:400 max(.7cqw,8px) "PGG Sans","PGG Serif","PGG Kai X","Iansui","LXGW WenKai TC","Noto Sans TC";color:#9A8FA0}
 .pcal.today{box-shadow:inset .25cqw 0 0 #E0457B}.pcal.rest span{color:#3E8B5A}.pcal em{font-style:normal;color:#fff;background:#E0457B;border-radius:.3cqw;padding:0 .4cqw}
 .pnote{background:#fff;border-radius:1cqw;padding:.9cqw 1.1cqw;font-size:max(.85cqw,9px);line-height:1.6}.pnote b{font-family:var(--serif)}.pnote p{margin:.3cqw 0 0;color:#6E6375}.ptodo{display:grid;gap:.5cqw;margin:0 0 .9cqw}.ptd{background:#fff;border-radius:.9cqw;padding:.6cqw .9cqw;border-left:.3cqw solid #E0457B}.ptd b{display:block;font-size:max(.9cqw,10px);line-height:1.5;color:#2E2230}.ptd small{display:block;font-size:max(.75cqw,8.5px);line-height:1.5;color:#8A7F92}.pgoal .ptd{border-left-color:#C9A24E;position:relative}.pgoal .ptd.ok{border-left-color:#4E9A6B}.pgoal .ptd.ok b{color:#2F7A4E}.pgbtn{font:inherit;font-size:max(.8cqw,9.5px);line-height:1.6;border:0;border-radius:.8cqw;padding:.3cqw 1cqw;background:#E0457B;color:#fff;cursor:pointer;justify-self:start;margin-top:.3cqw}.pgbtn.wide{background:#fff;color:#B8323F;border:.1cqw solid #E0457B}
@@ -4122,6 +4122,28 @@ html:not(.tools) .mkonly{display:none!important}
 @media (prefers-reduced-motion:reduce){.vf-z,.vf-z.hit,.vf-op span,.vf-tt,.vf-cap,.vf-rule,.vr-hud.on b{animation:none!important}}
 .vr-film[data-sec=title] .vf-ct{visibility:hidden}
 #visit:has(#vopts .choice) #vrCam :is(.vr-cap,.vr-pd){visibility:hidden}   /* 選項出來時大字幕讓開 */
+
+/* ===== 今天有什麼新鮮事(2027-01-02,today.js):地圖右下角的一行、點開的卡片 ===== */
+.today{position:absolute;right:calc(1.6*var(--u));bottom:calc(1.2*var(--u));z-index:9;--u:max(1cqw,7.6px);box-sizing:border-box;color:#2B2030;background:linear-gradient(180deg,#FFFCFD,#FAF3F6);border:1px solid rgba(255,255,255,.9);box-shadow:var(--shadow);border-radius:calc(2.7*var(--u));font-family:var(--sans)}
+.today.hide{display:none}
+.today b{font:700 max(calc(1.3*var(--u)),12px)/1.2 var(--serif);letter-spacing:.2em;color:#9A3D66;white-space:nowrap}
+.today button{background:none;border:0;color:inherit;text-align:left;cursor:pointer}
+.today .tdo{display:flex;align-items:center;gap:calc(.9*var(--u));min-height:max(calc(4*var(--u)),40px);padding:calc(.3*var(--u)) calc(1.8*var(--u)) calc(.3*var(--u)) calc(1.5*var(--u));font:500 max(calc(1.25*var(--u)),12px)/1.35 var(--sans)}
+.today .tdo span:last-child{white-space:nowrap}
+.today.tab .tdo{padding-right:calc(1.3*var(--u))}
+.today .pface{width:calc(3.2*var(--u));height:calc(3.2*var(--u))}
+.today .tdf{display:flex;flex:none}.today .tdf .pface+.pface{margin-left:calc(-1*var(--u))}
+.today.open{width:calc(39*var(--u));border-radius:calc(1.1*var(--u));animation:tdin .18s ease-out}
+.today header{display:flex;align-items:center;gap:calc(.8*var(--u));padding:0 calc(.3*var(--u)) 0 calc(1.5*var(--u))}
+.today header small{flex:1;font:500 max(calc(1*var(--u)),11px)/1.2 var(--sans);color:#6B5A68}
+.today .tdx{min-height:38px;min-width:48px;padding:0 calc(1.2*var(--u));font:500 max(calc(1.05*var(--u)),11px)/1 var(--sans);color:#6B5A68}
+.today ul{list-style:none;margin:0;padding:0 calc(.5*var(--u)) calc(.6*var(--u))}
+.today li+li{border-top:1px solid rgba(107,90,104,.16)}
+.today li>*{display:flex;align-items:center;gap:calc(1*var(--u));width:100%;box-sizing:border-box;min-height:42px;margin:0;padding:calc(.4*var(--u)) calc(1*var(--u));font:500 max(calc(1.25*var(--u)),12px)/1.45 var(--sans)}
+.today li button:active,.today .tdo:active{background:rgba(154,61,102,.08)}
+.today button:focus-visible{outline:2px solid #9A3D66;outline-offset:-3px;border-radius:calc(.8*var(--u))}
+@keyframes tdin{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.today.open{animation:none}}
 </style>
 </head>
 <body>
@@ -4152,6 +4174,7 @@ html:not(.tools) .mkonly{display:none!important}
 
   <div class="where" id="where"></div>
   <section class="news hide" id="news" aria-live="polite"></section>
+  <section class="today hide" id="today" aria-label="今天"></section>
 
   <!-- 成員抽屜 -->
   <aside class="drawer" id="drawer" aria-label="成員">
@@ -4346,6 +4369,8 @@ html:not(.tools) .mkonly{display:none!important}
 <script src="stay.js"></script>
 <script src="variety_text.js"></script>
 <script src="variety.js"></script>
+<script src="today_text.js"></script>
+<script src="today.js"></script>
 <script src="bench.js"></script>
 <script src="cleanup.js"></script>
 </body>

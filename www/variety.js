@@ -49,7 +49,7 @@ function fansOf(e){ const E=EPS[e.id], o=openOf(e), r=rng(seedOf(e.shot,"variety
 
 /* ---------- 每天早上:星期一群組說一聲;到了播出時間就播 ---------- */
 function morning(){ if(wdOf(S.day)!==1||planOf()||week()==null) return; const o=X(); if(o.told!=null&&S.day-o.told<GAP) return; o.told=S.day;
-  const id=offers()[0].by; window.phoneSay?.("group",[[id,T.CALL[id],"smile"]]); window.toastDay?.("這週五可以拍團綜・手機的「行程」開企劃會"); save("auto") }
+  const id=offers()[0].by; window.phoneSay?.("group",[[id,T.CALL[id],"smile"]]); window.todayTell?.("variety",{w:id}); save("auto") }
 const due=e=>e.on==null&&(S.day>e.air||S.day===e.air&&S.min>=AIR);
 function onAir(e){ const E=EPS[e.id], r=rng(seedOf(e.air,"views",e.id)), fans=+S.stats?.fans||0; if(e.keep==null) e.keep=0; e.open=openOf(e).k; e.on=e.air; e.v=Math.max(2.4,fans*(.28+r()*.14));
   if(S.stats) S.stats.fans=fans+clamp(fans*.004,.2,2); for(const id of IDS) if(S.m[id]) S.m[id].mood=clamp(S.m[id].mood+3,0,100);

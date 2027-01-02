@@ -114,6 +114,7 @@ const nodesOf=(x,id,w)=>({start:{L:named(x.L,w),C:(x.C||[]).map(([t,s,r])=>({t,s
   for(const id of IDS) for(let i=0;i<6;i++) add(`wk-after-${id}-${i}`,id,[id],()=>{ const d=lostOf(id)[i]?.[0]; return d!=null&&TX.AFTER[id]?.[i]&&S.day>=d+3&&S.day<=d+21?d+3:null },()=>TX.AFTER[id]?.[i],()=>TX.AFTER[id]?.[i]?nodesOf(TX.AFTER[id][i],id,lostOf(id)[i]?.[1]):{});
   /* 還沒回她就離開的,不算演過 */
   const p=window.weekStorySync; window.weekStorySync=()=>{ p?.(); const d=S.recall?.done; if(d) for(const w of TX.ORDER) if(d["wk-idea-"+w]!=null&&!S.works?.book?.[w]) delete d["wk-idea-"+w] } }
+window.worksIdeaWho=()=>{ try{ const w=TX.ORDER.find(k=>ideaOpen(k)!=null); return w?TX.WORK[w].by:null }catch(e){ return null } };
 window.worksIdeaTodo=()=>{ try{ const w=TX.ORDER.find(k=>ideaOpen(k)!=null); return w?`${nm(TX.WORK[w].by)}好像有東西想給你聽`:"" }catch(e){ return "" } };
 
 /* ---------- 試聽片段 ---------- */
