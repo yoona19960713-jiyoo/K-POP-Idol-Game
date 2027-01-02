@@ -163,6 +163,7 @@ function occLook(mid,occ,day){ if(typeof ITEMS==="undefined") return undefined; 
   const fit=x=>{ const ss=Array.isArray(x.l.seasons)?x.l.seasons:[]; return !ss.length||ss.length>=4||ss.includes(se) };
   let C=L.filter(fit); if(occ==="寫真"){ const free=C.filter(x=>!x.l.album); if(free.length) C=free }   // 雜誌:先挑不綁專輯的
   if(!C.length) return undefined; C.sort((a,b)=>a.c<b.c?-1:1); return C[Math.floor(day/7)%C.length].c }
+window.occLook=occLook;   // 團綜(variety.js)也穿綜藝服
 window.promoOutfit=(mid,room)=>{ if(room!=="fansign"&&room!=="tvroom"&&room!=="photo") return undefined; if(!P0(S.day)) return undefined;
   const ex=extraOn(S.day), live=ex&&ex.room===room&&S.min>=ex.at-60&&S.min<ex.at+ex.dur;
   if(live&&ex.k==="magazine") return occLook(mid,"寫真",S.day);

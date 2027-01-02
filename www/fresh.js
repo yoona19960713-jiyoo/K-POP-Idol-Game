@@ -31,6 +31,7 @@ function dynQ(who){ const D=T.QUIZ.dyn, L=[], w=X().watch, e=w!=null&&ago(w)<=5?
   const A=window.DAILY?.acts||{}, all=(S.actLog||[]).filter(a=>a.all&&A[a.k]?.n&&ago(a.d)<=60), last=all.at(-1);
   if(last&&all.filter(a=>a.d===last.d).length===1){ const n=A[last.k].n, rest=["movie","boardgame","cook","chores"].map(k=>A[k]?.n).filter(t=>t&&t!==n).map(t=>t+"。");
     if(rest.length>1) L.push({id:"dyn-act",cd:45,m:D.act.ok[0],q:D.act.q,a:n+"。",x:rest,ok:[D.act.ok],no:[[D.act.no[0],D.act.no[1].replace("{答案}",n),D.act.no[2]]]}) }
+  const vr=window.varietyQuiz?.(who); if(vr) L.push(vr);   // 最近播出的團綜是誰的企劃(variety.js)
   return L }
 function quizList(who){ const qa=X().qa; return [...T.QUIZ.Q.filter(q=>saw(q.by)),...dynQ(who)].filter(q=>{ const h=qa[q.id]; return [q.m,...spk(q.ok),...spk(q.no)].every(i=>who.includes(i))&&(!h||ago(h.d)>=(q.cd||(h.ok?200:20))) }) }
 function quizSn(k,who){ const x=X(), Z=T.QUIZ, L=quizList(who), r=R("quiz",k), key=new Map(L.map(q=>[q,(x.qa[q.id]?(x.qa[q.id].ok?2:1):0)+r()*.9]));   // 沒考過的先,再來是上次答錯的

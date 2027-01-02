@@ -63,6 +63,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   拍照      選成員、衣服、場景、表情、尺寸,讀不到的衣服退回原本那套,拖她移動,存起來、設桌布、刪掉,不動時間和數值(2027-01-02)
   小卡      每一箱都收得齊、拆到一半下次接著拆、換卡、看背面、設桌布、舊存檔、衣服讀不到、發行那天提醒(2027-01-02)
   陪伴      選人、五個人各自的陪法(熱水和打瞌睡、借耳機、一回 25 分鐘、離開再回來、橘子)、久坐省電、調暗、天色跟著真的時間、返回鍵,不動存檔(2027-01-02)
+  自製團綜  什麼時候能拍、企劃會、跟拍的兩次選擇、剪掉和留著的差別、沒看初剪、播出的留言、每一集都走得完,節目的片頭、字幕、採訪、(中略),只加不扣(2027-01-02)
   會動的相簿  清單、影片、CG 圖三邊對得上;戀愛紀念、雙人、回憶打開後影片真的在播,關得掉(2026-12-26)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -4054,6 +4055,162 @@ PHOTO_LOOKS = r"""async()=>{ WMEM=Object.fromEntries(M.map((m,i)=>['m'+(i+1),m.i
 CAM_READY = "!!document.querySelector('.phw')?.dataset.ready&&PHOTO.state().ready"
 
 
+async def g_variety(r):
+    """自製團綜:文字、什麼時候能拍、企劃會 → 跟拍 → 初剪 → 播出、五集都走得完、剪掉和留著的差別、沒看初剪、生病、只加不扣(2027-01-02)"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    bad = await pg.evaluate("""async()=>{ const T=VARIETY_TEXT, out=[], ids=new Set(M.map(m=>m.id));
+      const ln=(w,L)=>{ for(const x of L){ if(x[0]==='@'){ const [k,...v]=x[1].split(':'), b=v.join(':'), [p,q]=b.split('|'); const ok={cap:b&&b.length<15,pd:b&&b.length<23,in:ids.has(p)&&q&&q.length<11,hud:p&&q&&q.length<8,if:T.EP.some(e=>e.id===b),enter:ids.has(b),exit:ids.has(b)}[k]; if(!ok) out.push(w+' 字幕 '+x[1]); continue } if(x[0]&&!ids.has(x[0])||x[0]&&x[2]&&!EXPR.includes(x[2])||!x[1]||x[0]&&x[1].length>45) out.push(w+' '+x.join('|')) } };
+      for(const E of T.EP){ const I=E.id, by=x=>[E.by,...x]; if(!E.kind||E.card.length<2||E.card.some(c=>c[0].length!==1||!c[1])||E.iv.by[1][0]!==E.by) out.push(I+' 規則卡或採訪'); ln(I,[E.iv.by[1],...E.pitch,...E.say,...E.L,...E.L2,...E.fin,...E.air,...[E.lose,E.ask,E.why,E.keep[1],E.cut].map(by)]);
+        for(const o of E.cast.o){ ln(I+o.k,o.r); ln(I+o.k,E.mid[o.k]); ln(I+o.k,[E.iv[o.k]?.[1]||['?','']]); if(!E.iv[o.k]?.[0]||!E.clip.mid[o.k]||o.b.length!==2) out.push(I+' 分組 '+o.k) }
+        for(const C of [E.C1,E.C2]) for(const k of 'ab'){ ln(I+k,C[k].r); if(!(gainFromChoice(C[k].to,{t:C[k].t,s:C[k].s,to:C[k].to,g:2}).xp>0)) out.push(I+' 選項沒有加好感 '+C[k].t) }
+        for(const c of [E.clip.a,E.clip.b,...Object.values(E.clip.mid),E.clip.last]) if(!c.w.every(w=>ids.has(w))||!EXPR.includes(c.e)||!c.cap||!c.c) out.push(I+' 片段 '+c.cap);
+        if(!(await fetch(seasonArt('bg',E.pid,'day'),{method:'HEAD'})).ok) out.push(I+' 背景 '+E.pid) }
+      return out }""")
+    r.bad_if(bad, f"團綜的文字不對({bad[:4]})")
+    r.bad_if(await pg.evaluate("VARIETY.rows().length||VARIETY.week()!=null||varietyToday()"), "還沒出道就出現團綜")
+    await pg.evaluate("S.day=40; save(true)")
+    await _enter(r, await pg.evaluate("DEBUT_DAY+52"), "團綜企劃會")
+    js = pg.evaluate
+    await js(PHOTO_LOOKS)
+    await js("""()=>{ RD.speed='instant'; setPause('ci',true);
+      window.__clr=()=>document.querySelectorAll('.cine,.bigev,#cgView,.glbox').forEach(e=>e.remove());
+      window.__to=(d,m)=>{ S.day=d; S.min=m; S.slot=slotOfMin(m); S.acts=3; assign(); renderAll(); __clr() };
+      window.__next=()=>{ for(let d=S.day;d<S.day+200;d++) if(dateOf(d).getDay()===5&&VARIETY.okFri(d)) return d; return 0 } }""")
+    o = await js("({d:dateOf(S.day).getDay(),r:VARIETY.rows().map(x=>x.go),of:VARIETY.offers().length,pr:VARIETY.okFri(DEBUT_DAY+3-dateOf(DEBUT_DAY+3).getDay()+5),sh:varietyToday()})")
+    r.bad_if(o["d"] != 1 or o["r"] != ["vr:plan"] or o["of"] != 3 or o["pr"] or o["sh"], f"企劃會那天的「行程」不對,或宣傳期也能拍({o})")
+    seen = []
+    total = await js("VARIETY_TEXT.EP.length")
+    for i in range(total):
+        fri = await js("__next()")
+        r.bad_if(not fri, f"第 {i+1} 集找不到能拍的星期五")
+        mode = ["keep", "cut", "none"][i % 3]
+        r.bad_if(await js("new Set(VARIETY.offers().map(e=>e.by)).size!==VARIETY.offers().length"), "同一個人一次提了兩個企劃")
+        spot = i == 2   # 第三集沒先開會:星期五當天在攝影棚決定
+        if not spot:
+            await js("([d])=>{ __to(d-4,600); promoGo('vr:plan') }", [fri])
+            await pg.wait_for_timeout(250)
+            if i == 0:
+                for k in range(3):
+                    await js("k=>{ document.querySelectorAll('.vrw [data-e]')[k].click(); document.querySelectorAll('.vrw [data-c]')[k%2].click() }", k)
+                    await r.audit(f"企劃會 {k+1}", ".vrw")
+                await js("document.querySelector('.vrw [data-e]').click()")
+                r.bad_if(not await js("document.querySelector('.vrw [data-ok]').disabled"), "沒選分組也能送出企劃")
+            await js("i=>{ document.querySelectorAll('.vrw [data-c]')[i%2].click(); document.querySelector('.vrw [data-ok]').click() }", i)
+            await pg.wait_for_timeout(200)
+            await r.audit(f"第 {i+1} 集 排好了", ".vrw")
+            r.bad_if(not await js("(()=>{ const b=document.querySelector('.vr-set .vr-go').getBoundingClientRect(), c=document.querySelector('.vr-set .vr-card').getBoundingClientRect(); return b.bottom<=c.bottom+1 })()"), "「知道了」被切到")
+            await js("varietyBack()")
+            r.bad_if(await js("VARIETY.state()||!VARIETY.planOf()"), "返回鍵關不掉企劃會,或企劃沒存到")
+            await js("d=>__to(d,800)", fri)
+            if i == 0:
+                r.bad_if(not await js("varietyToday()"), "要拍團綜的星期五,平常那段拍攝還會演")
+                await js("window.__sk=window.sickIs; window.sickIs=id=>id==='hr'; promoGo('vr:shoot')")
+                r.bad_if(await js("!!document.querySelector('#visit.on')||VARIETY.rows()[0].btn.off!==1||!VARIETY.planOf()"), "有人生病還是去拍了,或企劃不見了")
+                await js("window.sickIs=__sk")
+            before = await js("M.map(m=>[S.m[m.id].xp??0,S.m[m.id].mood,S.m[m.id].heart??0])")
+            await js("promoGo('vr:shoot')")
+            await pg.wait_for_timeout(120)
+        else:
+            await js("d=>{ __to(d,800); visit('photo') }", fri)
+            for k in range(60):   # 走進去可能先遇到平常那段拍攝,演完才有選單
+                if await js("!!document.querySelector('#vopts [data-variety]')"):
+                    break
+                await js("(document.querySelector('#vopts .choice')||document.querySelector('#vbox')).click()")
+                await pg.wait_for_timeout(100)
+            else:
+                raise Fail("攝影棚沒有「一起想今天團綜拍什麼」")
+            before = await js("M.map(m=>[S.m[m.id].xp??0,S.m[m.id].mood,S.m[m.id].heart??0])")
+            await js("document.querySelector('#vopts [data-variety]').click()")
+            await pg.wait_for_selector(".vrw [data-c]", timeout=5000)
+            await js("document.querySelector('.vrw [data-c]').click()")
+            await js("document.querySelector('.vrw [data-ok]').click()")
+        try:
+            await pg.wait_for_selector('.vrw:not(.out) [data-roll]', timeout=5000)
+            await r.audit(f"第 {i+1} 集 規則卡", ".vrw:not(.out)")
+            await js("document.querySelector('.vrw:not(.out) [data-roll]').click()")
+            await pg.wait_for_function("document.querySelector('#visit.on #vrCam')&&document.querySelector('#vbox')", timeout=8000)
+        except Exception:
+            raise Fail(f"第 {i+1} 集沒有開始拍")
+        nc, caps = 0, set()
+        for k in range(90):
+            st = await js("({on:!!document.querySelector('#visit.on'),n:document.querySelectorAll('#vopts .choice').length,lv:!!document.querySelector('#leave'),cap:document.querySelector('#vrCam .vr-cap')?.textContent||''})")
+            caps.add(st["cap"])
+            if st["lv"] or not st["on"]:
+                break
+            if st["n"]:
+                nc += 1
+                await r.audit(f"第 {i+1} 集 選擇 {nc}")
+            await js("x=>{ const c=document.querySelectorAll('#vopts .choice'); (c[x]||c[0]||document.querySelector('#vbox')).click() }", (i + nc) % 2)
+            await pg.wait_for_timeout(50)
+        r.bad_if(nc != 2 or len(caps) < 3, f"第 {i+1} 集沒有演完(選擇 {nc} 次、字幕 {len(caps) - 1} 個)")
+        if await js("!!document.querySelector('#leave')"):
+            await js("document.querySelector('#leave').click()")
+        await pg.wait_for_timeout(300)
+        e = await js("(()=>{ __clr(); const e=S.variety.eps.at(-1); return {...e,len:S.variety.eps.length,day:S.day,min:S.min,cam:!!document.querySelector('#vrCam'),ph:S.photos?.[0]?.w?.length,plan:S.variety.plan} })()")
+        after = await js("M.map(m=>[S.m[m.id].xp??0,S.m[m.id].mood,S.m[m.id].heart??0])")
+        r.bad_if(e["len"] != i + 1 or e["shot"] != fri or e["plan"] or e["cam"] or e["ph"] != 5 or e["min"] < 1000, f"第 {i+1} 集拍完的紀錄不對({e})")
+        r.bad_if(any(b[j] < a[j] - 1e-6 for a, b in zip(before, after) for j in range(3)), f"拍團綜反而扣了東西({before} → {after})")
+        r.bad_if(await js("VARIETY.week()!=null"), "同一個星期五可以拍兩次")
+        seen.append(e["id"])
+        if mode != "none":
+            await js("([d,id])=>{ __to(d,600); promoGo('vr:cut:'+id) }", [fri + 1, e["id"]])
+            await pg.wait_for_timeout(200)
+            await r.audit(f"第 {i+1} 集 初剪", ".vrw")
+            if mode == "keep":
+                await js("document.querySelector('.vrw [data-w]').click()")
+                await js("document.querySelector('.vrw [data-k=\"1\"]').click()")
+                await js("document.querySelector('.vrw [data-o=last]').click()")
+            else:
+                await js("document.querySelector('.vrw [data-k=\"0\"]').click()")
+                r.bad_if(not await js("document.querySelector('.vrw [data-o=last]').disabled"), "剪掉的那一幕還能放在開頭")
+                await js("document.querySelector('.vrw [data-o=mid]').click()")
+            await pg.wait_for_timeout(200)
+            await r.audit(f"第 {i+1} 集 選好開頭", ".vrw")
+            await js("document.querySelector('.vrw .vr-go').click()")
+        await js("d=>{ __to(d,1085); VARIETY.tick() }", fri + 7)
+        o = await js("""id=>{ const e=S.variety.eps.at(-1), E=VARIETY.EPS[id], F=VARIETY.fansOf(e).map(x=>x.text); promoGo('vr:air:'+id);
+          return {on:e.on,keep:e.keep,open:e.open,v:e.v,n:VARIETY.clipsOf(e).length,gone:F.includes(E.gone),last:F.includes(E.clip.last.c),film:!!VARIETY.film(),top:F[0]===VARIETY.openOf(e).c,seen:e.seen,fan:fanPosts().some(x=>x.text===F[0])} }""", e["id"])
+        r.bad_if(not o["film"], "第一次看沒有播出這一集")
+        await js("document.querySelector('.vr-film [data-pa]').click()")
+        B = await js("VARIETY.film().B")
+        secs = [b["sec"] for b in B]
+        r.bad_if(secs[:3] != ["cold", "title", "rule"] or secs[-1] != "end" or ("cut" in secs) == (mode == "keep") or ("last" in secs) != (mode == "keep") or secs.count("iv") != (2 if mode == "keep" else 1), f"第 {i+1} 集剪出來的內容不對({mode}:{secs})")
+        for k in range(len(B)):
+            if k == 1:
+                await pg.wait_for_timeout(900)
+            await r.audit(f"第 {i+1} 集 節目 {k}", ".vr-film")
+            if k < len(B) - 1:
+                await js("document.querySelector('.vr-film').click()")
+        if i % 2:
+            await js("varietyBack()")
+        else:
+            await js("document.querySelector('.vr-film [data-fin]').click()")
+        r.bad_if(await js("!!VARIETY.film()||!!document.querySelector('.vr-film')||!VARIETY.state()"), "節目看完沒有回到留言")
+        await js("document.querySelector('.vrw [data-t]').click()")
+        want = {"keep": (1, "last", 3, False, True), "cut": (0, "mid", 2, True, False), "none": (0, "c1", 2, True, False)}[mode]
+        r.bad_if((o["keep"], o["open"], o["n"], o["gone"], o["last"]) != want or not (o["on"] and o["top"] and o["seen"] and o["fan"]), f"第 {i+1} 集播出的內容和初剪對不上({mode}:{o})")
+        await r.audit(f"第 {i+1} 集 播出", ".vrw")
+        await js("varietyBack()")
+    r.bad_if(len(set(seen)) != total, f"同一集拍了兩次({seen})")
+    q = await js("varietyQuiz(M.map(m=>m.id))")
+    r.bad_if(not q or len(q["x"]) != 4 or await js("varietyQuiz(['ys'])"), f"默契採訪的團綜題不對({q})")
+    await js("promoGo('vr:all')")
+    await pg.wait_for_timeout(300)
+    await r.audit("全部重看", ".vrw")
+    r.bad_if(await js("document.querySelectorAll('.vrw [data-a]').length") != total, "重看少了幾集")
+    await js("document.querySelector('.vrw [data-a]').click()")
+    await js("varietyBack()")
+    await pg.wait_for_timeout(200)
+    r.bad_if(not await js("!!document.querySelector('.vrw:not(.out) .vr-all')"), "從重看打開一集,返回應該回到清單")
+    await js("varietyBack()")
+    r.bad_if(await js("VARIETY.week()!=null||__next()&&(__to(__next()-4,600),VARIETY.rows().length!==1)"), "全部拍完以後還在叫人開企劃會")
+    await js("setPause('ci',false)")
+    r.bad_if(await js("VARIETY.state()||pausers.has('variety')"), "關掉以後遊戲還停著")
+    await _leave(r)
+
+
 async def g_stay(r):
     """陪伴模式:選人、五個人各自的陪法、久坐省電、調暗、天色、返回鍵,不動存檔(2027-01-02)"""
     await r.boot()
@@ -4307,6 +4464,7 @@ async def g_cards(r):
 
 
 GROUPS = [
+    ("自製團綜", g_variety),
     ("宣傳期新鮮感", g_fresh), ("試聽會", g_works),
     ("宿舍痕跡", g_dorm),
     ("停頓", g_smooth),
