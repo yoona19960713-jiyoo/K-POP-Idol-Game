@@ -556,7 +556,8 @@ let PENDING={};     // id → {code,slot,img,at}
 const jobId=(code,slot)=>code+"@"+slot;
 const hasBase=slot=>!!WMETA.find(x=>x.id===slot)?.gen;
 function noBaseCount(){let n=0; for(const lk of wLooks()) for(const [slot,o] of Object.entries(lk.members||{})) if(midOf(slot)&&(!o?.img||o?.redo)&&o?.outfit&&!hasBase(slot)) n++; return n}
-function todoList(){ const out=[];
+/* 2027-01-02:原本叫 todoList,被 todo.js「代表的待辦」的同名函式蓋掉,待生圖清單變成空的 */
+function genTodoList(){ const out=[];
   for(const lk of wLooks()) for(const [slot,o] of Object.entries(lk.members||{})){ if(!midOf(slot)||!hasBase(slot)) continue;
     if((!o?.img||o?.redo)&&o?.outfit&&!PENDING[jobId(lk.code,slot)]) out.push({code:lk.code,slot}) }
   return out }
@@ -960,7 +961,7 @@ function renderCloset(){
     <div class="fsumrow">${subs.length>1?`<div class="fchips sub">${chipRow(subs,fSub,"fs")}</div>`:""}<p class="fsum" aria-live="polite">${sumHTML(r)}</p></div>
     <div class="wgrid">${gridHTML(r)}</div></div></div>`}
 function renderStudio(){
-  const o=oai(), todo=todoList(), pend=Object.entries(PENDING), waiting=JOBS.filter(j=>j.state==="wait"||j.state==="run").length, errs=JOBS.filter(j=>j.state==="err");
+  const o=oai(), todo=genTodoList(), pend=Object.entries(PENDING), waiting=JOBS.filter(j=>j.state==="wait"||j.state==="run").length, errs=JOBS.filter(j=>j.state==="err");
   const cost=(todo.length*qCost(o.quality||"medium")).toFixed(2);
   return `<div class="fdesk">
     <div class="fpanel">
@@ -996,7 +997,7 @@ async function renderFacility(){
   body.querySelectorAll("[data-retry]").forEach(b=>b.onclick=()=>retry(b.dataset.retry));
   body.querySelectorAll("[data-no]").forEach(b=>b.onclick=()=>discard(b.dataset.no));
   body.querySelectorAll("[data-cmp]").forEach(b=>b.onclick=()=>openCompare(b.dataset.cmp));
-  const st=$("#fStart"); if(st) st.onclick=()=>{ for(const t of todoList()){const id=jobId(t.code,t.slot); if(!JOBS.some(j=>j.id===id)) JOBS.push({id,...t,state:"wait"})} runQueue() };
+  const st=$("#fStart"); if(st) st.onclick=()=>{ for(const t of genTodoList()){const id=jobId(t.code,t.slot); if(!JOBS.some(j=>j.id===id)) JOBS.push({id,...t,state:"wait"})} runQueue() };
   const sp=$("#fStop"); if(sp) sp.onclick=()=>{STOP=true; toast2("這張畫完就暫停")};
   body.querySelectorAll(".fq [data-q]").forEach(b=>b.onclick=()=>{ setOai({quality:b.dataset.q}); toast2(`出圖品質:${QN[b.dataset.q]}(之後生的圖)`); try{ oaiSettingsInit() }catch(e){} renderFacility() });
   for(const el of body.querySelectorAll(".rold[data-oldref]")) getThumb(el.dataset.oldref).then(t=>{ if(t) el.style.backgroundImage=`url(${t})` });
@@ -1107,7 +1108,7 @@ async function openDetail(code,slot){
       ${reps(lk).filter(c=>ITEMS[c]).length?`<p class="dcon drev mkonly">改版自「${reps(lk).filter(c=>ITEMS[c]).map(c=>esc(ITEMS[c].name||c)).join("、")}」:${lk.type==="group"?"全員":""}新圖都收下${wIsDaily(lk.occasion)?"、遊戲立繪處理好":""}之後,舊的那套會自動刪除(雲端一起)。</p>`:""}
       ${(()=>{ const by=wLooks().filter(x=>reps(x).includes(lk.code)); return by.length?`<p class="dcon drev mkonly">這套已經有改版「${by.map(x=>esc(x.name||x.code)).join("、")}」(${esc(readyNote(by[0]))}),改版完成後會自動刪除。</p>`:"" })()}
       ${o.redo?`<p class="dcon drev mkonly">這套改版了:新的描述還沒生圖,遊戲裡先穿舊版。到「設計工作台」按「全部開始生圖」;收下新圖後舊圖會保留,可以改回。</p>`:""}
-      ${(()=>{ const n=todoList().filter(t=>t.code===lk.code).length; return n?`<div class="dsp mkonly"><b>還沒生圖</b> 這套還有 ${n} 張<button class="fbtn pri" id="dGenLook">先生這套(${n} 張)</button></div>`:"" })()}
+      ${(()=>{ const n=genTodoList().filter(t=>t.code===lk.code).length; return n?`<div class="dsp mkonly"><b>還沒生圖</b> 這套還有 ${n} 張<button class="fbtn pri" id="dGenLook">先生這套(${n} 張)</button></div>`:"" })()}
       ${o.img?`<div class="dsp"><b class="mkonly">生圖模型</b> <span class="mkonly" id="dModel">${esc(o.model||"未記錄")}</span>
         <button class="fbtn mkonly" id="dRegen">重新生圖…</button><button class="fbtn mkonly" id="dPart">只改一個地方…</button><button class="fbtn" id="dFull">全身照</button><button class="fbtn" id="dHalf">半身照</button>${o.prev?.img?`<button class="fbtn ghost mkonly" id="dRestore">改回舊圖${o.prev.model?`(${esc(o.prev.model)})`:""}</button>`:""}</div>`:""}
       ${(wCatOf(lk.occasion)==="song"||wCatOf(lk.occasion)==="photo")?`<p class="dalb"><b>專輯</b><select id="dAlbum">${albumOpts(lk.album)}</select></p>`:""}
@@ -1119,7 +1120,7 @@ async function openDetail(code,slot){
   $("#dClose").onclick=()=>d.classList.add("hide"); $("#dEdit").onclick=()=>editLook(code); bindDress(code,slot);
   /* 2026-11-01(主體 2.0):只先生這一套。這套的待生圖排到佇列最前面(已經在排隊的也移上來),其他照舊排在後面,不會被一起開始 */
   const gl=$("#dGenLook"); if(gl) gl.onclick=()=>{ if(!oai().key){ toast2("先到設計工作台填好 OpenAI 金鑰"); return }
-    const ids=todoList().filter(t=>t.code===code).map(t=>({id:jobId(t.code,t.slot),...t,state:"wait"}));
+    const ids=genTodoList().filter(t=>t.code===code).map(t=>({id:jobId(t.code,t.slot),...t,state:"wait"}));
     const mine=ids.map(x=>{ const k=JOBS.findIndex(j=>j.id===x.id); if(k<0) return x; const j=JOBS[k]; if(j.state!=="wait"&&j.state!=="err") return null; JOBS.splice(k,1); j.state="wait"; return j }).filter(Boolean);
     const at=JOBS.findIndex(j=>j.state==="wait"); JOBS.splice(at<0?JOBS.length:at,0,...mine);
     toast2(mine.length?`「${ITEMS[code]?.name||code}」排到最前面:${mine.length} 張`:"這套已經在生圖了"); runQueue(); renderFacility() };
