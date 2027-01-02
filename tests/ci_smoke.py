@@ -1475,7 +1475,7 @@ async def g_gallery2(r):
     r.bad_if("讀不回來" not in e or dele or meta, f"圖庫讀不回來還是刪了雲端的({e} {dele})")
     lost.clear(); full[0] = True
     R = await pg.evaluate("galMove.run(()=>{})"); r.bad_if(not R["quota"] or R["n"] or meta, f"額度用完時沒有停好({R})")
-    full[0] = False
+    await pg.wait_for_timeout(800); full[0] = False; dele.clear()   # 額度用完那一組還在路上的請求先讓它結束(重複刪同一張沒關係)
     await pg.evaluate("$('#menuBtn').click()"); await pg.wait_for_timeout(300)
     await pg.evaluate("$('#useBtn').click()"); await pg.wait_for_selector("#gmGo", timeout=8000)
     r.bad_if("9 張" not in await pg.evaluate("$('#gmGo').textContent"), "可以移出的張數不對")
