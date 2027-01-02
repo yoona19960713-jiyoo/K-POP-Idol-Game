@@ -1,0 +1,38 @@
+/* ---------- 副歌高光舞台(hookstage.js):特寫、兩人、五人、場燈、觀眾、大字歌詞 ---------- */
+.sp2-hk{position:absolute;inset:0;overflow:hidden;pointer-events:none;visibility:hidden}.sp2.hkon .sp2-hk{visibility:visible}
+.sp2.hkcover .sp2-world,.sp2.hkcover .sp2-veil,.sp2.hkcover .hk-lit,.sp2.hkcover .hk-cr{visibility:hidden}
+.sp2.hkon .sp2-sub{visibility:hidden}.sp2.hkcover .bcx-kp,.sp2.hkcover .sp2-rib{opacity:0!important}.sp2.ending .sp2-hk{opacity:0;transition:opacity .45s}
+.hk-lit,.hk-cut,.hk-fl,.hk-cf{position:absolute;inset:0;overflow:hidden}
+.hk-lit .dim{position:absolute;inset:0;background:#07030d;opacity:0}
+.hk-lit .bm{position:absolute;left:50%;top:-12%;width:17%;height:135%;margin-left:-8.5%;transform-origin:50% 0;opacity:0;will-change:transform,opacity}
+.hk-lit .bm:nth-child(2){left:14%}.hk-lit .bm:nth-child(3){left:38%}.hk-lit .bm:nth-child(4){left:62%}.hk-lit .bm:nth-child(5){left:86%}
+.hk-cr{position:absolute;left:-2%;right:-2%;bottom:-3%;height:30%;transition:opacity .4s}.hk-cr canvas{position:absolute;left:0;bottom:0;width:100%;height:100%;will-change:transform}
+.hk-cut{visibility:hidden}.sp2.hkcover .hk-cut{visibility:visible}
+.hk-back{position:absolute;inset:0;overflow:hidden;background:#0b0612}
+.hk-back .bg{position:absolute;inset:-6%;will-change:transform}.hk-back .bg canvas{position:absolute;inset:0;width:100%;height:100%}.hk-back .dk,.hk-back.dark .bg canvas:first-child{visibility:hidden}.hk-back.dark .dk{visibility:inherit}
+.hk-back .halo{position:absolute;left:50%;top:44%;width:110%;height:150%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 52%,transparent),color-mix(in srgb,var(--c) 15%,transparent) 55%,transparent 78%)}
+.hk-back .sw{position:absolute;left:12%;top:-14%;width:20%;height:150%;transform-origin:50% 0;will-change:transform,opacity}.hk-back .sw.b{left:68%}
+.hk-back .bk{position:absolute;inset:-8%;background:radial-gradient(circle at 12% 24%,#fff5 0 .5cqw,transparent 1.3cqw),radial-gradient(circle at 27% 70%,#FFD9EC55 0 1cqw,transparent 1.9cqw),radial-gradient(circle at 46% 16%,#fff4 0 .4cqw,transparent 1cqw),radial-gradient(circle at 61% 80%,#CFC6FF55 0 .9cqw,transparent 1.8cqw),radial-gradient(circle at 78% 30%,#fff5 0 .7cqw,transparent 1.5cqw),radial-gradient(circle at 91% 62%,#FFD9EC55 0 1.1cqw,transparent 2cqw)}
+.hk-back .cone{display:none;position:absolute;left:31%;top:-6%;width:52%;height:125%;transform:translateX(-50%);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);background:linear-gradient(180deg,#fff7,#fff2 50%,#fff0)}
+.hk-back.dark .halo,.hk-back.dark .bk{opacity:.22}.hk-back.dark .cone{display:block}.hk-back.r .cone{left:69%}
+.hk-cut::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(180deg,#0a041200,#0a0412c4)}
+.hk-s{position:absolute;inset:0;visibility:hidden}.sp2.hkcover .hk-s.on{visibility:visible}
+.hk-s .p{position:absolute;inset:0;overflow:hidden}.hk-s canvas{position:absolute;left:50%;top:1%;height:128%;transform:translate3d(-50%,0,0);transform-origin:50% 34%;will-change:transform}
+.hk-s.solo canvas{left:31%}.hk-s.solo.r canvas{left:69%}.hk-s.near canvas{height:172%;top:-4%}
+.hk-s.duo .p{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 34%,#150a20),#0d0616)}.hk-s.duo .p:nth-child(1){right:48.5%;clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}.hk-s.duo .p:nth-child(2){left:42.7%;clip-path:polygon(10.4% 0,100% 0,100% 100%,0 100%)}
+.hk-s.five .p{width:21.6%;right:auto;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 46%,#150a20),#0d0616);clip-path:polygon(14% 0,100% 0,86% 100%,0 100%);will-change:transform}
+.hk-s.five .p:nth-child(1){left:-1.6%}.hk-s.five .p:nth-child(2){left:18.3%}.hk-s.five .p:nth-child(3){left:38.2%}.hk-s.five .p:nth-child(4){left:58.1%}.hk-s.five .p:nth-child(5){left:78%;width:24%}
+.hk-s.five canvas{height:104%;top:7%}
+.hk-ly{position:absolute;opacity:0;color:#fff;text-shadow:0 2px 10px rgba(10,2,18,.85),0 0 24px color-mix(in srgb,var(--c,#FF8DB0) 70%,transparent)}.hk-ly.on{opacity:1}
+.hk-ly small{display:block;font:700 clamp(11px,1.45cqw,18px)/1.3 var(--sans);letter-spacing:.14em;color:color-mix(in srgb,var(--c) 45%,#fff)}
+.hk-ly b{display:block;font:800 clamp(22px,4.1cqw,54px)/1.18 var(--sans);letter-spacing:-.01em;margin:3px 0 5px;word-break:keep-all;text-wrap:balance}
+.hk-ly em{display:block;font:600 clamp(15px,2.15cqw,28px)/1.35 var(--serif);font-style:normal;letter-spacing:.04em;text-wrap:balance}
+.hk-ly.kept b span{animation:none!important}.hk-ly b span{display:inline-block;animation:hkw .32s cubic-bezier(.2,1.3,.4,1) both}@keyframes hkw{from{opacity:0;transform:translate3d(0,.35em,0) scale(.94)}}
+.hk-ly.l,.hk-ly.r{top:50%;width:42%;transform:translateY(-50%)}.hk-ly.l{left:53%}.hk-ly.r{left:5%}
+.hk-ly.bot{left:50%;bottom:11%;transform:translateX(-50%);width:76%;text-align:center}.hk-ly.bot b{font-size:clamp(19px,3.5cqw,46px)}
+.hk-fl{background:#fff;opacity:0}
+.hk-cf i{position:absolute;top:-4%;width:7px;height:11px;opacity:0}.hk-cf.on i{animation:hkf var(--t) cubic-bezier(.3,.2,.7,1) var(--d) both}
+@keyframes hkf{0%{opacity:1;transform:translate3d(0,0,0) rotate(0)}85%{opacity:1}100%{opacity:0;transform:translate3d(var(--x),112cqh,0) rotate(var(--r))}}
+.sp2.hkpause .hk-sp,.sp2.hkpause .hk-cf i,.sp2.hkpause .hk-ly span{animation-play-state:paused}
+.sp2.hkon .sp2-fan{bottom:auto;top:17%}
+@media (prefers-reduced-motion:reduce){.hk-ly b span,.hk-cf.on i{animation:none}}
