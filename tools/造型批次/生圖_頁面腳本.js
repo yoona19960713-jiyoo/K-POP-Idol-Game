@@ -13,7 +13,7 @@ const EXTRA={};
 const slotM=s=>midOf(s);
 /* 只在開始排隊的那一瞬間用 2.6,馬上還原使用者選單裡的模型設定 */
 window.__rq=()=>{ const raw=localStorage.getItem(OAI_KEY); try{ localStorage.setItem(OAI_KEY,JSON.stringify({...JSON.parse(raw||"{}"),model:"gpt-image-2.6-sunburst"})); runQueue() } finally{ raw==null?localStorage.removeItem(OAI_KEY):localStorage.setItem(OAI_KEY,raw) } };
-window.GMAX=78; window.__gcount=window.__gcount||0;
+window.GMAX=78; /* 第二批實際用到 97(70 個人+2 重畫+25 團體);畫剩下的先改成 97+要畫的張數 */ window.__gcount=window.__gcount||0;
 window.__gnote=(code,slot)=>{ const k=code.slice(PRE.length), lk=ITEMS[code], p=lk.pose||"stand"; return [BG,p==="clasp"?CLASP:"",p==="heart"&&slotM(slot)==="hr"?HEART_HR:"",NECK,EXTRA[k]||""].filter(Boolean).join(" ") };
 window.__gtodo=()=>genTodoList().filter(t=>RE.test(t.code)&&!JOBS.some(j=>j.id===jobId(t.code,t.slot)&&j.state!=="err")).sort((a,b)=>a.code<b.code?-1:a.code>b.code?1:a.slot<b.slot?-1:1);
 window.__gstart=list=>{ const want=list&&new Set(list.map(x=>x.includes("@")?x:x+"@")); let T=__gtodo();
