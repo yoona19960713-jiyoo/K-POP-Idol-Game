@@ -57,6 +57,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   音樂重看  手機的「音樂」:播歌、每個地方的背景音樂自選、收手機就停、MV/舞台/短動畫重看(2026-12-31)
   五人封面  排封面、五種站位、存檔、出道前 10 天自動公開(2026-12-31)
   結尾鏡頭  待機室選最後三秒的表情、轉播真的換表情、粉絲站和 STARLOG 的反應(2026-12-31)
+  副歌舞台  還沒有完整音檔的歌:精華版只演最後一次副歌、歌聲和歌詞對得上、特寫和全景、照分配換人、殘響接到結尾鏡頭;整首每次副歌都唱;有完整音檔或讀不到聲音就照以前(2027-01-02)
   宿舍痕跡  冰箱便條(貼、回、隔天她接著寫、自己貼、按返回也留著)、展示櫃(舊存檔補齊、放最上面、說話隨時間變)、連著幾晚加班的五種照顧、走一年不出錯(2027-01-02)
   宣傳期新鮮感  默契採訪(沒看過的不考、答錯不扣)、名場面(瘋傳後再被提起、截圖、返回不算)、同業串場、藝瑟重逢四段、簽售會不重複(2027-01-02)
   試聽會    她們的作品和意見:四首歌、五個人的意見和數字對得上、三種決定方式、定案後的企劃室、沒選上的下次改好再來、作品本、選歌週走進錄音室(2027-01-02)
@@ -3679,6 +3680,53 @@ async def g_cover(r):
     r.bad_if(not await pg.evaluate("coverURL(1).length>5"), "存好的封面讀不回來")
 
 
+async def g_hookstage(r):
+    """副歌高光舞台(2027-01-02):設定都對得上 → 精華版從頭到結尾 → 換別人分配、有人休息 → 整首和俯視 → 有完整音檔、聲音讀不到時照以前。"""
+    await r.boot(); await r.start(); pg = r.pg
+    o = await pg.evaluate("""()=>{ const bad=[], K=WORKS_TEXT; for(const [k,H] of Object.entries(HOOK_SONGS)){ if(!K.WORK[k]&&!K.DEMO.some(d=>d.id===k)) bad.push(k+' 代號'); if(H.in.at(-1)!==H.a||H.in.some((f,i)=>i&&f<=H.in[i-1])||H.bed[0]<H.end+2.4) bad.push(k+' 進點或伴奏');
+        H.lines.forEach((l,i)=>{ if(!(l[0]<l[1])||l[1]>H.end||i&&l[0]<H.lines[i-1][1]-.01||!l[2]||!l[3]) bad.push(k+' 歌詞 '+i) }); H.cuts.forEach((c,i)=>{ if(i&&c[0]<=H.cuts[i-1][0]||!['wide','solo','duo','five'].includes(c[1])||c[3]&&!EXPR.includes(c[3])) bad.push(k+' 鏡頭 '+i) }) }
+      S.debuted=true; S.day=DEBUT_DAY+150; const T=WORKS.build({w:'tr2',v:0}); SONGS_API.addTracks([T],T); window.TT=T; const h=stageHighlight(T), L=songTimeline(T), z=L.secs.find(s=>/最後/.test(s.n));
+      const W=HookStage.wins(HOOK_SONGS.tr2,L), on=(a,b)=>a.t0<b.t1-.01&&b.t0<a.t1-.01; return {bad,hook:h.hook,at:h.segs.length===1&&h.segs[0][1]-z.t0===18&&z.t0-h.segs[0][0]===16,n:W.length===L.secs.filter(s=>s.chorus).length,over:W.some((w,i)=>i&&on(w,W[i-1]))||W.some(w=>w.t0<0)} }""")
+    r.bad_if(o != {"bad": [], "hook": True, "at": True, "n": True, "over": False}, f"副歌舞台的設定不對 {o}")
+    OPEN = """o=>{ window._hd=0; const h=stageHighlight(TT); openStagePlay(TT,{looks:{},fan:'tr',bc:{show:{n:'SHOW CHAMPION'},group:'AURORA',title:'One More',album:'',tag:'',end:'tr',endx:'breath',mode:'hl',segs:h.segs,onDone:()=>{_hd=1}},...o}) }"""
+
+    async def ready():
+        try:
+            await pg.wait_for_selector("#spv:not(.loading)", timeout=30000)
+        except Exception:
+            raise Fail("副歌舞台沒有開始")
+    await pg.evaluate(OPEN, {}); await ready(); await pg.wait_for_timeout(700)
+    o = await pg.evaluate("(()=>{ const h=stagePlayCtl().hook(); return [h?.on,h?.au?.on,h?.au?.nodes>0] })()")
+    r.bad_if(o != [True, True, True], f"副歌的歌聲沒有放出來 {o}")
+    s0 = await pg.evaluate("stageHighlight(TT).segs[0][0]")
+    seen = []
+    for f, k, zh in [(4, "wide", ""), (11, "solo", "燈關了"), (17, "solo", "最後一次"), (19, "wide", "不算數"), (21, "solo", "不算數"), (23.7, "duo", "再一次"), (26, "five", "五個人"), (29, "solo", "就再一次"), (32, "wide", "")]:
+        await pg.evaluate("t=>{ const c=stagePlayCtl(); c.play(false); c.seek(t) }", s0 + f)
+        await pg.evaluate("document.querySelector('#spv').classList.remove('hkpause')")
+        await pg.wait_for_timeout(700)
+        o = await pg.evaluate("(()=>{ const h=stagePlayCtl().hook(); return {k:h.cut?.k,P:h.cut?.P,zh:h.line,cover:h.cover,shell:document.querySelectorAll('.hk-s.on canvas').length,big:document.querySelector('.hk-ly.on em')?.textContent||''} })()")
+        want = {"wide": 0, "solo": 1, "duo": 2, "five": 5}[k]
+        r.bad_if(o["k"] != k or zh not in o["zh"] or o["big"] != o["zh"] or o["shell"] != want or o["cover"] != (k != "wide") or len(set(o["P"])) != len(o["P"]), f"副歌第 {f} 秒的畫面不對 {o}")
+        seen += o["P"]
+        await r.audit(f"副歌舞台第 {f} 秒", "#spv")
+    r.bad_if(len(set(seen)) != 5, f"特寫沒有輪到五個人 {seen}")
+    await pg.evaluate("t=>{ const c=stagePlayCtl(); c.seek(t); c.play(true) }", s0 + 33)
+    try:
+        await pg.wait_for_selector("#bcEnd.on", timeout=8000)
+        await pg.wait_for_function("_hd===1&&!document.querySelector('#spv')", timeout=12000)
+    except Exception:
+        raise Fail("副歌唱完沒有接到結尾鏡頭,或舞台沒有關掉")
+    # 整首:其他段落是伴奏、字幕是企劃的字;俯視沒有特寫但字幕照唱的;直接關掉聲音就停
+    await pg.evaluate("openStagePlay(TT)"); await ready()
+    o = await pg.evaluate("""async()=>{ const c=stagePlayCtl(), L=songTimeline(TT), W=HookStage.wins(HOOK_SONGS.tr2,L), z=ms=>new Promise(k=>setTimeout(k,ms)), o={}; c.seek(Math.max(0,W[0].t0-3)); await z(300); o.bed=[c.hook().on,c.hook().au.nodes>0]; c.seek(W[1].a+5); await z(300); o.in=[c.hook().on,c.hook().line.length>0];
+      document.querySelector('.sp2-vw [data-v=top]').click(); await z(400); const v=document.querySelector('#spv'); o.top=[v.classList.contains('hkcover'),c.hook().on,/不算數/.test(document.querySelector('#spZh').textContent)]; document.querySelector('.sp2-vw [data-v=stage]').click(); await z(300); o.back=c.hook().on; c.seek(W[1].t1+1); await z(300); o.out=c.hook().on; closeStagePlay(); await z(200); o.closed=!document.querySelector('#spv'); return o }""")
+    r.bad_if(o != {"bed": [False, True], "in": [True, True], "top": [False, False, True], "back": True, "out": False, "closed": True}, f"整首版的副歌不對 {o}")
+    # 這首有了完整音檔就不介入;聲音讀不到時照以前無聲的樣子,一樣演得完
+    o = await pg.evaluate("""async()=>{ const o={}; TT.audio='x'; o.full=HookStage.of(TT); o.hl=stageHighlight(TT).segs.length; delete TT.audio; const f=window.fetch, e=window.logErr; let n=0; window.logErr=()=>{ n++ }; HOOK_SONGS.tr2.src='none.m4a'; window.fetch=(u,...a)=>/none/.test(u)?Promise.resolve(new Response('',{status:404})):f(u,...a);
+      openStagePlay(TT); for(let i=0;i<150&&!stagePlayCtl();i++) await new Promise(k=>setTimeout(k,100)); o.nohook=stagePlayCtl()?.hook(); const t=stagePlayCtl().time(); await new Promise(k=>setTimeout(k,500)); o.run=stagePlayCtl().time()>t; closeStagePlay(); o.n=n; window.fetch=f; window.logErr=e; HOOK_SONGS.tr2.src='tr2.m4a'; return o }""")
+    r.bad_if(o != {"full": None, "hl": 2, "nohook": None, "run": True, "n": 1}, f"有完整音檔或讀不到聲音時不對 {o}")
+
+
 async def g_ending(r):
     """結尾鏡頭:每個人每種表情的圖都有、轉播最後真的換表情、瘋傳附截圖、她只隔幾場才發文、舊存檔不出錯(2026-12-31)"""
     await r.boot()
@@ -4755,7 +4803,7 @@ GROUPS = [
     ("戀人短動畫", g_loverfilm),
     ("音樂重看", g_musicbox),
     ("五人封面", g_cover),
-    ("結尾鏡頭", g_ending),
+    ("結尾鏡頭", g_ending), ("副歌舞台", g_hookstage),
     ("累不累", g_tired),
     ("一週支線・夏恩藝瑟", g_week1),
     ("一週支線・河嵐日和泰梨", g_week2),
