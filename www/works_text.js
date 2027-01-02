@@ -110,7 +110,7 @@ HELP:{
 },
 /* 對話照 1/4 之後的修訂一起寫;格式見檔頭 */
 IDEA:{},PAIR:{},AFTER:{},
-CLIP:[],
+CLIP:["tr1","hr1","he1","tr2","hr2","he2","tr3","firefly","crown","quiz","tape","check","steps","train","rain"],
 /* 新作品出現的順序 */
 ORDER:["tr1","hr1","he1","tr2","hr2","he2","tr3"],
 WANT:{ys:"大家在現場都唱得穩",tr:"和上一張不一樣",hy:"舞夠有挑戰",he:"有自己的 Rap",hr:"有真正的高音"},
