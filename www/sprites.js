@@ -602,7 +602,7 @@ window.needDyn=(code,mid,full)=>{ const k=code+"@"+mid; dynUse(k);
   LOADING.add(k);
   (async()=>{ const slot=Object.keys(WMEM).find(s=>WMEM[s]===mid), mm=ITEMS[code]?.members?.[slot], sp=mm?.sprites; if(!sp) return;
     /* 髮型、髮色(hair.js):先放原本的讓她有衣服穿,換好髮型的做好就換上;做過的直接從這台裝置拿 */
-    const hs=window.hairNeed?.(mid,mm.hs||"0",!!window.hairBare(mm)); if(hs){ await hairLoad(code,mid,mm,k,full||WANTFULL.has(k)); return }
+    await window.galBareLoad?.(); const hs=window.hairNeed?.(mid,mm.hs||"0",!!window.hairBare(mm)); if(hs){ await hairLoad(code,mid,mm,k,full||WANTFULL.has(k)); return }
     if(!mm.faces){ if(DYN[k]){ DYNFULL.add(k); return } const o={}; for(const e of EXS){ const u=await getBlob(sp[e],true); if(u) o[e]=toBlobURL(u) } if(o.neutral){DYN[k]=o; DYNFULL.add(k); rerender(); window.dynArrived?.(code,mid)} return }   // 舊的格式:12 張全身
     const nu=await getBlob(sp.neutral,true); if(!nu) return; let o=DYN[k];
     if(!o){ o={neutral:toBlobURL(nu)}; DYN[k]=o; rerender(); window.dynArrived?.(code,mid) }   // 2.0 第七個大腦:正在顯示的對話立繪換上這套(以前讀好前就畫的人整段都是白 T)

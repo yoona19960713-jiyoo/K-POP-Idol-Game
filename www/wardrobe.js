@@ -141,21 +141,40 @@ async function blobCloudDel(h,which,len){ const t=await syToken(), del=p=>syJSON
   if(which!=="old"){ const d=await syGet(`blobs/${h}`); if(d?.fields){ const n=+d.fields.n?.integerValue||1; for(let i=1;i<n;i++) await del(`${h}-b${i}`); await del(h) }
     const v=await blobV2Get(); if(v.delete(h)) await IDB.set("blobsV2",[...v]) }
   const d0=await syGet(`blobs/${h}-0`); if(d0?.fields){ const n=+d0.fields.n?.integerValue||1; for(let i=0;i<n;i++) await del(`${h}-${i}`) } }
-/* ---------- 公開圖庫(2026-12-27,使用者決定) ----------
-   做好的衣服圖片放在另一個 GitHub 儲存庫 k-pop-idol-wardrobe 的網頁上,遊戲直接讀,不佔 Firestore 的 1 GiB(進度也放在那裡)。
+/* ---------- 公開圖庫(2026-12-27,使用者決定;2027-01-02 可以分成好幾站) ----------
+   做好的衣服圖片放在 GitHub 的公開儲存庫,遊戲直接讀,不佔 Firestore 的 1 GiB(進度也放在那裡)。
    index.txt 一行一張:雜湊 副檔名;圖在 b/<雜湊前兩碼>/<雜湊>.<副檔名>。內容要跟雜湊對得上才用,所以跟原本的圖一定一模一樣。
-   圖庫沒有、連不上、內容不對,都照舊讀 Firestore。目錄每次開遊戲更新一次,沒網路時用上次的 */
-const GAL_URL=window.GALLERY_URL||"https://yoona19960713-jiyoo.github.io/k-pop-idol-wardrobe/", GAL_MIME={webp:"image/webp",png:"image/png",jpg:"image/jpeg"};
+   一站最多 1 GB,放滿了就開下一站:第一站的 sites.txt 一行一個站名(k-pop-idol-wardrobe-2…),每一站的檔案格式都一樣。
+   bare.txt:換髮型用的補圖,一行「衣服圖編號前 12 碼 補圖的雜湊」。safe.txt:圖庫核對過、電腦也有備份的圖(只會往後加),見 cleanup.js。
+   讀圖的順序:網頁(github.io)→ 同一個檔案的另一個網址(raw)→ Firestore。目錄每次開遊戲更新一次,沒網路時用上次的 */
+const GAL_ONE="k-pop-idol-wardrobe", GAL_MIME={webp:"image/webp",png:"image/png",jpg:"image/jpeg"};
+const galURL=(site,p)=>`https://yoona19960713-jiyoo.github.io/${site}/${p}`, galRaw=(site,p)=>`https://raw.githubusercontent.com/yoona19960713-jiyoo/${site}/main/${p}`;
+const galFetch=async(u,ms,o)=>{ const c=new AbortController(), k=setTimeout(()=>c.abort(),ms); try{ const q=await fetch(u,{...o,signal:c.signal}); if(!q.ok) throw new Error("HTTP "+q.status); return await q.arrayBuffer() }finally{ clearTimeout(k) } };
+/* 讀目錄類的文字檔。回傳 [內容,是不是剛讀到的];fresh:一定要剛讀到的,讀不到回傳 null(刪雲端的圖之前用) */
+async function galText(site,name,fresh){ const key=site===GAL_ONE&&name==="index.txt"?"galIndex":`gal:${site}/${name}`;
+  const get=async u=>{ try{ const t=new TextDecoder().decode(await galFetch(u,8000,{cache:fresh?"no-store":"no-cache"})); return t.includes("<")||name==="index.txt"&&!/^[0-9a-f]{32} /.test(t)?null:t }catch(e){ return null } };   // 沒網路是正常的,不記錯誤;公共 Wi-Fi 的登入頁不算
+  let t=await get(galURL(site,name)); if(fresh) return t;
+  const old=await IDB.get(key); if(t===null&&typeof old!=="string") t=await get(galRaw(site,name));
+  if(t===null) return [old||"",false]; if(t!==old) await IDB.set(key,t); return [t,true] }
+const galSites=t=>[GAL_ONE,...new Set(String(t||"").split("\n").map(x=>x.trim()).filter(x=>/^k-pop-idol-wardrobe-\d+$/.test(x)))];
 let GAL=null;
-const galIndex=()=>GAL||(GAL=(async()=>{ let t="";
-  try{ const c=new AbortController(), k=setTimeout(()=>c.abort(),8000), q=await fetch(GAL_URL+"index.txt",{cache:"no-cache",signal:c.signal}); if(q.ok) t=await q.text(); clearTimeout(k) }catch(e){}   // 沒網路是正常的,不記錯誤
-  const old=await IDB.get("galIndex")||""; if(/^[0-9a-f]{32} /.test(t)){ if(t!==old) await IDB.set("galIndex",t) } else { t=old; setTimeout(()=>{ GAL=null },60000) }   // 沒讀到:先用上次的,一分鐘後再試
-  const m=new Map(); for(const l of t.split("\n")){ const [h,x]=l.trim().split(" "); if(h&&GAL_MIME[x]) m.set(h,x) } return m })());
-async function galGet(h){ const x=(await galIndex()).get(h); if(!x) return "";
-  try{ const q=await fetch(`${GAL_URL}b/${h.slice(0,2)}/${h}.${x}`); if(!q.ok) throw new Error("HTTP "+q.status);
-    const b=new Blob([await q.arrayBuffer()],{type:GAL_MIME[x]}), s=await new Promise((ok,no)=>{ const f=new FileReader(); f.onload=()=>ok(f.result); f.onerror=()=>no(f.error); f.readAsDataURL(b) });
-    if(await wHash(s)!==h) throw new Error("內容跟編號不符"); return s }
-  catch(e){ if(navigator.onLine!==false) window.logErr?.("圖庫",e); return "" } }
+const galIndex=()=>GAL||(GAL=(async()=>{ const [one,st]=await Promise.all([galText(GAL_ONE,"index.txt"),galText(GAL_ONE,"sites.txt")]), sites=galSites(st[0]), all=[one,...await Promise.all(sites.slice(1).map(s=>galText(s,"index.txt")))];
+  if(all.some(x=>!x[1])) setTimeout(()=>{ GAL=null },60000);   // 有一站沒讀到:先用上次的,一分鐘後再試
+  const m=new Map(); all.forEach(([t],i)=>{ for(const l of t.split("\n")){ const [h,x]=l.trim().split(" "); if(h&&GAL_MIME[x]&&!m.has(h)) m.set(h,[x,sites[i]]) } }); return m })());
+/* 從一個網址拿一張圖,內容跟編號不符就不用 */
+async function galPic(u,h,x,o){ const b=new Blob([await galFetch(u,25000,o)],{type:GAL_MIME[x]}), s=await new Promise((ok,no)=>{ const f=new FileReader(); f.onload=()=>ok(f.result); f.onerror=()=>no(f.error); f.readAsDataURL(b) });
+  if(await wHash(s)!==h) throw new Error("內容跟編號不符"); return s }
+async function galGet(h){ const v=(await galIndex()).get(h); if(!v) return ""; const p=`b/${h.slice(0,2)}/${h}.${v[0]}`; let err=null;
+  for(const u of [galURL(v[1],p),galRaw(v[1],p)]) try{ return await galPic(u,h,v[0]) }catch(e){ err=err||e }
+  if(navigator.onLine!==false) window.logErr?.("圖庫",err); return "" }
+/* 髮型補圖的清單:先用這台上次存的,再去更新;多了補圖就通知 hair.js 重畫 */
+let galBares=new Map(), galBareP=null;
+window.galBare=k=>galBares.get(k)||"";
+window.galBareLoad=()=>galBareP||(galBareP=(async()=>{ const read=t=>{ const n=galBares.size; for(const l of String(t||"").split("\n")){ const m=/^([0-9a-f]{12}) ([0-9a-f]{32})$/.exec(l.trim()); if(m) galBares.set(m[1],m[2]) } return galBares.size>n };
+  const sites=galSites(await IDB.get(`gal:${GAL_ONE}/sites.txt`)); for(const s of sites) read(await IDB.get(`gal:${s}/bare.txt`));
+  (async()=>{ let more=false; for(const s of galSites((await galText(GAL_ONE,"sites.txt"))[0])) more=read((await galText(s,"bare.txt"))[0])||more; if(more) window.hairBareNew?.() })().catch(()=>{}) })());
+/* 上傳一張新圖。已經在圖庫的不用再放一份到雲端 */
+async function blobUpload(h,s,up){ if(up.has(h)) return; if(!(await galIndex()).has(h)) await blobCloudPut(h,s); up.add(h); BLOBMEM.set(h,s); await IDB.set("blob:"+h,s); await IDB.set("blobsUp",[...up]) }
 async function getBlob(ref,noKeep){
   if(!ref) return ""; if(String(ref).startsWith("data:")) return ref;
   const h=String(ref).replace(/^blob:/,""); if(BLOBMEM.has(h)) return BLOBMEM.get(h);
@@ -243,9 +262,7 @@ async function syPatchPath(path,fields){const t=await syToken();return syJSON(sy
 async function pushDoc(col,it){
   const blobs=new Map(), json=JSON.stringify(await wStrip(it,blobs));
   const up=new Set(await IDB.get("blobsUp")||[]);
-  for(const [h,s] of blobs){ if(up.has(h)) continue;
-    await blobCloudPut(h,s);
-    up.add(h); BLOBMEM.set(h,s); await IDB.set("blob:"+h,s); await IDB.set("blobsUp",[...up]) }
+  for(const [h,s] of blobs) await blobUpload(h,s,up);
   await syPatchPath(`${col}/${encodeURIComponent(it.code)}`,{json:{stringValue:json},updatedAt:{integerValue:String(Math.round(it.updatedAt||Date.now()))},deleted:{booleanValue:false}});
   return JSON.parse(json);
 }
@@ -774,7 +791,7 @@ async function saveMetaCloud(){
   await IDB.set("wmeta",WMETA); await IDB.set("wmem",WMEM);
   if(!syAuth()||!syCfg()){toast2("還沒登入雲端,登入後再改一次才會同步");return false}
   const blobs=new Map(), json=JSON.stringify(await wStrip(obj,blobs)); const up=new Set(await IDB.get("blobsUp")||[]);
-  for(const [h,s] of blobs){ if(up.has(h)) continue; await blobCloudPut(h,s); up.add(h); BLOBMEM.set(h,s); await IDB.set("blob:"+h,s); await IDB.set("blobsUp",[...up]) }
+  for(const [h,s] of blobs) await blobUpload(h,s,up);
   await syPatchPath("meta/state",{json:{stringValue:json},updatedAt:{integerValue:String(Date.now())}});
   WMETA=JSON.parse(json).members; await IDB.set("wmeta",WMETA); await IDB.set("wmetaRaw",JSON.parse(json)); return true }
 function bindBases(B){

@@ -38,6 +38,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   雲端用量  用到七成時提醒一次、選單的「!」看過就消失;檢查沒在用的舊圖只數不刪(2026-12-26)
   存檔安全  新裝置先玩再登入、本機存檔壞掉、上傳後沒收到回覆、兩個分頁、重新開始、同一天的備份、小功能出錯、空間滿、台灣時區(2026-12-26 健檢)
   圖庫      這台沒有的衣服圖先讀公開圖庫,內容跟編號對得上才用;圖庫沒有、壞掉、連不上都照舊讀雲端(2026-12-27)
+  圖庫分站  圖庫放滿一站開下一站;網頁讀不到改用另一個網址;收好又有備份的圖才從雲端移出,讀不回來就停;用量不算移出的;補圖從圖庫來(2027-01-02)
   免費次數  雲端每天的免費次數用完:說清楚幾點恢復、衣服清單不動、不寫回雲端、不一直重試,恢復後照常;快用完先提醒;換掉的圖直接刪不先讀(2026-12-27)
   下載新版  安裝檔只放 Releases:App 的「下載新版」開 Releases 的網址,舊版 App 開的舊網址會自動轉過去(2026-12-31)
   清舊圖    備份寫進資料夾、讀回來比對才算數;只刪備份過的,刪之前重新看雲端,現在有人用的、三天內的、不完整的都留著(2026-12-26)
@@ -1421,6 +1422,79 @@ async def g_gallery(r):
     r.bad_if(asked[-1] != 5, "圖庫連不上時沒有改讀雲端")
     await pg.evaluate("localStorage.removeItem('kpopGame.errlog')")
     r.notes.append("圖庫 1 張、改讀雲端 4 張,內容都一樣")
+
+
+async def g_gallery2(r):
+    """圖庫分站、移出雲端、補圖(假的圖庫兩站和假的 Firestore)。"""
+    import base64, hashlib
+    from urllib.parse import unquote, urlparse
+    _, sec, fs0, _, _ = _fs_mock()
+    pic = lambda i: bytes([i]) * (1000000 + i if i == 2 else 3000 + i)   # 第 2 張超過 96 萬位元組:雲端分兩塊
+    url = lambda i: "data:image/webp;base64," + base64.b64encode(pic(i)).decode()
+    H = {i: hashlib.sha256(url(i).encode()).hexdigest()[:32] for i in range(1, 12)}
+    ONE, TWO = "k-pop-idol-wardrobe", "k-pop-idol-wardrobe-2"
+    idx = lambda L: "".join(f"{H[i]} webp\n" for i in L); safe = lambda L: "".join(H[i] + "\n" for i in L)
+    F = {(ONE, "index.txt"): idx(range(1, 9)), (TWO, "index.txt"): idx([9, 10, 11]), (ONE, "sites.txt"): f"{TWO}\nevil/../x\n", (ONE, "safe.txt"): safe(range(1, 9)), (TWO, "safe.txt"): safe([9]), (ONE, "bare.txt"): "", (TWO, "bare.txt"): f"abcdef012345 {H[11]}\n"}
+    dele, meta, puts, asked, lost, full = [], {}, [], [], set(), [False]
+    async def fs(route):
+        rq = route.request; path = unquote(urlparse(rq.url).path); k = path.split("/")[-1]
+        if "/meta/galsafe" in path:
+            if rq.method == "PATCH": meta.update(json.loads(rq.post_data)["fields"]); return await route.fulfill(json={"fields": meta})
+            return await route.fulfill(json={"name": "g", "fields": meta}) if meta else await route.fulfill(status=404, json={"error": {"code": 404, "status": "NOT_FOUND", "message": "nf"}})
+        if "/blobs/" in path:
+            if rq.method == "DELETE":
+                if full[0]: return await route.fulfill(status=429, json={"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": "Quota exceeded."}})
+                dele.append(k); return await route.fulfill(json={})
+            if rq.method == "PATCH": puts.append(k); return await route.fulfill(json={})
+            return await route.fulfill(status=404, json={"error": {"code": 404, "status": "NOT_FOUND", "message": "nf"}})
+        await fs0(route)
+    def gal(raw):
+        async def f(route):
+            p = urlparse(route.request.url).path.split("/"); site, rest = (p[2], p[4:]) if raw else (p[1], p[2:]); n = rest[-1]; asked.append((raw, site, n)); hd = {"access-control-allow-origin": "*"}
+            if (site, n) in F: return await route.fulfill(body=F[site, n], headers=hd)
+            i = next((i for i in H if n == H[i] + ".webp"), 0)
+            if not i or site != (TWO if i > 8 else ONE) or (not raw and i in lost): return await route.fulfill(status=404, headers=hd)
+            await route.fulfill(body=pic(i), headers=hd)
+        return f
+    await r.ctx.route("https://securetoken.googleapis.com/**", sec)
+    await r.ctx.route("https://firestore.googleapis.com/**", fs)
+    await r.ctx.route("https://yoona19960713-jiyoo.github.io/**", gal(False))
+    await r.ctx.route("https://raw.githubusercontent.com/**", gal(True))
+    await r.ctx.add_init_script("window.USE_WAIT=1e9;localStorage.setItem('kpopSync.cfg',JSON.stringify({apiKey:'k',projectId:'p'}));localStorage.setItem('kpopSync.auth',JSON.stringify({uid:'U',email:'a@b.c',refreshToken:'R'}));localStorage.setItem('kpopGame.blobV2all','1')")
+    await r.boot(); await r.start(); pg = r.pg
+    get = "h=>getBlob('blob:'+h,true)"
+    r.bad_if(await pg.evaluate(get, H[10]) != url(10), "第二站的圖拿不到")
+    r.bad_if(any("evil" in s or ".." in s for _, s, _ in asked), "站名沒有檢查")
+    lost.add(3)
+    r.bad_if(await pg.evaluate(get, H[3]) != url(3) or (True, ONE, H[3] + ".webp") not in asked, "網頁讀不到時沒有改用另一個網址")
+    # 用量:移出前全部算,移出後不算
+    use = """async H=>{ ITEMS={'LOOK-T':{code:'LOOK-T',kind:'look',type:'solo',seasons:[],members:{m1:{img:'blob:'+H[0],iq:'blob:'+H[0],sprites:{neutral:'blob:'+H[1]}}}}}; await IDB.set('blobSizes',{[H[0]]:4e6,[H[1]]:8e6}); const U=await usageTotal(); return [U.img.bytes,U.img.away,useRoom(U).solo] }"""
+    HH = [H[8], H[9]]; u0 = await pg.evaluate(use, HH)
+    # 移出:第 3 張從網頁讀不回來,要停下來,那一組都不能刪
+    e = await pg.evaluate("galMove.run(()=>{}).then(()=>'',e=>e.code||String(e))")
+    r.bad_if("讀不回來" not in e or dele or meta, f"圖庫讀不回來還是刪了雲端的({e} {dele})")
+    lost.clear(); full[0] = True
+    R = await pg.evaluate("galMove.run(()=>{})"); r.bad_if(not R["quota"] or R["n"] or meta, f"額度用完時沒有停好({R})")
+    full[0] = False
+    await pg.evaluate("$('#menuBtn').click()"); await pg.wait_for_timeout(300)
+    await pg.evaluate("$('#useBtn').click()"); await pg.wait_for_selector("#gmGo", timeout=8000)
+    r.bad_if("9 張" not in await pg.evaluate("$('#gmGo').textContent"), "可以移出的張數不對")
+    await pg.evaluate("$('#gmGo').scrollIntoView()"); await r.audit("移出遊戲雲端")
+    await pg.evaluate("$('#gmGo').click()"); await pg.wait_for_function("$('#gmMsg')?.textContent.includes('移出完成')&&!$('#gmGo')", timeout=15000)
+    want = sorted([H[i] for i in range(1, 10)] + [H[2] + "-b1"])
+    r.bad_if(sorted(dele) != want or dele.index(H[2] + "-b1") > dele.index(H[2]), f"刪的不對({len(dele)})")
+    r.bad_if(json.loads(meta["n"]["stringValue"]) != {ONE: 8, TWO: 1}, f"進度沒記好({meta})")
+    u1 = await pg.evaluate(use, HH)
+    r.bad_if(u0[1] != 0 or u1[1] != 2 or u1[0] != 0 or u0[0] < 8e6 or u1[2] < 1, f"用量沒有扣掉移出的({u0} {u1})")
+    n = len(dele); R = await pg.evaluate("galMove.run(()=>{})"); r.bad_if(R["n"] or len(dele) != n, "做完又重複刪")
+    # 上傳:圖庫已經有的不再放雲端,沒有的照放
+    await pg.evaluate("async a=>{ const up=new Set(); for(const s of a) await blobUpload(await wHash(s),s,up) }", [url(4), url(20)])
+    r.bad_if(len(puts) != 1 or H[4] in puts, f"圖庫有的還是上傳了,或新圖沒上傳({puts})")
+    # 髮型補圖:清單和圖都從圖庫來
+    b = await pg.evaluate("async()=>{ await galBareLoad(); for(let i=0;i<40&&!hairBare({img:'blob:abcdef01234500'});i++) await new Promise(r=>setTimeout(r,100)); const x=await hairBareGet({img:'blob:abcdef01234500'}); return x&&x.size }")
+    r.bad_if(b != len(pic(11)), f"補圖沒有從圖庫讀到({b})")
+    await pg.evaluate("setDlg.close(); localStorage.removeItem('kpopGame.errlog')")
+    r.notes.append("兩站都讀得到、讀不回來就不刪、移出 9 張、用量扣掉、補圖可用")
 
 
 async def g_update(r):
@@ -3658,6 +3732,7 @@ GROUPS = [
     ("雲端用量", g_usage),
     ("清舊圖", g_oldpics),
     ("圖庫", g_gallery),
+    ("圖庫分站", g_gallery2),
     ("免費次數", g_quota),
     ("下載新版", g_update),
     ("舊裝置", g_olddev),
