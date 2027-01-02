@@ -66,7 +66,7 @@ const ROOM={practice:"practice",studio:"recording",office:"office",styling:"ward
 const dark=window.bgmDark=()=>typeof SLOTS!=="undefined"&&typeof S!=="undefined"&&["evening","night"].includes(SLOTS[S.slot]?.light);   // 晚上(18 點起)和深夜
 function resolve(){ const on=s=>{ const e=document.querySelector(s); return !!(e&&e.offsetParent!==null) };
   if(document.querySelector("#exitv")) return "exit";
-  if(document.querySelector("#spv,.mvv,.mvp,.c2ed.songplay,#c2tap,.tzv.play")||window.musicBoxOn?.()) return "song";   // 2026-11-01:舞台預覽、動態 MV、排舞模式在播歌,背景音樂淡出   // 離開遊戲的動畫:音樂淡出(沒有這個場景的曲目)
+  if(document.querySelector("#spv,.mvv,.mvp,.c2ed.songplay,#c2tap,.tzv.play")||window.musicBoxOn?.()||window.worksPlaying?.()) return "song";   // 2026-11-01:舞台預覽、動態 MV、排舞模式在播歌,背景音樂淡出   // 離開遊戲的動畫:音樂淡出(沒有這個場景的曲目)
   if(document.querySelector("#title:not(.out):not(.leaving)")) return "title";
   if(document.querySelector("#cnView")) return "concert";
   if(document.querySelector(".cine.lf")) return "film";   // 成為戀人的短動畫,接著顯示 CG 時同一首繼續放

@@ -3817,6 +3817,10 @@ async def g_works(r):
         const X=WORKS.build(c), C=A.computeTrack(X); if(C.all.some(l=>!l.who.length)||ids.some(i=>C.secOf[i]<4)||C.score<45) bad.push(k+' 分配 '+Math.round(C.score)); if(!X.secs.some(s=>s.lines.some(l=>l.k&&l.zh))) bad.push(k+' 歌詞') }
       for(const d of T.DEMO){ line(d.id+' sp',d.sp.slice(1)); if(!ids.includes(d.sp[0])) bad.push(d.id) }
       for(const [k,w] of Object.entries(T.WORK)){ [w.own,w.win,w.bwin,...w.lose,...w.v.slice(1).map(v=>v.say)].forEach(l=>line(k,l)); if(w.v.length!==3||w.lose.length!==3||w.v.slice(1).some(v=>!v.chg)) bad.push(k+' 版本') }
+      for(const [k,w] of Object.entries(T.WORK)){ const q=T.MS[k]; if(!q||q.cut.length<2||q.fin.length<5||q.note.length<2||q.note.some(n=>!ids.includes(n[0])||n[0]===w.by)) bad.push(k+' 手稿');
+        const n0=WORKS.build({w:k,v:0}).secs.flatMap(s=>s.lines).length; for(const h of ids) if(h!==w.by){ S.works={book:{[k]:{v:0,h,miss:0}}}; for(const v of [0,1,2]){ const d=WORKS.infoOf({w:k,v}), X=WORKS.build({w:k,v}), C=A.computeTrack(X); if(ids.some(i=>C.secOf[i]<4)||C.score<45||!d.co.includes(h)||!d.chg) bad.push(k+v+h);
+          if(!v&&(h==='hy'?X.choreo!==Math.min(5,w.c+1):X.secs.flatMap(s=>s.lines).length!==n0+1)) bad.push(k+h+' 沒有真的改到') } } } S.works=null;
+      if(T.CLIP.some(k=>!T.WORK[k]&&!T.DEMO.some(d=>d.id===k))) bad.push('CLIP');
       for(const id of ids){ for(const k of ['up','mid','down']) T.SAY[id][k].forEach(l=>line(id+k,l)); line(id+' let',T.LET[id]) } if(T.ORDER.length!==Object.keys(T.WORK).length) bad.push('ORDER');
       const all=JSON.stringify(T); if(/製作人(?!類型)|經紀人|您|辮/.test(all)) bad.push('用詞'); return {bad,demo:T.DEMO.length,work:T.ORDER.length} }""")
     r.bad_if(o != {"bad": [], "demo": 16, "work": 7}, f"試聽會的歌和文字不對 {o}")
@@ -3846,6 +3850,11 @@ async def g_works(r):
         await pg.evaluate("i=>document.querySelectorAll('#wkRoom [data-i]')[i].click()", i); await pg.wait_for_timeout(150)
         r.bad_if(await pg.evaluate("document.querySelectorAll('#wkRoom .wk-say').length") != 5, "試聽會少了誰的意見")
         await r.audit(f"試聽第 {i+1} 首", "#wkRoom"); await r.shot(f"試聽{i+1}")
+    # 聽一段:有片段的歌才有按鈕;換一首、離開都會停(片段名單暫時全開)
+    o = await pg.evaluate("""async()=>{ const o={}, T=WORKS_TEXT, keep=T.CLIP, q=s=>document.querySelector('#wkRoom '+s), pl=HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play=function(){ return Promise.resolve() }; T.CLIP=[]; q('[data-i="1"]').click(); o.none=!q('[data-clip]');
+      T.CLIP=[...T.ORDER,...T.DEMO.map(d=>d.id)]; q('[data-i="0"]').click(); window.__keepClip=keep; window.__pl=pl; q('[data-clip]').click(); o.on=worksPlaying()&&q('[data-clip]').textContent; q('[data-i="2"]').click(); o.sw=!worksPlaying()&&q('[data-clip]').textContent; q('[data-clip]').click(); q('[data-clip]').click(); o.off=!worksPlaying(); return o }""")
+    r.bad_if(o != {"none": True, "on": "停止", "sw": "聽一段", "off": True}, f"聽一段的按鈕不對 {o}")
+    await r.audit("聽一段", "#wkRoom"); await r.shot("聽一段")
     for how in ["vote", "lead", "me"]:
         await pg.evaluate("h=>document.querySelector(`#wkRoom [data-how=${h}]`).click()", how); await pg.wait_for_timeout(150)
         if how == "vote":
@@ -3863,6 +3872,23 @@ async def g_works(r):
     await r.audit("作品本", "#wkRoom"); await r.shot("作品本")
     o = await pg.evaluate("""async()=>{ const o={}; const u=document.querySelector('#wkRoom [data-use]'); if(u){ const n=SONGS_API.R.tracks.length; u.click(); await wk.sleep(100); o.use=SONGS_API.R.tracks.length===n+1 } else o.use=Object.values(S.works.book).every(b=>b.in); o.back=worksBack()&&!document.querySelector('#wkRoom'); document.querySelector('#sfClose').click(); return o }""")
     r.bad_if(o != {"use": True, "back": True}, f"作品本拿出來用或返回鍵不對 {o}")
+    # 第二批:她帶著作品來 → 四種回法 → 請人一起改真的改到 → 手稿三頁 → 沒選上三天後再提(文字用測試的)
+    o = await pg.evaluate("""async()=>{ const o={}, T=WORKS_TEXT, W=WORKS, keep=[T.IDEA,T.PAIR,T.AFTER], P=t=>[['tr',t,'smile']]; T.IDEA={tr1:{sc:'測試',L:P('有東西給你聽'),go:P('好'),hold:P('先收著'),hear:P('怎麼樣'),mate:P('找誰?'),pick:{ys:P('藝瑟'),hy:P('日和'),he:P('夏恩'),hr:P('河嵐')}}};
+      T.PAIR={'tr|hr':{sc:'測試',L:P('改好了'),C:[['「好。」','陪著',P('嗯')]]}}; T.AFTER={tr:[{sc:'測試',L:P('那首我還在改'),C:[['「好。」','陪著',P('嗯')]]}]};
+      const run=async pick=>{ S.recall=null; const sn=recallReady('tr','living'); if(!sn) return null; recallTake('tr','living'); visit('living'); for(let i=0;i<60&&D;i++) await wk.sleep(10); play(sn,()=>{ window.__end=1 },'talk'); window.__end=0; const q=[...pick];
+        for(let i=0;i<200&&!__end;i++){ const C=[...document.querySelectorAll('#vopts .choice')]; if(C.length){ const c=q.length?C.find(x=>x.textContent.includes(q[0])):C[0]; if(!c) return 'no:'+q[0]; q.shift(); c.click() } else document.querySelector('#vbox').click(); await wk.sleep(10) } return sn.code };
+      wk.base(); wk.at(promoInfo().end+1,20*60); o.early=!!recallReady('tr','living'); wk.at(promoInfo().end+4,20*60); o.todo=/泰梨/.test(worksIdeaTodo()); o.code=recallReady('tr','living')?.code; recallTake('tr','living'); o.again=recallReady('tr','living')?.code===undefined; S.recall.ids=[]; S.recall.n=0; o.left=recallReady('tr','living')?.code;
+      o.run=await run(['現在就聽','找一個人','河嵐']); o.idea=[S.works.idea?.ch,S.works.idea?.h,S.works.book.tr1?.h].join(); o.done=!worksIdeaTodo()&&W.ideaOpen('hr1')==null; S.comeback=S.day+60;
+      S.day+=2; S.recall=null; S.where.tr=S.where.hr='living'; o.pair=recallReady('tr','living')?.code; const c=W.cands().find(c=>c.w==='tr1'); o.co=W.infoOf(c).co.join()+W.infoOf(c).chg; try{ backOut() }catch(e){} D=null;
+      const Z=W.analyse(W.cands()); W.commit(Z,Z.songs.map(s=>s.c.d?'b':'no'),'me'); o.a0=recallReady('tr','living')?.code; S.day+=3; S.recall=null; o.after=recallReady('tr','living')?.code;
+      wk.base(); wk.at(promoInfo().end+4,20*60); worksChoice({w:'tr1',ch:'hold'}); S.comeback=S.day+60; o.hold=!W.cands().some(c=>c.w==='tr1'); wk.rel(); o.back=W.cands().some(c=>c.w==='tr1'); [T.IDEA,T.PAIR,T.AFTER]=keep; stageReset?.(); if(V) leave(); return o }""")
+    r.bad_if(o != {"early": False, "todo": True, "code": "wk-idea-tr1", "again": True, "left": "wk-idea-tr1", "run": "wk-idea-tr1", "idea": "mate,hr,hr", "done": True, "pair": "wk-pair-tr1-hr", "co": "hr最後副歌多了一句河嵐的高音", "a0": None, "after": "wk-after-tr-0", "hold": True, "back": True}, f"提案、一起改或後續不對 {o}")
+    await pg.evaluate("""async()=>{ wk.base(); wk.at(DEBUT_DAY+200,10*60); S.works={book:{tr1:{v:1,day:DEBUT_DAY+60,miss:1,n:2,h:'hr'},hr1:{v:0,day:DEBUT_DAY+70,miss:0},tr3:{v:2,day:DEBUT_DAY+80,miss:2,n:3}}}; WORKS.openBook(); await wk.sleep(500) }""")
+    for k, n in [("hr1", 0), ("tr1", 0), ("tr1", 1), ("tr1", 2), ("tr3", 1), ("tr3", 2)]:
+        await pg.evaluate("([k,n])=>{ document.querySelector(`#wkRoom [data-k=${k}]`).click(); document.querySelector(`#wkRoom [data-pg='${n}']`).click() }", [k, n]); await pg.wait_for_timeout(120)
+        await r.audit(f"手稿 {k} 第 {n+1} 頁", "#wkRoom"); await r.shot(f"手稿{k}{n+1}")
+    o = await pg.evaluate("()=>{ document.querySelector('#wkRoom [data-clip]').click(); const a=worksPlaying(); worksBack(); const o=[a,worksPlaying()]; WORKS_TEXT.CLIP=__keepClip; HTMLMediaElement.prototype.play=__pl; return o }")
+    r.bad_if(o != [True, False], f"離開作品本,片段沒有停 {o}")
     # 選歌週走進錄音室:先演會議的對話,再開試聽會;離開後同一天不再自動開
     o = await pg.evaluate("""async()=>{ const o={}; wk.base(); S.comeback=DEBUT_DAY+100; let d=S.comeback-28; while(dateOf(d).getDay()!==1||mileHoliday(d)) d++; wk.at(d,14*60); window.__vn=0; visit('studio'); await wk.sleep(900);
       for(let i=0;i<120&&!document.querySelector('#wkRoom');i++){ if(typeof D!=='undefined'&&D){ __vn++; const c=document.querySelector('#vopts .choice'); c?c.click():document.querySelector('#vbox').click() } await wk.sleep(40) }
