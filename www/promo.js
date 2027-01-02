@@ -142,18 +142,19 @@ const probe=u=>new Promise(ok=>{ if(bgOK[u]!=null) return ok(bgOK[u]); const im=
 window.promoGo=async k=>{ const ex=extraOn(S.day); if(!ex||ex.k!==k||done(k)) { toast2("現在沒有這個行程"); return }
   const now=S.min, end=ex.at+ex.dur; if(now>=end){ toast2(`${ex.n}已經結束了`); return } if(now<ex.at-30){ toast2(`${hm2(ex.at-30)} 以後才能跟去`); return }
   window.closePhone?.();
-  const who=M.map(m=>m.id).filter(id=>!window.sickIs?.(id)), id=who.includes(focusOf(k,S.day))?focusOf(k,S.day):who[0];
-  const lib=fromLib(k,id), L=lib?null:SC[k]?.[id]||[N(`(你跟著她們去了${ex.n}。)`)];
-  const sn=lib||{code:`promo-${k}-${id}`,type:"promo",who:[id],member:id,nodes:{start:{L,C:[]}}};
+  const who=M.map(m=>m.id).filter(id=>!window.sickIs?.(id)), id0=who.includes(focusOf(k,S.day))?focusOf(k,S.day):who[0];
+  /* 2027-01-02 fresh.js:默契採訪、名場面優先;內容庫;內建的先演沒看過的 */
+  const fr=window.freshPromo?.(k,who), lib=fr?null:fromLib(k,id0), fs=fr||lib?null:window.freshScene?.(k,who,id0,SC[k]), id=fr?.id||fs?.id||id0;
+  const sn=fr?.sn||lib||fs?.sn||{code:`promo-${k}-${id}`,type:"promo",who:[id],member:id,nodes:{start:{L:[N(`(你跟著她們去了${ex.n}。)`)],C:[]}}};
   let bg=null; const light=SLOTS[S.slot]?.light||"day";
   if(ex.room==="fansign"||ex.room==="radio"){ const u=bgFor(ex.room,light); bg=await probe(u)?u:FALLBACK[ex.room] }
   const stay=Math.max(30,end-Math.max(now,ex.at)), wait=Math.max(0,ex.at-now);
   markDone(k); save(true);
   const spk=speakers(sn).filter(x=>who.includes(x)), show=spk.length?spk:[id];   // 畫面上只站有台詞的人(五個人都站會太擠),效果算全員
-  window.visitScene?.(ex.room,{sn,who:show,n:ex.n,sub:ex.place,bg,done:()=>{
+  window.visitScene?.(ex.room,{sn,who:show,n:ex.n,sub:ex.place,bg,done:()=>{ fr?.done?.();
     for(const x of who){ const s=S.m[x]; if(!s) continue; s.mood=clamp(s.mood+5,0,100) } who.forEach((x,j)=>setTimeout(()=>fx(x,"心情 +5"),j*200));
     window.applyGain?.(id,{s:"陪著",g:1,to:id},()=>{});
-    const used=window.spendTime?.(wait+stay,ex.n)||0; if(used) toast2(`「${ex.n}」・花了 ${fmtMin(used)}${window.promoPhases?.(S.day)?"・回程可以一起搭車":""}`); save(true) }}) };
+    const used=window.spendTime?.(wait+stay,ex.n)||0; if(used) toast2(`「${ex.n}」・花了 ${fmtMin(used)}${window.promoPhases?.(S.day)?"・回程可以一起搭車":""}`); save(true) }}); if(fr?.snap) window.freshSnap?.(fr.snap) };
 /* 簽售會、待機室、綜藝穿當天的打歌服(待機室準備單上的那套);雜誌拍攝、廣播穿平常的外出服 */
 /* 2026-11-25(⑤ 健檢):雜誌拍攝穿寫真、綜藝錄影穿綜藝造型(當季、做好遊戲立繪的;沒有就照舊);打歌服沒做立繪時不硬穿(以前會變成白 T),改穿平常的衣服 */
 const wearOk=(c,mid)=>!!(c&&typeof ITEMS!=="undefined"&&ITEMS[c]&&!ITEMS[c].deleted&&(window.lookWearable?window.lookWearable(c,mid):true));

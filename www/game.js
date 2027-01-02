@@ -894,10 +894,10 @@ function renderDrawer(){
       ${(()=>{const nx=window.nextStageInfo?.(m.id); return nx?`<div class="rel"><span>距離「${nx.name}」</span><div class="bar"><i style="--v:${Math.round(nx.p*100)}%;--bc:${STAGE_C[nx.name]||m.c}"></i></div>${nx.extra?`<small>${nx.extra}</small>`:""}</div>`:`<div class="rel"><span>關係已經到最深了</span></div>`})()}
       ${S.skill?`<div class="skl">${Object.entries(SKILL_NAMES).filter(([k])=>!(k==="kor"&&S.skill[m.id].kor>=100)).map(([k,n])=>`<span>${n}<b>${Math.round(S.skill[m.id][k])}</b></span>`).join("")}</div>`:""}
       ${S.bond?`<div class="bond">${M.filter(o=>o.id!==m.id).map(o=>({o,v:bondOf(m.id,o.id)})).sort((a,b)=>b.v-a.v).slice(0,2).map(({o,v})=>`<span style="--c:${o.c}">和${o.n}默契 ${Math.round(v)}</span>`).join("")}</div>`:""}
-      <div class="mrow"><button class="mlink" data-diary="${m.id}">${m.n}的日記</button>${V?"":`<button class="mlink" data-dress="${m.id}">換衣服</button>`}</div></div></div>`}).join("")
+      <div class="mrow"><button class="mlink" data-diary="${m.id}">${m.n}的日記</button>${V?"":`<button class="mlink" data-dress="${m.id}">換衣服</button><button class="mlink" data-stay="${m.id}">陪伴</button>`}</div></div></div>`}).join("")
     +`<div class="drow2"><button class="mlink album" id="albumBtn">我們的相簿</button><button class="mlink album${window.duoBadge?.()?" nw":""}" id="bondBtn">五個人的默契</button></div>`
     +`<h4>你不在場時</h4>${S.absent.length?S.absent.map(a=>`<p class="ab">${a}</p>`).join(""):`<p class="ab" style="opacity:.7">上個時段沒有特別的事。</p>`}`}
-$("#drawerBody").addEventListener("click",e=>{ const d=e.target.closest("[data-diary]"); if(d){ e.stopPropagation(); window.diaryOpen?.(d.dataset.diary); return } const w=e.target.closest("[data-dress]"); if(w){ e.stopPropagation(); $("#drawerX").click(); window.openDress?.(w.dataset.dress); return } if(e.target.closest("#albumBtn")){ e.stopPropagation(); window.albumOpen?.() } if(e.target.closest("#bondBtn")){ e.stopPropagation(); window.bondOpen?.() } },true);   // 擬真 ⑥:日記、相簿
+$("#drawerBody").addEventListener("click",e=>{ const d=e.target.closest("[data-diary]"); if(d){ e.stopPropagation(); window.diaryOpen?.(d.dataset.diary); return } const sy=e.target.closest("[data-stay]"); if(sy){ e.stopPropagation(); $("#drawerX").click(); window.stayOpen?.(sy.dataset.stay); return } const w=e.target.closest("[data-dress]"); if(w){ e.stopPropagation(); $("#drawerX").click(); window.openDress?.(w.dataset.dress); return } if(e.target.closest("#albumBtn")){ e.stopPropagation(); window.albumOpen?.() } if(e.target.closest("#bondBtn")){ e.stopPropagation(); window.bondOpen?.() } },true);   // 擬真 ⑥:日記、相簿
 $("#memBtn").onclick=()=>{renderDrawer();$("#drawer").classList.add("on");setPause("drawer",true)};
 $("#drawerX").onclick=()=>{$("#drawer").classList.remove("on");setPause("drawer",false)};
 function renderAll(){$("#stage").dataset.time=L(); ensureWear(); renderHud(); renderWorld(); renderInside(); FIG_FADE=false; renderWhere(); renderNews(); wxUpdate(); window.tvRoomRender?.();
@@ -1242,7 +1242,7 @@ function showChoices(C){ const tag=!window.realMode()||!!V?.test;   // 做法(�
   $("#vopts").innerHTML=C.map((c,i)=>`<button class="vopt choice" data-c="${i}">${esc(c.t)}${c.s&&tag?`<small>${esc(c.s)}</small>`:""}</button>`).join("");
   $("#vopts").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>choose(C[+b.dataset.c])); $("#vopts button")?.focus({preventScroll:true})}
 function choose(c){
-  $("#vopts").innerHTML=""; if(D) D.cp++; applyChoice(c); reactTo(c);
+  $("#vopts").innerHTML=""; if(D) D.cp++; applyChoice(c); reactTo(c); if(c.qa&&!V?.test) window.freshQa?.(c.qa); if(c.wk&&!V?.test) window.worksChoice?.(c.wk);   // 默契採訪(fresh.js)
   D.q=[{k:"line",id:"me",text:c.t}];
   for(const l of c.r||[]) D.q.push({k:"line",id:l[0]||"",text:l[1],e:l[2]});
   if(c.next) D.q.push({k:"node",key:c.next});
@@ -1574,9 +1574,13 @@ function titleReady(){
     ()=>window.gpkClose?.(),   // 遊戲風格的選單卡(gpick.js)
     ()=>window.closePhoto?.(),
     ()=>{const d=[...document.querySelectorAll("dialog[open]")].pop(); if(d){d.close(); return true}},
+    ()=>window.stayBack?.(),   // 陪伴模式(stay.js)
+    ()=>window.cameraBack?.(),   // 拍照、看照片(photo.js)
+    ()=>window.cardsBack?.(),   // 專輯小卡(cards.js)
     ()=>window.coverBack?.(),   // 五人封面(cover.js)
     ()=>window.stagePlayBack?.(),   // 舞台預覽(2026-11-01 第 4 包:以前返回鍵關不掉,反而會關掉底下的排舞模式)
     ()=>{ if(document.querySelector(".mvp,.mvv")&&window.closeMV){ closeMV(); return true } },   // 動態 MV
+    ()=>window.worksBack?.(),   // 試聽會、作品本(works.js)
     ()=>window.dormBack?.(),   // 冰箱上的便條、展示櫃(dorm.js)
     ()=>window.meetBack?.(),   // 互動面板
     ()=>window.actPickBack?.(),   // 1.1 第 3 輪:幫她挑衣服(返回 = 讓她自己決定)
@@ -1629,7 +1633,7 @@ function wxUpdate(){ WXK=window.WX_FORCE||weatherOf(S.day); $("#stage").dataset.
   $("#wxVisit")?.classList.toggle("on",WXK!=="clear"&&outdoorVisit);
   if(WXK!=="clear"&&!wxRaf){ wxLast=0; wxRaf=requestAnimationFrame(wxFrame) } }
 /* 畫面上看得到雨雪嗎:地圖被拜訪畫面、設施、標題或事件卡蓋住時不用畫 */
-const WX_COVER=["visit","fac","tv","song","maker","title","concert","bigev","card","eval","cg","photo"];
+const WX_COVER=["visit","fac","tv","song","maker","title","concert","bigev","card","eval","cg","photo","stay"];
 const wxShown=c=>!!c.offsetParent&&(c.id!=="wxWorld"||(view==="map"&&!WX_COVER.some(k=>pausers.has(k))));
 function wxFrame(t){ wxRaf=0; if(WXK==="clear") return;
   const cs=document.hidden?[]:[...document.querySelectorAll("canvas.wx.on")].filter(wxShown);

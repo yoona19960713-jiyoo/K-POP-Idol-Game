@@ -36,6 +36,7 @@ window.phonePost=o=>{ const p=ph(), r=Math.random, pop=Math.max(5,(S.m[o.id]?.tr
   p.feed=p.feed.slice(0,40); if(!o.img&&!o.snap&&!o.cov) fillPhotos(); recount(); save?.(true) };
 /* 1.1 第 3 輪:代表幫她拍的照片(拍 STARLOG 活動)。存的是「地點的背景+她那天穿的造型+表情」,顯示時才疊起來,不佔存檔空間 */
 const snapHTML=(sn,big)=>`<span class="snapimg${big?" big":""}" style="background-image:url(${sn.bg});--bx:${sn.x??50}%"><img src="${spr(sn.id,sn.of||null,sn.e||"smile")}" alt="" style="--sx:${sn.sx??50}%"><i class="snapd">${esc(sn.d||"")}</i></span>`;
+window.snapHTML=snapHTML;
 window.phoneIncoming=r=>{
   const p=ph();
   // 個人訊息
@@ -73,7 +74,7 @@ function pfx(t,c){ if(window.realMode?.()&&/[+\-−]\s*\d/.test(t)) return; cons
 /* 桌布:合照是橫的,直接鋪滿只會剩中間一人,所以用「完整合照 + 同一張模糊放大當底」;場景類照樣鋪滿 */
 const WALLS={title:"assets/bg/title.webp",group:"assets/bg/group_photo.webp",styling:"assets/bg/styling_evening.webp",night:"assets/scene/map_night.webp",portrait:"assets/bg/wall_group.webp"};
 const FIT={title:"group",group:"group"};
-const wallHTML=k=>{const src=WALLS[k]||WALLS.title; return FIT[k]==="group"
+const wallHTML=k=>{ if(k==="pho"&&window.photoWall?.has()) return window.photoWall.html(); const src=WALLS[k]||WALLS.title; return FIT[k]==="group"
   ?`<div class="pwall blur" style="background-image:url(${src})"></div><div class="pwall fit${k==="title"?" low":""}" style="background-image:url(${src})"></div>`
   :k==="portrait"?`<div class="pwall dark"></div><div class="pwall portrait" style="background-image:url(${src})"></div>`
   :`<div class="pwall" style="background-image:url(${src})"></div>`};
@@ -230,7 +231,7 @@ function fanApp(){ const L=window.fanPosts?.()||[];
 
 /* ---------- 設定 ---------- */
 function settings(){ const p=ph();
-  return head("設定")+`<div class="pscroll"><h4>桌布</h4><div class="pwalls">${Object.entries({title:"完美女團",group:"紅黑舞台",styling:"造型室的傍晚",night:"夜晚的街區",...(HAS_PORTRAIT?{portrait:"直式合照"}:{})}).map(([k,n])=>`<button class="pwal${curWall()===k?" on":""}" data-wall="${k}">${wallHTML(k)}<small>${n}</small></button>`).join("")}</div>
+  return head("設定")+`<div class="pscroll"><h4>桌布</h4><div class="pwalls">${Object.entries({title:"完美女團",group:"紅黑舞台",styling:"造型室的傍晚",night:"夜晚的街區",...(HAS_PORTRAIT?{portrait:"直式合照"}:{}),...(window.photoWall?.has()?{pho:"我選的照片"}:{})}).map(([k,n])=>`<button class="pwal${curWall()===k?" on":""}" data-wall="${k}">${wallHTML(k)}<small>${n}</small></button>`).join("")}</div>
     <h4>關於</h4><div class="pnote"><b>完美女團 ・ 公司配發手機</b><p>她們的訊息、群組聊天和社群貼文都會出現在這裡。</p></div></div>`}
 
 function bind(B){
@@ -250,6 +251,7 @@ function bind(B){
 every(2000,()=>{ if($("#phone")?.classList.contains("on")) status() });
 /* 有直式合照(assets/bg/wall_group.webp)時才出現在選項裡,並自動當預設桌布 */
 let HAS_PORTRAIT=false; { const im=new Image(); im.onload=()=>{HAS_PORTRAIT=true}; im.src=WALLS.portrait }
-function curWall(){ const p=ph(); return !p.wallSet&&HAS_PORTRAIT?"portrait":(p.wall||"title") }
+window.phoneData=()=>ph();   // 相機設桌布用(photo.js)
+function curWall(){ const p=ph(); if(p.wall==="pho"&&!window.photoWall?.has()) return HAS_PORTRAIT?"portrait":"title"; return !p.wallSet&&HAS_PORTRAIT?"portrait":(p.wall||"title") }
 window.openPhone=open; window.closePhone=()=>{ if($("#phone")?.classList.contains("on")) close() };
 })();

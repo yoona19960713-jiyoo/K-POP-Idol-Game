@@ -83,7 +83,7 @@ window.seasonDayText=day=>{ try{ const p=phaseOf(day); if(!p||hol(day)) return n
   return `上午 個人行程・下午 ${AFT[wd]}` }catch(e){ return null } };
 const NEXT={pick:cb=>`回歸前 21 天(${md(cb-21)})開始錄音`,rec:cb=>`回歸前 14 天(${md(cb-14)})開始編舞集訓`,camp:cb=>`回歸前 7 天(${md(cb-7)})進入最後一週,${md(cb-5)}、${md(cb-4)} 拍 MV`,
   final:(cb,d)=>d>5?`${md(cb-5)}、${md(cb-4)} 拍 MV,${md(cb-2)}、${md(cb-1)} 總彩排`:d>2?`${md(cb-2)}、${md(cb-1)} 總彩排`:`${md(cb)} 回歸`};
-const DO={pick:"企劃室把歌名、概念和收錄曲定下來",rec:"到錄音室分配歌詞,下午可以去看錄音",camp:"到練習室排編舞、陪她們練",final:"到造型室定打歌服,公開預告"};
+const DO={pick:"開試聽會選歌,再到企劃室把歌名、概念和收錄曲定下來",rec:"到錄音室分配歌詞,下午可以去看錄音",camp:"到練習室排編舞、陪她們練",final:"到造型室定打歌服,公開預告"};
 const gaps=()=>{ try{ const p=window.prodStatus?.(); return p?[...(p.named?[]:["歌名"]),...(p.empty?["歌詞的分配"]:[]),...(p.dance?[]:["編舞"])]:[] }catch(e){ return [] } };
 window.seasonNotice=()=>{ try{ const p=phaseOf(S.day); if(!p) return ""; const cb=S.comeback, e=s=>String(s);
   if(p.k==="rest") return `<b>休息週・第 ${p.n} 天</b><p>宣傳期剛結束。這一週她們晚起,下午只在練習室看舞台影片,週六、週日放假。${cb!=null?`回歸日 ${fmtGameDay(cb)},還有 ${cb-S.day} 天。`:"下一次的回歸日可以到 2F 企劃室決定。"}</p>`;
@@ -126,10 +126,10 @@ const SC=[
   C:[{t:"「我當裁判。錯一次舉一次手。」",s:"開玩笑",to:"tr",g:2,r:[["tr","Nice。那裁判看錯也要請。","wink"],["hr","蛤,那代表會一直舉手耶!是我的話!","laugh"]]},
    {t:"「日和,今天跳錯也沒關係。錯的那段粉絲會最喜歡。」",s:"鼓勵",to:"hy",g:2,r:[["hy","跳錯的地方,最喜歡。我不太懂。不過我試試看。","smile"],["tr","她會很認真地跳錯。","laugh"]]}]},
  {k:"pick",code:"ssn-pick-1",room:"studio",blk:"團體練習",wd:[1,3],who:["ys","tr","hr"],doing:"選歌會議",tell:"她們在錄音室開選歌會議",
-  sc:"(錄音室的桌上放著一張紙,上面寫著五首 demo 的編號。喇叭剛放完第四首。)",
+  sc:"(錄音室的桌上放著一張紙,上面寫著四首 demo 的編號。喇叭剛放完第四首。)",
   L:[["ys","好,第四首。覺得可以當主打的舉手。","smile"],["hr","我我我!副歌那個高音我想唱!","laugh"],["tr","妳每一首都舉手。","smile"],["hr","因為每一首都有高音啊!","laugh"],["tr","……第四首的 bridge 是我寫的。先說,不要因為這樣就投。","shy"],["ys","欸,真的嗎?我剛剛還在想這段是誰寫的,好帥。啊,代表,你也聽一下。","surprise"]],
   C:[{t:"「再放一次 bridge。我不管是誰寫的,只聽好不好。」",s:"嚴厲",to:"tr",g:2,r:[["tr","OK。這樣最好。放吧。","smile"],["hr","我也閉眼睛聽!","laugh"]]},
-   {t:"「河嵐,五首裡面只能選一首唱高音,妳選哪首?」",s:"開玩笑",to:"hr",g:2,r:[["hr","只能一首?!那、那第四首!泰梨歐尼寫的那段後面接高音很帥!","laugh"],["tr","……謝了。","shy"]]}]},
+   {t:"「河嵐,四首裡面只能選一首唱高音,妳選哪首?」",s:"開玩笑",to:"hr",g:2,r:[["hr","只能一首?!那、那第四首!泰梨歐尼寫的那段後面接高音很帥!","laugh"],["tr","……謝了。","shy"]]}]},
  {k:"pick",code:"ssn-pick-2",room:"studio",blk:"團體練習",wd:[1,3],from:3,who:["hy","he","ys"],doing:"選歌會議",tell:"她們在錄音室開選歌會議",
   sc:"(日和的筆記本攤在桌上,每一首 demo 都有一欄分數。夏恩探頭過去看。)",
   L:[["he","日和,妳連「跳起來會不會喘」都打分數喔?","surprise"],["hy","是。第二首很好聽,可是副歌的時候沒有地方換氣。","serious"],["he","那個我可以!我肺活量很好,上次吹氣球我贏全部的人。","laugh"],["ys","夏恩,選歌不是比賽啦。不過那次我輸得很不甘心。","laugh"],["hy","藝瑟歐尼那次吹破了三個。我也寫下來了。","smile"],["ys","那個不用寫!代表,你不要看那一頁!","laugh"]],
@@ -172,7 +172,7 @@ const MV=[{code:"ssn-mv-1",who:["ys","hr","he"],sub:"第一天・團體舞蹈的
   L:[["","(今天拍個人的鏡頭。日和站在燈光下面,其他人擠在螢幕後面看。)"],["he","日和好穩喔。同一個表情可以做五次都一樣。","smile"],["tr","Cut 之後她才會呼吸。妳看,現在。","smile"],["","(導演一喊卡,日和的肩膀明顯地放了下來。)"],["hy","代表,辛苦了。……剛才的,有拍到我想拍的樣子嗎?","shy"],["tr","有。我作證。下一個換我,你不要走。","smile"]]}];
 const busy=id=>!!(window.sickIs?.(id)||window.recallBusy?.(id)||window.soloToday?.(id));
 function sceneNow(){ const b=blockAt().b; if(!b.ssn) return null; const p=phaseOf(S.day), x=X(); if(!p||x.last===S.day) return null; const wd=dateOf(S.day).getDay(), key=cyc(p), nm=b.wdn?.[wd]||b.n;
-  const f=SC.find(f=>f.k===p.k&&(f.blk===b.n||f.blk===nm)&&p.n>=(f.from||1)&&(!f.wd||f.wd.includes(wd))&&(f.slot==null||f.slot===S.slot)&&x.seen[f.code]!==key&&PL[f.room]?.open.includes(S.slot)&&f.who.every(id=>byId(id)&&!busy(id)));
+  const f=SC.find(f=>f.k===p.k&&(f.blk===b.n||f.blk===nm)&&(f.k==="pick"&&window.worksPick?window.worksPick(f.code,wd):p.n>=(f.from||1))&&(!f.wd||f.wd.includes(wd))&&(f.slot==null||f.slot===S.slot)&&x.seen[f.code]!==key&&PL[f.room]?.open.includes(S.slot)&&f.who.every(id=>byId(id)&&!busy(id)));
   return f?{f,key}:null }
 let TOLD="";
 const tell=(k,t)=>{ if(TOLD===k) return; TOLD=k; setTimeout(()=>{ if(typeof V==="undefined"||!V) toast2(t) },600) };

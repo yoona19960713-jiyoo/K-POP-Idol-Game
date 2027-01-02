@@ -47,7 +47,8 @@ window.todoList=()=>{ try{ const out=[], p=prod(), d=dd(), add=(t,go)=>out.push(
   else { const pt=window.promoToday?.();
     if(pt?.show) add(`今天有《${pt.show}》的打歌`,"到電視台跟去");
     else if(!window.promoActive?.()&&S.comeback==null) add("還沒決定下一次回歸日","製作中心 3F 企劃室");
-    else if(!window.promoActive?.()&&S.comeback!=null&&p){ const g=gaps(p); if(g.length) add(`回歸還有 ${S.comeback-S.day} 天:主打歌的${g.join("、")}還沒定`,g.includes("編舞")&&g.length===1?"公司 4F 練習室":"製作中心 3F 企劃室") } }
+    else if(!window.promoActive?.()&&S.comeback!=null&&p){ const wt=window.worksTodo?.(); if(wt) add(wt,"製作中心 3F 企劃室"); const g=wt?[]:gaps(p); if(g.length) add(`回歸還有 ${S.comeback-S.day} 天:主打歌的${g.join("、")}還沒定`,g.includes("編舞")&&g.length===1?"公司 4F 練習室":"製作中心 3F 企劃室") } }
+  { const it=window.worksIdeaTodo?.(); if(it) add(it,"找她聊聊") }   // 她帶著作品來(works.js)
   const w=wishes(), left=M.filter(m=>w.k[m.id]&&w.done[m.id]==null);
   for(let i=0;i<left.length&&out.length<3;i++){ const m=left[(S.day+i)%left.length], a=DAILY.ACTS[w.k[m.id]]; add(`${m.n}這週想:${a.menu}`,a.t) }
   return out.slice(0,3) }catch(e){ window.logErr?.("待辦",e); return [] } };

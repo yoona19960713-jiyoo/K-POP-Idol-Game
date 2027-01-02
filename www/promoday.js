@@ -40,8 +40,8 @@ function pickOf(list,prefix,id){ const L=(list||[]).map((x,i)=>({x,code:`${prefi
 const rot=(k,n=5)=>IDS[Math.abs(S.day*7+k)%n];
 const focusOf=(k,ids)=>{ const f=rot(k); return ids.includes(f)?f:ids[0] };
 /* 在待機室演一段:背景用待機室的四個時段;演完扣時間 */
-function roomScene(sn,who,sub,cost,after){ if(V||!sn) return;
-  window.visitScene?.("tvroom",{sn,who,n:"電視台・待機室",sub,bg:`assets/bg/backstage_${light()}.webp`,done:()=>{ try{ after?.() }catch(e){ window.logErr?.("跟一整天",e) } window.spendTime?.(cost,"待機室"); save(true) }}) }
+function roomScene(sn,who,sub,cost,after,n){ if(V||!sn) return;
+  window.visitScene?.("tvroom",{sn,who,n:n||"電視台・待機室",sub,bg:`assets/bg/backstage_${light()}.webp`,done:()=>{ try{ after?.() }catch(e){ window.logErr?.("跟一整天",e) } window.spendTime?.(cost,"待機室"); save(true) }}) }
 
 /* ---------- 點成員:聊這個階段的事 ---------- */
 function talkTo(id){ const P=PH(), p=P&&curPhase(P); if(!p||V||!present(P).some(m=>m.id===id)) return;
@@ -67,6 +67,9 @@ function groupScene(kind){ const P=PH(), p=P&&curPhase(P), ids=present(P).map(m=
   const sn=lib||(x?mk(`pd-${ev}-${lead}`,lead,x):null); if(!sn) return;
   const spk=speakers(sn).filter(i=>ids.includes(i)), who=spk.length?spk:[lead];
   mark(kind); roomScene(sn,who,`${p.n}・${hm2(S.min)}`,cost,()=>{ after?.(); window.applyGain?.(lead,{s:"陪著",g:1,to:lead},()=>{}) }) }
+
+/* 名場面、同業串場(fresh.js) */
+const freshGo=()=>{ const P=PH(), p=P&&curPhase(P); if(p&&!V) window.freshTvGo?.(p,present(P).map(m=>m.id),(sn,who,cost,after,n)=>roomScene(sn,who,`${p.n}・${hm2(S.min)}`,cost,after,n)) };
 
 /* ---------- 保母車 ---------- */
 const vanWin=(P,kind)=>kind==="go"?[(P.first?P.arrive-30:390)-30,P.arrive]:kind==="next"?(P.ex?[P.live+75,P.ex.at]:null):[(P.ex?P.ex.at+P.ex.dur:P.leave)-15,P.back];
@@ -146,7 +149,8 @@ function render(){ if(!TV) return; const P=PH(); if(!P){ close(); return }
   const el=TV.el, p=curPhase(P), ppl=present(P), d=day(), now=S.min, ok=!!window.stagePlanOk?.();
   const DO=TX.DOING?.[txKey(P,p)]||{}, isDown=id=>!!window.promoDownOf?.(id);
   const src=Object.fromEntries(ppl.map(m=>[m.id,spr(m.id,outfitAt(m.id,"tvroom",S.slot),isDown(m.id)?"sad":DO[m.id]?.[1]||"neutral")]));   // 造型立繪讀好以後網址會變,要跟著重畫
-  const sig=[S.day,p?.k||"",light(),IDS.map(i=>window.weekStoryAtTv?.(i,p?.k)?1:0).join(""),d.shown,d.res?1:0,ok?1:0,done("lunch"),done("huddle"),done("after"),done("van_next"),done("van_back"),now<P.arrive?0:now>=P.leave?2:1,now>=vanWin(P,"back")[0]?1:0,IDS.map(i=>isDown(i)?1:0).join(""),ppl.map(m=>src[m.id]).join(",")].join("|");
+  const fb=window.freshTvBtns?.(p,ppl.map(m=>m.id))||[];   // 名場面、同業(fresh.js)
+  const sig=[S.day,p?.k||"",light(),IDS.map(i=>window.weekStoryAtTv?.(i,p?.k)?1:0).join(""),d.shown,d.res?1:0,ok?1:0,fb.join(),done("lunch"),done("huddle"),done("after"),done("van_next"),done("van_back"),now<P.arrive?0:now>=P.leave?2:1,now>=vanWin(P,"back")[0]?1:0,IDS.map(i=>isDown(i)?1:0).join(""),ppl.map(m=>src[m.id]).join(",")].join("|");
   if(sig===SIG&&el.dataset.ok) return; SIG=sig; el.dataset.ok="1";
   el.querySelector("#tvRoomArt").style.backgroundImage=`url(assets/bg/backstage_${light()}.webp)`;
   el.querySelector(".pd-figs").innerHTML=ppl.map(m=>{ const i=IDS.indexOf(m.id), h=61*m.cm/168, b=11+(i%2?3:0), down=isDown(m.id);
@@ -163,13 +167,14 @@ function render(){ if(!TV) return; const P=PH(); if(!P){ close(); return }
   if(p?.k==="after"&&ppl.length){ if(d.res&&!done("after")&&!IDS.some(i=>window.promoDownOf?.(i))) B.push(["after","跟大家說說話","下台後"]);
     if(P.ex&&!done("van_next")) B.push(["van:next","跟她們上車",`${P.ex.n} ${hm2(P.ex.at)}`]);
     if(!P.ex&&!done("van_back")&&now>=vanWin(P,"back")[0]) B.push(["van:back","一起搭車回宿舍",""]) }
+  B.push(...fb);
   const res=d.res, plan=d.shown?`<div class="pd-res${res?.win?" win":""}">${res?(res.win?"今天:一位!":`今天:第二名・評價 ${esc(res.grade)}`):"今天的打歌結束了"}</div>`
     :`<button class="pd-bt sub" data-do="plan"><b>打歌準備單</b><small class="${ok?"ok":"no"}">${ok?"已確認":"還沒確認"}</small></button>`;
   el.querySelector(".pd-pan").innerHTML=`<h3>電視台・待機室<small>${esc(showSub(P))}</small></h3><div class="pd-rows">${rows}</div>
     ${B.map(([k,t,s,hot])=>`<button class="pd-bt${hot?" glow":""}" data-do="${k}"><b>${t}</b>${s?`<small>${esc(s)}</small>`:""}</button>`).join("")}${plan}`;
   el.querySelectorAll(".pd-hit").forEach(b=>b.onclick=()=>talkTo(b.dataset.m));
   el.querySelectorAll("[data-do]").forEach(b=>b.onclick=()=>{ const k=b.dataset.do;
-    if(k==="plan") window.openStageRoom?.(); else if(k==="live") window.promoWatchLive(); else if(k.startsWith("van:")) window.promoVan(k.slice(4)); else groupScene(k) }) }
+    if(k==="plan") window.openStageRoom?.(); else if(k==="live") window.promoWatchLive(); else if(k.startsWith("van:")) window.promoVan(k.slice(4)); else if(k==="fresh") freshGo(); else groupScene(k) }) }
 /* game.js 的 renderAll 每次重畫都會叫(換階段、對話關掉、設施關掉) */
 window.tvRoomRender=()=>{ try{ if(AFTER_VISIT&&!V&&!TV){ const f=AFTER_VISIT; AFTER_VISIT=null; setTimeout(f,80) } if(TV) render(); pill() }catch(e){ window.logErr?.("跟一整天",e) } };
 })();

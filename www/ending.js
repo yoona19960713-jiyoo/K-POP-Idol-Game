@@ -37,7 +37,7 @@ const BIG=[n=>`今天的結尾妖精是${n},沒有異議。`,()=>"結尾那張�
 const SNAP=x=>({id:x.id,bg:"assets/bg/ev_stage.webp",of:x.of||undefined,e:x.ex==="wink"?"wink":(EX[kOf(x.ex)].f||[[SIG[x.id]]]).at(-1)[0],d:(t=>`${t.getFullYear()}.${t.getMonth()+1}.${t.getDate()}`)(dateOf(x.day))});
 /* stage.js 每場算完叫一次(沒去、經紀組代排的也算);day 是那一場的日子,練習模式沒有日子就不記 */
 window.endingLog=(r,day)=>{ if(day==null||!r?.end||!byId(r.end)||r.rest?.[r.end]) return; const L=S.endLog=S.endLog||[]; if(L.some(x=>x.day===day)) return;
-  const x={day,id:r.end,ex:kOf(r.endx),of:String(r.looks?.[r.end]||"").split("@")[0],v:r.endViral?1:0}; L.push(x); if(L.length>40) L.splice(0,L.length-40);
+  const x={day,id:r.end,ex:kOf(r.endx),of:String(r.looks?.[r.end]||"").split("@")[0],v:r.endViral?1:0}; L.push(x); if(L.length>40) L.splice(0,L.length-40); window.freshOnEnding?.(x);
   if(x.v&&day===S.day&&!L.slice(0,-1).slice(-4).some(q=>q.p)&&!window.sickIs?.(x.id)){ x.p=1; const n=L.filter(q=>q.p&&q.id===x.id).length-1; window.phonePost?.({id:x.id,lines:[[x.id,SAY[x.id][n%2]]],code:`ending-${day}`,snap:SNAP(x)}) } };
 const USERS=["結尾鏡頭研究所","今天也在截圖","三秒倒帶五十次","電視前面第一排","手速很快的人","下班看打歌"];
 const fansOf=x=>{ const r=rng(seedOf(x.day,"ending",x.id)), n=byId(x.id).n, own=FAN[kOf(x.ex)], i=Math.floor(r()*2), L=[own[i](n)]; if(x.v){ const b=Math.floor(r()*3); L.push(BIG[b](n),BIG[(b+1)%3](n)) }
