@@ -3938,6 +3938,35 @@ async def g_works(r):
     r.bad_if(o != {"talk": True, "open": True, "top": True, "menu": True, "auto": True}, f"選歌週走進錄音室沒有開試聽會 {o}")
 
 
+async def g_actall(r):
+    """大家一起的活動:宿舍外的 5 種列得出來也演得完、叫不到人時不列、沒有劇情的不列(2027-01-02)"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    o = await pg.evaluate("""()=>{ for(const k in SCRIPTS) delete SCRIPTS[k]; const ids=M.map(m=>m.id), R={dance:'practice',vocal:'vocal',river:'river',store:'store',run:'river',roof:'roof'};
+      for(const [k,room] of Object.entries(R)) SCRIPTS['cia-'+k]={code:'cia-'+k,type:'act',act:k,member:'all',who:ids,room,period:'練習生期',season:k==='roof'?'冬':'',status:'ok',sc:'測試。',cd:0,nodes:{start:{L:[['ys','大家都到了。','smile'],['hr','好!','laugh']],C:[]}}};
+      window.scriptsRev=(window.scriptsRev||0)+1; window.WX_FORCE='clear'; S.sick=null; S.actDone={}; const mon=[...Array(7)].map((_,i)=>S.day+i).find(d=>dateOf(d).getDay()===1); S.day=mon;
+      const at=(mi,w)=>{ S.min=mi; S.slot=mi<540?0:mi<720?1:mi<1080?2:mi<1380?3:4; ids.forEach((m,i)=>S.where[m]=Array.isArray(w)?w[i]:w) }, has=(k,id='ys')=>actsFor(id).some(x=>x.all&&x.k===k), o={};
+      at(1170,['practice','studio','practice','living','vocal']); o.dance=[has('dance'),has('vocal'),has('dance','he')]; at(1170,['practice','studio','外出:韓語課','living','vocal']); o.out=has('dance'); at(1170,['practice','studio','practice','living','office']); o.off=has('dance');
+      at(1170,'living'); o.river=has('river'); WX_FORCE='rain'; o.rain=has('river'); WX_FORCE='clear'; o.home=has('dance'); at(1390,'living'); o.store=has('store'); at(395,['bed_ys','bed_tr','practice','kitchen','bed_hr']); o.run=has('run');
+      at(1170,'practice'); const sk=window.sickIs; window.sickIs=id=>id==='hr'; o.sick=has('dance'); window.sickIs=sk; const so=window.soloToday; window.soloToday=id=>id==='tr'; o.solo=has('dance'); window.soloToday=so;
+      const d=S.debuted; S.debuted=true; const day=S.day; S.day=DEBUT_DAY+40; while(dateOf(S.day).getDay()!==3) S.day++; at(1170,'practice'); o.post=has('dance'); S.debuted=d; S.day=day;
+      at(1290,'living'); o.roof=has('roof')===(seasonOf(dateOf(S.day))==='冬'); return o }""")
+    r.bad_if(o != {"dance": [True, True, False], "out": False, "off": False, "river": True, "rain": False, "home": False, "store": True, "run": True, "sick": False, "solo": False, "post": False, "roof": True}, f"大家一起的活動列得不對 {o}")
+    for k, mi, where in (("dance", 1170, "practice"), ("river", 1170, "living"), ("store", 1390, "living")):
+        await pg.evaluate("([k,mi,w])=>{ if(V) leave(); S.actDone={}; S.min=mi; S.slot=mi<1380?3:4; for(const m of M) S.where[m.id]=w; window.__mood=M.map(m=>S.m[m.id].mood); actStart('ys',k,1) }", [k, mi, where])
+        n = 0
+        for _ in range(60):
+            n = max(n, await pg.evaluate("V?.present?.length||0"))
+            if await pg.evaluate("(S.actLog||[]).at(-1)?.all===1&&S.actDone[S.day+'|%s|all']===1" % k):
+                break
+            await pg.evaluate("document.querySelector('#vbox')?.click()")
+            await pg.wait_for_timeout(80)
+        d = await pg.evaluate("k=>[S.actLog?.at(-1)?.k,S.actLog?.at(-1)?.all,M.every((m,i)=>S.m[m.id].mood>=__mood[i]),!!S.seen['cia-'+k]]", k)
+        r.bad_if(n != 5 or d != [k, 1, True, True], f"大家一起的「{k}」沒有演完(在場 {n} 人、{d})")
+        await r.audit(f"大家一起 {k}")
+
+
 async def g_echo(r):
     """她們的作品和意見・第三批(2027-01-02,works_echo.js):文字 → 日和的舞蹈段、藝瑟的統籌什麼時候來說、回答以後 → 舞蹈段放進去和換回原本的 → 五張紙條照真的曲目算、發行隔天報告、做不到不扣 →
     發行隔天的 STARLOG、粉絲站、電台、展示櫃、製作名單 → 畫面"""
@@ -4688,6 +4717,7 @@ async def g_today(r):
 GROUPS = [
     ("從頭再一次", g_tape), ("今天的新鮮事", g_today),
     ("自製團綜", g_variety),
+    ("大家一起的活動", g_actall),
     ("宣傳期新鮮感", g_fresh), ("試聽會", g_works), ("作品回響", g_echo),
     ("宿舍痕跡", g_dorm),
     ("停頓", g_smooth),
