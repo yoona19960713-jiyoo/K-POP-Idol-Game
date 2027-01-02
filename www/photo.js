@@ -98,7 +98,7 @@ async function render(P,W,H){ const c=mk(W,H), bg=await backdrop(P,W,H), rgb=lig
     for(const w of P.w){ const im=await person(w[0],w[1],w[2],{s:w[6],c:w[7]},Math.min(2960,Math.round(w[5]*H*1.05))); F.push(lit(im,rgb)); free(im) }
     if(P.r==="white"||P.r==="date") try{ await document.fonts.load("600 40px Archivo","0123456789'") }catch(e){} paint(c,P,bg,F); return c } finally{ free(bg); F.forEach(free) } }
 const toBlob=(c,t="image/webp",q=.9)=>new Promise(r=>c.toBlob(r,t,q));
-window.PHOTO={render,person,toBlob,mk,free,PAPER,fileOf,FMT,SCENE,can,state:()=>({R,SEL,TAB,busy:BUSY,ready:!!W&&!BUSY&&!LOAD.size})};
+window.PHOTO={render,person,backdrop,lightOf,lit,drop:()=>{ if(W) return; HAIRED.clear(); for(const q of BGI.values()) q.then(free).catch(()=>{}); BGI.clear() },toBlob,mk,free,PAPER,fileOf,FMT,SCENE,can,state:()=>({R,SEL,TAB,busy:BUSY,ready:!!W&&!BUSY&&!LOAD.size})};
 
 /* ---------- 相簿裡的照片 ---------- */
 const list=()=>S.photos=S.photos||[], rec=i=>list().find(p=>p.i===i), TH={}, TB={};
