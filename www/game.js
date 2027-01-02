@@ -1488,7 +1488,8 @@ $("#signOut").onclick=()=>{lsDel(SY_AUTH);syTok=null;renderSet();syStatus("");to
 $("#syncBtn").onclick=()=>syncAll(true,false);
 $("#resetBtn").onclick=async()=>{if(!confirm("確定從第一天重新開始?目前的進度會清掉(雲端存檔也會被覆蓋),清掉前會先放一份進「存檔備份」。"))return;
   if(!window.SANDBOX&&!(await backupTick(JSON.stringify(S),true,"重新開始前的進度"))&&!confirm("這台裝置沒辦法備份目前的進度。還是要重新開始嗎?")) return;
-  S=fresh();assign();ensureWear();setDlg.close();save(true);saveT(); await Promise.race([Promise.resolve(pushSave()).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]); location.reload()};   // 重新載入:相機、小卡、桌布這些記在程式裡的上一輪資料才會一起清掉
+  const fav=S.favLooks; S=fresh(); if(fav?.length) S.favLooks=fav;   // 衣櫃的最愛跟著衣櫃,不跟著這一輪
+  assign();ensureWear();setDlg.close();save(true);saveT(); await Promise.race([Promise.resolve(pushSave()).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]); location.reload()};   // 重新載入:相機、小卡、桌布這些記在程式裡的上一輪資料才會一起清掉
 
 /* ---------- 版本更新(跟其他工具相同) ---------- */
 const isNative=!!window.Capacitor?.isNativePlatform?.();
@@ -1816,8 +1817,8 @@ $("#bakNow")&&($("#bakNow").onclick=async()=>{ toast2(await backupTick(JSON.stri
 const BLIP_HZ={ys:520,tr:390,hy:690,he:575,hr:770}; let AC=null;
 function blip(id){ if(localStorage.getItem("kpopGame.blip")==="0"||!V) return; const f=BLIP_HZ[id]; if(!f) return;
   try{ const A=window.audioCtx?.(); const ac=A?.ctx||(AC=AC||new (window.AudioContext||window.webkitAudioContext)()); if(ac.state==="suspended") ac.resume();   // 走聲音系統的「音效」音量
-    const t=ac.currentTime, o=ac.createOscillator(), g=ac.createGain(); o.type="triangle"; o.frequency.value=f*(.96+Math.random()*.08);
-    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.05,t+.008); g.gain.exponentialRampToValueAtTime(.0001,t+.075);
+    const q=!!window.lateNight?.(), t=ac.currentTime, o=ac.createOscillator(), g=ac.createGain(); o.type="triangle"; o.frequency.value=f*(q?.8:1)*(.96+Math.random()*.08);   // 深夜放輕(audio.js 的 lateNight)
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(q?.022:.05,t+(q?.014:.008)); g.gain.exponentialRampToValueAtTime(.0001,t+.075);
     o.connect(g); g.connect(A?.sfx||ac.destination); o.start(t); o.stop(t+.09) }catch(e){window.logErr?.("game",e)} }
 (()=>{ const b=$("#blipOn"); if(!b) return; b.checked=localStorage.getItem("kpopGame.blip")!=="0";
   b.onchange=()=>{ localStorage.setItem("kpopGame.blip",b.checked?"1":"0"); if(b.checked) blip("hr") } })();

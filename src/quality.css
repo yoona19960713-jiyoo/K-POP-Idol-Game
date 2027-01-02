@@ -75,5 +75,26 @@
 .cl .wwho{top:calc(.8*var(--u));right:calc(.8*var(--u));display:flex;align-items:center;gap:.4em;padding:calc(.2*var(--u)) calc(.7*var(--u));background:rgba(255,253,248,.92);color:var(--ink);letter-spacing:.04em}
 .cl .wwho::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--mc)}
 .cl.one .wwho{display:none}   /* 已經選了一個人,每張卡不用再寫她的名字 */
+/* ---- 衣櫃:最愛、色系(2027-01-02) ---- */
+.cl .wgrid .fempty{grid-column:1/-1}.wcell{position:relative;min-width:0}.wcell .wcard{display:block;width:100%}
+.wfav{display:inline-grid;place-items:center;width:44px;height:44px;padding:0}
+.wfav svg{width:24px;height:24px;fill:rgba(255,253,248,.75);stroke:#9C5560;stroke-width:1.6;stroke-linejoin:round;transition:fill .15s ease}
+.wfav[aria-pressed=true] svg{fill:#9C5560}.wfav:active svg{scale:.9}
+.wfav.pop svg{animation:plike .3s cubic-bezier(.23,1,.32,1)}
+.wfav.c{position:absolute;z-index:3;left:0;top:0;width:40px;height:40px}.wfav.c svg{width:20px;height:20px}
+.dtext h2 .wfav{margin:-10px 0 -10px 4px;vertical-align:middle}
+.cl .fsumrow{gap:calc(.8*var(--u))}
+.cl .fchips.sub{flex:0 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.cl .fchips.sub::-webkit-scrollbar{display:none}.cl .fchips.sub .fchip{flex:none;white-space:nowrap}
+.cl .fsumrow .fsum{flex:0 0 auto;max-width:44%}
+.wfl{flex:none;display:flex;gap:calc(.5*var(--u))}
+.wflb{display:inline-flex;align-items:center;gap:.4em;min-height:32px;padding:0 calc(1*var(--u));border:1px solid rgba(184,149,90,.55);border-radius:20px;background:#FFFDF8;color:var(--ink);font:500 max(calc(1.05*var(--u)),11px)/1 var(--sans);letter-spacing:.04em;white-space:nowrap}
+.wflb svg{width:15px;height:15px;fill:none;stroke:#9C5560;stroke-width:2}.wflb i,.wtones i{flex:none;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(80,55,30,.3)}.wflb i{width:14px;height:14px}
+.wflb i.mix{background:conic-gradient(#B3263A 0 20%,#E9AE3E 0 40%,#5E8A62 0 60%,#3F6FB4 0 80%,#8A67B5 0)}
+.wflb[aria-pressed=true]{border-color:#9C5560;background:#F7E7E0;color:#7E3A45;font-weight:700}.wflb[aria-pressed=true] svg{fill:#9C5560}
+.wtones{display:flex;flex-wrap:wrap;gap:0 calc(.4*var(--u));margin:0 0 calc(.7*var(--u))}
+.wtones button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:46px;min-height:46px;padding:0 4px;color:var(--ink)}
+.wtones i{width:24px;height:24px}.wtones small{font-size:max(calc(.9*var(--u)),10.5px);line-height:1.1}
+.wtones [aria-pressed=true] i,.phtn [aria-pressed=true] i{box-shadow:0 0 0 2px #FAF5EC,0 0 0 4px #9C5560}.wtones [aria-pressed=true] small{color:#8F4550;font-weight:700}
+.wtones .all small{text-decoration:underline;text-underline-offset:3px}
 @media (hover:none){.wcard:hover{transform:none}.pphoto:hover img{transform:none}.pphoto.snap:hover img{transform:translateX(-50%)}}   /* 手機點一下會卡在滑過的樣子 */
-@media (prefers-reduced-motion:reduce){.plike.pop svg{animation:none}}
+@media (prefers-reduced-motion:reduce){.plike.pop svg,.wfav.pop svg{animation:none}}
