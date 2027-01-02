@@ -1110,7 +1110,7 @@ async function openDetail(code,slot){
       ${o.redo?`<p class="dcon drev mkonly">這套改版了:新的描述還沒生圖,遊戲裡先穿舊版。到「設計工作台」按「全部開始生圖」;收下新圖後舊圖會保留,可以改回。</p>`:""}
       ${(()=>{ const n=genTodoList().filter(t=>t.code===lk.code).length; return n?`<div class="dsp mkonly"><b>還沒生圖</b> 這套還有 ${n} 張<button class="fbtn pri" id="dGenLook">先生這套(${n} 張)</button></div>`:"" })()}
       ${o.img?`<div class="dsp"><b class="mkonly">生圖模型</b> <span class="mkonly" id="dModel">${esc(o.model||"未記錄")}</span>
-        <button class="fbtn mkonly" id="dRegen">重新生圖…</button><button class="fbtn mkonly" id="dPart">只改一個地方…</button><button class="fbtn" id="dFull">全身照</button><button class="fbtn" id="dHalf">半身照</button>${o.prev?.img?`<button class="fbtn ghost mkonly" id="dRestore">改回舊圖${o.prev.model?`(${esc(o.prev.model)})`:""}</button>`:""}</div>`:""}
+        <button class="fbtn mkonly" id="dRegen">重新生圖…</button><button class="fbtn mkonly" id="dPart">只改一個地方…</button>${o.sprites&&window.cameraOpen&&midOf(slot)?`<button class="fbtn" id="dCam">拍照</button>`:""}<button class="fbtn" id="dFull">全身照</button><button class="fbtn" id="dHalf">半身照</button>${o.prev?.img?`<button class="fbtn ghost mkonly" id="dRestore">改回舊圖${o.prev.model?`(${esc(o.prev.model)})`:""}</button>`:""}</div>`:""}
       ${(wCatOf(lk.occasion)==="song"||wCatOf(lk.occasion)==="photo")?`<p class="dalb"><b>專輯</b><select id="dAlbum">${albumOpts(lk.album)}</select></p>`:""}
       ${o.img?`<div class="dsp mkonly"><b>遊戲立繪</b> ${o.sprites?`<span class="ok">${wWear(lk.occasion)?"已處理,遊戲裡會依地點換穿":"已處理,過場與劇情會用到"}</span>`:`<span class="no">${wWear(lk.occasion)?"還沒處理":"還沒處理(按「處理成遊戲立繪」,或在衣櫃上方一次做)"}</span>`}
         <button class="fbtn" id="dProc">${o.sprites?"重新處理":"處理成遊戲立繪"}</button><div class="dspr" id="dSpr"></div></div>`:""}
@@ -1131,6 +1131,7 @@ async function openDetail(code,slot){
   const fname=`完美女團_${lk.name||code}_${byId(midOf(slot))?.n||slot}`;
   // 全身照、半身照:在純圖檢視裡下載(存的就是畫面上看到的那張)
   const view=mode=>async()=>{ const src=await getBlob(o.img); if(src) openPhoto(src,fname,{title:`${lk.name||""}・${byId(midOf(slot))?.n||""}`,mode}) };
+  const cm=$("#dCam"); if(cm) cm.onclick=()=>window.cameraOpen({id:midOf(slot),of:code});   // 穿這套拍一張(photo.js)
   const fb=$("#dFull"); if(fb) fb.onclick=view("full"); const hb=$("#dHalf"); if(hb) hb.onclick=view("half");
   const di=$("#dImg"); if(di&&o.img){ di.style.cursor="zoom-in"; di.onclick=view("full") }
   const rs=$("#dRestore"); if(rs) rs.onclick=async()=>{ if(!confirm("改回舊圖?現在的圖會變成「舊圖」,之後還能再換回來。")) return;

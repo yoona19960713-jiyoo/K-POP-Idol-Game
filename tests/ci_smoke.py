@@ -60,6 +60,8 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   宿舍痕跡  冰箱便條(貼、回、隔天她接著寫、自己貼、按返回也留著)、展示櫃(舊存檔補齊、放最上面、說話隨時間變)、連著幾晚加班的五種照顧、走一年不出錯(2027-01-02)
   宣傳期新鮮感  默契採訪(沒看過的不考、答錯不扣)、名場面(瘋傳後再被提起、截圖、返回不算)、同業串場、藝瑟重逢四段、簽售會不重複(2027-01-02)
   試聽會    她們的作品和意見:四首歌、五個人的意見和數字對得上、三種決定方式、定案後的企劃室、沒選上的下次改好再來、作品本、選歌週走進錄音室(2027-01-02)
+  拍照      選成員、衣服、場景、表情、尺寸,讀不到的衣服退回原本那套,拖她移動,存起來、設桌布、刪掉,不動時間和數值(2027-01-02)
+  小卡      每一箱都收得齊、拆到一半下次接著拆、換卡、看背面、設桌布、舊存檔、衣服讀不到、發行那天提醒(2027-01-02)
   會動的相簿  清單、影片、CG 圖三邊對得上;戀愛紀念、雙人、回憶打開後影片真的在播,關得掉(2026-12-26)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -3997,6 +3999,185 @@ async def g_fresh(r):
     await _leave(r)
 
 
+# 測試用的衣服:拿現成的立繪當作衣櫃裡的造型(CI-P1 五個人都有;CI-BAD 只有河嵐,而且圖讀不到)
+PHOTO_LOOKS = r"""async()=>{ WMEM=Object.fromEntries(M.map((m,i)=>['m'+(i+1),m.id])); const url=u=>fetch(u).then(r=>r.blob()).then(b=>new Promise(ok=>{ const f=new FileReader(); f.onload=()=>ok(f.result); f.readAsDataURL(b) }));
+  const mem={}; for(const [k,id] of Object.entries(WMEM)){ const f=byId(id).f; mem[k]={img:await url(`assets/chara/${f}_neutral.webp`),sprites:{neutral:await url(`assets/chara/${f}_neutral.webp`),smile:await url(`assets/chara/${f}_smile.webp`)}} }
+  const mk=(code,name,occasion,members)=>ITEMS[code]={kind:'look',type:'group',code,name,occasion,seasons:[],tags:[],updatedAt:1,members};
+  mk('CI-P1','測試打歌服','打歌舞台',mem); mk('CI-P2','測試外出服','日常・外出',mem); const k=Object.keys(WMEM).find(k=>WMEM[k]==='hr'), no='blob:'+'0'.repeat(32); mk('CI-BAD','讀不到的衣服','寫真',{[k]:{img:no,sprites:{neutral:no}}}) }"""
+CAM_READY = "!!document.querySelector('.phw')?.dataset.ready&&PHOTO.state().ready"
+
+
+async def g_photo(r):
+    """拍照:出道前就能拍、選衣服場景表情、讀不到的衣服退回原本那套、拖她移動、存起來、設桌布、刪掉(2027-01-02)"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    await pg.evaluate(PHOTO_LOOKS)
+    before = await pg.evaluate("JSON.stringify([S.min,S.acts,S.m])")
+    await pg.evaluate("openPhone()")
+    await pg.wait_for_timeout(500)
+    await pg.evaluate("document.querySelector('#phone [data-app=album]').click()")
+    await pg.evaluate("document.querySelector('#phone [data-seg=pho]').click()")
+    await pg.wait_for_timeout(300)
+    await r.audit("相簿・照片", "#phone")
+    await pg.evaluate("document.querySelector('#phone [data-cam]').click()")
+    try:
+        await pg.wait_for_function(CAM_READY, timeout=20000)
+    except Exception:
+        raise Fail("相機沒有畫出來")
+    for t in ["who", "wear", "hair", "bg", "fx"]:
+        await pg.evaluate("t=>document.querySelector(`.phw [data-t=${t}]`).click()", t)
+        await pg.wait_for_timeout(250)
+        await r.audit("相機・" + t, ".phw")
+    o = await pg.evaluate("""()=>{ const go=()=>{ document.querySelector('.phw [data-t=bg]').click(); return [...document.querySelectorAll('.phw [data-bg]')].map(b=>b.dataset.bg) }, a=go(), d=S.debuted; S.debuted=true; const b=go(); S.debuted=d; go(); return {early:a.includes('backstage'),late:b.includes('backstage'),river:a.includes('river'),n:a.length} }""")
+    r.bad_if(o["early"] or not o["late"] or not o["river"], f"場景:出道前不該有後台、出道後要有({o})")
+    miss = await pg.evaluate("""async()=>{ const out=[]; for(const [,L] of PHOTO.SCENE) for(const [k] of L) if(k[0]!=='#') for(const t of ['dawn','day','evening','night']) for(const sl of [S.day,S.day+170]){ const d=S.day; S.day=sl; const f=PHOTO.fileOf(k,t); S.day=d; const q=await fetch(`assets/bg/${f}.webp`,{method:'HEAD'}); if(!q.ok) out.push(f) } return [...new Set(out)] }""")
+    r.bad_if(miss, f"場景的背景檔不在({miss[:4]})")
+    # 換衣服;讀不到的衣服要退回原本那套、還能繼續拍
+    await pg.evaluate("document.querySelector('.phw [data-t=who]').click(); document.querySelector('.phw [data-m=hr]').click(); document.querySelector('.phw [data-t=wear]').click(); document.querySelector('.phw [data-of=CI-P1]').click()")
+    await pg.wait_for_function(CAM_READY, timeout=15000)
+    await pg.evaluate("document.querySelector('.phw [data-of=CI-BAD]').click()")
+    await pg.wait_for_timeout(300)
+    await pg.wait_for_function(CAM_READY, timeout=40000)
+    w = await pg.evaluate("PHOTO.state().R.w.find(w=>w[0]==='hr')[1]")
+    r.bad_if(w != "CI-P1", f"讀不到的衣服沒有退回原本那套(現在是 {w})")
+    # 在畫面上拖她
+    q = await pg.evaluate("(()=>{ const q=document.querySelector('.phf').getBoundingClientRect(), w=PHOTO.state().R.w.find(w=>w[0]==='hr'); return [q.left+q.width*w[3],q.top+q.height*(w[4]+.12),w[3]] })()")
+    await pg.mouse.move(q[0], q[1])
+    await pg.mouse.down()
+    await pg.mouse.move(q[0] - 24, q[1] + 10, steps=4)
+    await pg.mouse.up()
+    x = await pg.evaluate("PHOTO.state().R.w.find(w=>w[0]==='hr')[3]")
+    r.bad_if(not x < q[2] - .05, f"拖她沒有移動({q[2]} → {x})")
+    # 五個人、每種尺寸
+    await pg.evaluate("for(const m of ['tr','hy','he']) document.querySelector(`.phw [data-t=who]`).click(),document.querySelector(`.phw [data-m=${m}]`).click()")
+    for f in ["s", "l", "p"]:
+        await pg.evaluate("f=>{ document.querySelector('.phw [data-t=fx]').click(); document.querySelector(`.phw [data-f=${f}]`).click() }", f)
+        await pg.wait_for_function(CAM_READY, timeout=20000)
+        await pg.wait_for_timeout(200)
+        await r.audit("相機・尺寸 " + f, ".phw")
+    r.bad_if(await pg.evaluate("PHOTO.state().R.w.length") != 5, "五個人沒有都入鏡")
+    # 拍
+    await pg.evaluate("document.querySelector('.phshot').click()")
+    try:
+        await pg.wait_for_selector(".phv[data-ready]", timeout=30000)
+    except Exception:
+        raise Fail("按快門以後照片沒有出來")
+    await pg.wait_for_timeout(400)
+    await r.audit("看照片", ".phv")
+    o = await pg.evaluate("({n:S.photos.length,len:JSON.stringify(S.photos[0]).length,say:document.querySelector('.phsay')?.textContent||'',w:document.querySelector('.phpic img').naturalWidth,h:document.querySelector('.phpic img').naturalHeight})")
+    r.bad_if(o["n"] != 1 or o["len"] > 500 or len(o["say"]) < 6 or (o["w"], o["h"]) != (1080, 2340), f"照片沒有存好({o})")
+    await pg.evaluate("document.querySelector('.phv [data-wall]').click(); document.querySelector('.phv .cvx').click()")
+    await pg.wait_for_timeout(500)
+    o = await pg.evaluate("({cam:!!document.querySelector('.phw:not(.out)'),th:document.querySelectorAll('#phone [data-ph]').length,p:[...pausers].filter(x=>x==='cam'||x==='phv')})")
+    r.bad_if(o["cam"] or o["th"] != 1 or o["p"], f"關掉以後回到相簿不對({o})")
+    await pg.evaluate("closePhone(); openPhone()")
+    await pg.wait_for_timeout(1200)
+    r.bad_if(not await pg.evaluate("/url/.test(document.querySelector('#phone .pwall.pho')?.style.backgroundImage||'')"), "照片沒有變成遊戲裡手機的桌布")
+    await r.audit("照片當桌布", "#phone")
+    after = await pg.evaluate("JSON.stringify([S.min,S.acts,S.m])")
+    r.bad_if(before != after, "拍照不該動到時間、行動或數值")
+    # 刪掉;返回鍵
+    await pg.evaluate("photoView(S.photos[0].i); const b=()=>document.querySelector('.phv [data-del]').click(); b(); b()")
+    await pg.wait_for_timeout(300)
+    r.bad_if(await pg.evaluate("S.photos.length||S.phone.wall==='pho'||photoWall.has()"), "刪掉照片以後紀錄或桌布還在")
+    await pg.evaluate("cameraOpen({id:'ys',of:'CI-P1'})")
+    await pg.wait_for_function(CAM_READY, timeout=15000)
+    r.bad_if(not await pg.evaluate("PHOTO.state().R.w[0][1]==='CI-P1'&&cameraBack()===true&&cameraBack()===false"), "從衣櫃打開相機、按返回不對")
+
+
+async def g_cards(r):
+    """專輯小卡:每一箱一定收得齊、拆到一半下次接著拆、換卡、舊存檔、讀不到衣服、不動數值、當天提醒(2027-01-02)"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    await pg.evaluate(PHOTO_LOOKS)
+    await pg.evaluate("""()=>{ S.debuted=true; S.day=DEBUT_DAY+300; S.slot=2; S.min=840; window.promoAtTv=()=>false; window.soloToday=()=>false; window.occAway=()=>false; window.sickIs=()=>false; for(const m of M) S.where[m.id]='practice'; S.promo=null;
+      S.promoHist=[1,2,3,4,5].map(n=>({n,title:['追逐','信','花','回聲','紅寶石'][n-1],release:['Chase','LETTER','Bloom','Echo','Ruby'][n-1],start:S.day-(5-n)*60,kind:'mini',tracks:[]})); S.promoHist[4].start=S.day+3 }""")
+    o = await pg.evaluate("""()=>{ const bad=[]; for(let n=1;n<=60;n++){ const d=CARDS.draw(n), c={}; d.forEach(i=>c[i]=(c[i]||0)+1); const k=Object.keys(c).length, dup=Object.values(c).filter(x=>x===2).length; if(d.length!==10||k<6||k>8||dup!==10-k||Math.max(...Object.values(c))>2||[0,2,4,6,8].some(i=>d[i]===d[i+1])) bad.push([n,d.join()]) } return bad }""")
+    r.bad_if(o, f"抽卡的規則不對:重複的張數要剛好等於還沒有的款數({o[:2]})")
+    o = await pg.evaluate("""()=>{ const bad=[], T=PHOTO_TEXT; for(const a of M.map(m=>m.id)) for(const b of M.map(m=>m.id)) if(a!==b) for(const t of [...T.OPEN[a].ot,...T.OPEN[a].du].map(x=>x[0]).concat(T.SWAP[a].ot)){ const s=CARDS.say(a,t,b); if(/[{}]|undefined/.test(s)||(t.includes('{X}')&&!s.includes(byId(b).n))) bad.push(s) } return [bad.slice(0,3),CARDS.say('hy','{X}','hr'),CARDS.say('hr','{X}','hy'),CARDS.say('tr','{X}','ys')] }""")
+    r.bad_if(o[0] or o[1:] != ["河嵐醬", "日和歐尼", "藝瑟"], f"稱呼不對({o})")
+    before = await pg.evaluate("JSON.stringify([S.min,S.acts,S.m])")
+    await pg.evaluate("openPhone()")
+    await pg.wait_for_timeout(500)
+    await pg.evaluate("document.querySelector('#phone [data-app=album]').click()")
+    dot = await pg.evaluate("!!document.querySelector('#phone [data-seg=card] i')||albumSeg()==='card'")
+    await pg.evaluate("document.querySelector('#phone [data-seg=card]').click()")
+    await pg.wait_for_timeout(300)
+    await r.audit("相簿・小卡", "#phone")
+    o = await pg.evaluate("[document.querySelectorAll('#phone .cdalbum').length,cardsNew()]")
+    r.bad_if(not dot or o != [4, False], f"小卡頁:已經發行的四張都要在、還沒發行的不在、看過以後點要消失({dot},{o})")
+    # 拆第 4 張:一起拆的人、拆一本、按返回、再打開從第二本接著
+    await pg.evaluate("document.querySelector('#phone .cdalbum').click()")
+    await pg.wait_for_timeout(500)
+    await r.audit("跟誰一起拆", ".cdw")
+    r.bad_if(await pg.evaluate("document.querySelectorAll('.cdwho button').length") != 5, "一起拆的人沒有列出來")
+    await pg.evaluate("document.querySelector('.cdwho [data-w=hy]').click()")
+    await pg.wait_for_timeout(400)
+    await r.audit("還沒拆", ".cdw")
+    await pg.evaluate("document.querySelector('.cdalb').click()")
+    await pg.wait_for_selector(".cdflip", timeout=5000)
+    await pg.evaluate("document.querySelectorAll('.cdflip').forEach(c=>c.click())")
+    await pg.wait_for_timeout(1500)
+    await r.audit("翻開兩張", ".cdw")
+    o = await pg.evaluate("({say:document.querySelector('.cdsay').textContent,on:document.querySelectorAll('.cdc.on').length,btn:document.querySelector('.cdfoot button')?.textContent})")
+    r.bad_if(len(o["say"]) < 5 or o["on"] != 2 or o["btn"] != "下一本", f"翻開小卡不對({o})")
+    o = await pg.evaluate("[cardsBack(),S.cards[4].o]")
+    await pg.wait_for_timeout(400)
+    await pg.evaluate("cardsOpen(4)")
+    await pg.wait_for_timeout(400)
+    r.bad_if(o != [True, 1] or await pg.evaluate("document.querySelector('.cdalb')?.getAttribute('aria-label')") != "拆開第 2 本", f"拆到一半關掉,下次沒有接著拆({o})")
+    for k in range(4):   # 拆完剩下的四本 → 拍立得 → 收藏本
+        await pg.evaluate("document.querySelector('.cdalb').click()")
+        await pg.wait_for_selector(".cdflip", timeout=5000)
+        await pg.evaluate("document.querySelectorAll('.cdflip').forEach(c=>c.click())")
+        await pg.wait_for_function("/下一本|還有/.test(document.querySelector('.cdfoot button')?.textContent||'')", timeout=5000)
+        await pg.evaluate("document.querySelector('.cdfoot button').click()")
+        await pg.wait_for_timeout(150)
+    await pg.wait_for_selector(".cdpol", timeout=5000)
+    await pg.evaluate("document.querySelector('.cdpol').click()")
+    await pg.wait_for_timeout(600)
+    await r.audit("拍立得的背面", ".cdw")
+    await pg.evaluate("document.querySelector('.cdfoot button').click()")
+    await pg.wait_for_timeout(1500)
+    await r.audit("收藏本", ".cdw")
+    miss = await pg.evaluate("document.querySelectorAll('.cdp.no').length")
+    await pg.evaluate("document.querySelector('.cdp.no').click()")
+    await pg.wait_for_timeout(300)
+    await r.audit("跟她換", ".cdsw")
+    for _ in range(miss):
+        await pg.evaluate("document.querySelector('.cdsw')||document.querySelector('.cdp.no').click(); document.querySelector('.cdgive button').click()")
+        await pg.wait_for_timeout(80)
+    o = await pg.evaluate("({no:document.querySelectorAll('.cdp.no').length,have:Object.values(CARDS.have(4)).join(),len:JSON.stringify(S.cards[4]).length})")
+    r.bad_if(o["no"] or o["have"] != ",".join(["1"] * 10) or o["len"] > 2500, f"換完沒有收齊({o})")
+    try:
+        await pg.wait_for_function("document.querySelectorAll('.cdgrid .cdimg').length===10&&!document.querySelector('.cdimg.wait,.cdimg.gone')", timeout=30000)
+    except Exception:
+        r.problems.append("收藏本的圖沒有都出來")
+    # 看一張:翻面、設桌布
+    await pg.evaluate("document.querySelector('.cdp[data-i=\"6\"]').click(); document.querySelector('.cdbig [data-wall]').click(); document.querySelector('.cdbig [data-turn]').click()")
+    await pg.wait_for_timeout(700)
+    await r.audit("小卡背面", ".cdbig")
+    o = await pg.evaluate("[!!photoWall.has(),cardsBack(),!!document.querySelector('.cdbig'),cardsBack(),cardsBack()]")
+    r.bad_if(o != [True, True, False, True, False], f"小卡設桌布、按返回不對({o})")
+    # 晚上大家都睡了:還是可以自己拆;衣服讀不到的那張留著名字,其他照常
+    await pg.evaluate("S.slot=4; S.min=1430; cardsOpen(2)")
+    await pg.wait_for_timeout(300)
+    r.bad_if(await pg.evaluate("document.querySelectorAll('.cdwho button').length"), "深夜還有人一起拆")
+    await pg.evaluate("document.querySelector('.cdgo[data-w=\"\"]').click(); const B=S.cards[2]; B.d=[4,9,0,1,2,3,5,6,7,8]; B.p[4].w[0][1]='CI-BAD'; document.querySelector('.cdall').click()")
+    try:
+        await pg.wait_for_function("!!document.querySelector('.cdp[data-i=\"4\"] .cdimg.gone')&&!document.querySelector('.cdimg.wait')", timeout=40000)
+    except Exception:
+        r.problems.append("衣服讀不到的小卡沒有留下名字,或卡住其他張")
+    r.bad_if(await pg.evaluate("S.cards[2].w") != "", "自己拆卻記了別人")
+    await pg.evaluate("cardsBack(); closePhone(); localStorage.removeItem('kpopGame.errlog')")   # 上面是故意讀不到的
+    r.bad_if(before != await pg.evaluate("(S.min=840,JSON.stringify([S.min,S.acts,S.m]))"), "拆小卡不該動到行動或數值")
+    # 新專輯發行那天提醒一次
+    o = await pg.evaluate("""()=>{ const T=[], t=window.toastDay; window.toastDay=x=>T.push(x); S.cardTold=4; S.day+=3; timelineOnDayStart(); timelineOnDayStart(); window.toastDay=t; return [T.filter(x=>x.includes('小卡')).length,cardsNew()] }""")
+    r.bad_if(o != [1, True], f"發行那天的提醒不對({o})")
+
+
 GROUPS = [
     ("宣傳期新鮮感", g_fresh), ("試聽會", g_works),
     ("宿舍痕跡", g_dorm),
@@ -4066,6 +4247,7 @@ GROUPS = [
     ("紀錄與一鍵工具", g_records),
     ("會動的相簿", g_cgv),
     ("衣服記憶體", g_dynmem),
+    ("拍照", g_photo), ("小卡", g_cards),
 ]
 
 
