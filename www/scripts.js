@@ -477,7 +477,7 @@ function libHTML(){ const list=LIBLIST=lib().filter(x=>(!fM||x.member===fM||(x.p
 const isoOf=d=>{ const x=dateOf(d); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}` };
 function tryHTML(){ const DD=window.DEBUT_DAY??366, dd=d=>{ const x=dateOf(d), w="日一二三四五六"[x.getDay()]; return `${x.getFullYear()}/${x.getMonth()+1}/${x.getDate()}(${w})` };
   if(window.SANDBOX){ const m=window.sandboxInfo?.(); return `<div class="msheet"><h3>試玩存檔</h3><p class="mnote">現在就在試玩存檔裡${m?.label?`(${esc(m.label)})`:""}。正式存檔沒有被動到,這裡玩的進度在結束試玩時會刪掉。</p><div class="mrow"><button class="mbtn pri" id="sbxExit">結束試玩,回到正式存檔</button></div></div>` }
-  const P=[["出道前一天",DD-1,"隔天就是出道日:Showcase 和第一次打歌"],["出道日",DD,"直接從出道當天開始"],["宣傳期第 2 週",DD+11,"打歌日的行程、跟去深夜廣播"],["春節前一天",DD+13,"隔天開始春節停播"],["告別週",DD+21,"加演收錄曲、GOODBYE STAGE"],["團綜企劃會",DD+52,"星期一選企劃,星期五跟拍,再下週五播出"]];
+  const P=[["出道前一天",DD-1,"隔天就是出道日:Showcase 和第一次打歌"],["出道日",DD,"直接從出道當天開始"],["宣傳期第 2 週",DD+11,"打歌日的行程、跟去深夜廣播"],["春節前一天",DD+13,"隔天開始春節停播"],["告別週",DD+21,"加演收錄曲、GOODBYE STAGE"],["團綜企劃會",DD+52,"星期一選企劃,星期五跟拍,再下週五播出"],["練習室的相機",728,"晚上 6 點拍第三次,角落的相機可以回看"]];
   return `<div class="msheet"><h3>試玩存檔</h3><p class="mnote">從現在的存檔複製一份,跳到某一天開始玩。正式存檔、雲端都不會被動到;玩完按畫面上方的「結束試玩」就回來。</p>
     <div class="sbxgrid">${P.map(([n,d,t])=>`<button class="mbtn sbxp" data-sbx="${d}" data-sbxn="${n}"><b>${n}</b><small>${dd(d)}・${t}</small></button>`).join("")}</div>
     <div class="mrow"><label>自己選日期 <input type="date" id="sbxDate" min="2016-01-13" max="2019-12-31" value="${isoOf(DD-1)}"></label><button class="mbtn" id="sbxGo">從這天開始</button></div>

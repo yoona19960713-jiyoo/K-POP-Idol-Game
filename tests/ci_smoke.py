@@ -64,6 +64,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   小卡      每一箱都收得齊、拆到一半下次接著拆、換卡、看背面、設桌布、舊存檔、衣服讀不到、發行那天提醒(2027-01-02)
   陪伴      選人、五個人各自的陪法(熱水和打瞌睡、借耳機、一回 25 分鐘、離開再回來、橘子)、久坐省電、調暗、天色跟著真的時間、返回鍵,不動存檔(2027-01-02)
   自製團綜  什麼時候能拍、企劃會、跟拍的兩次選擇、剪掉和留著的差別、沒看初剪、播出的留言、每一集都走得完,節目的片頭、字幕、採訪、(中略),只加不扣(2027-01-02)
+  從頭再一次  練習室的固定相機:三次拍攝、寫膠帶、多看一眼、一年後撕起來唸、同一拍切換、只看一個人、沒到場也看得到、別首出道曲用照片(2027-01-02)
   今天的新鮮事  地圖右下角一行、點開三件、點了去那裡、收起來、返回鍵、和「你不在場時」輪流、早上不急的提醒改放這裡、每一句都放得下、不動數值(2027-01-02)
   會動的相簿  清單、影片、CG 圖三邊對得上;戀愛紀念、雙人、回憶打開後影片真的在播,關得掉(2026-12-26)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
@@ -4595,6 +4596,86 @@ async def g_cards(r):
     r.bad_if(o != [1, True], f"發行那天的提醒不對({o})")
 
 
+async def g_tape(r):
+    """從頭,再一次:三次拍攝、寫膠帶、多看一眼、一年後撕起來唸、回看同一拍切換、只看一個人、沒到場、別首出道曲、返回鍵(2027-01-02)"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    js = pg.evaluate
+    bad = await js("""async()=>{ const T=TAPE_TEXT, I=M.map(m=>m.id), out=[], ln=(w,L)=>L.forEach(x=>{ if(x[0]!==''&&(!I.includes(x[0])||!EXPR.includes(x[2]))||!x[1]) out.push(w+x[1]) });
+      for(const [k,A] of T.TAKE.entries()){ ln('開拍'+k,A.L); ln('拍完'+k,A.end); I.forEach(i=>ln('私下'+k,A.look[i])); const d=dateOf(A.day); if(`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`!==A.d) out.push('日期 '+A.d);
+        for(const u of [`assets/bg/${A.bg}.webp`,A.film&&'assets/tape/'+A.film]) if(u&&!(await fetch(u,{method:'HEAD'})).ok) out.push(u) }
+      if(T.TAKE[1].day!==DEBUT_DAY-3) out.push('出道前三天'); I.forEach(i=>{ ln('撕',T.FOUND[i]); ln('回',T.R[i]); if(T.SAY[i].length!==3||!T.TAPE[i]) out.push(i); T.C.forEach((t,j)=>{ if(!(gainFromChoice(i,{t,s:j?'鼓勵':'陪著',to:i,g:2}).xp>0)) out.push('選項扣分 '+i+t) }) }); return out }""")
+    r.bad_if(bad, f"練習室相機的文字或檔案不對({bad[:4]})")
+    await js("""()=>{ RD.speed='instant'; setPause('ci',true); window.__clr=()=>document.querySelectorAll('.cine,.bigev,#cgView,.glbox').forEach(e=>e.remove());
+      SONGS_API.albums=()=>[{title:'tmvdsymiw0',tracks:[{id:'tmvdsymiw0',name:'Chase'}]}];   // 測試的存檔沒有〈Chase〉:當成出道曲
+      window.ovhScene=window.walkinScene=()=>null;   // 走進去剛好有人在聊天:不是這裡要查的
+      window.__to=(d,m)=>{ S.day=d; S.min=m; S.slot=slotOfMin(m); S.sick=null; assign(); renderAll(); __clr() };
+      window.__run=()=>{ let n=0; while(D&&n++<120){ const c=document.querySelector('#vopts .choice'); if(c&&!window.__hold) c.click(); else if(c) return n; else step() } return n };
+      window.__opt=k=>document.querySelector(`#vopts [data-tape=${k}]`); window.__look=()=>{ if(V) leave(); visit('practice'); __run(); return !!__opt('view') } }""")
+    await js("__to(200,1100)")
+    r.bad_if(await js("__look()||TAPE.shots().length||TAPE.live()"), "還沒到日子就有相機")
+    await js("leave(); __to(234,900)")
+    r.bad_if(await js("TAPE.live()||promoItin().rows.at(-1).go!=='tp:shoot'||!promoItin().rows.at(-1).btn.off"), "拍攝那天下午的「行程」不對")
+    await js("__to(234,1100); visit('practice'); __run()")
+    r.bad_if(not await js("!!__opt('shoot')"), "拍攝那天走進練習室沒有選項")
+    await r.audit("練習室的選項", "#visit")
+    await js("__opt('shoot').click()")
+    for k, day in enumerate([234, 363, 728]):
+        if k:
+            await js("([d])=>{ if(V) leave(); __to(d,1100); promoGo('tp:shoot') }", [day])
+        r.bad_if(not await js("V?.scene?.tp!=null"), f"第 {k+1} 次拍攝沒有開始")
+        await js("__run()")
+        await pg.wait_for_timeout(700)
+        if k == 0:
+            await r.audit("寫膠帶", ".tpw")
+            await js("tapeBack()")
+            r.bad_if(await js("!!TAPE.state()||!__opt('shoot')"), "寫膠帶時按返回,沒有回到練習室或不能接著拍")
+            await js("__opt('shoot').click(); document.querySelector('.tp-me input').value='一二三四五六七八九十一二三四五六七八'; document.querySelector('.tp-me form').requestSubmit()")
+            await pg.wait_for_timeout(300)
+            r.bad_if(await js("S.tape.me.length") != 16, "自己寫的那條沒有收在 16 個字")
+        await r.audit(f"第 {k+1} 次・多看誰一眼", ".tpw")
+        await js("document.querySelector('.tp-who [data-id=hy]').click()")
+        await pg.wait_for_timeout(900)
+        o = await js("({s:TAPE.state(),t:S.tape})")
+        r.bad_if("rec" not in o["s"]["cls"] or o["t"]["look"][k] != "hy" or o["t"]["by"][k] != 1, f"第 {k+1} 次沒有錄起來({o})")
+        if k == 0:
+            await pg.wait_for_timeout(1500)
+            v = (await js("TAPE.state()"))["v"]
+            r.bad_if(not v or v[0]["t"] < .3, f"錄影時影片沒有在播({v})")
+        await js("window.__hold=1; tapeBack(); __run()")
+        if k == 2:
+            r.bad_if(not await js("document.querySelector('#tpSlip')?.textContent.includes(S.tape.me)&&document.querySelectorAll('#vopts .choice').length===2"), "一年後她沒有撕起代表寫的那一條")
+            await pg.wait_for_timeout(600)
+            await r.audit("撕起來的膠帶", "#visit")
+        await js("window.__hold=0; __run()")
+        r.bad_if(await js("!!D||!!document.querySelector('#tpSlip')||!!__opt('shoot')"), f"第 {k+1} 次拍完沒有回到選單")
+    # 回看
+    await js("leave(); __to(740,900)")
+    r.bad_if(not await js("__look()"), "拍完以後練習室沒有相機")
+    await js("__opt('view').click()")
+    await pg.wait_for_timeout(700)
+    await r.audit("回看", ".tpw")
+    await js("document.querySelector('[data-d=\"0\"]').click()")
+    await pg.wait_for_timeout(1800)
+    o = await js("TAPE.state().v.filter(v=>v.k===0)[0]")
+    r.bad_if(o["p"] or o["t"] < .3, f"第一次的影片沒有在播({o})")
+    for i in range(5):
+        await js("i=>{ document.querySelector('[data-one]')?.click(); document.querySelectorAll('[data-w]')[i].click() }", i)
+        await pg.wait_for_timeout(350)
+        await r.audit(f"只看一個人 {i}", ".tpw")
+    r.bad_if(await js("TAPE.state().v.filter(v=>!v.m).length>1"), "三段一起出聲音")
+    await js("document.querySelector('[data-all]').click(); document.querySelector('.tp-play').click()")
+    await pg.wait_for_timeout(300)
+    r.bad_if(await js("TAPE.state().v.some(v=>!v.p)"), "按暫停以後影片還在播")
+    await js("tapeBack()")
+    r.bad_if(await js("!!TAPE.state()||paused()&&[...pausers].includes('tape')"), "回看關不掉")
+    # 沒到場、舊存檔;出道曲不是〈Chase〉
+    o = await js("""()=>{ leave(); const k=S.tape; delete S.tape; __to(364,900); const a=[TAPE.shots().length,__look()]; __opt('view').click(); const n=document.querySelectorAll('.tp-tape.me').length; tapeBack(); leave(); __to(363,1200); const wait=TAPE.shots().length; __to(363,1390); const late=TAPE.shots().length;
+      const f=SONGS_API.albums; SONGS_API.albums=()=>[{title:'x',tracks:[{id:'x',name:'別首'}]}]; const g=[TAPE.filmOf(0),TAPE.song().n]; SONGS_API.albums=f; S.tape=k; return {a,n,wait,late,g} }""")
+    r.bad_if(o != {"a": [2, True], "n": 0, "wait": 1, "late": 2, "g": ["", "別首"]}, f"沒到場、舊存檔或別首歌的處理不對({o})")
+
+
 async def g_today(r):
     """今天有什麼新鮮事:一行 → 點開 → 去那裡 → 收起來;不是待辦(不加分、不記次數),和「你不在場時」不疊在一起(2027-01-02)"""
     await r.boot(); await r.start(); pg = r.pg
@@ -4634,7 +4715,7 @@ async def g_today(r):
 
 
 GROUPS = [
-    ("今天的新鮮事", g_today),
+    ("從頭再一次", g_tape), ("今天的新鮮事", g_today),
     ("自製團綜", g_variety),
     ("大家一起的活動", g_actall),
     ("宣傳期新鮮感", g_fresh), ("試聽會", g_works), ("作品回響", g_echo),

@@ -447,6 +447,7 @@ function stageDir(t){ const [k,v]=String(t||"").split(":");
     if(RMQD.matches) return 0;
     if(v==="shake") for(const e of camEls()) e.animate([{translate:"0 0"},{translate:"-.6% .2%"},{translate:".5% -.3%"},{translate:"-.3% .2%"},{translate:".2% 0"},{translate:"0 0"}],{duration:380,easing:"ease-out",composite:"add"});
     if(v==="flash"){ const f=document.createElement("div"); f.className="vflash"; $("#visit").appendChild(f); f.animate([{opacity:0},{opacity:.85,offset:.18},{opacity:0}],{duration:650,easing:"ease-out"}).finished.then(()=>f.remove(),()=>f.remove()) } }
+  else if(k==="tape") window.tapeDir?.();   // 代表寫的定位膠帶(tape.js)
   else if(["cap","pd","in","hud"].includes(k)) window.varietyCap?.(String(t));   // 團綜的綜藝字幕(variety.js)
   return 0 }
 /* 日期條件(2026-10-29):date:["2016-08-20",""] = 那天以後才出現(第二格是到哪天為止) */
@@ -1583,6 +1584,7 @@ function titleReady(){
     ()=>window.coverBack?.(),   // 五人封面(cover.js)
     ()=>window.stagePlayBack?.(),   // 舞台預覽(2026-11-01 第 4 包:以前返回鍵關不掉,反而會關掉底下的排舞模式)
     ()=>{ if(document.querySelector(".mvp,.mvv")&&window.closeMV){ closeMV(); return true } },   // 動態 MV
+    ()=>window.tapeBack?.(),   // 練習室的相機(tape.js)
     ()=>window.varietyBack?.(),   // 團綜:企劃會、初剪、播出(variety.js)
     ()=>window.worksBack?.(),   // 試聽會、作品本(works.js)
     ()=>window.dormBack?.(),   // 冰箱上的便條、展示櫃(dorm.js)
