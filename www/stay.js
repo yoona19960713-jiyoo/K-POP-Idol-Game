@@ -23,7 +23,7 @@ const sick=id=>!!window.sickIs?.(id);
 function placeOf(id,t=now()){ if(sick(id)) return ["bed_"+id,"躺著休息",""]; const A=TX[id].at, p=partOf(t); return A[p]||A[bandOf(id)==="A"?"nightA":"nightB"] }
 const roomN=r=>PL[r]?.n||"";
 /* 遊戲剛好也在這個時段時,改問隔壁的時段:只看今天排好的那一套,不會替她換衣服、也不記進穿過的紀錄 */
-const wearOf=(id,room)=>{ let o=null, s=slotOfReal(); if(s===S.slot&&s<4) s=s===0?1:s===3?2:3; try{ o=outfitAt(id,room,s) }catch(e){ err(e) } return o||"" };
+const wearOf=(id,room)=>{ let o=null, s=slotOfReal(); if(s===S.slot&&s<4) s=s===0?1:s===3?2:3; try{ window.WEAR_PEEK=true; o=outfitAt(id,room,s) }catch(e){ err(e) } finally{ window.WEAR_PEEK=false } return o||"" };
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ICO={snd:{music:'<path d="M9.2 17.4V6.2l9.6-2v11"/><ellipse cx="6.9" cy="17.6" rx="2.6" ry="2.1"/><ellipse cx="16.5" cy="15.4" rx="2.6" ry="2.1"/>',rain:'<path d="M12 3.6c3.600 4.400 5.600 7.400 5.600 10.200a5.600 5.600 0 0 1-11.200 0c0-2.800 2-5.800 5.600-10.200z"/>',off:'<path d="M4.600 9.600v4.800h3.200l4.400 3.800V5.800L7.800 9.600z"/><path d="M16 9.600l4.400 4.800M20.400 9.600L16 14.400"/>'},
   dim:'<path d="M19.4 14.6A8 8 0 0 1 9.4 4.600a8 8 0 1 0 10 10z"/>',awake:'<circle cx="12" cy="12" r="4"/><path d="M12 3.400v2M12 18.600v2M3.400 12h2M18.600 12h2M5.900 5.900l1.400 1.400M16.700 16.700l1.400 1.400M18.100 5.900l-1.400 1.400M7.300 16.700l-1.400 1.400"/>',out:'<path d="M13.600 4.600H6.400v14.800h7.200M10.600 12h9.400M16.800 8.600L20.200 12l-3.400 3.400"/>',ear:'<path d="M4.800 15.400v-2.800a7.200 7.200 0 0 1 14.400 0v2.800"/><rect x="3.800" y="13.400" width="3.800" height="6" rx="1.600"/><rect x="16.400" y="13.400" width="3.800" height="6" rx="1.600"/>'};
@@ -159,5 +159,5 @@ document.addEventListener("visibilitychange",()=>{ if(!ME||document.hidden) retu
 window.addEventListener("resize",()=>{ const me=ME; if(!me) return; clearTimeout(me.rs); me.rs=setTimeout(()=>{ if(ME!==me) return; const s=$("#stage"); if(Math.abs(s.clientHeight-me.h)<2&&Math.abs(s.clientWidth-me.w)<2) return; me.w=s.clientWidth; me.h=s.clientHeight; W.style.setProperty("--ch",me.h+"px"); backGo(me).catch(err) },300) });
 document.querySelector("#stayBtn")?.addEventListener("click",()=>window.stayPick());
 window.stayState=()=>ME&&{id:ME.id,room:ME.room,part:ME.part,cur:ME.cur,o:ME.o,ear:!!ME.ear,of:ME.of,figs:Object.keys(ME.fig),ready:W.classList.contains("in"),min:mins(ME)};
-window.stayTest={skew:ms=>{ OFF+=ms; if(ME) step() },at:(h,m=0)=>{ const d=new Date(); d.setHours(h,m,0,0); OFF=d-Date.now() },rest:()=>{ if(ME){ ME.touch-=2e5; step() } }};   // 自動檢查用:把時鐘往前撥
+window.stayTest={wear:id=>wearOf(id,placeOf(id)[0]),skew:ms=>{ OFF+=ms; if(ME) step() },at:(h,m=0)=>{ const d=new Date(); d.setHours(h,m,0,0); OFF=d-Date.now() },rest:()=>{ if(ME){ ME.touch-=2e5; step() } }};   // 自動檢查用:把時鐘往前撥
 })();

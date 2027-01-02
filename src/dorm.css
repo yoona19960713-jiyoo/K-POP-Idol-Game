@@ -23,6 +23,7 @@
 .dorm-wrap button{font-family:inherit;color:inherit}
 .dm-side{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:.8cqw;min-height:0}
 .dm-sc{flex:1;min-height:0;overflow:auto;padding:.4cqw .6cqw .6cqw;overscroll-behavior:contain}
+.dm-sc.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 3.4cqw),rgba(0,0,0,.12));mask-image:linear-gradient(#000 calc(100% - 3.4cqw),rgba(0,0,0,.12))}
 .dm-side h3{margin:0;font:700 max(1.7cqw,15px)/1.3 var(--serif);color:var(--ink)}
 .dm-side .dm-h{margin:.3cqw 0 .8cqw;color:#6E5A55;font-size:max(1.25cqw,12px);line-height:1.5}
 .dm-side .dm-h.none{margin-top:20%;text-align:center}

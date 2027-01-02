@@ -28,7 +28,7 @@ const saw=by=>String(by).split("|").some(sawOne);
 /* 存檔裡現成的兩種題目:最近看的那場結尾停在誰身上、最近一次五個人一起做了什麼 */
 function dynQ(who){ const D=T.QUIZ.dyn, L=[], w=X().watch, e=w!=null&&ago(w)<=5?(S.endLog||[]).find(x=>x.day===w):null;
   if(e&&who.includes(e.id)) L.push({id:"dyn-end",cd:20,m:e.id,q:D.end.q,a:byId(e.id).n+"。",x:who.filter(i=>i!==e.id).map(i=>byId(i).n+"。"),ok:[[e.id,...D.end.ok[e.id]]],no:[[e.id,...D.end.no[e.id]]]});
-  const A=window.DAILY?.acts||{}, all=(S.actLog||[]).filter(a=>a.all&&A[a.k]?.n&&ago(a.d)<=60), last=all.at(-1);
+  const A=window.DAILY?.ACTS||{}, all=(S.actLog||[]).filter(a=>a.all&&A[a.k]?.n&&ago(a.d)<=60), last=all.at(-1);
   if(last&&all.filter(a=>a.d===last.d).length===1){ const n=A[last.k].n, rest=["movie","boardgame","cook","chores"].map(k=>A[k]?.n).filter(t=>t&&t!==n).map(t=>t+"。");
     if(rest.length>1) L.push({id:"dyn-act",cd:45,m:D.act.ok[0],q:D.act.q,a:n+"。",x:rest,ok:[D.act.ok],no:[[D.act.no[0],D.act.no[1].replace("{答案}",n),D.act.no[2]]]}) }
   const vr=window.varietyQuiz?.(who); if(vr) L.push(vr);   // 最近播出的團綜是誰的企劃(variety.js)

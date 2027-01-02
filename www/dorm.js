@@ -128,7 +128,9 @@ function room(id,title,sub,bg,cls){ document.getElementById(id)?.remove(); const
   el.innerHTML=`<div class="fac-bg" style="background-image:url(${src})"></div><div class="fac-veil"></div><header class="fac-head"><div class="fac-title"><small>${sub}</small><b>${title}</b></div><button class="fac-close">離開</button></header><div class="dorm-body"></div>`;
   $("#stage").appendChild(el); setPause("dorm",true);
   el.querySelector(".fac-close").onclick=()=>{ el.remove(); setPause("dorm",false); if(V&&!D){ menu() } };
-  window.facShow?facShow(el,src):el.classList.remove("hide"); return el.querySelector(".dorm-body") }
+  const B=el.querySelector(".dorm-body"), edge=()=>B.querySelectorAll(".dm-sc").forEach(x=>x.classList.toggle("more",x.scrollHeight-x.clientHeight-x.scrollTop>6));   // 下面還有沒看到的:邊緣淡掉,滑到底就恢復
+  new MutationObserver(()=>requestAnimationFrame(edge)).observe(B,{childList:true}); B.addEventListener("scroll",edge,{capture:true,passive:true});
+  window.facShow?facShow(el,src):el.classList.remove("hide"); return B }
 window.dormBack=()=>{ const e=document.querySelector(".dorm-wrap .fac-close"); if(!e) return false; e.click(); return true };
 
 /* ---------- ① 冰箱 ---------- */
@@ -196,12 +198,13 @@ const dinner=()=>{ const c=careNow(); return !!c&&c.id==="he"&&S.slot>=3&&home("
 /* 23:00 以後代表還在公司或製作中心(每 4 秒看一次,一晚只記一次) */
 every(4000,()=>{ try{ if(!S?.m||S.slot!==4||(S.min||0)<1380||!["company","center"].includes(view)||window.cineBusy?.()||document.hidden) return; const l=X().late; if(l.d===S.day) return;
   l.n=l.d===S.day-1?l.n+1:1; l.d=S.day; const c=careNow();
-  if(c?.id==="tr"){ c.done=1; window.phoneSay?.("tr",T.CARE.tr.msg[isB("tr")?"B":"A"]); window.applyGain?.("tr",{s:"陪著",g:1,to:"tr"},()=>{}); toast2("泰梨傳了訊息") } save(true) }catch(e){ err(e) } });
+  if(c?.id==="tr"){ c.done=1; S.dorm.careOn=S.day; window.phoneSay?.("tr",T.CARE.tr.msg[isB("tr")?"B":"A"]); window.applyGain?.("tr",{s:"陪著",g:1,to:"tr"},()=>{}); toast2("泰梨傳了訊息") } save(true) }catch(e){ err(e) } });
 function care(r){ const o=S.dorm, l=o.late; if(careNow()) return; o.care=null;
-  const lastCare=Math.max(-99,...Object.values(o.careAt||{})); if(l.d!==S.day-1||l.n<2||S.day-lastCare<4||tripOn()) return;
+  const lastCare=o.careOn??Math.max(-99,...Object.values(o.careAt||{}));   // careOn:上次真的演到是哪天。careAt 是輪到誰(沒演到也算輪過,不然會卡在同一個人)
+  if(l.d!==S.day-1||l.n<2||S.day-lastCare<4||tripOn()) return;
   const L=["he","ys","hy","tr","hr"].filter(id=>lvOf(id)>=1&&home(id)&&!window.sickIs?.(id)&&!(window.missLevel?.(id)>=2)); if(!L.length) return;
-  L.sort((a,b)=>(o.careAt[a]??-1)-(o.careAt[b]??-1)); const id=L[0]; o.care={id,d:S.day}; o.careAt[id]=S.day }
-const doneCare=()=>{ const c=S.dorm.care; if(c) c.done=1; save(true) };
+  L.sort((a,b)=>(o.careAt[a]??-1)-(o.careAt[b]??-1)); const id=L[0]; o.care={id,d:S.day}; o.careAt[id]=S.day; if(o.careOn==null) o.careOn=lastCare }
+const doneCare=()=>{ const c=S.dorm.care; if(c){ c.done=1; S.dorm.careOn=S.day } save(true) };
 /* 她親手寫的紙條:演的時候放在畫面上 */
 function slip(w,t){ $("#dmSlip")?.remove(); if(!t) return; const el=document.createElement("div"); el.id="dmSlip"; el.className="dm-slip"; el.innerHTML=paper({i:"x",w,t}); $("#visit").appendChild(el) }
 const flat=t=>t.replace(/~~.+?~~/g,"").replace(/\n/g," ");

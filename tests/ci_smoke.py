@@ -1659,7 +1659,7 @@ async def g_safe(r):
         await a.evaluate("(async()=>{ S.day=3; S.slot=1; S.min=600; save(true); await backupTick(JSON.stringify(S),true,'測'); S.slot=3; S.min=1250; save(true); saveT(); await renderBak(); const L=await IDB.get('saveBackups'); document.querySelector('[data-bak=\"'+L.findIndex(b=>b.why==='測')+'\"]').click() })()")
         await a.wait_for_timeout(1500); await a.wait_for_function(READY, timeout=60000)
         n = await a.evaluate("S.min"); r.bad_if(n > 605, f"回到同一天較早的備份,時間卻被往前跳({n})")
-        await a.evaluate("S.day=120; save(true); $('#resetBtn').click()"); await a.wait_for_timeout(700)
+        await a.evaluate("window.__old=1; S.day=120; save(true); $('#resetBtn').click()"); await a.wait_for_function("!window.__old&&" + READY, timeout=60000)   # 要重新載入,相機、小卡的上一輪資料才會清掉
         v = await a.evaluate("(async()=>[S.day,(await IDB.get('saveBackups')||[]).map(b=>b.day)])()")
         r.bad_if(v[0] != 0 or 120 not in v[1], f"從第一天重新開始,沒有先備份原本的進度({v})"); await done(x)
 
@@ -3778,6 +3778,10 @@ async def g_dorm(r):
     await r.audit("回了以後的冰箱", "#dormFridge")
     await pg.evaluate("dormBack(); DORM.openCase()")
     await pg.wait_for_timeout(700)
+    await pg.evaluate("document.querySelector('.dm-cell[data-k=trophy]').click()")
+    await pg.wait_for_timeout(250)
+    e = await pg.evaluate("(async()=>{ const q=document.querySelector('.dm-sc'), over=q.scrollHeight-q.clientHeight>6, a=q.classList.contains('more'); q.scrollTop=9999; await new Promise(k=>setTimeout(k,200)); return [over,a,q.classList.contains('more')] })()")
+    r.bad_if(e[0] != e[1] or e[2], f"展示櫃的話沒有全部露出來時,要有往下滑的提示 {e}")
     for k in ["sign", "photo", "album", "ticket", "trophy", "mug"]:
         await pg.evaluate("k=>document.querySelector(`.dm-cell[data-k=${k}]`).click()", k)
         await r.audit("展示櫃 " + k, "#dormCase")
@@ -3787,6 +3791,9 @@ async def g_dorm(r):
     # 照顧:連著兩晚 23:00 以後還在公司
     await pg.evaluate("S.trips=[]; S.sick=null; S.dorm.care=null; S.dorm.careAt={}; S.dorm.late={n:2,d:S.day-1}; DORM.onDay()")
     r.bad_if(await pg.evaluate("S.dorm.care?.id") != "he", "連著兩晚加班以後沒有人留晚餐")
+    # 沒演到:不算照顧過,過期就輪下一位;演到了才隔四天
+    c = await pg.evaluate("""()=>{ const keep=JSON.stringify(S.dorm), d0=S.day, go=n=>{ S.day+=n; S.dorm.late={n:3,d:S.day-1}; DORM.onDay(); return S.dorm.care?.id||'' }, a=go(2); S.dorm.care.done=1; S.dorm.careOn=S.day; const d=S.dorm.care.d, b=go(2), e=go(2); S.day=d0; S.dorm=JSON.parse(keep); return [a,b,e!==''&&e!==a] }""")
+    r.bad_if(c != ["ys", "", True], f"照顧代表的輪流和間隔不對 {c}")
     await pg.evaluate("S.slot=3; S.min=1200; visit('kitchen')")
     await to("#vopts [data-dorm=dinner]")
     await pg.evaluate("document.querySelector('[data-dorm=dinner]').click()")
@@ -3951,6 +3958,8 @@ async def g_fresh(r):
     z = await pg.evaluate("""()=>{ const ids=M.map(m=>m.id); S.seen={}; S.flagAt={}; S.flags={}; S.actLog=[]; S.endLog=[]; delete S.fresh; if(S.dorm) S.dorm.notes=[]; const n0=FRESH.quizList(ids).length, a=freshPromo('radio',ids);
       S.seen['duo-tr-ys-60']=1; const b=freshPromo('radio',ids); S.seen['duo-he-hy-100']=1; const c=freshPromo('radio',ids); return [n0,a,b,c?.sn.code,c?.who.length,freshPromo('radio',ids.filter(i=>i!=='hy'))] }""")
     r.bad_if(z[0] or z[1] or z[2] or z[3] != "fresh-quiz-radio" or not 2 <= z[4] <= 4 or z[5], f"採訪考了沒看過的事,或該有的時候沒有 {z}")
+    z = await pg.evaluate("""()=>{ const ids=M.map(m=>m.id), K=Object.keys(DAILY.ACTS).filter(k=>DAILY.ACTS[k].allv), has=()=>FRESH.quizList(ids).some(q=>q.id==='dyn-act'&&q.x.length>=2&&!q.x.includes(q.a)), a=has(), b=K.filter(k=>{ S.actLog=[{d:S.day-2,k,id:'ys',all:1}]; return !has() }); S.actLog=[]; return [a,K.length>3,b] }""")
+    r.bad_if(z != [False, True, []], f"「最近和五個人一起做了什麼」這一題沒有出來 {z}")
     await pg.evaluate("for(const k of ['duo-tr-ys-60','duo-he-hy-60','duo-hr-tr-60','duo-he-ys-80','promo-variety-tr','pd-lunch-hr-2']) S.seen[k]=1")
 
     async def choice():
@@ -4222,6 +4231,8 @@ async def g_stay(r):
     r.bad_if(miss, f"陪伴的背景或表情不對({miss[:4]})")
     await pg.evaluate("setPause('ci',true); for(const m of M) outfitAt(m.id,'living',S.slot)")   # 測試用的衣服剛放進來:先讓遊戲排好今天穿什麼
     before = await pg.evaluate("JSON.stringify([S.min,S.acts,S.m,S.seen,S.wear,S.worn])")
+    z = await pg.evaluate("""()=>{ const k=[S.slot,S.min,S.worn]; S.slot=4; S.min=1390; S.worn={}; stayTest.at(23,10); const o=M.map(m=>stayTest.wear(m.id)); const w=JSON.stringify(S.worn); [S.slot,S.min,S.worn]=k; return [w,o.length] }""")
+    r.bad_if(z[0] != "{}", f"深夜開陪伴模式,把衣服記成穿過了 {z}")
     await pg.evaluate("window.__xp=window.stageOfXp; window.__st={}; window.stageOfXp=id=>__st[id]||__xp(id); stayTest.at(21,40); document.querySelector('#stayBtn').click()")
     await pg.wait_for_timeout(700)
     await r.audit("選誰陪", ".stp")
@@ -4318,6 +4329,13 @@ async def g_photo(r):
     r.bad_if(o["early"] or not o["late"] or not o["river"], f"場景:出道前不該有後台、出道後要有({o})")
     miss = await pg.evaluate("""async()=>{ const out=[]; for(const [,L] of PHOTO.SCENE) for(const [k] of L) if(k[0]!=='#') for(const t of ['dawn','day','evening','night']) for(const sl of [S.day,S.day+170]){ const d=S.day; S.day=sl; const f=PHOTO.fileOf(k,t); S.day=d; const q=await fetch(`assets/bg/${f}.webp`,{method:'HEAD'}); if(!q.ok) out.push(f) } return [...new Set(out)] }""")
     r.bad_if(miss, f"場景的背景檔不在({miss[:4]})")
+    # 衣服很多:捲到底只接後面的,前面的格子還是原來那幾個
+    o = await pg.evaluate("""async()=>{ const sl=k=>new Promise(r=>setTimeout(r,k)), add=[]; for(let i=0;i<130;i++){ const c='CI-X'+i; ITEMS[c]={...ITEMS['CI-P2'],code:c,name:'多'+i}; add.push(c) }
+      document.querySelector('.phw [data-t=wear]').click(); const P=document.querySelector('.cvp'), cnt=()=>P.querySelectorAll('.phlk [data-of]').length, a=cnt(), first=P.querySelector('.phlk').children[3]; for(let i=0;i<4;i++){ P.scrollTop=P.scrollHeight; await sl(150) }
+      const b=cnt(), same=first.isConnected, all=[...P.querySelectorAll('.phlk [data-of]')].map(x=>x.dataset.of); all.length; const last=P.querySelector('.phlk').lastElementChild; last.click(); const on=P.querySelectorAll('.phlk [aria-pressed=true]').length===1&&last.getAttribute('aria-pressed')==='true', worn=PHOTO.state().R.w.some(w=>w[1]===last.dataset.of);
+      add.forEach(c=>delete ITEMS[c]); PHOTO.state().R.w.forEach(w=>{ if(w[1].startsWith('CI-X')) w[1]='CI-P2' }); return [a<b,b>=130,same,new Set(all).size===all.length,on,worn] }""")
+    r.bad_if(o != [True] * 6, f"衣服很多時往下捲不對 {o}")
+    await pg.wait_for_function(CAM_READY, timeout=20000)
     # 換衣服;讀不到的衣服要退回原本那套、還能繼續拍
     await pg.evaluate("document.querySelector('.phw [data-t=who]').click(); document.querySelector('.phw [data-m=hr]').click(); document.querySelector('.phw [data-t=wear]').click(); document.querySelector('.phw [data-of=CI-P1]').click()")
     await pg.wait_for_function(CAM_READY, timeout=15000)
@@ -4369,6 +4387,13 @@ async def g_photo(r):
     await pg.evaluate("cameraOpen({id:'ys',of:'CI-P1'})")
     await pg.wait_for_function(CAM_READY, timeout=15000)
     r.bad_if(not await pg.evaluate("PHOTO.state().R.w[0][1]==='CI-P1'&&cameraBack()===true&&cameraBack()===false"), "從衣櫃打開相機、按返回不對")
+
+
+async def g_phototidy(r):
+    """重新開始或換存檔以後,這台裝置上用不到的照片、小卡小圖會清掉,用得到的和別的資料留著"""
+    await r.boot(); await r.start()
+    o = await r.pg.evaluate("""async()=>{ const b=new Blob(['x']); S.photos=[{i:'keep'}]; S.cards={1:{p:[1,2],z:3}}; const k=[...cardKeys()]; for(const x of ['pho:keep','pho:gone','card:'+k[0],'card:9:9:zz','ciOther']) await IDB.set(x,b); const n=await photoTidy(), K=await IDB.keys(); S.photos=[]; S.cards={}; return [n>=2,K.includes('pho:keep'),K.includes('card:'+k[0]),K.includes('ciOther'),K.includes('pho:gone'),K.includes('card:9:9:zz')] }""")
+    r.bad_if(o != [True, True, True, True, False, False], f"清掉舊的小圖不對 {o}")
 
 
 async def g_cards(r):
@@ -4536,7 +4561,7 @@ GROUPS = [
     ("紀錄與一鍵工具", g_records),
     ("會動的相簿", g_cgv),
     ("衣服記憶體", g_dynmem),
-    ("拍照", g_photo), ("小卡", g_cards), ("陪伴", g_stay),
+    ("拍照", g_photo), ("小卡", g_cards), ("清舊小圖", g_phototidy), ("陪伴", g_stay),
 ]
 
 

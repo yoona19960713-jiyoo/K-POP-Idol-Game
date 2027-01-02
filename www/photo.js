@@ -203,10 +203,14 @@ const foot_=()=>{ const q=R.w.find(x=>x[0]===SEL); W.querySelector("footer p").t
 function panel(){ if(!W) return; const P=W.querySelector(".cvp"), k=TAB+SEL+CAT, y=P.dataset.k===k?P.scrollTop:0; if(P.dataset.k!==k) CNT=60; P.onscroll=null; P.dataset.k=k; W.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===TAB)); const q=R.w.find(x=>x[0]===SEL), nm=byId(SEL).n, grp=()=>R.w.length>1&&!!ITEMS?.[q[1]]&&R.w.some(x=>x[1]!==q[1]&&spriteOf(x[0],q[1])); let h="";
   const row=`<div class="cvmb">${IDS.map(id=>{ const on=R.w.some(x=>x[0]===id); return `<button data-m="${id}" aria-pressed="${id===SEL}" class="${on?"in":""}" style="--c:${byId(id).c}"><i style="background-image:url(${spr(id,null,"smile")})"></i>${byId(id).n}</button>` }).join("")}</div>`;
   if(TAB==="who") h=`${row}<h5>${nm}的表情${R.w.length>1?`<button class="cvall" data-front>站到前面</button><button class="cvall" data-out>不入鏡</button>`:""}</h5><div class="cvc phex">${EX.map(([v,t])=>`<button data-e="${v}" aria-pressed="${q[2]===v}">${t}</button>`).join("")}</div><h5>鏡頭</h5>${chips("sh",Object.entries(SN),R.sh)}`;
+  const lk=l=>`<button data-of="${esc(l.code)}" aria-pressed="${q[1]===l.code}"><i data-ref="${esc(l.members[slotOfMid(SEL)].img||"")}"></i><small>${esc(l.name||l.code)}</small></button>`;
+  /* 挑衣服只換選到的那一格,不整頁重畫(捲了幾百套也不會頓) */
+  const wear=b=>{ b.onclick=()=>{ q[1]=b.dataset.of; P.querySelectorAll("[data-of]").forEach(x=>x.setAttribute("aria-pressed",x===b)); const a=P.querySelector("[data-all]"); if(a) a.hidden=!grp(); foot_(); sync() } };
   if(TAB==="wear"){ const L=looks(SEL), has=new Set(L.map(occ)), C=CATS.filter(([c])=>c==="all"||has.has(c)), V=L.filter(l=>CAT==="all"||occ(l)===CAT); if(!C.some(c=>c[0]===CAT)) CAT="all";
     h=`${R.w.length>1?row:""}<div class="cvc phcat">${C.map(([v,t])=>`<button data-cat="${v}" aria-pressed="${CAT===v}">${t}</button>`).join("")}</div><button class="cvall phgrp" data-all ${grp()?"":"hidden"}>大家都穿這套</button>
-      <div class="phlk"><button data-rnd><i class="dice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 7H7l8.600 10h4.200M3.600 17H7l2.300-2.700M13.300 9.700 15.600 7h4.200M17.600 4.600 20 7l-2.400 2.400M17.600 14.600 20 17l-2.400 2.400"/></svg></i><small>幫我挑</small></button>${CAT==="all"?`<button data-of="" aria-pressed="${!q[1]}"><i style="background-image:url(${spr(SEL,null,"neutral")})"></i><small>白 T</small></button>`:""}${V.slice(0,CNT).map(l=>`<button data-of="${esc(l.code)}" aria-pressed="${q[1]===l.code}"><i data-ref="${esc(l.members[slotOfMid(SEL)].img||"")}"></i><small>${esc(l.name||l.code)}</small></button>`).join("")}</div>`;
-    if(V.length>CNT) P.onscroll=()=>{ if(P.scrollTop+P.clientHeight>P.scrollHeight-400){ CNT+=60; panel() } } }   // 衣服很多:一次先放 60 套,捲到底再接著放
+      <div class="phlk"><button data-rnd><i class="dice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 7H7l8.600 10h4.200M3.600 17H7l2.300-2.700M13.300 9.700 15.600 7h4.200M17.600 4.600 20 7l-2.400 2.400M17.600 14.600 20 17l-2.400 2.400"/></svg></i><small>幫我挑</small></button>${CAT==="all"?`<button data-of="" aria-pressed="${!q[1]}"><i style="background-image:url(${spr(SEL,null,"neutral")})"></i><small>白 T</small></button>`:""}${V.slice(0,CNT).map(lk).join("")}</div>`;
+    if(V.length>CNT) P.onscroll=()=>{ if(P.scrollTop+P.clientHeight<=P.scrollHeight-400) return; const A=V.slice(CNT,CNT+60); CNT+=60; if(CNT>=V.length) P.onscroll=null;
+      const box=P.querySelector(".phlk"), n=box.children.length; box.insertAdjacentHTML("beforeend",A.map(lk).join("")); const N=[...box.children].slice(n); N.forEach(wear); lazy(P,N) } }   // 衣服很多:一次先放 60 套,捲到底只接後面的,前面的不重畫
   if(TAB==="hair"){ const H=window.HAIR||{}, mm=spriteOf(SEL,q[1]), lock=mm&&(SEL==="ys"||((mm.hs||"0")!=="0"&&(SEL==="hy"||SEL==="he")))&&!window.hairBare?.(mm), now=hairNow(SEL), same=now[0]===(q[6]||"")&&now[1]===(q[7]||"");
     const CL=Object.entries(H.COLOR||{}), pk=H.PICKS?.[SEL]||[], sw=c=>`rgb(${c[3]})`; CL.sort((a,b)=>pk.includes(b[0])-pk.includes(a[0]));
     h=`${R.w.length>1?row:""}<h5>${nm}的髮型${same?"":`<button class="cvall" data-hnow>照她現在的</button>`}</h5>${lock?`<p class="cvtip">這套衣服只能換髮色。</p>`:`<div class="cvc">${(H.STYLE?.[SEL]||[]).map(([v,t])=>`<button data-hs="${v}" aria-pressed="${(q[6]||"0")===v}">${t}</button>`).join("")}</div>`}
@@ -218,8 +222,7 @@ function panel(){ if(!W) return; const P=W.querySelector(".cvp"), k=TAB+SEL+CAT,
   const on=(s,f)=>P.querySelectorAll(s).forEach(b=>b.onclick=()=>{ f(b.dataset); panel(); sync() });
   P.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ const id=b.dataset.m; if(!R.w.some(x=>x[0]===id)){ R.w.push(put(id)); if(R.w.length>1&&R.sh==="near") R.sh="half"; spread() } SEL=id; CAT="all"; panel(); sync() });
   on("[data-e]",d=>q[2]=d.e); on("[data-sh]",d=>{ R.sh=d.sh; if(R.w.length>2) spread(); else R.w.forEach(fit) }); on("[data-front]",()=>{ R.w=[...R.w.filter(x=>x!==q),q] }); on("[data-out]",()=>{ R.w=R.w.filter(x=>x!==q); const o=FIG[SEL]; if(o){ free(o.raw); free(o.im); delete FIG[SEL] } LOAD.delete(SEL); SEL=R.w.at(-1)[0]; spread() });
-  /* 挑衣服只換選到的那一格,不整頁重畫(捲了幾百套也不會頓) */
-  P.querySelectorAll("[data-of]").forEach(b=>b.onclick=()=>{ q[1]=b.dataset.of; P.querySelectorAll("[data-of]").forEach(x=>x.setAttribute("aria-pressed",x===b)); const a=P.querySelector("[data-all]"); if(a) a.hidden=!grp(); foot_(); sync() });
+  P.querySelectorAll("[data-of]").forEach(wear);
    on("[data-all]",()=>R.w.forEach(x=>{ if(spriteOf(x[0],q[1])) x[1]=q[1] })); on("[data-rnd]",()=>{ const V=looks(SEL).filter(l=>(CAT==="all"||occ(l)===CAT)&&l.code!==q[1]); if(V.length) q[1]=V[Math.floor(Math.random()*V.length)].code });
   on("[data-hs]",d=>q[6]=d.hs==="0"?"":d.hs); on("[data-hc]",d=>q[7]=d.hc); on("[data-hnow]",()=>{ [q[6],q[7]]=hairNow(SEL) });
   on("[data-bg]",d=>{ R.b=fileOf(d.bg,TIME||nowT()); R.x=.5 }); on("[data-tm]",d=>{ TIME=d.tm; R.b=fileOf(sceneOf(R.b)[0],TIME) });
@@ -227,8 +230,8 @@ function panel(){ if(!W) return; const P=W.querySelector(".cvp"), k=TAB+SEL+CAT,
   P.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{ CAT=b.dataset.cat; panel(); P.scrollTop=0 }); const c=P.querySelector(".phcat [aria-pressed=true]"); if(c){ const r=c.parentElement; r.scrollLeft=c.offsetLeft-r.offsetLeft-(r.clientWidth-c.offsetWidth)/2 }
   lazy(P) }
 /* 衣服小圖:捲到的才讀 */
-let IO=null; function lazy(P){ IO?.disconnect(); const E=[...P.querySelectorAll("i[data-ref]")].filter(e=>e.dataset.ref); if(!E.length) return; const go=e=>getThumb(e.dataset.ref).then(u=>{ if(u&&e.isConnected) e.style.backgroundImage=`url(${u})` }).catch(()=>{});
-  if(!window.IntersectionObserver){ E.slice(0,40).forEach(go); return } IO=new IntersectionObserver(es=>es.forEach(x=>{ if(x.isIntersecting){ IO.unobserve(x.target); go(x.target) } }),{root:P,rootMargin:"160px"}); E.forEach(e=>IO.observe(e)) }
+let IO=null; function lazy(P,add){ if(!add){ IO?.disconnect(); IO=null } const E=(add?add.map(b=>b.querySelector("i[data-ref]")):[...P.querySelectorAll("i[data-ref]")]).filter(e=>e?.dataset.ref); if(!E.length) return; const go=e=>getThumb(e.dataset.ref).then(u=>{ if(u&&e.isConnected) e.style.backgroundImage=`url(${u})` }).catch(()=>{});
+  if(!window.IntersectionObserver){ E.slice(0,40).forEach(go); return } IO=IO||new IntersectionObserver(es=>es.forEach(x=>{ if(x.isIntersecting){ IO.unobserve(x.target); go(x.target) } }),{root:P,rootMargin:"160px"}); E.forEach(e=>IO.observe(e)) }
 const ROWS=Math.ceil(ALL.filter(s=>s[0][0]!=="#").length/6);
 
 /* ---------- 按快門 ---------- */
@@ -239,4 +242,9 @@ async function snap(){ if(!W||BUSY||LOAD.size) return; if(list().length>=MAX){ t
   try{ const [w,h]=FMT[P.f], c=await render(P,w,h), b=await toBlob(c,"image/webp",.93); await thumb(P,c); free(c); BIGS.set(P.i,URL.createObjectURL(b)); list().unshift(P); (S.flags=S.flags||{}).camTip=1; save(true); BUSY=false; if(W===me){ badge(); panel(); view(P.i,{fresh:1}) } }
   catch(e){ BUSY=false; err(e); toast2("這張沒有拍成,再按一次看看"); badge() } }
 window.photoView=view;
+
+/* 這台裝置上留著的小圖:照片、小卡已經不在存檔裡的(重新開始、換存檔、換雲端進度)清掉。刪錯也沒關係,看的時候會照排法再做 */
+const tidy=window.photoTidy=async()=>{ if(W||window.SANDBOX||document.querySelector("#otherTab")) return 0; const K=await IDB.keys(), C=window.cardKeys?.()||null, mine=new Set(list().map(p=>p.i)); let n=0;
+  for(const k of K){ if(typeof k!=="string") continue; if(k.startsWith("pho:")?!mine.has(k.slice(4)):k.startsWith("card:")&&C&&!C.has(k.slice(5))){ await IDB.del(k); n++ } } return n };
+setTimeout(()=>(window.requestIdleCallback||(f=>f()))(()=>tidy().catch(err)),90000);
 })();

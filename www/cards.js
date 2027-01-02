@@ -52,6 +52,7 @@ const URLS=new Map(), BUSY=new Map(); let Q=Promise.resolve();
 const fixed=(n,i)=>i<5?(n===1?`assets/tease/${whoOf(i)}.webp`:""):i<10&&n<=3?`assets/starlog/${TX.SELF[whoOf(i)][n-1]}.webp`:"";
 /* 編號帶著排法的記號:重新開始或換存檔以後,同一張專輯的卡不一樣,不會拿到上一輪的圖 */
 const keyOf=(n,i)=>{ const B=box(n); return `${n}:${i}:${seedOf(JSON.stringify((i==="z"?B?.z:B?.p?.[i])||0)).toString(36)}` };
+window.cardKeys=()=>new Set(Object.entries(S.cards||{}).flatMap(([n,B])=>["z",...(B.p||[]).keys()].map(i=>keyOf(+n,i))));   // 存檔裡的卡用得到的圖(photo.js 清舊圖用)
 const ready=(n,i)=>fixed(n,i)||URLS.get(keyOf(n,i))||"";
 function cardURL(n,i){ const u=ready(n,i), k=keyOf(n,i); if(u) return Promise.resolve(u); if(BUSY.has(k)) return BUSY.get(k);
   const p=(async()=>{ let b=await IDB.get("card:"+k).catch(()=>null);
