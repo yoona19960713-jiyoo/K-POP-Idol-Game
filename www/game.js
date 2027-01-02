@@ -200,6 +200,7 @@ const IDB={db:null,
   open(){return new Promise(ok=>{try{const r=indexedDB.open("kpopGame",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>{this.db=r.result;ok()};r.onerror=()=>ok()}catch(e){ok()}})},
   get(k){return new Promise(ok=>{if(!this.db) return ok(null);const q=this.db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>ok(q.result??null);q.onerror=()=>ok(null)})},
   set(k,v){return new Promise(ok=>{if(!this.db) return ok(false);const t=this.db.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)})},   // onabort:空間不夠時是「中止」,不會有 onerror,少了它會一直等下去
+  keys(){return new Promise(ok=>{if(!this.db) return ok([]);const q=this.db.transaction("kv").objectStore("kv").getAllKeys();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])})},
   del(k){return new Promise(ok=>{if(!this.db) return ok();const t=this.db.transaction("kv","readwrite");t.objectStore("kv").delete(k);t.oncomplete=()=>ok();t.onerror=t.onabort=()=>ok()})}};
 let SCRIPTS={};   // code → 片段(只留已收錄的)
 let ITEMS={};     // code → 衣帽間造型(精簡)
@@ -559,7 +560,7 @@ const wearSlot=(k,slot,place)=>k==="練習"?"p"+Math.min(3,slot):k==="居家"?(s
 const wearLive=c=>!!c&&!!ITEMS[c]&&!ITEMS[c].deleted;
 /* 現在這個場合穿的那一套:代表挑的 → 自動 */
 function wearNow(mid,k,slot,place=""){ const W=S.wear, wm=W.m[mid]=W.m[mid]||{}, pick=S.wearPick?.[mid], pin=S.wearSet?.[mid]?.[k]?.of;
-  const log=c=>{ if(c&&slot===S.slot){ const w=(S.worn=S.worn||{})[mid]=S.worn[mid]||{}; w[c]=S.day } return c||null };
+  const log=c=>{ if(c&&slot===S.slot&&!window.WEAR_PEEK){ const w=(S.worn=S.worn||{})[mid]=S.worn[mid]||{}; w[c]=S.day } return c||null };
   if(k==="外出"&&pick?.day===S.day&&wearLive(pick.of)||pin&&wm[k]===pin&&wearLive(pin)) return log(wm[k]);
   if(slot!==S.slot) return wm[k]||null;   // 問別的時段:不排、不記
   const C=(W.c=W.c||{})[mid]=W.c[mid]||{}, key=wearSlot(k,slot,k==="外出"?place:""); if(wearLive(C[key])) return log(C[key]);
@@ -1485,7 +1486,7 @@ $("#signOut").onclick=()=>{lsDel(SY_AUTH);syTok=null;renderSet();syStatus("");to
 $("#syncBtn").onclick=()=>syncAll(true,false);
 $("#resetBtn").onclick=async()=>{if(!confirm("確定從第一天重新開始?目前的進度會清掉(雲端存檔也會被覆蓋),清掉前會先放一份進「存檔備份」。"))return;
   if(!window.SANDBOX&&!(await backupTick(JSON.stringify(S),true,"重新開始前的進度"))&&!confirm("這台裝置沒辦法備份目前的進度。還是要重新開始嗎?")) return;
-  S=fresh();assign();ensureWear();setDlg.close();renderAll();save(true);saveT();pushSave();toast("清晨","第 1 天開始")};
+  S=fresh();assign();ensureWear();setDlg.close();save(true);saveT(); await Promise.race([Promise.resolve(pushSave()).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]); location.reload()};   // 重新載入:相機、小卡、桌布這些記在程式裡的上一輪資料才會一起清掉
 
 /* ---------- 版本更新(跟其他工具相同) ---------- */
 const isNative=!!window.Capacitor?.isNativePlatform?.();
