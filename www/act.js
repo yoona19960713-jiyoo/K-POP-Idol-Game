@@ -24,10 +24,17 @@ const doneKey=(k,id)=>S.day+"|"+k+"|"+id;
 const hasBuiltin=k=>!!(EXC[k]||GEN[k]);
 const hasLibAll=k=>(actIdx().all||[]).some(sn=>sn.act===k);
 const inWin=k=>{ const wd=dateOf(S.day).getDay(); return windows(k).some(w=>(!w.days||w.days.includes(wd))&&S.min>=w.from&&S.min<w.to) };
-/* 五個人都在宿舍、而且還沒睡(全員版的條件) */
+/* 五個人都在宿舍、而且還沒睡(宿舍裡的全員版的條件) */
 const DORM=x=>DY.ROOM_AT?.[x]==="dorm";
 window.actAllHome=()=>{ const {b}=blockAt(); if(/睡覺|補眠/.test(b.n)||M.some(m=>window.sickIs?.(m.id))) return false;   // 有人生病那天不叫大家一起(sick.js)
   return M.every(m=>DORM(S.where[m.id])&&!String(S.where[m.id]).startsWith("外出")) };
+/* 宿舍以外的全員版(2027-01-02;以前只列宿舍的房間,內容庫寫好的練舞、練唱、漢江、宵夜、晨跑一整年都排不到):
+   沒有人睡覺、生病、外出,而且五個人都叫得到。
+   ・練舞、練唱:你在公司的練習室、大廳、錄音室、聲樂室遇到她時才有;其他人在這幾間,或在宿舍、造型室休息,都會過來
+   ・漢江、宵夜、晨跑:五個人都在宿舍,或已經在那裡;漢江下雨下雪不去;清晨日和在練習室拉筋,晨跑也叫得到 */
+const WORK=x=>["practice","studio"].includes(DY.ROOM_AT?.[x]);
+const allOut=(id,room)=>{ const {b}=blockAt(); if(/睡覺|補眠/.test(b.n)||M.some(m=>window.sickIs?.(m.id)||window.soloToday?.(m.id))) return false; if(room==="river"&&wxNow()!=="clear") return false;
+  const W=WORK(room); if(W&&!WORK(S.where[id])) return false; return M.every(m=>{ const x=S.where[m.id]; return !!x&&(DORM(x)||x===room||(W&&(WORK(x)||x==="styling"))||(S.slot===0&&x==="practice")) }) };
 /* 上次和她做這件事是幾天前(沒做過 = null) */
 const lastDone=(k,id)=>{ const L=S.actLog||[]; for(let i=L.length-1;i>=0;i--){ const e=L[i]; if(e.k===k&&(e.id===id||e.all)) return S.day-e.d } return null };
 /* 內容庫裡的活動片段,依成員分好(all = 全員版)。snips() 每次都要複製整個內容庫(一萬段時手機上約 10 ms 以上),
@@ -60,13 +67,13 @@ window.actsFor=id=>{ const st=stageOf(id), out=[], s=S.m[id]||{}, here=S.where[i
     const e=a.eff||"", ld=lastDone(k,id);
     const sc=(a.who===id?100:0)+(room===here?30:0)+(s.stress>=60&&e.includes("壓力下降")?15:0)+(s.mood<45&&e.includes("心情")?10:0)+(ld==null?8:Math.min(ld,14)*.6)+r()*6;
     out.push({k,a,room,sc,fresh:ld==null}) }
-  /* 全員版:五人都在宿舍時,「叫大家一起」;電影、桌遊、大掃除這種以全員版為主的排前面。地點也是先挑內容庫有全員版的那個 */
-  if(!ill&&window.actAllHome()){ let LA=null; const allIdx=()=>{ if(LA) return LA; LA={};   // 內容庫只掃一次
-      for(const sn of actIdx().all||[]){ if(!dateOk(sn)||!hourOk(sn)||(sn.wx&&sn.wx!==wxNow())||!sn.nodes?.start) continue; const R=LA[sn.act]=LA[sn.act]||{}, rm=sn.room||"*"; R[rm]=Math.max(R[rm]||0,S.seen[sn.code]==null?2:1) } return LA };
-    const hasAll=k=>!!ALLFB[k]||!!allIdx()[k];
-    for(const [k,a] of Object.entries(DY.ACTS)){ if(a.later||a.who||!a.allv||!hasAll(k)) continue;
+  /* 全員版:「叫大家一起」;電影、桌遊、大掃除這種以全員版為主的排前面。地點也是先挑內容庫有全員版的那個。
+     只列現在真的有內容可演的(和 fromLibAll 同一個條件 libAllFit;以前出道後、換季後會列出沒有劇情的) */
+  if(!ill){ const home=window.actAllHome(); let LA=null; const allIdx=()=>{ if(LA) return LA; LA={};   // 內容庫只掃一次
+      for(const sn of actIdx().all||[]){ if(!libAllFit(sn)) continue; const R=LA[sn.act]=LA[sn.act]||{}, rm=sn.room||"*"; R[rm]=Math.max(R[rm]||0,S.seen[sn.code]==null?2:1) } return LA };
+    for(const [k,a] of Object.entries(DY.ACTS)){ if(a.later||a.who||!a.allv) continue;
       if(!inWin(k)||S.actDone?.[doneKey(k,"all")]) continue;
-      const open=a.rooms.filter(x=>DORM(x)&&ok(x)); if(!open.length) continue; const R=allIdx()[k];
+      const R=allIdx()[k], open=a.rooms.filter(x=>ok(x)&&(ALLFB[k]||R?.[x]||R?.["*"])&&(DORM(x)?home:allOut(id,x))); if(!open.length) continue;
       const room=(R&&(open.find(x=>R[x]===2)||open.find(x=>R[x]===1)))||open[0];
       out.push({k,a,room,all:1,sc:(a.allv>=5?40:6)+r()*6,fresh:lastDone(k,"all")==null}) } }
   return out.sort((x,y)=>y.sc-x.sc) };
@@ -416,7 +423,8 @@ function fromLib(k,id,room){ const band=DY.bandOf(stageOf(id)), st=stageOf(id);
   const L=(actIdx()[id]||[]).filter(sn=>sn.act===k&&libFit(sn,id,band,st)&&(!sn.room||sn.room===room)&&liveSn(sn)&&(!window.SNFIT||SNFIT.air(sn)));
   if(!L.length) return null; const fresh=L.filter(sn=>S.seen[sn.code]==null); return fillVars(pickW(fresh.length?fresh:L)) }
 const SKM={舞蹈:"dance",唱功:"vocal",Rap:"rap",表情:"expr",韓語:"kor"};
-function fromLibAll(k,room){ const L=(actIdx().all||[]).filter(sn=>sn.act===k&&(!sn.room||sn.room===room)&&(!sn.period||sn.period===periodNow())&&dateOk(sn)&&hourOk(sn)&&(!sn.wx||sn.wx===wxNow())&&(!sn.season||sn.season===seasonOf(dateOf(S.day)))&&sn.nodes?.start&&liveSn(sn)&&(!window.SNFIT||SNFIT.air(sn)));
+const libAllFit=sn=>(!sn.period||sn.period===periodNow())&&dateOk(sn)&&hourOk(sn)&&(!sn.wx||sn.wx===wxNow())&&(!sn.season||sn.season===seasonOf(dateOf(S.day)))&&!!sn.nodes?.start&&liveSn(sn)&&(!window.SNFIT||SNFIT.air(sn));
+function fromLibAll(k,room){ const L=(actIdx().all||[]).filter(sn=>sn.act===k&&(!sn.room||sn.room===room)&&libAllFit(sn));
   if(!L.length) return null; const fresh=L.filter(sn=>S.seen[sn.code]==null); return fillVars(pickW(fresh.length?fresh:L)) }
 function allFallback(k,id,room){ const F=ALLFB[k]; if(!F) return null; const o=typeof F==="function"?F(id):F; return {code:"fbact-"+k+"-all",type:"act",act:k,member:"all",who:M.map(m=>m.id),cd:0,...o,sc:scNow(o.sc,room)} }
 /* ---------- 1.1 第 3 輪:活動自己的結果 ----------
