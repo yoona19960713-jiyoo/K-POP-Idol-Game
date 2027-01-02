@@ -59,6 +59,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   結尾鏡頭  待機室選最後三秒的表情、轉播真的換表情、粉絲站和 STARLOG 的反應(2026-12-31)
   宿舍痕跡  冰箱便條(貼、回、隔天她接著寫、自己貼、按返回也留著)、展示櫃(舊存檔補齊、放最上面、說話隨時間變)、連著幾晚加班的五種照顧、走一年不出錯(2027-01-02)
   宣傳期新鮮感  默契採訪(沒看過的不考、答錯不扣)、名場面(瘋傳後再被提起、截圖、返回不算)、同業串場、藝瑟重逢四段、簽售會不重複(2027-01-02)
+  試聽會    她們的作品和意見:四首歌、五個人的意見和數字對得上、三種決定方式、定案後的企劃室、沒選上的下次改好再來、作品本、選歌週走進錄音室(2027-01-02)
   會動的相簿  清單、影片、CG 圖三邊對得上;戀愛紀念、雙人、回憶打開後影片真的在播,關得掉(2026-12-26)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -3800,6 +3801,77 @@ async def g_dorm(r):
     r.notes.append(f"一年看到 {y['n']} 張不同的便條、存檔 {y['kb']} 字元")
 
 
+async def g_works(r):
+    """她們的作品和意見・第一批(2027-01-02):文字(每首、每一版、五個人的反應都在)→ 出道前和宣傳期沒有入口 → 四首的組成、存檔後不變 → 意見和數字對得上 →
+    三種決定方式、定案後企劃室的曲目、上一張收掉又放得回來、自己企劃的歌不會不見 → 沒選上的留在作品本、心情好感不少、下次改過再來、最多再兩次 → 走進錄音室開 → 返回鍵 → 走六年不出錯。"""
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("""()=>{ RD.speed='instant'; setPause('wkT',true); window.toast2=()=>{};
+      window.wk={sleep:ms=>new Promise(k=>setTimeout(k,ms)), A:SONGS_API,
+        base(){ S.debuted=true; S.promo={start:DEBUT_DAY,kind:'debut',title:'TEST',release:'',tracks:[],n:1}; S.promoHist=[{...S.promo}]; S.comeback=null; S.season=null; S.sick=null; S.solo=null; S.fanc=null; S.aft=null; S.cbt=null; S.works=null; S.dorm=null;
+          S.stats={...(S.stats||{}),fans:60,wins:2,winsByYear:{},firstWin:true,awards:S.stats?.awards||[]}; S.mile=Object.fromEntries(Object.keys(DAILY.MILESTONES).map(k=>[k,0]));
+          const R=wk.A.R, a=wk.A.newTrack('TESTDEBUT','poprock'), b=wk.A.newTrack('TESTB','rnb'); [a,b].forEach(wk.A.suggest); R.archive=[]; R.tracks=[a,b]; R.title=R.cur=a.id; R.name='D'; R.type='single'; songsArchive(1) },
+        at(day,min){ S.day=day; S.min=min; S.slot=slotOfMin(min); assign(); return blockAt().b },
+        rel(){ const n=S.promoHist.length+1; S.promo={start:S.comeback,kind:'comeback',title:'x',release:'',tracks:[],n}; S.promoHist.push({...S.promo}); songsArchive(n); S.day=S.comeback+30; S.comeback=S.day+70 } } }""")
+    o = await pg.evaluate("""()=>{ const T=WORKS_TEXT, A=wk.A, bad=[], ids=M.map(m=>m.id), line=(k,l)=>{ if(!l||!l[0]||!EXPR.includes(l[1])) bad.push(k) }; wk.base(); S.day=DEBUT_DAY+40; S.comeback=S.day+60;
+      for(const c of [...T.DEMO.map(d=>({d:d.id})),...Object.entries(T.WORK).flatMap(([w,x])=>x.v.map((_,v)=>({w,v})))]){ const d=WORKS.infoOf(c), k=c.d||c.w+c.v; if(!d.g.every(g=>A.GENRES[g])||!A.MOODS.includes(d.mo)||!A.PRODS[d.p]||!d.d||!d.k[0]) bad.push(k+' 設定');
+        const X=WORKS.build(c), C=A.computeTrack(X); if(C.all.some(l=>!l.who.length)||ids.some(i=>C.secOf[i]<4)||C.score<45) bad.push(k+' 分配 '+Math.round(C.score)); if(!X.secs.some(s=>s.lines.some(l=>l.k&&l.zh))) bad.push(k+' 歌詞') }
+      for(const d of T.DEMO){ line(d.id+' sp',d.sp.slice(1)); if(!ids.includes(d.sp[0])) bad.push(d.id) }
+      for(const [k,w] of Object.entries(T.WORK)){ [w.own,w.win,w.bwin,...w.lose,...w.v.slice(1).map(v=>v.say)].forEach(l=>line(k,l)); if(w.v.length!==3||w.lose.length!==3||w.v.slice(1).some(v=>!v.chg)) bad.push(k+' 版本') }
+      for(const id of ids){ for(const k of ['up','mid','down']) T.SAY[id][k].forEach(l=>line(id+k,l)); line(id+' let',T.LET[id]) } if(T.ORDER.length!==Object.keys(T.WORK).length) bad.push('ORDER');
+      const all=JSON.stringify(T); if(/製作人(?!類型)|經紀人|您|辮/.test(all)) bad.push('用詞'); return {bad,demo:T.DEMO.length,work:T.ORDER.length} }""")
+    r.bad_if(o != {"bad": [], "demo": 16, "work": 7}, f"試聽會的歌和文字不對 {o}")
+    # 入口、四首的組成、意見和數字
+    o = await pg.evaluate("""()=>{ const o={}, A=wk.A, W=WORKS; wk.base(); S.debuted=false; S.day=100; o.pre=!!worksBox()||!!worksTodo(); S.debuted=true; S.day=DEBUT_DAY+5; o.promo=!!worksBox(); S.day=DEBUT_DAY+40; o.nocb=/先定回歸日/.test(worksBox())&&!/wkMeet/.test(worksBox())&&/wkNew/.test(worksBox());
+      S.comeback=S.day+60; o.cb=/wkMeet/.test(worksBox())&&!!worksTodo(); const L=W.cands(); o.n=L.length; o.w=L.filter(c=>c.w).map(c=>c.w).join(); o.same=JSON.stringify(W.cands())===JSON.stringify(L);
+      const Z=W.analyse(L), g=Z.songs.map(s=>s.T.g[0]); o.uniq=new Set(g).size; o.bad=[]; Z.songs.forEach(s=>{ for(const id of M.map(m=>m.id)){ if(!s.say[id]?.[0]||/[{}]/.test(s.say[id][0])) o.bad.push(id) }
+        if(s.lv.he==='up'&&!s.r||s.lv.hr==='up'&&!s.h||s.lv.he==='down'&&s.r) o.bad.push(s.d.n) }); o.tr=Z.songs[W.fav(Z,'tr')].d.by!=='tr'; const v=W.vote(Z,0); o.votes=v.t.reduce((a,b)=>a+b,0); o.lead=W.lead(Z).a>=0; return o }""")
+    r.bad_if(o != {"pre": False, "promo": False, "nocb": True, "cb": True, "n": 4, "w": "tr1", "same": True, "uniq": 4, "bad": [], "tr": True, "votes": 6, "lead": True}, f"試聽會的入口或四首的組成不對 {o}")
+    # 定案:企劃室的曲目、上一張、自己企劃的歌;沒選上不扣;放回來
+    o = await pg.evaluate("""()=>{ const o={}, A=wk.A, W=WORKS, R=A.R; const own=A.newTrack('MINE','disco'); A.suggest(own); R.tracks.push(own); const mood0=S.m.tr.mood, xp0=S.m.tr.xp||0;
+      const Z=W.analyse(W.cands()), iw=Z.songs.findIndex(s=>s.c.w), d=[0,1,2,3].filter(i=>i!==iw), as=['no','no','no','no']; as[d[0]]='main'; as[d[1]]='b'; const say=W.after(Z,as,WORKS_TEXT.WHY[0]); W.commit(Z,as,'me');
+      o.tracks=R.tracks.length; o.title=R.title===Z.songs[d[0]].T.id&&R.tracks[0].id===R.title; o.mine=R.tracks.some(t=>t.name==='MINE'); o.old=R.tracks.some(t=>/^TEST/.test(t.name)); o.arch=R.archive[0].tracks.length; o.type=R.type; o.book=[S.works.book.tr1.miss,!!S.works.book.tr1.in]; o.keep=S.m.tr.mood>=mood0&&(S.m.tr.xp||0)>=xp0; o.held=W.held()&&!worksTodo()&&!/wkMeet/.test(worksBox()); o.say=say.length>=3&&say.length<=4&&say.some(x=>x[0]==='tr');
+      o.undo=A.undoNew()&&R.tracks.some(t=>t.name==='TESTDEBUT')&&R.tracks.length===3; A.startNew(); o.fresh=R.tracks.map(t=>t.name).join(); R.tracks=[A.newTrack('GO','pop' in A.GENRES?'pop':'rnb')]; R.title=R.cur=R.tracks[0].id; return o }""")
+    r.bad_if(o != {"tracks": 3, "title": True, "mine": True, "old": False, "arch": 2, "type": "single", "book": [1, False], "keep": True, "held": True, "say": True, "undo": True, "fresh": "MINE"}, f"試聽會定案後不對 {o}")
+    # 下次改過再來;三次沒選上就收好;走十二次回歸
+    o = await pg.evaluate("""()=>{ const o={seq:[],bad:[]}, A=wk.A, W=WORKS; for(let i=0;i<12;i++){ wk.rel(); const L=W.cands(), Z=W.analyse(L); if(L.length!==4||L.filter(c=>c.w).length>2||new Set(L.map(c=>c.w||c.d)).size!==4) o.bad.push('第'+i+'次 '+JSON.stringify(L)); o.seq.push(L.filter(c=>c.w).map(c=>c.w+c.v).sort().join('+'));
+        const as=L.map(()=>'no'); as[L.findIndex(c=>c.d)]='main'; if(i===3){ const k=L.findIndex(c=>c.w); as[k]='b' } W.commit(Z,as,'vote'); if(!A.R.tracks.length) o.bad.push('空的') }
+      o.miss=Math.max(...Object.values(S.works.book).map(b=>b.miss)); o.in=Object.values(S.works.book).filter(b=>b.in).length; o.first=o.seq[0]; o.n=Object.keys(S.works.book).length; delete o.seq; return o }""")
+    r.bad_if(o["bad"] or o["miss"] != 3 or o["in"] != 1 or o["first"] != "hr10+tr11" or o["n"] != 7, f"沒選上的作品下次沒有照規則回來 {o}")
+    # 畫面:企劃室 → 三種決定方式 → 作品本
+    o = await pg.evaluate("""async()=>{ const o={}; wk.base(); wk.at(DEBUT_DAY+40,10*60); S.comeback=S.day+60; openSongFacility('planning'); await wk.sleep(700); o.btn=!!document.querySelector('#wkMeet'); document.querySelector('#wkMeet').scrollIntoView({block:'center'}); return o }""")
+    r.bad_if(not o["btn"], "企劃室沒有「開試聽會」")
+    await r.audit("企劃室的選歌", "#songFac"); await r.shot("企劃室")
+    await pg.evaluate("document.querySelector('#wkMeet').click()"); await pg.wait_for_timeout(900)
+    for i in range(4):
+        await pg.evaluate("i=>document.querySelectorAll('#wkRoom [data-i]')[i].click()", i); await pg.wait_for_timeout(150)
+        r.bad_if(await pg.evaluate("document.querySelectorAll('#wkRoom .wk-say').length") != 5, "試聽會少了誰的意見")
+        await r.audit(f"試聽第 {i+1} 首", "#wkRoom"); await r.shot(f"試聽{i+1}")
+    for how in ["vote", "lead", "me"]:
+        await pg.evaluate("h=>document.querySelector(`#wkRoom [data-how=${h}]`).click()", how); await pg.wait_for_timeout(150)
+        if how == "vote":
+            await r.audit("投票", "#wkRoom"); await r.shot("投票"); await pg.evaluate("document.querySelector('#wkRoom [data-v]').click()"); await pg.wait_for_timeout(150)
+        r.bad_if(await pg.evaluate("document.querySelectorAll('#wkRoom .wk-seg').length") != 4, f"{how}:沒有四首的去向")
+        await r.audit("決定 " + how, "#wkRoom"); await r.shot("決定" + how)
+        if how != "me":
+            await pg.evaluate("document.querySelector('#wkRoom [data-bk]').click()"); await pg.wait_for_timeout(100)
+    await pg.evaluate("document.querySelector('#wkRoom [data-w]').click(); document.querySelector('#wkRoom [data-ok]').click()"); await pg.wait_for_timeout(300)
+    await r.audit("定案", "#wkRoom"); await r.shot("定案")
+    await pg.evaluate("document.querySelector('#wkRoom [data-go]').click()"); await pg.wait_for_timeout(300)
+    await r.audit("定案後的企劃室", "#songFac"); await r.shot("定案後企劃室")
+    o = await pg.evaluate("""async()=>{ const o={}; o.closed=!document.querySelector('#wkRoom')&&!pausers.has('works'); o.undo=!!document.querySelector('#wkUndo'); document.querySelector('#wkBook')?.click(); await wk.sleep(500); o.book=!!document.querySelector('#wkRoom .wk-his'); return o }""")
+    r.bad_if(o != {"closed": True, "undo": True, "book": True}, f"定案後的企劃室或作品本不對 {o}")
+    await r.audit("作品本", "#wkRoom"); await r.shot("作品本")
+    o = await pg.evaluate("""async()=>{ const o={}; const u=document.querySelector('#wkRoom [data-use]'); if(u){ const n=SONGS_API.R.tracks.length; u.click(); await wk.sleep(100); o.use=SONGS_API.R.tracks.length===n+1 } else o.use=Object.values(S.works.book).every(b=>b.in); o.back=worksBack()&&!document.querySelector('#wkRoom'); document.querySelector('#sfClose').click(); return o }""")
+    r.bad_if(o != {"use": True, "back": True}, f"作品本拿出來用或返回鍵不對 {o}")
+    # 選歌週走進錄音室:先演會議的對話,再開試聽會;離開後同一天不再自動開
+    o = await pg.evaluate("""async()=>{ const o={}; wk.base(); S.comeback=DEBUT_DAY+100; let d=S.comeback-28; while(dateOf(d).getDay()!==1||mileHoliday(d)) d++; wk.at(d,14*60); window.__vn=0; visit('studio'); await wk.sleep(900);
+      for(let i=0;i<120&&!document.querySelector('#wkRoom');i++){ if(typeof D!=='undefined'&&D){ __vn++; const c=document.querySelector('#vopts .choice'); c?c.click():document.querySelector('#vbox').click() } await wk.sleep(40) }
+      await wk.sleep(600); o.talk=__vn>3; o.open=!!document.querySelector('#wkRoom'); const e=document.elementFromPoint(innerWidth/2,innerHeight/2); o.top=!!e?.closest('#wkRoom'); return o }""")
+    await r.shot("錄音室")
+    o.update(await pg.evaluate("""async()=>{ worksBack(); await wk.sleep(200); const o={menu:!!V&&!document.querySelector('#wkRoom'),auto:S.works.auto===S.day}; backOut(); await wk.sleep(500); return o }"""))
+    r.bad_if(o != {"talk": True, "open": True, "top": True, "menu": True, "auto": True}, f"選歌週走進錄音室沒有開試聽會 {o}")
+
+
 async def g_fresh(r):
     """宣傳期的新鮮感:默契採訪、名場面、同業串場、第二套場景(2027-01-02)"""
     await r.boot(); await r.start()
@@ -3926,7 +3998,7 @@ async def g_fresh(r):
 
 
 GROUPS = [
-    ("宣傳期新鮮感", g_fresh),
+    ("宣傳期新鮮感", g_fresh), ("試聽會", g_works),
     ("宿舍痕跡", g_dorm),
     ("停頓", g_smooth),
     ("開機", g_boot),

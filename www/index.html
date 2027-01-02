@@ -3700,6 +3700,60 @@ html:not(.tools) .mkonly{display:none!important}
 #frSnap .snapimg img{position:absolute;left:50%;top:4%;height:300%;width:auto;max-width:none;max-height:none;transform:translateX(-50%)}
 @keyframes frIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#frSnap{animation:none}}
+
+/* =====================================================================
+   她們的作品和意見(2027-01-02,works.js):試聽會、作品本
+   ===================================================================== */
+#wkRoom{--ink:#2E2420;--soft:#6F5D52}
+#wkRoom .fac-veil{background:linear-gradient(180deg,rgba(251,246,238,.8),rgba(246,239,227,.92))}
+#wkRoom .fac-head{background:linear-gradient(180deg,rgba(255,252,246,.78),rgba(251,246,238,.6)),url(assets/ui/silk.webp) 0 0/256px;color:var(--ink)}
+#wkRoom .fac-title small{color:var(--soft)}#wkRoom .fac-title b{color:var(--ink)}#wkRoom .fac-close{color:var(--ink);border-color:#C9AE80}
+#wkRoom .fac-head{height:calc(6.6*var(--u));box-sizing:border-box;align-items:center;padding-top:0;padding-bottom:0}#wkRoom .fac-title small{display:none}
+#wkRoom button{font-family:inherit;color:inherit;cursor:pointer}
+#wkRoom button:focus-visible{outline:2px solid #B8862B;outline-offset:1px}
+.wk-body{position:absolute;left:0;right:0;top:calc(6.6*var(--u));bottom:0;display:flex;flex-direction:column;gap:calc(.9*var(--u));padding:calc(1*var(--u)) calc(2.2*var(--u)) calc(1.2*var(--u));box-sizing:border-box;min-height:0;color:var(--ink);text-align:left}
+.wk-list{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(.7*var(--u))}
+.wk-tape{display:grid;gap:1px;min-height:44px;padding:calc(.6*var(--u)) calc(1*var(--u));border:1px solid rgba(156,122,78,.45);border-radius:calc(.6*var(--u));background:rgba(255,253,248,.8);text-align:left;transition:transform .15s ease-out}
+.wk-tape:active,.wk-why:active,.wk-bal button:active{transform:scale(.98)}
+.wk-tape b{font:700 max(calc(1.35*var(--u)),13px)/1.25 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wk-tape small,.wk-tape span{font-size:max(calc(.85*var(--u)),10px);line-height:1.35;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wk-tape small i{display:inline-block;width:.6em;height:.6em;margin-right:.4em;border-radius:50%}
+.wk-tape.on{background:#3B2A20;border-color:#3B2A20;color:#F7EDDC!important}.wk-tape.on small,.wk-tape.on span{color:#DCC8A8}
+.wk-main,.wk-set{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:calc(1.4*var(--u))}
+.wk-card,.wk-talk,.wk-rows{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.wk-card{padding:calc(1.2*var(--u)) calc(1.5*var(--u));border-radius:calc(.5*var(--u));background:linear-gradient(180deg,#FFFDF7,#F6EEDF);box-shadow:0 calc(.3*var(--u)) calc(1*var(--u)) rgba(70,50,30,.18)}
+.wk-card h3,.wk-mid h3{margin:0;font:700 max(calc(1.9*var(--u)),17px)/1.3 var(--serif)}
+.wk-by{margin:calc(.3*var(--u)) 0 0;font-size:max(calc(.95*var(--u)),11px);line-height:1.5;color:var(--soft)}
+.wk-d{margin:calc(.8*var(--u)) 0 0;font-size:max(calc(1.1*var(--u)),12px);line-height:1.6}
+.wk-chg{margin:calc(.7*var(--u)) 0 0;font-size:max(calc(1.1*var(--u)),12px);line-height:1.5}.wk-chg b{margin-right:.6em;color:#A8433A}
+.wk-card blockquote{margin:calc(.9*var(--u)) 0;padding:0;font:600 max(calc(1.35*var(--u)),13.5px)/1.7 var(--serif);color:#5B3A2A}
+.wk-card dl{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:calc(.6*var(--u));margin:0;padding-top:calc(.7*var(--u));border-top:1px solid rgba(156,122,78,.35)}
+.wk-card dt{font-size:max(calc(.82*var(--u)),10px);color:var(--soft)}.wk-card dd{margin:0;font:700 max(calc(1.05*var(--u)),12px)/1.4 var(--serif);white-space:nowrap}
+.wk-talk.more,.wk-card.more,.wk-rows.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 3*var(--u)),rgba(0,0,0,.12));mask-image:linear-gradient(#000 calc(100% - 3*var(--u)),rgba(0,0,0,.12))}
+.wk-talk{display:flex;flex-direction:column;gap:calc(.5*var(--u));padding:2px 4px}
+.wk-say{flex:none;display:grid;grid-template-columns:max(calc(3.4*var(--u)),32px) minmax(0,1fr);gap:calc(.8*var(--u));align-items:center}
+.wk-say .pface{width:max(calc(3.4*var(--u)),32px);height:max(calc(3.4*var(--u)),32px)}
+.wk-say p{margin:0;font-size:max(calc(1.12*var(--u)),12.5px);line-height:1.5}
+.wk-say b{display:inline-block;margin-right:.6em;font-family:var(--serif)}
+.wk-say em{margin-right:.6em;font-style:normal;font-size:.82em;color:var(--soft)}.wk-say.up em{color:#A8433A;font-weight:700}
+.wk-foot{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:calc(.8*var(--u))}
+.wk-foot span{margin-right:auto;font-size:max(calc(1.05*var(--u)),12px);color:var(--soft)}
+.wk-foot .pbtn{min-height:40px;max-width:44%;line-height:1.25;letter-spacing:.06em}#wkRoom .pbtn.pri{color:#F4E9D8}
+.wk-mid{flex:1;min-height:0;overflow-y:auto;width:min(100%,calc(64*var(--u)));margin:0 auto;display:flex;flex-direction:column}
+.wk-bal{display:grid;grid-template-columns:1fr 1fr;gap:calc(1*var(--u));margin-top:calc(1.4*var(--u))}
+.wk-bal button,.wk-why{min-height:44px;padding:calc(.9*var(--u)) calc(1.3*var(--u));border:1px solid rgba(156,122,78,.5);border-radius:calc(.6*var(--u));background:#FFFDF8;text-align:left;transition:transform .15s ease-out}
+.wk-bal b,.wk-row b{display:block;font:700 max(calc(1.3*var(--u)),13.5px)/1.3 var(--serif)}.wk-bal small,.wk-row small{font-size:max(calc(.9*var(--u)),10.5px);line-height:1.4;color:var(--soft)}
+.wk-rows{display:flex;flex-direction:column}.wk-set{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.wk-row{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(1*var(--u));padding:calc(.9*var(--u)) 0;border-bottom:1px solid rgba(156,122,78,.35)}
+.wk-seg{display:flex;border:1px solid rgba(156,122,78,.55);border-radius:calc(.5*var(--u));overflow:hidden;background:#FFFDF8}
+.wk-seg button{min-height:38px;padding:0 calc(.9*var(--u));border:0;background:none;font-size:max(calc(.98*var(--u)),11.5px);white-space:nowrap}
+.wk-seg button+button{border-left:1px solid rgba(156,122,78,.35)}.wk-seg button.on{background:#3B2A20;color:#F7EDDC!important}
+.wk-why{flex:none;font-size:max(calc(1.1*var(--u)),12.5px);line-height:1.4}.wk-why.on{border-color:#3B2A20;box-shadow:inset 0 0 0 1px #3B2A20;font-weight:700}
+.wk-q{margin:0;font:700 max(calc(1.15*var(--u)),12.5px)/1.4 var(--serif)}.wk-note{margin:0;font-size:max(calc(.95*var(--u)),11px);line-height:1.6;color:var(--soft)}
+.wk-end>small{font-size:max(calc(1*var(--u)),11px);color:var(--soft)}.wk-end h2{margin:0;font:700 max(calc(2.8*var(--u)),22px)/1.3 var(--serif)}.wk-end .wk-talk{margin:calc(1.2*var(--u)) 0;overflow:visible}
+.wk-his{margin:0;padding:0;list-style:none}.wk-his li{display:flex;gap:1em;align-items:baseline;padding:calc(.45*var(--u)) 0;border-bottom:1px solid rgba(156,122,78,.3)}
+.wk-his b{flex:none;font:700 max(calc(1*var(--u)),12px)/1.4 var(--serif)}.wk-his small{font-size:max(calc(.95*var(--u)),11px);line-height:1.5;color:var(--soft)}
+.wk-box .prow{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -3914,6 +3968,8 @@ html:not(.tools) .mkonly{display:none!important}
 <script src="dorm.js"></script>
 <script src="fresh_text.js"></script>
 <script src="fresh.js"></script>
+<script src="works_text.js"></script>
+<script src="works.js"></script>
 <script src="bench.js"></script>
 <script src="cleanup.js"></script>
 </body>
