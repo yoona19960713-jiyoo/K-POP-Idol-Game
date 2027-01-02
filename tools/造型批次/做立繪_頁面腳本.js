@@ -2,9 +2,11 @@
    用法:開遊戲停在標題畫面,執行這個檔案 → 按左上角「保持全速」一次(播放聽不到的聲音,瀏覽器才不會把分頁降速)
    → __gpuOn() 載入顯示卡版的去背,__cmp.s 變「完」而且 max 很小才呼叫 __useGpu() → __run(300)。看進度 __st(),停 __stop=true。
    先做這批新衣服(收下待審的圖+做立繪),再重做有耳環、髮飾而立繪版本還不到 12 的舊衣服;中斷了重跑會接著做。
-   2026-12-26 量的:Intel 內建顯示卡 2 秒、CPU 18 秒,遮罩最大差 0.000005。 */
+   2026-12-26 量的:Intel 內建顯示卡 2 秒、CPU 18 秒,遮罩最大差 0.000005。
+   2027-01-02 第二批 95 張用這個:收下+立繪每張 12~30 秒,不用再把原圖拿到雲端算遮罩(雲端去背.js 可以不用了)。
+   可以直接從 GitHub 載入:(0,eval)(await (await fetch(raw 網址)).text());每批改 NEW 的代號。 */
 (()=>{
-const NEW=/^LOOK-B261226[FGHJK]-/, sl=t=>new Promise(r=>setTimeout(r,t));
+const NEW=/^LOOK-B270102[CD]-/, sl=t=>new Promise(r=>setTimeout(r,t));
 const R=/earring|ear cuff|ear stud|hairpin|hair pin|hair clip|barrette|tiara|crown|headband|headpiece|hair ornament|hair ribbon|hair bow|binyeo|kanzashi|circlet|diadem|hoop|耳環|耳骨|耳扣|髮簪|髮夾|髮飾|皇冠|頭飾|髮帶|蝴蝶結/i;
 const txt=o=>JSON.stringify(o,(k,v)=>/^(img|iq|sprites|faces|prev|thumb)$/.test(k)||typeof v==="string"&&/^(blob|data):/.test(v)?undefined:v);
 window.__skip=[]; window.__log=[]; window.__cur=null; window.__stop=false; window.__busy=false; window.__rt=[];

@@ -1,6 +1,6 @@
-/* 藝瑟 LOOK-B270102 的 20 套「頭髮盤起來」補圖。在遊戲分頁執行;__p4go(幾條, 清單或不給),看進度 __p4st(),__p4stop=true 停。
+/* (現在設定成第二批 C、D;第一批是 [AB])藝瑟 LOOK-B270102 的 20 套「頭髮盤起來」補圖。在遊戲分頁執行;__p4go(幾條, 清單或不給),看進度 __p4st(),__p4stop=true 停。
    成品在 CacheStorage「claude-plate4」/claude-plate4/{衣服圖編號前 12 碼}。一個分頁最多 P4MAX 張。 */
-(()=>{ const C=()=>caches.open("claude-plate4"), RE=/^LOOK-B270102[AB]-/;
+(()=>{ const C=()=>caches.open("claude-plate4"), RE=/^LOOK-B270102[CD]-/;
 const PP="Edit this image of an adult anime-style character. Change ONLY her hair: gather ALL of the long hair up into one neat compact bun at the top back of her head, so that no hair at all hangs below the jaw. Keep the bangs (fringe), front hairline, hair color, and every hair accessory on the head exactly the same. Wherever long hair used to cover the clothes, shoulders, neck, arms or background, paint what is behind it: continue the same garment with the same fabric, color, pattern, seams, collar and folds, and the plain light gray background. Keep the face, eyes, expression, ears, skin, head size and position, body, pose, hands, held objects, clothes, shoes, line art, shading, framing and image size exactly identical to the input image. Do not redesign the outfit and do not add anything. No text.";
 window.P4MAX=22; window.__p4n=0; window.__p4err=[]; window.__p4run=new Set(); window.__p4stop=false;
 window.__p4all=()=>Object.values(ITEMS).filter(l=>l&&!l.deleted&&RE.test(l.code)&&l.members?.m1?.img).map(l=>[l.code.slice(12),l.members.m1.img.slice(5,17),l.members.m1.img]).sort();
