@@ -1,0 +1,11 @@
+/* 畫第四組髮型(每人 14 款,2027-01-02)。在遊戲分頁執行,可以和做立繪同時跑。先把 第四組_70款.json 放進 window.__H4。
+   __h4go(幾條, 清單或不給) 開始,__h4st() 看進度,__h4stop=true 停。成品在 CacheStorage「claude-hair4」/claude-hair4/{成員}{編號}。費用保護:一個分頁最多 H4MAX 張。 */
+(()=>{ const SL={ys:"m1",tr:"m2",hy:"m3",he:"m4",hr:"m5"}, MODEL="gpt-image-2.6-sunburst";
+window.H4MAX=78; window.__h4n=0; window.__h4err=[]; window.__h4run=new Set(); window.__h4stop=false; window.__h4note={};
+const C=()=>caches.open("claude-hair4");
+window.__h4todo=async()=>{ const c=await C(), have=new Set((await c.keys()).map(r=>new URL(r.url).pathname.split("/").pop())); return Object.keys(__H4).filter(k=>!have.has(k)) };
+const one=async k=>{ const base=await getBlob(WMETA.find(x=>x.id===SL[k.slice(0,2)]).gen);
+  const u=await oaiEdit("Edit this image of an adult anime-style character. Change ONLY the hairstyle (the top behind the bangs, the sides and the back of the head) to: "+__H4[k][1]+". Keep the bangs (fringe), the front hairline, the hair color and highlights exactly the same. No braids anywhere. The whole hairstyle stays inside the picture, the top of the head does not get taller than the input. Keep the face, eyes, expression, skin, head size and position, body, pose, hands, clothes, shoes, line art, shading, framing and the plain light gray background exactly identical to the input image. Hair strands stay clearly separated from the background. No text."+(__h4note[k]?" "+__h4note[k]:""),base,MODEL,"high");
+  await (await C()).put("/claude-hair4/"+k,new Response(await (await fetch(u)).blob())) };
+window.__h4go=async(n=3,list)=>{ __h4stop=false; const Q=(list||await __h4todo()).filter(x=>!__h4run.has(x)); const w=async()=>{ while(Q.length&&!__h4stop&&__h4n<H4MAX){ const k=Q.shift(); __h4run.add(k); __h4n++; try{ await one(k) }catch(e){ __h4err.push(k+" "+String(e.code||e)+" "+String(e.msg||"").slice(0,80)); if(e.code==="rate") await new Promise(r=>setTimeout(r,20000)); if(["quota","bad_key","no_key","verify","bad_model"].includes(e.code)) __h4stop=true } __h4run.delete(k) } }; for(let i=0;i<n;i++) w(); return Q.length };
+window.__h4st=async()=>JSON.stringify({n:__h4n,todo:(await __h4todo()).length,run:[...__h4run],err:__h4err}); return "ok" })()
