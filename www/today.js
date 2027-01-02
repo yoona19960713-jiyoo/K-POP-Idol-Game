@@ -31,7 +31,7 @@ function cands(o){ const C=[], add=(k,v,w,t,go)=>{ if(t) C.push({k,v,w,t,go}) },
   const h=window.mileHolidayOf?.(S.day); if(h&&window.mileHolidayOf(S.day-1)?.k!==h.k) add("hol",80,"",T.hol[h.k],"");
   if(wxNow()==="snow"&&firstSnow()) add("sky",95,"",T.snow1[0],"");
   const N=window.dormNews?.()||{}; if(byId(N.back)) add("note",62,N.back,say("back",N.back),"sp:dorm"); else if(byId(N.note)) add("note",50,N.note,say("note",N.note),"sp:dorm");
-  const iw=window.worksIdeaWho?.(); if(byId(iw)&&inTown(iw)&&S.slot<4&&S.day%3===0) add("idea",70,iw,say("idea",iw),"at:"+iw);
+  const iw=window.worksIdeaWho?.(); if(byId(iw)&&inTown(iw)&&S.slot<4&&S.day%3===0) add("idea",70,iw,say(window.worksIdeaKind?.(iw)||"idea",iw),"at:"+iw);
   const f=S.phone?.feed?.[0]; if(f&&!f.seen&&byId(f.id)&&(f.day===S.day||f.day===S.day-1&&f.slot===4)) add("feed",42,f.id,say(f.slot===4?"feedNight":"feed",f.id),"app:star");
   if(S.slot<4){ if(S.day>=7) for(const m of M) { if(!inTown(m.id)) continue; const of=outfitAt(m.id,S.where[m.id],S.slot); if(of&&of===o.wore[m.id]) add("wore",42,m.id,say("wore",m.id),"at:"+m.id) }
     for(const m of M){ const k=window.wishOf?.(m.id); if(k&&T.wish[k]&&inTown(m.id)&&!window.soloToday?.(m.id)&&rng(seedOf(S.day,"todaywish",m.id))()<.14) add("wish",45,m.id,fill(T.wish[k],m.id),"at:"+m.id) } }

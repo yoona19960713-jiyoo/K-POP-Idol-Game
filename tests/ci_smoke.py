@@ -3741,7 +3741,7 @@ async def g_dorm(r):
     a = await pg.evaluate("()=>{ S.day=0; delete S.dorm; DORM.X(); return [S.dorm.notes.length,DORM.has()] }")
     r.bad_if(a != [3, ["mug"]], f"第一天的冰箱和展示櫃不對 {a}")
     await pg.evaluate(DORM_RICH)
-    n = await pg.evaluate("()=>{ DORM.X(); return [DORM.has().length,Object.keys(DORM_TEXT.OBJ).length,S.dorm.obj.trophy?.d===DEBUT_DAY+12,DORM.has().filter(DORM.objNew).length] }")
+    n = await pg.evaluate("()=>{ DORM.X(); return [DORM.has().length,Object.keys(DORM_TEXT.OBJ).filter(k=>k!=='song').length,S.dorm.obj.trophy?.d===DEBUT_DAY+12,DORM.has().filter(DORM.objNew).length] }")
     r.bad_if(n[0] != n[1] or not n[2] or n[3] > 3, f"舊存檔的展示櫃沒有補齊 {n}")
     await pg.evaluate("renderAll(); openSpot('dorm')")
     await pg.wait_for_timeout(900)
@@ -3964,6 +3964,58 @@ async def g_actall(r):
         d = await pg.evaluate("k=>[S.actLog?.at(-1)?.k,S.actLog?.at(-1)?.all,M.every((m,i)=>S.m[m.id].mood>=__mood[i]),!!S.seen['cia-'+k]]", k)
         r.bad_if(n != 5 or d != [k, 1, True, True], f"大家一起的「{k}」沒有演完(在場 {n} 人、{d})")
         await r.audit(f"大家一起 {k}")
+
+
+async def g_echo(r):
+    """她們的作品和意見・第三批(2027-01-02,works_echo.js):文字 → 日和的舞蹈段、藝瑟的統籌什麼時候來說、回答以後 → 舞蹈段放進去和換回原本的 → 五張紙條照真的曲目算、發行隔天報告、做不到不扣 →
+    發行隔天的 STARLOG、粉絲站、電台、展示櫃、製作名單 → 畫面"""
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("""()=>{ RD.speed='instant'; setPause('ecT',true); window.toast2=()=>{}; window.confirm=()=>true; S.debuted=true; for(const k of ['sick','solo','fanc','cbt','works','dorm','recall','season','aft']) S[k]=null;
+      const A=SONGS_API, R=A.R, D0=DEBUT_DAY, a=A.newTrack('TESTDEBUT','poprock'), b=A.newTrack('TESTB','rnb'); [a,b].forEach(A.suggest); R.archive=[]; S.promoHist=[];
+      window.ec={D0,sleep:ms=>new Promise(k=>setTimeout(k,ms)), ids:M.map(m=>m.id),
+        rel(d,T,name){ const n=S.promoHist.length+1; S.day=d; R.tracks=T; R.title=R.cur=T[0].id; R.name=name; songsArchive(n); S.promo={start:d,kind:n>1?'comeback':'debut',title:T[0].name,release:name,tracks:T.map(t=>t.name),n}; S.promoHist.push({...S.promo}) },
+        desk(T){ R.tracks=T; R.title=R.cur=T[0].id; R.name='' } }; ec.rel(D0,[a,b],'DEBUT'); S.works={book:{}} }""")
+    o = await pg.evaluate("""()=>{ const T=WORKS_ECHO, W=WORKS_TEXT, bad=[], ids=ec.ids, one=(k,l,ex=true)=>{ if(l[0]!==''&&!ids.includes(l[0])||!l[1]||l[1].length>45||ex&&l[0]&&!EXPR.includes(l[2])||/製作人|經紀人|您|辮/.test(l[1])) bad.push(k+' '+l[1]) }, sc=(k,x)=>{ x.L.forEach(l=>one(k,l)); if((x.C||[]).length!==2) bad.push(k+' 選項'); (x.C||[]).forEach(c=>{ if(!PREF[ids[0]]||!c[0]||!c[2].length) bad.push(k); c[2].forEach(l=>one(k,l)) }) };
+      for(const w of W.ORDER){ const by=W.WORK[w].by; sc(w+' 電台',T.RADIO[w]); if(!T.RADIO[w].L.some(l=>l[0]===by)) bad.push(w+' 電台沒有寫歌的人'); const p=T.POST[w]; one(w,[by,p.t],false); if(p.cm.length!==2||p.cm.some(c=>c[0]===by)) bad.push(w+' 留言'); p.cm.forEach(c=>one(w,c,false)); if(T.FAN[w].length!==2||!T.NOTE[w]) bad.push(w); T.FRAME.first[w].forEach(l=>one(w+' 相框',l)); T.FRAME.later[by].concat(T.FRAME.year[by],[T.FRAME.lv[by]]).forEach(l=>one(by+' 相框',l)); if(T.FRAME.lv[by][0]!==by) bad.push(by+' lv');
+        for(const v of W.WORK[w].v) for(const id of v.w||[]) if(!T.WROLE[w]?.[id]) bad.push(w+' '+id+' 沒寫做了什麼') }
+      for(const k of ['first','again']) for(const X of [T.DANCE,T.LEAD]) X[k].L.forEach(l=>one(k,l)); for(const x of [T.DANCE.first.mid,T.DANCE.first.all,T.DANCE.first.hold,T.DANCE.again.hold,T.DANCE.show,T.LEAD.first.yes,T.LEAD.first.hold,T.LEAD.again.yes,T.LEAD.again.hold,T.LEAD.own]) x[1].forEach(l=>one('回答',l)); sc('after',T.DANCE.after); sc('mid',T.LEAD.mid);
+      for(const id of ids){ if(T.NOTES[id].length!==2||!T.HROLE[id]) bad.push(id); T.NOTES[id].forEach(q=>{ if(!ECHO.CHECK[q.k]||!q.how) bad.push(id+q.k); one(id,[id,...q.done]) }) } return bad }""")
+    r.bad_if(o, f"第三批的文字不對 {o[:6]}")
+    # 什麼時候來說:第一次回歸不問統籌;第二次回歸起、試聽會以前;舞蹈段在試聽會兩天後,或回歸前 18 天;先留著的下一張再來一次
+    o = await pg.evaluate("""()=>{ const o={}, W=WORKS, D0=ec.D0, E=ECHO, demo=d=>W.build({d}); S.min=600; S.slot=slotOfMin(600); S.day=D0+60; S.comeback=S.day+40; ec.desk([demo('crown')]); o.n2=[E.leadDay('first'),E.danceDay('first')]; S.comeback=S.day+18; o.d18=E.danceDay('first')!=null; S.comeback=S.day+30; S.works.held={n:2,day:S.day-2}; o.held=E.danceDay('first')===S.day; o.who=worksIdeaWho(); o.todo=!!worksIdeaTodo(); o.rec=recallReady('hy')?.code;
+      echoChoice({echo:'dance',ch:'hold'}); o.hold=[S.works.dance.on,E.danceDay('first'),E.danceDay('again'),echoDanceBtn(SONGS_API.cur())]; S.works.book.tr1={v:0,day:S.day,miss:0,h:'hy',in:{n:2,as:'main'}}; ec.rel(D0+90,[W.build({w:'tr1',v:0}),demo('crown')],'SECOND');
+      S.day=D0+150; S.comeback=S.day+30; ec.desk([demo('quiz'),demo('rain')]); o.n3=[E.leadDay('first')!=null,worksIdeaWho()]; S.works.held={n:3,day:S.day-3}; o.again=E.danceDay('again')===S.day-1&&E.leadDay('first')==null; S.works.held=null; echoChoice({echo:'lead',ch:'yes'}); echoChoice({echo:'dance',ch:'yes',mid:'hy'}); o.on=[S.works.lead.on,S.works.lead.n0,S.works.dance.on,S.works.dance.c,E.danceDay('again')]; return o }""")
+    r.bad_if(o != {"n2": [None, None], "d18": True, "held": True, "who": "hy", "todo": True, "rec": "wk-dance-first", "hold": [False, None, None, ""], "n3": [True, "hr"], "again": True, "on": [True, 3, True, 2, None]}, f"日和、藝瑟的提案出現的時間不對 {o}")
+    # 舞蹈段:16 首都放得進去、分數不會變差、走位來得及;換回原本的一模一樣;收錄曲沒有按鈕
+    o = await pg.evaluate("""()=>{ const o={bad:[]}, E=ECHO, A=SONGS_API, keep=JSON.stringify(S.works.dance); for(const [i,d] of WORKS_TEXT.DEMO.entries()){ const T=WORKS.build({d:d.id}); if(!E.gapOf(T)){ if(A.GENRES[T.g[0]].f!=='bal') o.bad.push(d.id+' 沒有段落'); continue } S.works.dance.mid=i%2?'all':'hy'; T.dance=CHOREO.suggest(T); const a=choreoEval(T), k=JSON.stringify(T.dance.secs), j=E.putHy(T), e=choreoEval(T), s=T.dance.secs[j];
+        if(!E.hyIn(T)||e.score<a.score-1||e.walks.some(w=>w.sec===j)||s.cues[0].who[0]!=='hy'||s.cues.some(c=>c.len<=0)||new Set(s.cues.slice(-(i%2?5:1)).map(c=>c.focus)).size!==(i%2?5:1)) o.bad.push([d.id,a.score,e.score,e.walks.length]); E.takeHy(T); if(JSON.stringify(T.dance.secs)!==k||E.hyIn(T)) o.bad.push(d.id+' 換回') }
+      S.works.dance=JSON.parse(keep); const [t,b]=A.R.tracks; o.btn=[/dHy/.test(echoDanceBtn(t)),echoDanceBtn(b)]; return o }""")
+    r.bad_if(o != {"bad": [], "btn": [True, ""]}, f"日和的舞蹈段不對 {o}")
+    # 紙條:照真的曲目算;發行隔天報告,做到的人好感多一點、沒做到的不少
+    o = await pg.evaluate("""()=>{ const o={}, E=ECHO, A=SONGS_API, T=A.R.tracks[0], by=()=>Object.fromEntries(E.notes().map(x=>[x.k,x.ok])); o.a=by(); T.choreo=5; T.secs.forEach(s=>s.lines.forEach(l=>{ if(l.t==='rap') l.t='main'; if(l.who[0]==='ys') l.who=['tr'] })); T.g[0]='rnb'; o.b=by(); S.works.lead.n0=2; o.keys=E.notes().map(x=>x.k).join(); o.c=by(); S.works.lead.n0=3; E.putHy(T);
+      const sum=()=>Object.fromEntries(ec.ids.map(i=>[i,[S.m[i].trust,S.m[i].mood]])); S.phone=null; ec.rel(ec.D0+190,A.R.tracks,'THIRD'); const m0=sum(); o.log=S.works.leadLog[3]?.ok.length; S.day++; E.report(); E.report(); const m1=sum(); o.less=ec.ids.filter(i=>m1[i][0]<m0[i][0]||m1[i][1]<m0[i][1]).length; const L=S.phone?.th?.group||S.phone?.chats?.group||Object.values(S.phone||{}).map(x=>x?.group).find(Boolean); o.told=S.works.leadLog[3].told===S.day; return o }""")
+    r.bad_if(o["a"]["each"] is not True or o["b"]["each"] is not False or o["b"]["rap"] is not False or o["b"]["hard"] is not True or o["keys"] != "live,mood,hook,all,soft" or o["c"]["mood"] is not True or o["c"]["hook"] is not False or not o["log"] or o["less"] or not o["told"], f"藝瑟的五張紙條不對 {o}")
+    # 發行以後:貼文一天一篇、舊歌不補發;粉絲站;電台一次一首;展示櫃;製作名單
+    o = await pg.evaluate("""()=>{ const o={}, E=ECHO, W=WORKS, h=E.relSongs().map(s=>s.w).join(); S.works.book.hr1={v:0,day:S.day,miss:0,in:{n:4,as:'main'}}; S.works.book.he1={v:0,day:S.day,miss:0,h:'tr',in:{n:4,as:'b'}}; ec.rel(ec.D0+260,[W.build({w:'hr1',v:0}),W.build({w:'he1',v:0})],'FOURTH'); o.songs=E.relSongs().map(s=>s.w).join(); E.posts(); o.day0=Object.keys(S.works.post).length; S.day++; E.posts(); E.posts(); o.d1=Object.keys(S.works.post).join(); S.day++; E.posts(); o.d2=Object.keys(S.works.post).join();
+      const f=ph=>fanPosts().filter(p=>p.day>=ec.D0+260); o.fan=f().some(p=>/製作名單/.test(p.text)||/河嵐|夏恩/.test(p.text))&&f().every(p=>p.day<=S.day); const all=ec.ids, r1=freshPromo('radio',all); o.r1=r1.sn.code; r1.done(); const r2=freshPromo('radio',all); o.r2=r2.sn.code; r2.done(); o.r3=freshPromo('radio',all)?.sn.code.startsWith('wk-air')||false; S.works.air={}; o.sick=freshPromo('radio',['tr','hy'])?.sn.code.startsWith('wk-air')||false;
+      DORM.X(); dormSync(); o.case=S.dorm.obj.song?.d===ec.D0+90&&DORM_TEXT.OBJ.song.L[0][0][1].includes('原稿'); const A=SONGS_API.albums(), c=n=>{ const d=document.createElement('div'); d.innerHTML=creditsHTML(A.find(a=>a.n===n)); return d.innerText||d.textContent }; o.c2=/作詞泰梨/.test(c(2))&&/編舞協力日和/.test(c(2)); o.c3=/代表、公司編舞室/.test(c(3))&&/後副歌日和/.test(c(3))&&/統籌藝瑟/.test(c(3)); o.c4=/唸白作詞泰梨/.test(c(4))&&/統籌藝瑟/.test(c(4))&&!/統籌/.test(c(2)); return o }""")
+    r.bad_if(o != {"songs": "tr1,hr1,he1", "day0": 0, "d1": "hr1", "d2": "hr1,he1", "fan": True, "r1": "wk-air-hr1", "r2": "wk-air-he1", "r3": False, "sick": False, "case": True, "c2": True, "c3": True, "c4": True}, f"發行以後的回響不對 {o}")
+    # 真的跟去電台:演的是她們寫的歌
+    o = await pg.evaluate("""async()=>{ const o={}; let d=S.promo.start; while(dateOf(d).getDay()!==2) d++; S.day=d; S.min=21*60+50; S.slot=slotOfMin(S.min); S.promoGo=null; assign(); window.closePhone?.(); await promoGo('radio'); for(let i=0;i<50&&!D;i++) await ec.sleep(50); o.code=D?.sn?.code||D?.code||''; o.who=[...V.present].sort().join(); o.txt=document.querySelector('#vtext')?.textContent||''; return o }""")
+    r.bad_if(o["who"] != "hr,ys" or not o["txt"], f"跟去電台沒有演到她們寫的歌 {o}")
+    await pg.wait_for_timeout(900); await r.audit("電台", "#visit"); await r.shot("電台"); await pg.evaluate(_CLEAN); await pg.wait_for_timeout(200)
+    # 畫面:STARLOG 的手寫歌詞、製作名單、展示櫃、紙條、練習室
+    await pg.evaluate("()=>{ setPause('ecT',true); openPhone(); phoneGo('star') }"); await pg.wait_for_timeout(500)
+    o = await pg.evaluate("()=>{ const s=document.querySelector('.pphoto.lyr .wk-sheet'), q=s?.getBoundingClientRect(); return s?[...s.children].filter(e=>{ const t=e.getBoundingClientRect(); return t.right>q.right+1||t.bottom>q.bottom+1||e.scrollWidth>e.clientWidth+1 }).map(e=>e.textContent):['沒有'] }")
+    r.bad_if(o, f"手寫歌詞超出紙 {o}"); await r.audit("STARLOG 的歌詞", ".pphoto.lyr"); await r.shot("STARLOG")
+    await pg.evaluate("()=>phoneGo('music')"); await pg.wait_for_timeout(300); await pg.evaluate("document.querySelector('[data-cred=\"4\"]').click()"); await pg.wait_for_timeout(200); await r.audit("製作名單", "#phone"); await r.shot("製作名單")
+    o = await pg.evaluate("()=>{ document.querySelector('.app-music [data-back]').click(); return !!document.querySelector('.mutabs') }"); r.bad_if(not o, "製作名單按返回沒有回到音樂")
+    await pg.evaluate("()=>{ closePhone(); S.day=S.promo.start+50; S.comeback=S.day+20; ec.desk([WORKS.build({d:'crown'}),WORKS.build({d:'rain'})]); S.works.dance.mid='all'; S.min=600; S.slot=slotOfMin(600); openSongFacility('planning') }"); await pg.wait_for_timeout(600)
+    await pg.evaluate("document.querySelector('#wkLead').click()"); await pg.wait_for_timeout(500); await r.audit("五張紙條", "#wkRoom"); r.bad_if(await pg.evaluate("document.querySelectorAll('.wk-slip').length") != 5, "紙條不是五張"); await r.shot("紙條")
+    await pg.evaluate("()=>{ worksBack(); openSongFacility('choreo') }"); await pg.wait_for_timeout(500); await r.audit("還沒編舞", "#songFac"); await pg.evaluate("document.querySelector('#dHy').click()"); await pg.wait_for_timeout(300)
+    o = await pg.evaluate("()=>({tag:!!document.querySelector('.dr-by'),on:document.querySelector('#dHy')?.getAttribute('aria-pressed')})"); r.bad_if(o != {"tag": True, "on": "true"}, f"練習室沒有跳到日和的舞蹈段 {o}")
+    await r.audit("日和的舞蹈段", "#songFac"); await r.shot("舞蹈段"); await pg.evaluate("document.querySelector('#dHy').click()"); r.bad_if(await pg.evaluate("!!document.querySelector('.dr-by')"), "舞蹈段換不回原本的")
+    await r.finish()
 
 
 async def g_fresh(r):
@@ -4586,6 +4638,9 @@ GROUPS = [
     ("自製團綜", g_variety),
     ("大家一起的活動", g_actall),
     ("宣傳期新鮮感", g_fresh), ("試聽會", g_works),
+
+
+    ("宣傳期新鮮感", g_fresh), ("試聽會", g_works), ("作品回響", g_echo),
     ("宿舍痕跡", g_dorm),
     ("停頓", g_smooth),
     ("開機", g_boot),

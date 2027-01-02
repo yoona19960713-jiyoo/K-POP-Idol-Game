@@ -49,7 +49,7 @@ const nowBar=()=>{ if(!NOW) return ""; const song=NOW.startsWith("song:"), A=son
     ${song&&!SUB?`<button class="muset" data-setbg="${esc(NOW)}">設成背景</button>`:""}<button class="mupp" data-play="${esc(NOW)}" aria-label="${PLAY?"暫停":"播放"}">${PLAY?I.pause:I.play}</button></div>` };
 function songs(){ const L=albums(), any=L.some(A=>A.tracks.some(has));
   return `${L.map(A=>{ const T=A.tracks.filter(t=>has(t)||out(A)); if(!T.length&&out(A)) return ""; const n=window.albumName?.("a"+A.n)||A.name||"", mk=!!window.coverOpen, cv=window.coverHas?.(A.n);
-      return `<section class="mualb"><div class="muh"><button class="mucv" data-cover="${A.n}" ${mk?"":"disabled"} aria-label="${cv?"看封面":"做封面"}">${art(A)}</button><div><b>${esc(n.replace(/〈.*$/,""))}</b><span>${esc(A.name||"還沒取名")}</span>${mk?`<button class="mulk" data-cover="${A.n}">${cv?"看封面":"做五人封面"}</button>`:""}</div></div>
+      return `<section class="mualb"><div class="muh"><button class="mucv" data-cover="${A.n}" ${mk?"":"disabled"} aria-label="${cv?"看封面":"做封面"}">${art(A)}</button><div><b>${esc(n.replace(/〈.*$/,""))}</b><span>${esc(A.name||"還沒取名")}</span>${mk||out(A)?`<p class="mulks">${mk?`<button class="mulk" data-cover="${A.n}">${cv?"看封面":"做五人封面"}</button>`:""}${out(A)&&window.creditsHTML?`<button class="mulk" data-cred="${A.n}">製作名單</button>`:""}</p>`:""}</div></div>
         ${T.map(t=>{ const on=NOW==="song:"+t.id, ok=has(t); return `<button class="murow${on?" on":""}" ${ok?`data-play="song:${esc(t.id)}"`:"disabled"}><span class="ic">${on&&PLAY?I.pause:I.play}</span><b>${esc(nameOf(t))}</b><small>${ok?t.id===A.title?"主打":"":"還沒有音檔"}</small></button>` }).join("")}</section>` }).join("")}${any?"":`<p class="pempty">歌錄好以後,會放在這裡。</p>`}
     <h4>背景音樂</h4><div class="mulist">${PLACES.map(([k,n])=>{ const v=S.bgmSel?.[k]; return `<button class="mupl${v?" set":""}" data-place="${k}"><b>${n}</b><small>${esc(labelOf(v))}</small>${I.next}</button>` }).join("")}</div>` }
 function pickBg(){ const [,n]=PLACES.find(p=>p[0]===SUB.k), cur=S.bgmSel?.[SUB.k]||"", row=(v,t,s)=>`<button class="murow pk${cur===v?" on":""}" data-pick="${esc(v)}" aria-pressed="${cur===v}"><span class="ic">${cur===v?I.ok:""}</span><b>${esc(t)}</b><small>${s||""}</small></button>`;
@@ -68,16 +68,16 @@ let PROBED=""; async function probe(){ const L=albums().flatMap(A=>A.tracks).fil
 function paint(){ const B=HOST; if(!B?.isConnected||!B.classList.contains("app-music")) return; const key=TAB+(SUB?.t||"")+(SUB?.k||""), old=B.querySelector(".pscroll"), y=B.dataset.mk===key?old?.scrollTop||0:0;
   if(SUB?.from!=null&&B.dataset.mk!==key) SUB.y=old?.scrollTop||0;
   const back=B._y; B._y=0; B.dataset.mk=key;
-  B.innerHTML=`<div class="phead"><button class="pback" data-back aria-label="返回">‹</button><b>${SUB?.t==="pick"?PLACES.find(p=>p[0]===SUB.k)[1]:SUB?.t==="at"?"設成背景音樂":"音樂"}</b><span></span></div>
+  B.innerHTML=`<div class="phead"><button class="pback" data-back aria-label="返回">‹</button><b>${SUB?.t==="pick"?PLACES.find(p=>p[0]===SUB.k)[1]:SUB?.t==="at"?"設成背景音樂":SUB?.t==="cred"?"製作名單":"音樂"}</b><span></span></div>
     ${SUB?"":`<div class="mutabs" role="tablist"><button role="tab" aria-selected="${TAB==="song"}" data-tab="song">音樂</button><button role="tab" aria-selected="${TAB==="film"}" data-tab="film">影片</button></div>`}
-    <div class="pscroll muscroll">${SUB?.t==="pick"?pickBg():SUB?.t==="at"?setBg():TAB==="film"?films():songs()}</div>${nowBar()}`;
+    <div class="pscroll muscroll">${SUB?.t==="pick"?pickBg():SUB?.t==="at"?setBg():SUB?.t==="cred"?window.creditsHTML(albums().find(a=>a.n===SUB.k)):TAB==="film"?films():songs()}</div>${nowBar()}`;
   B.querySelector(".pscroll").scrollTop=back||y; wire(B); tick() }
 function setSel(k,v){ const o=S.bgmSel=S.bgmSel||{}; if(v) o[k]=v; else delete o[k]; save() }
 const over=f=>{ stop(); paint(); f() };   // 看影片前先停掉手機的音樂
 function wire(B){ const all=(s,f)=>B.querySelectorAll(s).forEach(b=>b.onclick=()=>f(b.dataset,b));
   B.querySelector("[data-back]").onclick=()=>{ if(SUB){ const y=SUB.y; SUB=null; B._y=y; paint() } else HOME() };
   all("[data-tab]",d=>{ TAB=d.tab; paint(); if(TAB==="film") probe() }); all("[data-play]",d=>play(d.play));
-  all("[data-place]",d=>{ SUB={t:"pick",k:d.place,from:1}; paint() }); all("[data-setbg]",d=>{ SUB={t:"at",v:d.setbg,from:1}; paint() });
+  all("[data-cred]",d=>{ SUB={t:"cred",k:+d.cred,from:1}; paint() }); all("[data-place]",d=>{ SUB={t:"pick",k:d.place,from:1}; paint() }); all("[data-setbg]",d=>{ SUB={t:"at",v:d.setbg,from:1}; paint() });
   all("[data-pick]",d=>{ setSel(SUB.k,d.pick); if(d.pick){ if(NOW!==d.pick||!PLAY) play(d.pick); else paint() } else { stop(); paint() } });
   all("[data-at]",d=>{ setSel(d.at,S.bgmSel?.[d.at]===SUB.v?"":SUB.v); paint() });
   all("[data-cover]",d=>over(()=>window.coverOpen(+d.cover,paint)));

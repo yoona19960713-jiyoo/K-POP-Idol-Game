@@ -87,6 +87,7 @@ function face(k){
   if(k==="sign") return `<span class="dm-sign">${IDS.map(id=>`<i class="hw-${id}" style="color:${byId(id).c}">${byId(id).n}</i>`).join("")}<b>${esc(S.groupName||"")}</b></span>`;
   if(k==="photo") return `<span class="dm-photo" style="background-image:url(assets/bg/photo_day.webp)">${["tr","ys","hr","hy","he"].map((id,i)=>`<img src="${spr(id,null,"laugh")}" alt="" style="--i:${i}">`).join("")}</span>`;
   if(k==="album"){ const u=window.coverHas?.(1)&&window.coverURL?.(1); return u?`<span class="dm-cov" style="background-image:url(${u})"></span>`:`<span class="dm-cov nm"><b>${esc(S.groupName||"完美女團")}</b><small>1st</small></span>` }
+  if(k==="song") return window.worksSheet?.(window.echoFirst?.(),"fr")||"";   // 裱起來的歌詞(works_echo.js)
   if(k==="ticket"){ const c=(S.concerts||[])[0]; return `<span class="dm-tick"><b>${esc(c?.title||"CONCERT")}</b><small>${c?.day!=null?fd(c.day):""}</small></span>` }
   return "" }
 const fd=d=>{ const x=dateOf(d); return `${x.getFullYear()}.${x.getMonth()+1}.${x.getDate()}` };
