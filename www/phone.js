@@ -32,8 +32,8 @@ window.phoneSnip=(key,sn)=>{ const p=ph(); if(p.pend[key]) return false; S.seen[
 /* 其他模組發的貼文(例如演唱會後):o={id,lines,sc?,img?(完整路徑),big?,code?} */
 window.phonePost=o=>{ const p=ph(), r=Math.random, pop=Math.max(5,(S.m[o.id]?.trust||10)), k=o.big?6:1;
   p.feed.unshift({code:o.code||("post-"+S.day+"-"+o.id),id:o.id,sc:o.sc||"",lines:o.lines||[],likes:Math.round((800+r()*2200)*(1+pop/40)*k),cm:Math.round((40+r()*260)*(1+pop/60)*k),...stamp(),seen:false,choice:null,
-    ...(o.img?{photo:null,img:o.img}:{}),...(o.snap?{photo:null,snap:o.snap}:{}),...(o.cov?{photo:null,cov:o.cov}:{})});
-  p.feed=p.feed.slice(0,40); if(!o.img&&!o.snap&&!o.cov) fillPhotos(); recount(); save?.(true) };
+    ...(o.img?{photo:null,img:o.img}:{}),...(o.snap?{photo:null,snap:o.snap}:{}),...(o.cov?{photo:null,cov:o.cov}:{}),...(o.lyr?{photo:null,lyr:o.lyr}:{})});   // lyr:手寫歌詞(works_echo.js 的作品代號)
+  p.feed=p.feed.slice(0,40); if(!o.img&&!o.snap&&!o.cov&&!o.lyr) fillPhotos(); recount(); save?.(true) };
 /* 1.1 第 3 輪:代表幫她拍的照片(拍 STARLOG 活動)。存的是「地點的背景+她那天穿的造型+表情」,顯示時才疊起來,不佔存檔空間 */
 const snapHTML=(sn,big)=>`<span class="snapimg${big?" big":""}" style="background-image:url(${sn.bg});--bx:${sn.x??50}%"><img src="${spr(sn.id,sn.of||null,sn.e||"smile")}" alt="" style="--sx:${sn.sx??50}%"><i class="snapd">${esc(sn.d||"")}</i></span>`;
 window.snapHTML=snapHTML;
@@ -189,11 +189,11 @@ function fillPhotos(){ const p=ph(); if(!SLP().length) return false; let ch=fals
   for(let i=p.feed.length-1;i>=0;i--){ const f=p.feed[i]; if(f.photo!==undefined&&(f.photo===null||SLP().some(x=>x.key===f.photo))) continue;
     f.photo=pickPhoto(f,[p.feed[i+1]?.photo,p.feed[i+2]?.photo].filter(Boolean)); ch=true }
   return ch }
-function viewPhoto(i){ const f=ph().feed[i]; if(!f?.photo&&!f?.img&&!f?.snap&&!f?.cov) return; const m=byId(f.id)||M[0], src=f.cov?window.coverURL?.(f.cov)||"":f.snap?f.snap.bg:(f.img||slSrc(f.photo));
+function viewPhoto(i){ const f=ph().feed[i]; if(!f?.photo&&!f?.img&&!f?.snap&&!f?.cov&&!f?.lyr) return; const m=byId(f.id)||M[0], src=f.lyr?"assets/bg/photo_day.webp":f.cov?window.coverURL?.(f.cov)||"":f.snap?f.snap.bg:(f.img||slSrc(f.photo));
   document.getElementById("slView")?.remove();
   const el=document.createElement("div"); el.id="slView"; el.className="slview"; el.style.setProperty("--c",m.c);
   el.innerHTML=`<div class="slbg" style="background-image:url(${src})"></div>
-    <figure>${f.snap?snapHTML(f.snap,1):`<img src="${src}" alt="">`}<figcaption>${face(m.id,"sm")}<div><b>${esc(m.n)}</b><small>@perfect_${m.f} ・ ${whenTxt(f)}</small></div><span>♡ ${f.likes.toLocaleString()}</span></figcaption></figure>
+    <figure>${f.lyr?window.worksSheet?.(f.lyr,"big")||"":f.snap?snapHTML(f.snap,1):`<img src="${src}" alt="">`}<figcaption>${face(m.id,"sm")}<div><b>${esc(m.n)}</b><small>@perfect_${m.f} ・ ${whenTxt(f)}</small></div><span>♡ ${f.likes.toLocaleString()}</span></figcaption></figure>
     <button class="slx" aria-label="關閉">✕</button>`;
   const close=()=>{ el.classList.add("out"); setTimeout(()=>el.remove(),300) };
   el.onclick=close; $("#stage").appendChild(el) }
@@ -216,7 +216,7 @@ function star(){ const p=ph(); p.feed.forEach(f=>f.seen=true); if(fillPhotos()) 
     const says=l=>`<p class="pfan"><b style="--c:${byId(l[0]).c}">${byId(l[0]).n}</b> ${esc(l[1])}</p>`;
     return `<article class="ppost"><header>${face(m.id,"sm")}<b>${m.n}</b><small>@perfect_${m.f}</small><time>${f.day===S.day||f.day==null?whenTxt(f):whenTxt(f).replace(/ [\d:]+$/,"")}</time></header>
       ${f.sc?`<p class="psc">${esc(f.sc)}</p>`:""}${ln.filter(own).map(l=>`<p>${esc(l[1])}</p>`).join("")}
-      ${f.snap?`<button class="pphoto snap" data-photo="${i}" aria-label="放大照片">${snapHTML(f.snap)}</button>`:f.cov?`<button class="pphoto cov" data-photo="${i}" aria-label="放大封面"><img data-cov="${f.cov}" ${window.coverURL?.(f.cov)?`src="${coverURL(f.cov)}"`:""} alt=""></button>`:f.img||f.photo?`<button class="pphoto" data-photo="${i}" aria-label="放大照片"><img src="${f.img||slSrc(f.photo)}" alt="" loading="lazy"></button>`:""}
+      ${f.lyr?`<button class="pphoto lyr" data-photo="${i}" aria-label="放大歌詞">${window.worksSheet?.(f.lyr)||""}</button>`:f.snap?`<button class="pphoto snap" data-photo="${i}" aria-label="放大照片">${snapHTML(f.snap)}</button>`:f.cov?`<button class="pphoto cov" data-photo="${i}" aria-label="放大封面"><img data-cov="${f.cov}" ${window.coverURL?.(f.cov)?`src="${coverURL(f.cov)}"`:""} alt=""></button>`:f.img||f.photo?`<button class="pphoto" data-photo="${i}" aria-label="放大照片"><img src="${f.img||slSrc(f.photo)}" alt="" loading="lazy"></button>`:""}
       <footer><button class="plike${f.liked?" on":""}" data-like="${i}" aria-pressed="${!!f.liked}" aria-label="按讚">${SVG_LIKE}<span>${f.likes.toLocaleString()}</span></button><span class="pcm">${SVG_CM}${f.cm.toLocaleString()}</span></footer>
       ${ln.filter(l=>!own(l)).map(says).join("")}${cmtsOf(f).map(l=>l[0]==="me"?`<p class="pmy"><b>你:</b>${esc(l[1])}</p>`:byId(l[0])?says(l):`<p class="pfan psc">${esc(l[1])}</p>`).join("")}
       ${f.choice?(()=>{const sn=snipBy(f.code),n=sn?.nodes?.[f.choice]; return n?.C?.length?`<div class="popts in">${n.C.map((c,j)=>`<button data-cmt="${i}:${j}">${esc(stripQ(c.t))}</button>`).join("")}</div>`:""})():""}</article>`}).join("")
