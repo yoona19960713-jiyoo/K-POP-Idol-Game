@@ -3688,6 +3688,18 @@ html:not(.tools) .mkonly{display:none!important}
 /* 多了「展示櫃」「冰箱便條」以後選項比較高:每個選項改成一行,手機字放大也放得下 */
 #visit:not(.crowd) .vopts:has(.vopt.dm) .vopt small{display:inline;margin-left:.7em;letter-spacing:.04em}
 #visit:not(.crowd) .vopts:has(.vopt.dm) .vopt{flex-shrink:0}
+
+/* =====================================================================
+   宣傳期的新鮮感(2027-01-02,fresh.js):名場面的截圖卡,貼在對話畫面的角落
+   ===================================================================== */
+#frSnap{position:absolute;z-index:4;right:calc(4*var(--u));top:calc(9*var(--u));margin:0;width:calc(15*var(--u));height:calc(15*var(--u));padding:calc(.6*var(--u));box-sizing:border-box;border-radius:calc(.8*var(--u));background:#fff;box-shadow:0 calc(.8*var(--u)) calc(2.4*var(--u)) rgba(40,20,40,.32);rotate:3deg;pointer-events:none;animation:frIn .2s ease-out}
+/* 三個人站滿的時候:縮小,貼在最左邊那個人的手臂旁,不蓋到臉;選項出來就先收起 */
+#visit.crowd #frSnap{right:auto;left:calc(1.6*var(--u));top:calc(17*var(--u));width:calc(9.4*var(--u));height:calc(9.4*var(--u));rotate:-3deg}
+#visit:has(#vopts .choice) #frSnap{opacity:0}
+#frSnap .snapimg{border-radius:calc(.4*var(--u))}
+#frSnap .snapimg img{position:absolute;left:50%;top:4%;height:300%;width:auto;max-width:none;max-height:none;transform:translateX(-50%)}
+@keyframes frIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#frSnap{animation:none}}
 </style>
 </head>
 <body>
@@ -3900,6 +3912,8 @@ html:not(.tools) .mkonly{display:none!important}
 <script src="goals.js"></script>
 <script src="dorm_text.js"></script>
 <script src="dorm.js"></script>
+<script src="fresh_text.js"></script>
+<script src="fresh.js"></script>
 <script src="bench.js"></script>
 <script src="cleanup.js"></script>
 </body>

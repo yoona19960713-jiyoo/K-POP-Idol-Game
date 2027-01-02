@@ -153,6 +153,7 @@ function paper(x,big){ const n=NOTE[x.i], w=whoOf(x), me=x.w==="me";
   return `<div class="dm-paper p-${paperOf(x)}${big?" big":""}"><p class="hw-${me?"me":w} dm-tx">${ink(textOf(x))}</p>${(n?.k||[]).map(([id,t])=>lineOf(id,t)).join("")}
     ${!me&&x.r!=null&&n?.r?.[x.r]?lineOf("me",n.r[x.r][0]):""}${x.a!=null?(me?lineOf(T.MINE[x.m][1],T.MINE[x.m][2]):n?.r?.[x.r]?lineOf(w,n.r[x.r][1]):""):""}
     <span class="dm-sg hw-${me?"me":w}">${nm(me?"me":w)}</span>${big||!n?.k&&x.r==null&&textOf(x).length<34?doodle(n?.d):""}</div>` }
+const sawIt=n=>{ (S.dorm.saw=S.dorm.saw||{})[n.i]=S.day };   // 看過哪些便條:默契採訪只考看過的(fresh.js)
 function openFridge(){ X(); const B=room("dormFridge","冰箱上的便條","DORM ・ 1F ・ KITCHEN","kitchen","dorm-fr"); let sel=null, write=false;
   const P=[[4,5],[36,3],[67,7],[6,51],[38,53],[68,50]], R=[-2.5,1.8,-1.2,2.2,-1.6,1.4], MG=["#E8879C","#7FA6D8","#E0B252","#8CBF8A","#A98BD6","#E39A6B"];
   const draw=()=>{ const o=S.dorm, L=o.notes, x=L[sel], n=x&&NOTE[x.i];
@@ -165,11 +166,11 @@ function openFridge(){ X(); const B=room("dormFridge","冰箱上的便條","DORM
     B.innerHTML=`<div class="dm-door"><i class="dm-hd" aria-hidden="true"></i><div class="dm-notes">${L.map((y,i)=>`<button class="dm-note${i===sel&&!write?" on":""}${isNew(y)?" nw":""}" data-n="${i}" style="left:${P[i][0]}%;top:${P[i][1]}%;rotate:${R[i]}deg;--mg:${MG[i]}" aria-label="${nm(whoOf(y))}的便條">${paper(y)}</button>`).join("")}
       ${o.mine===S.day||L.length>=6?"":`<button class="dm-note add${write?" on":""}" data-w style="left:${P[L.length][0]}%;top:${P[L.length][1]}%"><span class="dm-paper">自己貼<br>一張</span></button>`}</div></div>
       <div class="dm-side"><div class="dm-sc">${side}</div><div class="dm-foot">${foot}</div></div>`;
-    B.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{ sel=+b.dataset.n; write=false; const y=o.notes[sel]; if(!y.v){ y.v=1; keep() } draw() });
+    B.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{ sel=+b.dataset.n; write=false; const y=o.notes[sel]; if(!y.v){ y.v=1; sawIt(y); keep() } draw() });
     B.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ x.r=+b.dataset.r; x.rd=S.day; gain(whoOf(x)); keep(true); draw() });
     const w=B.querySelector("[data-w]"); if(w) w.onclick=()=>{ write=true; draw() };
     B.querySelectorAll("[data-mine]").forEach(b=>b.onclick=()=>{ const m=+b.dataset.mine; put("me",{w:"me",m,r:0,rd:S.day,v:1}); o.mine=S.day; o.seen["me"+m]=S.day; write=false; sel=o.notes.length-1; keep(true); draw() }) };
-  const i0=S.dorm.notes.findIndex(isNew); if(i0>=0){ sel=i0; S.dorm.notes[i0].v=1; keep() } draw() }
+  const i0=S.dorm.notes.findIndex(isNew); if(i0>=0){ sel=i0; S.dorm.notes[i0].v=1; sawIt(S.dorm.notes[i0]); keep() } draw() }
 const gain=id=>window.applyGain?.(id,{s:"陪著",g:1,to:id,mul:window.sameDay?.(id,"note")??1},()=>{});
 function choices(){ const o=S.dorm, r=rng(seedOf(S.day,"mine")), L=T.MINE.map((_,i)=>i).filter(i=>{ const m=T.MINE[i]; return home(m[1])&&(!m[3]||WHEN[m[3]]?.({w:m[1]})) }).sort((a,b)=>(o.seen["me"+a]??-1)-(o.seen["me"+b]??-1)||a-b).slice(0,5);
   while(L.length>3) L.splice(Math.floor(r()*L.length),1); return L }
