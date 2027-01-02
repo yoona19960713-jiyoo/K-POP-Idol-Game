@@ -565,7 +565,7 @@ function wearNow(mid,k,slot,place=""){ const W=S.wear, wm=W.m[mid]=W.m[mid]||{},
   if(slot!==S.slot) return wm[k]||null;   // 問別的時段:不排、不記
   const C=(W.c=W.c||{})[mid]=W.c[mid]||{}, key=wearSlot(k,slot,k==="外出"?place:""); if(wearLive(C[key])) return log(C[key]);
   const cur=Object.keys(C).some(x=>x[0]===key[0])?wm[k]:null, planned=!cur&&!place&&k!=="外出"&&wearLive(wm[k])?wm[k]:null, c=planned||pickLook(mid,k,place,cur);
-  if(!c) return wm[k]||null; C[key]=c; wm[k]=c; log(c); window.needDyn?.(c,mid);
+  if(!c) return wm[k]||null; if(k!=="睡衣"&&S.worn?.[mid]?.[c]==null) window.todayWore?.(mid,c); C[key]=c; wm[k]=c; log(c); window.needDyn?.(c,mid);
   const nx=k!=="睡衣"&&pickLook(mid,k,"",c); if(nx&&nx!==c) setTimeout(()=>window.needDyn?.(nx,mid),1500);   // 下一套先讀好,換的時候不會閃一下白 T
   return c }
 /* 代表在衣櫃裡指定的平常衣服(2026-12-27):S.wearSet[成員][練習/居家/外出/睡衣]={of 造型, d 指定那天, s 當時的季節}。
@@ -881,11 +881,12 @@ function renderWhere(){
   $("#where").innerHTML=view==="map"?"":`<button class="back" id="backBtn"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>地圖</button><div class="btitle"><b>${INSIDE[view].n}</b><span>${INSIDE[view].sub}</span></div>`;
   $("#backBtn")&&($("#backBtn").onclick=exitToMap)}
 function renderNews(){const n=$("#news");
-  if(view!=="map"||!S.absent.length||S.newsSeen===S.day*5+S.slot||window.promoAtTv?.()){n.classList.add("hide");return}
+  if(view!=="map"||!S.absent.length||S.newsSeen===S.day*5+S.slot||window.promoAtTv?.()){n.classList.add("hide");window.todayRender?.(view==="map"&&!window.promoAtTv?.());return}
+  window.todayRender?.(false);   // 「你不在場時」看完才換回「今天」那一行(today.js)
   /* 先只露一則、兩行,不擋住地圖上的地點;點「看全部」或內文才整張打開(選單裡一直是完整的) */
   n.classList.add("cut"); n.innerHTML=`<h3>你不在場時<span><button id="newsAll">看全部</button><button id="newsX">知道了</button></span></h3><div class="nbody">${S.absent.map(a=>`<p>${a}</p>`).join("")}</div>`; n.classList.remove("hide");
   $("#newsAll").onclick=n.querySelector(".nbody").onclick=()=>{ $("#newsAll").textContent=n.classList.toggle("cut")?"看全部":"收合" };
-  $("#newsX").onclick=()=>{S.newsSeen=S.day*5+S.slot;save();n.classList.add("hide")}}
+  $("#newsX").onclick=()=>{S.newsSeen=S.day*5+S.slot;save();n.classList.add("hide");window.todayRender?.(true)}}
 function locText(m){const w=S.where[m.id];return w.startsWith("外出")?`外出中<b>(${w.slice(3)})</b>`:`在<b>${spotOf(w)==="company"?"公司・":spotOf(w)==="dorm"?"宿舍・":""}${PL[w].n}</b>`}
 function renderDrawer(){
   $("#drawerBody").innerHTML=M.map(m=>{const s=S.m[m.id],st=stageOf(m.id),w=S.where[m.id],of=w.startsWith("外出")?outfitAt(m.id,"store",S.slot):outfitAt(m.id,w,S.slot);
@@ -1598,6 +1599,7 @@ function titleReady(){
     ()=>{const b=[...document.querySelectorAll(".fac-close")].find(vis); if(b){b.click(); return true}},
     ()=>window.tvRoomBack?.(),   // 打歌日的待機室(promoday.js)→ 回地圖
     ()=>{const d=document.querySelector("#drawer"); if(d&&d.classList.contains("on")){d.classList.remove("on"); setPause("drawer",false); return true}},
+    ()=>window.todayBack?.(),   // 「今天」點開的卡片(today.js)
   ];
   const closeTop=()=>{ for(const f of steps){ try{ if(f()) return true }catch(e){window.logErr?.("game",e)} } return false };
   let lastBack=0;

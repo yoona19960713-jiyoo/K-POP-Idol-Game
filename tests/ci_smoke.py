@@ -64,6 +64,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   小卡      每一箱都收得齊、拆到一半下次接著拆、換卡、看背面、設桌布、舊存檔、衣服讀不到、發行那天提醒(2027-01-02)
   陪伴      選人、五個人各自的陪法(熱水和打瞌睡、借耳機、一回 25 分鐘、離開再回來、橘子)、久坐省電、調暗、天色跟著真的時間、返回鍵,不動存檔(2027-01-02)
   自製團綜  什麼時候能拍、企劃會、跟拍的兩次選擇、剪掉和留著的差別、沒看初剪、播出的留言、每一集都走得完,節目的片頭、字幕、採訪、(中略),只加不扣(2027-01-02)
+  今天的新鮮事  地圖右下角一行、點開三件、點了去那裡、收起來、返回鍵、和「你不在場時」輪流、早上不急的提醒改放這裡、每一句都放得下、不動數值(2027-01-02)
   會動的相簿  清單、影片、CG 圖三邊對得上;戀愛紀念、雙人、回憶打開後影片真的在播,關得掉(2026-12-26)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -3083,11 +3084,11 @@ async def g_todo(r):
     o = await pg.evaluate("""()=>{ const o={}; tq.blank(); S.todo=null; S.wish=null; S.focus=null; const p=prodStatus(); o.p=[p.named,p.empty>0,p.dance];
       S.day=10; o.early=tq.list(); S.day=tq.D-200; o.mid=tq.list(); S.day=tq.D-100; o.late=tq.list(); S.focus={k:'dance',who:null,day:S.day}; S.focusN=null; o.focus=tq.list(); S.focus=null;
       o.wish=M.map(m=>{ const k=wishOf(m.id), a=DAILY.ACTS[k]; return !!a&&(!a.who||a.who===m.id)&&!a.sick&&STAGE_RANK.indexOf(stageOf(m.id))>=STAGE_RANK.indexOf(a.gate) }); return o }""")
-    r.bad_if(o["p"] != [False, True, False] or len(o["early"]) != 3 or o["early"][2] != "夏恩有話想跟你說" and o["early"][0] != "夏恩有話想跟你說" or sum("這週想" in t for t in o["early"]) != 2 or o["mid"][0] != "出道曲的歌名、歌詞的分配還沒定" or sum("這週想" in t for t in o["mid"]) < 1 or len(o["mid"]) != 3
-             or o["late"][0] != "出道曲的歌名、歌詞的分配、編舞還沒定" or sum("出道曲" in t for t in o["late"]) != 1 or len(o["late"]) != 3 or "這個月的重點「舞蹈」:已經陪練習 0/8 次" not in o["focus"] or len(o["focus"]) != 3 or not all(o["wish"]), f"待辦的內容不對 {o}")
+    r.bad_if(o["p"] != [False, True, False] or "夏恩有話想跟你說" not in o["early"] or o["mid"][0] != "出道曲的歌名、歌詞的分配還沒定" or any("這週想" in t for k in ("early", "mid", "late", "focus") for t in o[k])
+             or o["late"][0] != "出道曲的歌名、歌詞的分配、編舞還沒定" or sum("出道曲" in t for t in o["late"]) != 1 or len(o["late"]) != 2 or "這個月的重點「舞蹈」:已經陪練習 0/8 次" not in o["focus"] or len(o["focus"]) != 3 or not all(o["wish"]), f"待辦的內容不對 {o}")
     await pg.evaluate("openPhone(); document.querySelector('[data-app=sched]')?.click()"); await pg.wait_for_timeout(600)
     n = await pg.evaluate("document.querySelectorAll('#phone .ptodo .ptd').length")
-    r.bad_if(n != 3, f"手機行程的待辦不是三條({n})")
+    r.bad_if(n != await pg.evaluate("todoList().length") or n < 1, f"手機行程的待辦沒有全部列出來({n})")
     await r.audit("手機行程的待辦", "#phone"); await pg.evaluate("closePhone()"); await pg.wait_for_timeout(300)
     # 提醒:錄出道曲前一天、拍 MV 前一天、出道前 14 天;同一個時間點只說一次;都做好了就不說
     o = await pg.evaluate("""()=>{ const o={}; const run=d=>{ __say.length=0; __day.length=0; S.day=d; S.debuted=false; timelineOnDayStart(); return [__say.filter(x=>x.startsWith('group:')).join('|'),__day.join('|')] };
@@ -4513,7 +4514,46 @@ async def g_cards(r):
     r.bad_if(o != [1, True], f"發行那天的提醒不對({o})")
 
 
+async def g_today(r):
+    """今天有什麼新鮮事:一行 → 點開 → 去那裡 → 收起來;不是待辦(不加分、不記次數),和「你不在場時」不疊在一起(2027-01-02)"""
+    await r.boot(); await r.start(); pg = r.pg
+    await pg.evaluate("""()=>{ setPause('ci',true); window.sickIs=()=>false; window.soloToday=()=>false; window.ovhAt=null; window.wishOf=()=>null; window.__ovl=OVH.live; OVH.live=()=>null; S.absent=[]; S.promo=null; S.day=140; S.slot=1; S.min=560; S.today=null; S.phone=null;
+      for(const m of M) S.where[m.id]='practice'; DORM.X(); S.dorm.notes=[{i:'x',w:'hr',t:'測試',d:140}]; todayTell('box'); renderAll() }""")
+    await pg.wait_for_timeout(300)
+    see = "(()=>{ const e=document.querySelector('#today'); return [e.className,e.innerText.replace(/\\s+/g,' ').trim(),e.querySelectorAll('li').length] })()"
+    a = await pg.evaluate(see)
+    r.bad_if(a[0] != "today line" or "今天" not in a[1] or "展示櫃" not in a[1], f"地圖上沒有「今天」那一行({a})")
+    await r.audit("今天・一行"); await r.shot("今天_一行")
+    before = await pg.evaluate("JSON.stringify([S.min,S.m,S.stats])")
+    await pg.evaluate("document.querySelector('#today .tdo').click()"); await pg.wait_for_timeout(300)
+    b = await pg.evaluate(see)
+    r.bad_if(b[0] != "today open" or b[2] != 2 or "河嵐" not in b[1] or any(x in b[1] for x in "✓☑"), f"點開不對({b})")
+    await r.audit("今天・點開"); await r.shot("今天_點開")
+    o = await pg.evaluate("""()=>{ const o={}, c=()=>document.querySelector('#today').className; o.back=todayBack()&&c(); document.querySelector('#today .tdo').click(); document.querySelector('#today li button').click(); o.go=view; o.off=c(); exitToMap(); o.tab=c(); return o }""")
+    r.bad_if(o != {"back": "today tab", "go": "dorm", "off": "today hide", "tab": "today tab"}, f"收起來、點了去宿舍、回地圖不對 {o}")
+    r.bad_if(before != await pg.evaluate("JSON.stringify([S.min,S.m,S.stats])"), "看「今天」不該動到時間或數值")
+    await pg.wait_for_timeout(450); await r.audit("今天・收起來")
+    # 你不在場時在的時候先讓開,按知道了才回來;不在地圖、過場不出現
+    o = await pg.evaluate("""()=>{ const c=()=>document.querySelector('#today').className; S.absent=['<b>練習室</b>:一']; S.newsSeen=null; renderNews(); const o=[c()]; document.querySelector('#newsX').click(); o.push(c()); S.absent=[]; return o }""")
+    r.bad_if(o != ["today hide", "today tab"], f"和「你不在場時」疊在一起了 {o}")
+    # 隔天換新的:同一種不連兩天排第一;看過的不在同一個時段補新的;沒事只說天氣
+    o = await pg.evaluate("""()=>{ const o={}; S.day=141; S.slot=0; S.today.add=[]; todayTell('box'); renderNews(); let L=todayList(); o.next=[document.querySelector('#today').className,L[0].k,L[1]?.k]; S.dorm.notes=[]; S.day=150; S.slot=0; S.today=null; L=todayList(); o.none=[L.length,L[0].k]; S.dorm.notes=[{i:'x',w:'ys',t:'測試',d:150}]; o.same=todayList().length; S.slot=1; o.slot=todayList()[0].k; return o }""")
+    r.bad_if(o != {"next": ["today line", "sky0", "box"], "none": [1, "sky0"], "same": 1, "slot": "note"}, f"換天、換時段不對 {o}")
+    # 早上不急的提醒:不跳通知,放在這裡;有時間的照舊跳
+    o = await pg.evaluate("""()=>{ const T=[], t=window.toastDay; window.toastDay=x=>T.push(x); S.debuted=true; S.dorm.notes=[{i:'x',w:'me',m:0,r:0,rd:S.day,d:S.day}]; S.day=DEBUT_DAY+40; S.slot=0; S.today=null; while(dateOf(S.day).getDay()!==1) S.day++; S.comeback=null; S.solo={jobs:[],past:{},off:{},mem:[],pop:{},next:0,seq:0,seen:0}; timelineOnDayStart(); window.toastDay=t; const o=[T.filter(x=>/便條|展示櫃|邀約|團綜|生日應援/.test(x)),S.solo.inv?todayList()[0].k:'沒有邀約']; document.querySelectorAll('.bigev,.cine').forEach(e=>e.remove()); return o }""")
+    r.bad_if(o != [[], "invite"], f"早上的提醒沒有改放到這裡 {o}")
+    # 每一句話都放得下;每個活動都有一句;每種天氣、季節、時段都有話說;名字都換掉
+    o = await pg.evaluate("""()=>{ const T=TODAY_TEXT, all=[...Object.values(T).filter(Array.isArray).flat().map(x=>Array.isArray(x)?x[1]:x),...Object.values(T.wish),...Object.values(T.hol)], bad=[], st=document.querySelector('#stage').getBoundingClientRect(); exitToMap(); for(const t of all){ const s=t.replaceAll('{n}','夏恩').replaceAll('{p}','設計工作室').replaceAll('{era}','STARLOG'); if(/[{}]/.test(s)) bad.push(s);
+        S.today={day:S.day,slot:S.slot,L:[{k:'note',w:'he',t:s,go:''}],led:[],prev:[],add:[],wore:{},last:{}}; todayRender(false); todayRender(true); const q=document.querySelector('#today').getBoundingClientRect(); if(q.left<st.left+st.width*.23||q.height>56||q.bottom>st.bottom) bad.push([s,Math.round(q.left-st.left),Math.round(q.height)]) }
+      const miss=Object.keys(DAILY.ACTS).filter(k=>!DAILY.ACTS[k].sick&&!T.wish[k]), W=T.quiet.map(x=>x[0].split(' ')), hole=[]; for(const w of ['rain','snow','clear']) for(const s of ['am','pm','eve','night']) if(!W.some(x=>x.every(y=>y===w||y===s))) hole.push(w+s); return {bad,miss,hole} }""")
+    r.bad_if(o != {"bad": [], "miss": [], "hole": []}, f"句子太長、少了活動或天氣 {o}")
+    # 真的資料跑三十天:不出錯、最多三件、成員不在附近的不給點
+    o = await pg.evaluate("""()=>{ OVH.live=window.__ovl; const bad=[]; S.debuted=false; S.solo=null; S.day=60; S.today=null; for(let i=0;i<30;i++){ S.day++; S.slot=0; S.min=400; timelineOnDayStart(); for(let s=0;s<5;s++){ S.slot=s; S.min=SLOTS[s].from+60; S.whereKey=''; dormOnSlot(); assign(); const L=todayList(); if(!L.length||L.length>3||L.some(c=>!c.t||/undefined|[{}]/.test(c.t))) bad.push([S.day,s,L]) } } return bad.slice(0,3) }""")
+    r.bad_if(o, f"跑三十天有問題 {o}")
+
+
 GROUPS = [
+    ("今天的新鮮事", g_today),
     ("自製團綜", g_variety),
     ("宣傳期新鮮感", g_fresh), ("試聽會", g_works),
     ("宿舍痕跡", g_dorm),

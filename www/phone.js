@@ -253,5 +253,6 @@ every(2000,()=>{ if($("#phone")?.classList.contains("on")) status() });
 let HAS_PORTRAIT=false; { const im=new Image(); im.onload=()=>{HAS_PORTRAIT=true}; im.src=WALLS.portrait }
 window.phoneData=()=>ph();   // 相機設桌布用(photo.js)
 function curWall(){ const p=ph(); if(p.wall==="pho"&&!window.photoWall?.has()) return HAS_PORTRAIT?"portrait":"title"; return !p.wallSet&&HAS_PORTRAIT?"portrait":(p.wall||"title") }
-window.openPhone=open; window.closePhone=()=>{ if($("#phone")?.classList.contains("on")) close() };
+window.openPhone=open; window.phoneGo=a=>{ open(); APP=a; render() };   // 直接打開某個 App(today.js)
+ window.closePhone=()=>{ if($("#phone")?.classList.contains("on")) close() };
 })();

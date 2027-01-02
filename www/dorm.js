@@ -55,12 +55,11 @@ function pick(r,f){ const o=S.dorm, here=n=>home(n.w)&&bandOk(n)&&fits(n)&&!o.no
 
 /* ---------- 每天早上 ---------- */
 function onDay(){ const o=X(), r=rng(seedOf(S.day,"dorm"));
-  let back=null; for(const x of o.notes) if(x.r!=null&&x.a==null&&x.rd<S.day){ x.a=S.day; x.v=0; back=back||x }
+  for(const x of o.notes) if(x.r!=null&&x.a==null&&x.rd<S.day){ x.a=S.day; x.v=0 }
   trim(); for(const x of o.q||[]) if(x.i==="x"&&x.d<=S.day) put("x",{w:x.w,t:x.t}); o.q=(o.q||[]).filter(x=>x.d===S.day&&x.i!=="x"||x.d>S.day);
   const n1=r()<.72?pick(r):null; if(n1) lay(n1);
   if(r()<(n1?.when?.length?.25:.18)){ const n2=pick(r,n=>!n1||n.id!==n1.id&&n.w!==n1.w); if(n2) lay(n2) }
-  care(r); sync(true);
-  if(back){ const w=back.w==="me"?T.MINE[back.m]?.[1]:whoOf(back); if(byId(w)) window.toastDay?.(`${byId(w).n}在宿舍冰箱的便條上回你了`) } }
+  care(r); sync(true); }
 const lay=n=>{ if(n.sl){ S.dorm.q=S.dorm.q||[]; S.dorm.q.push({i:n.id,s:n.sl,d:S.day}) } else put(n.id) };
 window.dormOnSlot=()=>{ try{ if(!X0()) return; const o=X(); const due=(o.q||[]).filter(x=>x.d===S.day&&S.slot>=x.s); if(due.length){ o.q=o.q.filter(x=>!due.includes(x)); for(const x of due) if(NOTE[x.i]) put(x.i) }
   const c=careNow(); if(c&&c.id==="he"&&S.slot===3&&!c.told){ c.told=1; window.phoneSay?.("he",[["he",isB("he")?"今天回宿舍一趟。桌上有東西。":"代表,晚上有空來宿舍一下嗎?桌上有東西。","smile"]]); window.toastDay?.("夏恩傳了訊息:宿舍的桌上有東西") } }catch(e){ err(e) } };
@@ -77,7 +76,7 @@ const WHEN_OBJ={
   grand:()=>{ if(!(S.stats?.awards||[]).some(a=>(a.got||[]).some(g=>g.includes("大賞")))) return null; const d=S.cgEx?.g_daesang??S.day; return S.day>d?d:null } };
 function sync(tell){ const o=S.dorm, add=[];
   for(const k of Object.keys(T.OBJ)){ if(o.obj[k]) continue; let d=null; try{ d=WHEN_OBJ[k]?.() }catch(e){ err(e) } if(d==null||d>S.day) continue; o.obj[k]={d}; add.push(k) }
-  if(tell&&add.length) window.toastDay?.(`宿舍客廳的展示櫃多了:${add.map(k=>T.OBJ[k].t).join("、")}`); return add }
+  if(tell&&add.length) window.todayTell?.("box"); return add }
 window.dormSync=()=>{ try{ X(); return sync(false) }catch(e){ err(e) } };
 const ageOf=k=>{ const a=S.day-(S.dorm.obj[k]?.d??S.day); return a<60?0:a<300?1:2 };
 const loveOf=k=>{ const x=T.OBJ[k]; return x.lv&&(!x.lf||at(x.lf)!=null)&&lover(x.lv[0]) };
@@ -112,6 +111,8 @@ const cab=(a,b,c,btn)=>{ const cell=k=>btn?`<button class="dm-cell${objNew(k)?" 
 
 /* ---------- 房間選單裡的入口、剖面圖上的小標 ---------- */
 const isNew=x=>!x.v;
+/* 「今天有什麼新鮮事」(today.js):今天新貼的、今天被回的,還沒看過的那張是誰寫的 */
+window.dormNews=()=>{ const L=X0()?.notes||[], n=[...L].reverse().find(x=>x.d===S.day&&isNew(x)&&x.w!=="me"), b=L.find(x=>x.a===S.day&&isNew(x)); return {note:n?whoOf(n):null,back:b?b.w==="me"?T.MINE[b.m]?.[1]:whoOf(b):null} };
 window.dormOpts=()=>{ try{ if(canLook("kitchen")){ const n=(X(),S.dorm.notes.filter(isNew).length);
       return (dinner()?`<button class="vopt dm" data-dorm="dinner">桌上的晚餐<small>有人留給你的</small></button>`:"")+`<button class="vopt dm" data-dorm="note">冰箱便條<small>${n?`新的 ${n} 張`:S.dorm.notes.length?`貼著 ${S.dorm.notes.length} 張`:"也可以自己貼一張"}</small></button>` }
     if(canLook("living")){ X(); sync(false); const n=has().filter(objNew).length; return `<button class="vopt dm" data-dorm="case">展示櫃<small>${n?`有 ${n} 樣想跟你說的`:`${has().length} 樣東西`}</small></button>` } }catch(e){ err(e) } return "" };
