@@ -446,6 +446,7 @@ function stageDir(t){ const [k,v]=String(t||"").split(":");
     if(RMQD.matches) return 0;
     if(v==="shake") for(const e of camEls()) e.animate([{translate:"0 0"},{translate:"-.6% .2%"},{translate:".5% -.3%"},{translate:"-.3% .2%"},{translate:".2% 0"},{translate:"0 0"}],{duration:380,easing:"ease-out",composite:"add"});
     if(v==="flash"){ const f=document.createElement("div"); f.className="vflash"; $("#visit").appendChild(f); f.animate([{opacity:0},{opacity:.85,offset:.18},{opacity:0}],{duration:650,easing:"ease-out"}).finished.then(()=>f.remove(),()=>f.remove()) } }
+  else if(k==="cap") window.varietyCap?.(String(t).slice(4));   // 團綜的綜藝字幕(variety.js)
   return 0 }
 /* 日期條件(2026-10-29):date:["2016-08-20",""] = 那天以後才出現(第二格是到哪天為止) */
 const ymdOf=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`, ymdNow=()=>ymdOf(dateOf(S.day));   // 不要用 toISOString:那是格林威治時間,在台灣會變成前一天
@@ -1242,7 +1243,7 @@ function showChoices(C){ const tag=!window.realMode()||!!V?.test;   // 做法(�
   $("#vopts").innerHTML=C.map((c,i)=>`<button class="vopt choice" data-c="${i}">${esc(c.t)}${c.s&&tag?`<small>${esc(c.s)}</small>`:""}</button>`).join("");
   $("#vopts").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>choose(C[+b.dataset.c])); $("#vopts button")?.focus({preventScroll:true})}
 function choose(c){
-  $("#vopts").innerHTML=""; if(D) D.cp++; applyChoice(c); reactTo(c); if(c.qa&&!V?.test) window.freshQa?.(c.qa); if(c.wk&&!V?.test) window.worksChoice?.(c.wk);   // 默契採訪(fresh.js)
+  $("#vopts").innerHTML=""; if(D) D.cp++; applyChoice(c); reactTo(c); if(c.qa&&!V?.test) window.freshQa?.(c.qa); if(c.wk&&!V?.test) window.worksChoice?.(c.wk); if(c.vr&&!V?.test) window.varietyChoice?.(c.vr);   // 默契採訪(fresh.js)
   D.q=[{k:"line",id:"me",text:c.t}];
   for(const l of c.r||[]) D.q.push({k:"line",id:l[0]||"",text:l[1],e:l[2]});
   if(c.next) D.q.push({k:"node",key:c.next});
@@ -1580,6 +1581,7 @@ function titleReady(){
     ()=>window.coverBack?.(),   // 五人封面(cover.js)
     ()=>window.stagePlayBack?.(),   // 舞台預覽(2026-11-01 第 4 包:以前返回鍵關不掉,反而會關掉底下的排舞模式)
     ()=>{ if(document.querySelector(".mvp,.mvv")&&window.closeMV){ closeMV(); return true } },   // 動態 MV
+    ()=>window.varietyBack?.(),   // 團綜:企劃會、初剪、播出(variety.js)
     ()=>window.worksBack?.(),   // 試聽會、作品本(works.js)
     ()=>window.dormBack?.(),   // 冰箱上的便條、展示櫃(dorm.js)
     ()=>window.meetBack?.(),   // 互動面板
