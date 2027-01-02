@@ -62,7 +62,7 @@ function fans(){ return relSongs().flatMap((s,i)=>{ const r=rng(seedOf(s.d,"echo
 const titleNew=()=>{ const a=A(), T=a?.R?.tracks?.find(t=>t.id===a.R.title); return T&&!T.inst&&String(T.name||"").trim()&&!a.oldTracks().includes(T)?T:null };
 /* 幾乎沒人唱歌的那一段:舞蹈段、後副歌,沒有就間奏。抒情歌沒有這種段落,日和就不提(站著唱也是練習) */
 const gapOf=T=>{ const C=window.CHOREO; if(!C||!T) return null; const SI=C.secInfo(T), f=g=>SI.find(g), si=f(s=>/舞蹈段|^後副歌/.test(s.n))||f(s=>/間奏/.test(s.n)); return si||null };
-const SOLO="spin", GRP={狂野:["power","popping","unison"],自信:["unison","power","footwork"],清涼:["footwork","jump","unison"],甜蜜:["jump","bounce","unison"],神祕:["canon","mirror","unison"],悲傷:["wave","canon","spin"],療癒:["wave","sway","canon"]};
+const SOLO="spin", GRP={狂野:["power","popping","unison"],自信:["unison","power","footwork"],清涼:["footwork","jump","unison"],甜蜜:["jump","spin","unison"],神祕:["canon","mirror","unison"],悲傷:["wave","canon","spin"],療癒:["wave","canon","spin"]};
 /* 三段:日和自己先跳八拍,大家一起,最後照代表說的(她站中間、或五個人輪流)。動作和收尾挑編舞分最高的 */
 function makeSec(T,mid){ const C=window.CHOREO, si=gapOf(T), nb=si.beats, q=v=>Math.round(v*2)/2, a=nb>=20?8:q(nb/4), c=nb>=20?q(nb-8):q(nb*3/4), rest=IDS.filter(x=>x!=="hy"), pos=(f,o)=>C.place(f,o), L=GRP[T.mood]||GRP.自信, D0=C.getD(T)||C.suggest(T);
   const mk=(g,z,f2,f3)=>({n:si.n,by:"hy",f:"v",pos:pos("v",["hy","tr","hr","ys","he"]),mv:g,focus:"hy",
@@ -93,7 +93,7 @@ function leadNodes(step){ const x=TX.LEAD[step], opt=([t,r],s,ch)=>({t,s,to:"ys"
 const CHECK={
   each:({T,ln})=>{ const no=IDS.filter(id=>!ln(T).some(l=>l.who.length===1&&l.who[0]===id)); return [!no.length,no.length?`還沒有:${no.map(nm).join("、")}`:"五個人都有"] },
   live:({C})=>[C.live>=92,`現場${C.live>=92?"很穩":C.live>=78?"要多練":"很吃力"}`],
-  genre:({T,G})=>{ const L=(A().R.archive||[]).at(-1), p=L?.tracks.find(t=>t.id===L.title)?.g?.[0]; return [T.g[0]!==p,`這次是${G[T.g[0]]?.n||""}${p?`,上次是${G[p]?.n||""}`:""}`] },
+  genre:({T,G})=>{ const L=(A().R.archive||[]).at(-1), p=L?.tracks.find(t=>t.id===L.title)?.g?.[0]; return [T.g[0]!==p,`這次是「${G[T.g[0]]?.n||""}」${p?`,上次是「${G[p]?.n||""}」`:""}`] },
   mood:({T,L})=>{ const o=L.filter(t=>t!==T), x=o.find(t=>t.mood!==T.mood); return [!!x,x?`〈${x.name||"未命名"}〉是${x.mood}`:o.length?`全部都是${T.mood}`:"還沒有收錄曲"] },
   hard:({T})=>[T.choreo>=4,`編舞強度 ${T.choreo}`],
   hook:({T})=>{ const h=(T.dance?.kp?.name||T.dance?.hook?.name||"").trim(); return [!!h,h?`「${h}」`:"還沒有名字"] },
