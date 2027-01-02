@@ -98,17 +98,20 @@ const nextIdea=()=>{ const o=X(), n=albN(); if(o.idea?.n===n) return o.idea.w; r
 const ideaOpen=w=>{ if(!can()||held()||S.works?.cand?.n===albN()||!TX.IDEA[w]||S.works?.idea?.n===albN()) return null; const e=promoEnd(); return e!=null&&S.day>=e+3&&nextIdea()===w?e+3:null };
 const clip=k=>TX.CLIP.includes(k);
 function ideaNodes(w){ const I=TX.IDEA[w], W=TX.WORK[w], id=W.by, c=(t,s,ch,r,next)=>({t,s,to:id,g:2,...(ch?{wk:{w,...ch}}:{}),...(r?{r}:{}),...(next?{next}:{})});
-  const three=[c("「妳繼續寫。寫完第一個放給我聽。」","鼓勵",{ch:"go"},I.go), c("「要不要找一個人一起改?」","出手幫忙",null,null,"who"), c("「先留著,不急。妳想拿來的時候再拿來。」","陪著",{ch:"hold"},I.hold)];
-  return {start:{L:I.L,C:[...three,c("「現在就聽聽看。」","陪著",null,null,"hear")]}, hear:{L:[["",`(〈${W.n}〉)`],...W.k.map(t=>["",`(「${t}」)`]),...I.hear],C:three}, who:{L:I.mate,C:IDS.filter(x=>x!==id).map(x=>c(`「${nm(x)}。」`,"出手幫忙",{ch:"mate",h:x},I.pick[x]))}} }
-/* game.js 的 choose:選了怎麼回她 */
-window.worksChoice=a=>{ try{ const o=X(), n=albN(), B=o.book[a.w]=o.book[a.w]||{v:0,day:S.day,miss:0}; o.idea={n,w:a.w,id:TX.WORK[a.w].by,d:S.day,ch:a.ch,...(a.h?{h:a.h}:{})}; if(a.h) B.h=a.h; if(a.ch==="hold") B.hold=n }catch(e){ err(e) } };
+  const help=id==="tr"?"陪著":"出手幫忙";   // 泰梨不喜歡別人「出手幫忙」
+  const three=[c("「妳繼續寫。寫完第一個放給我聽。」","鼓勵",{ch:"go"},I.go), c("「要不要找一個人一起改?」",help,null,null,"who"), c("「先留著,不急。妳想拿來的時候再拿來。」","陪著",{ch:"hold"},I.hold)];
+  return {start:{L:I.L,C:[...three,c("「現在就聽聽看。」","陪著",{ch:"hear"},null,"hear")]}, hear:{L:[["",`(〈${W.n}〉)`],...W.k.map(t=>["",`(「${t}」)`]),...I.hear],C:three}, who:{L:I.mate,C:IDS.filter(x=>x!==id).map(x=>c(`「${nm(x)}。」`,help,{ch:"mate",h:x},I.pick[x]))}} }
+/* game.js 的 choose:選了怎麼回她;「現在就聽聽看」真的放那 20 秒,回她的時候停 */
+window.worksChoice=a=>{ try{ if(a.ch==="hear"){ if(clip(a.w)&&AK!==a.w) hearClip(a.w); return } hush(); const o=X(), n=albN(), B=o.book[a.w]=o.book[a.w]||{v:0,day:S.day,miss:0}; o.idea={n,w:a.w,id:TX.WORK[a.w].by,d:S.day,ch:a.ch,...(a.h?{h:a.h}:{})}; if(a.h) B.h=a.h; if(a.ch==="hold") B.hold=n }catch(e){ err(e) } };
 const mateDay=(w,h)=>{ const i=S.works?.idea; return i&&i.n===albN()&&i.w===w&&i.h===h&&!held()&&S.day>=i.d+2?i.d+2:null };
-const lostOf=id=>Object.entries(S.works?.book||{}).filter(([k])=>TX.WORK[k]?.by===id).flatMap(([,b])=>b.lost||[]).sort((a,b)=>a-b);
-const nodesOf=(x,id)=>({start:{L:x.L,C:(x.C||[]).map(([t,s,r])=>({t,s,to:r?.find(l=>l[0])?.[0]||id,g:2,...(r?{r}:{})}))}});
+const lostOf=id=>Object.entries(S.works?.book||{}).filter(([k])=>TX.WORK[k]?.by===id).flatMap(([k,b])=>(b.lost||[]).map(d=>[d,k])).sort((a,b)=>a[0]-b[0]);
+const pairOf=(w,h)=>TX.PAIR[w+"|"+h]||TX.PAIR[TX.WORK[w].by+"|"+h];
+const named=(L,w)=>L?.map(([a,t,e])=>[a,t.replace(/\{n\}/g,TX.WORK[w]?`〈${TX.WORK[w].n}〉`:"那首"),...(e?[e]:[])]);
+const nodesOf=(x,id,w)=>({start:{L:named(x.L,w),C:(x.C||[]).map(([t,s,r])=>({t,s,to:r?.find(l=>l[0])?.[0]||id,g:2,...(r?{r:named(r,w)}:{})}))}});
 { const add=(code,id,who,when,x,nodes)=>WX_SNIPS.push({code,type:"recall",member:id,who,stage:"*",room:"",hour:[9,24],period:"",wait:[0,1e9],get sc(){ return x()?.sc||"" },need:{when},get nodes(){ return nodes() }});
   for(const w of TX.ORDER){ const id=TX.WORK[w].by; add("wk-idea-"+w,id,[id],()=>ideaOpen(w),()=>TX.IDEA[w],()=>TX.IDEA[w]?ideaNodes(w):{});
-    for(const h of IDS) if(h!==id) add(`wk-pair-${w}-${h}`,id,[id,h],()=>TX.PAIR[id+"|"+h]&&S.where?.[h]===S.where?.[id]&&!window.sickIs?.(h)?mateDay(w,h):null,()=>TX.PAIR[id+"|"+h],()=>TX.PAIR[id+"|"+h]?nodesOf(TX.PAIR[id+"|"+h],id):{}) }
-  for(const id of IDS) for(let i=0;i<6;i++) add(`wk-after-${id}-${i}`,id,[id],()=>{ const d=lostOf(id)[i]; return d!=null&&TX.AFTER[id]?.[i]&&S.day>=d+3&&S.day<=d+21?d+3:null },()=>TX.AFTER[id]?.[i],()=>TX.AFTER[id]?.[i]?nodesOf(TX.AFTER[id][i],id):{});
+    for(const h of IDS) if(h!==id) add(`wk-pair-${w}-${h}`,id,[id,h],()=>pairOf(w,h)&&S.where?.[h]===S.where?.[id]&&!window.sickIs?.(h)?mateDay(w,h):null,()=>pairOf(w,h),()=>pairOf(w,h)?nodesOf(pairOf(w,h),id,w):{}) }
+  for(const id of IDS) for(let i=0;i<6;i++) add(`wk-after-${id}-${i}`,id,[id],()=>{ const d=lostOf(id)[i]?.[0]; return d!=null&&TX.AFTER[id]?.[i]&&S.day>=d+3&&S.day<=d+21?d+3:null },()=>TX.AFTER[id]?.[i],()=>TX.AFTER[id]?.[i]?nodesOf(TX.AFTER[id][i],id,lostOf(id)[i]?.[1]):{});
   /* 還沒回她就離開的,不算演過 */
   const p=window.weekStorySync; window.weekStorySync=()=>{ p?.(); const d=S.recall?.done; if(d) for(const w of TX.ORDER) if(d["wk-idea-"+w]!=null&&!S.works?.book?.[w]) delete d["wk-idea-"+w] } }
 window.worksIdeaTodo=()=>{ try{ const w=TX.ORDER.find(k=>ideaOpen(k)!=null); return w?`${nm(TX.WORK[w].by)}好像有東西想給你聽`:"" }catch(e){ return "" } };

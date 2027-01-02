@@ -117,7 +117,7 @@ window.dormOpts=()=>{ try{ if(canLook("kitchen")){ const n=(X(),S.dorm.notes.fil
     if(canLook("living")){ X(); sync(false); const n=has().filter(objNew).length; return `<button class="vopt dm" data-dorm="case">展示櫃<small>${n?`有 ${n} 樣想跟你說的`:`${has().length} 樣東西`}</small></button>` } }catch(e){ err(e) } return "" };
 window.dormBind=()=>{ layer(); $("#vopts").querySelectorAll("[data-dorm]").forEach(b=>b.onclick=()=>({note:openFridge,case:openCase,dinner:playDinner})[b.dataset.dorm]()) };
 window.dormTag=pid=>{ try{ if(pid!=="kitchen"&&pid!=="living"||!S.m||window.cineBusy?.()) return ""; X(); const n=pid==="kitchen"?S.dorm.notes.filter(isNew).length+(dinner()?1:0):has().filter(objNew).length;
-  return n?`<span class="dm-tag">${pid==="kitchen"?(dinner()?"桌上有留給你的晚餐":`便條 ${n}`):`展示櫃 ${n}`}</span>`:"" }catch(e){ err(e); return "" } };
+  return n?pid==="kitchen"?`<span class="dm-tag">${dinner()?"桌上有留給你的晚餐":"有新便條"}</span>`:`<span class="dm-tag dot" role="img" aria-label="展示櫃有新東西"></span>`:"" }catch(e){ err(e); return "" } };
 /* 在面板裡改的東西,就算等一下按「返回」(整份存檔退回去)也要留著 */
 function keep(done){ if(done&&V){ V.talked.add("dorm"); setBack() }   // 回了便條算有做事:右上角變成「離開」
   if(V?.snap&&V.talked.size===0){ const o=JSON.parse(V.snap); o.dorm=S.dorm; V.snap=JSON.stringify(o) } save(true) }

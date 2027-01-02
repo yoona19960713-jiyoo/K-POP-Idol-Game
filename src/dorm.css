@@ -88,6 +88,7 @@
 .dm-vd .dm-cab::before{content:"";position:absolute;left:1%;right:1%;bottom:-3%;height:9%;background:radial-gradient(closest-side,rgba(70,35,15,.5),transparent);border-radius:50%}
 .dm-vd .dm-tray{position:absolute;left:64%;top:39.5%;width:8%}
 .dm-tag{display:block;width:max-content;margin-top:.3cqw;padding:.15em .6em;border-radius:1em;background:#E2557F;color:#fff;font:600 max(.95cqw,10px)/1.35 var(--sans)}
+.dm-tag.dot{width:max(.9cqw,9px);height:max(.9cqw,9px);padding:0;border-radius:50%}
 .dm-slip{position:absolute;z-index:6;left:31%;top:12%;translate:-50% 0;rotate:-1.5deg;width:min(42cqw,380px);font-size:max(1.55cqw,15px);pointer-events:none;animation:slipin .24s ease-out}
 @keyframes slipin{from{opacity:0;transform:translateY(-4%)}}
 @media (prefers-reduced-motion:reduce){.dm-slip{animation:none}.dm-note,.dm-btn,.dm-cell{transition:none!important}}

@@ -5,11 +5,12 @@
    以前出道後的週五下午只有一小段「自製內容拍攝」(season.js 的 ssn-shoot-1),現在隔週可以拍成完整的一集:
    ① 企劃會:星期一起(手機「行程」)。三個人各提一個企劃,代表選一個、再決定誰跟誰一組。沒選上的下次照樣在。
    ② 跟拍:星期五 13:00~17:00(手機「行程」,或走進攝影棚)。兩次現場選擇,加上分組,決定這一集留下哪三幕。還沒開企劃會也可以當天決定。
-   ③ 初剪:隔天起到播出前。提企劃的人會想剪掉其中一幕,可以照她說的,也可以先問她為什麼;再選開頭放哪一幕。沒看也沒關係,她們自己剪(照她說的剪掉)。
+   ③ 初剪:隔天起到播出前。提企劃的人會想剪掉其中一幕,可以照她說的,也可以先問她為什麼;再選開頭放哪一幕。有三集(variety_text.js 的 firm)勸過一次她還是想剪,就照她的意思,不扣東西。沒看也沒關係,她們自己剪(照她說的剪掉)。
    ④ 播出:下個星期五 18:00。先看一集剪好的節目(film):精采預告 → 片頭 → 規則卡 → 三幕(字幕、心裡話、計數板、三段放大)→ 單獨採訪 → 片尾和下一次誰想提企劃。
       用的就是跟拍時她們真的說的話,照代表的選擇剪;剪掉的那一幕變成「(中略)」。看完是觀眾的留言、她們一起看的反應。之後隨時可以再看。
    2026-2027 參考的現實團綜(使用者 1/2 14:38「可以參考很多現實偶像拍攝的團綜」):TIME TO TWICE(卡拉 OK 對決、露營、角色扮演公司)、GOING SEVENTEEN(推理、捉迷藏、辯論、沒有流程的旅行、前後集互相接梗)、
    1,2,3 IVE(角色交換、罰則)、LENIVERSE(照成員平常說的話想企劃)。只學形式,內容都是她們自己的。
+   選歌那一週(回歸前 22~28 天)不拍,讓給選歌會議(2027-01-02 使用者同意)。
    不變成任務:不放進「代表的待辦」,不評分、不比集數;沒開會、沒去拍、有人生病,什麼都不扣,企劃留到下一次。一個月最多兩集。
    加分很小:跟拍那天大家心情 +5、同組兩人默契 +3;播出時粉絲多一點點;第一次看播出,提企劃的人好感多一點。
    接其他玩法:收工合照放進手機相簿(photo.js)、播出那天她的 STARLOG、粉絲站的留言、宣傳期默契採訪會考(fresh.js)、綜藝服(衣櫃的「綜藝」)。
@@ -24,7 +25,7 @@ const wdOf=d=>dateOf(d).getDay(), md=d=>{ const t=dateOf(d); return `${t.getMont
 /* ---------- 什麼時候可以拍 ---------- */
 const friOf=d=>{ const w=wdOf(d); return w>=1&&w<=5?d+5-w:null };
 const last=()=>S.variety?.eps?.at(-1)||null;
-const okFri=f=>{ if(f==null||!S.debuted) return false; const p=window.seasonPhase?.(f); return !!p&&["normal","pick","rec"].includes(p.k)&&!window.mileHoliday?.(f)&&!window.occBlocks?.(f,[])&&(!last()||f-last().shot>=GAP) };
+const okFri=f=>{ if(f==null||!S.debuted) return false; const p=window.seasonPhase?.(f); return !!p&&["normal","rec"].includes(p.k)&&!window.mileHoliday?.(f)&&!window.occBlocks?.(f,[])&&(!last()||f-last().shot>=GAP) };
 const left=()=>{ const had=new Set((S.variety?.eps||[]).map(e=>e.id)); return T.EP.filter(e=>!had.has(e.id)) };
 const offers=()=>{ const by=new Set(); return left().filter(e=>!by.has(e.by)&&by.add(e.by)).slice(0,3) };   // 一個人一次提一個
 const planOf=()=>{ const p=S.variety?.plan; return p&&EPS[p.id]&&left().some(e=>e.id===p.id)?p:null };
@@ -142,13 +143,13 @@ function plan(now){ const f=week(); if(f==null){ toast2("這週沒有要拍團�
   draw() }
 
 /* ③ 初剪 */
-function cut(e){ if(e.on!=null){ air(e); return } const E=EPS[e.id], B=page(`第 ${e.n} 集 初剪`,`〈${E.t}〉 ${md(e.air)} 18:00 播出`,bgOf_(e)); let why=false, said=null, op=e.open;
+function cut(e){ if(e.on!=null){ air(e); return } const E=EPS[e.id], B=page(`第 ${e.n} 集 初剪`,`〈${E.t}〉 ${md(e.air)} 18:00 播出`,bgOf_(e)); let why=false, held=false, said=null, op=e.open;
   function draw(){ const L=clipsOf(e,true), gone=e.keep===0, pick=e.keep!=null, me=["me"];
     B.innerHTML=`<div class="vr-cut"><div class="vr-3">${L.map((c,i)=>{ const x=c.k==="last"&&gone; return `<button data-o="${c.k}" aria-pressed="${op===c.k}" ${!pick||x?"disabled":""} class="${x?"gone":""}">${shotHTML(bgOf_(e),c,e.of)}<small>${x?"剪掉了":op===c.k?"開頭放這一幕":`第 ${i+1} 幕`}</small></button>` }).join("")}</div>
-      <div class="vr-card vr-sc vr-ask">${talk([E.by,...E.ask])}${why?`<p class="vr-me">「為什麼想剪掉?」</p>${talk([E.by,...E.why])}`:""}${said!=null?`<p class="vr-me">${said?E.keep[0]:"「好,剪掉。」"}</p>${talk([E.by,...(said?E.keep[1]:E.cut)])}`:""}
-      <div class="vr-bt">${!pick?`<button data-k="0">「好,剪掉。」</button>${why?`<button data-k="1">${E.keep[0]}</button>`:`<button data-w>「為什麼想剪掉?」</button>`}`:`<p class="vr-q">${op?"她們說好。下週五播出。":"開頭要放哪一幕?點左邊選一個。"}</p><button class="vr-go" data-ok ${op?"":"disabled"}>就這樣播</button>`}</div></div></div>`;
+      <div class="vr-card vr-sc vr-ask">${talk([E.by,...E.ask])}${why?`<p class="vr-me">「為什麼想剪掉?」</p>${talk([E.by,...E.why])}`:""}${held?`<p class="vr-me">${E.keep[0]}</p>${talk([E.by,...E.keep[1]])}`:""}${said!=null?`<p class="vr-me">${said?E.keep[0]:held?"「好,那就剪掉。」":"「好,剪掉。」"}</p>${talk([E.by,...(said?E.keep[1]:held?E.firm:E.cut)])}`:""}
+      <div class="vr-bt">${!pick?`<button data-k="0">${held?"「好,那就剪掉。」":"「好,剪掉。」"}</button>${held?"":why?`<button data-k="1">${E.keep[0]}</button>`:`<button data-w>「為什麼想剪掉?」</button>`}`:`<p class="vr-q">${op?"她們說好。下週五播出。":"開頭要放哪一幕?點左邊選一個。"}</p><button class="vr-go" data-ok ${op?"":"disabled"}>就這樣播</button>`}</div></div></div>`;
     B.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{ op=b.dataset.o; draw() }); const w=B.querySelector("[data-w]"); if(w) w.onclick=()=>{ why=true; draw() };
-    B.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{ said=+b.dataset.k; e.keep=said; if(op==="last"&&!said) op=null; window.applyGain?.(E.by,{s:"陪著",g:2,to:E.by},(i,t)=>fx(i,t)); save(true); draw() });
+    B.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{ if(+b.dataset.k&&E.firm){ held=true; draw(); return } said=+b.dataset.k; e.keep=said; if(op==="last"&&!said) op=null; window.applyGain?.(E.by,{s:"陪著",g:2,to:E.by},(i,t)=>fx(i,t)); save(true); draw() });
     const sc=B.querySelector(".vr-ask"); sc.scrollTop=sc.scrollHeight;   // 字放大時,她剛說的話和按鈕要直接看得到
     const ok=B.querySelector("[data-ok]"); if(ok) ok.onclick=()=>{ e.open=op; save(true); shut(); toast2(`〈${E.t}〉${md(e.air)} 18:00 播出`) } }
   draw() }

@@ -3745,6 +3745,7 @@ async def g_dorm(r):
     await pg.evaluate("renderAll(); openSpot('dorm')")
     await pg.wait_for_timeout(900)
     r.bad_if(await pg.evaluate("document.querySelectorAll('.dm-tag').length") != 2, "剖面圖上沒有便條、展示櫃的小標")
+    r.bad_if(await pg.evaluate("[...document.querySelectorAll('.dm-tag')].some(x=>/\\d/.test(x.textContent))"), "剖面圖的小標又寫了數字")
     await r.audit("宿舍剖面圖")
 
     async def to(sel, n=40):
@@ -3903,17 +3904,23 @@ async def g_works(r):
     await r.audit("作品本", "#wkRoom"); await r.shot("作品本")
     o = await pg.evaluate("""async()=>{ const o={}; const u=document.querySelector('#wkRoom [data-use]'); if(u){ const n=SONGS_API.R.tracks.length; u.click(); await wk.sleep(100); o.use=SONGS_API.R.tracks.length===n+1 } else o.use=Object.values(S.works.book).every(b=>b.in); o.back=worksBack()&&!document.querySelector('#wkRoom'); document.querySelector('#sfClose').click(); return o }""")
     r.bad_if(o != {"use": True, "back": True}, f"作品本拿出來用或返回鍵不對 {o}")
-    # 第二批:她帶著作品來 → 四種回法 → 請人一起改真的改到 → 手稿三頁 → 沒選上三天後再提(文字用測試的)
-    o = await pg.evaluate("""async()=>{ const o={}, T=WORKS_TEXT, W=WORKS, keep=[T.IDEA,T.PAIR,T.AFTER], P=t=>[['tr',t,'smile']]; T.IDEA={tr1:{sc:'測試',L:P('有東西給你聽'),go:P('好'),hold:P('先收著'),hear:P('怎麼樣'),mate:P('找誰?'),pick:{ys:P('藝瑟'),hy:P('日和'),he:P('夏恩'),hr:P('河嵐')}}};
-      T.PAIR={'tr|hr':{sc:'測試',L:P('改好了'),C:[['「好。」','陪著',P('嗯')]]}}; T.AFTER={tr:[{sc:'測試',L:P('那首我還在改'),C:[['「好。」','陪著',P('嗯')]]}]};
-      const run=async pick=>{ S.recall=null; const sn=recallReady('tr','living'); if(!sn) return null; recallTake('tr','living'); visit('living'); for(let i=0;i<60&&D;i++) await wk.sleep(10); play(sn,()=>{ window.__end=1 },'talk'); window.__end=0; const q=[...pick];
-        for(let i=0;i<200&&!__end;i++){ const C=[...document.querySelectorAll('#vopts .choice')]; if(C.length){ const c=q.length?C.find(x=>x.textContent.includes(q[0])):C[0]; if(!c) return 'no:'+q[0]; q.shift(); c.click() } else document.querySelector('#vbox').click(); await wk.sleep(10) } return sn.code };
+    # 第二批的台詞:7 首提案、每首 4 個幫忙的人、三個寫的人各 3 段後續都在;一句 45 字以內;說話的人在場;旁白不放進誰的台詞框
+    o = await pg.evaluate("""()=>{ const T=WORKS_TEXT, ids=M.map(m=>m.id), bad=[], ban=/製作人|經紀人|您|辮|頭髮|外套|下雨|下雪/; let n=0;
+      const ln=(w,who,a)=>{ if(!a?.length) return bad.push(w+' 沒寫'); for(const [m,t,e] of a){ n++; if([...t].length>45||ban.test(t)) bad.push(w+' '+t); if(m===''? !/^\\(.*\\)$/.test(t) : !who.includes(m)||!EXPR.includes(e)) bad.push(w+' '+m+e+t) } };
+      const ch=(w,who,c)=>{ if(c?.length!==2) bad.push(w+' 選項'); for(const [t,s,r] of c||[]){ if(!(PREF[who[0]][s]>0)||[...t].length>24) bad.push(w+' '+t+s); ln(w,who,r) } };
+      for(const w of T.ORDER){ const I=T.IDEA[w], by=T.WORK[w].by; if(!I){ bad.push(w); continue } for(const k of ['L','go','mate','hold','hear']) ln(w+k,[by],I[k]); for(const h of ids) if(h!==by){ ln(w+h,[by],I.pick[h]); const P=T.PAIR[w+'|'+h]; if(!P?.sc){ bad.push(w+h+' 沒寫'); continue } ln(w+h,[by,h],P.L); ch(w+h,[by,h],P.C) } }
+      for(const id of ['tr','hr','he']){ if(T.AFTER[id]?.length!==3) bad.push(id); for(const x of T.AFTER[id]||[]){ ln(id,[id],x.L); ch(id,[id],x.C); if(!JSON.stringify(x.L).includes('{n}')) bad.push(id+' 沒說是哪一首') } } return {n,bad} }""")
+    r.bad_if(o["bad"] or o["n"] < 400, f"第二批的台詞不對 {o}")
+    # 第二批:她帶著作品來 → 四種回法 → 請人一起改真的改到 → 手稿三頁 → 沒選上三天後再提
+    o = await pg.evaluate("""async()=>{ const o={}, T=WORKS_TEXT, W=WORKS;
+      const run=async pick=>{ S.recall=null; const sn=recallReady('tr','living'); if(!sn) return null; recallTake('tr','living'); visit('living'); for(let i=0;i<60&&D;i++) await wk.sleep(10); play(sn,()=>{ window.__end=1 },'talk'); window.__end=0; const q=[...pick]; window.__clip=[];
+        for(let i=0;i<200&&!__end;i++){ const C=[...document.querySelectorAll('#vopts .choice')]; if(C.length){ const c=q.length?C.find(x=>x.textContent.includes(q[0])):C[0]; if(!c) return 'no:'+q[0]; q.shift(); c.click(); __clip.push(+worksPlaying()) } else document.querySelector('#vbox').click(); await wk.sleep(10) } return sn.code };
       wk.base(); wk.at(promoInfo().end+1,20*60); o.early=!!recallReady('tr','living'); wk.at(promoInfo().end+4,20*60); o.todo=/泰梨/.test(worksIdeaTodo()); o.code=recallReady('tr','living')?.code; recallTake('tr','living'); o.again=recallReady('tr','living')?.code===undefined; S.recall.ids=[]; S.recall.n=0; o.left=recallReady('tr','living')?.code;
-      o.run=await run(['現在就聽','找一個人','河嵐']); o.idea=[S.works.idea?.ch,S.works.idea?.h,S.works.book.tr1?.h].join(); o.done=!worksIdeaTodo()&&W.ideaOpen('hr1')==null; S.comeback=S.day+60;
+      o.run=await run(['現在就聽','找一個人','河嵐']); o.clip=__clip.join(''); o.idea=[S.works.idea?.ch,S.works.idea?.h,S.works.book.tr1?.h].join(); o.done=!worksIdeaTodo()&&W.ideaOpen('hr1')==null; S.comeback=S.day+60;
       S.day+=2; S.recall=null; S.where.tr=S.where.hr='living'; o.pair=recallReady('tr','living')?.code; const c=W.cands().find(c=>c.w==='tr1'); o.co=W.infoOf(c).co.join()+W.infoOf(c).chg; try{ backOut() }catch(e){} D=null;
-      const Z=W.analyse(W.cands()); W.commit(Z,Z.songs.map(s=>s.c.d?'b':'no'),'me'); o.a0=recallReady('tr','living')?.code; S.day+=3; S.recall=null; o.after=recallReady('tr','living')?.code;
-      wk.base(); wk.at(promoInfo().end+4,20*60); worksChoice({w:'tr1',ch:'hold'}); S.comeback=S.day+60; o.hold=!W.cands().some(c=>c.w==='tr1'); wk.rel(); o.back=W.cands().some(c=>c.w==='tr1'); [T.IDEA,T.PAIR,T.AFTER]=keep; stageReset?.(); if(V) leave(); return o }""")
-    r.bad_if(o != {"early": False, "todo": True, "code": "wk-idea-tr1", "again": True, "left": "wk-idea-tr1", "run": "wk-idea-tr1", "idea": "mate,hr,hr", "done": True, "pair": "wk-pair-tr1-hr", "co": "hr最後副歌多了一句河嵐的高音", "a0": None, "after": "wk-after-tr-0", "hold": True, "back": True}, f"提案、一起改或後續不對 {o}")
+      const Z=W.analyse(W.cands()); W.commit(Z,Z.songs.map(s=>s.c.d?'b':'no'),'me'); o.a0=recallReady('tr','living')?.code; S.day+=3; S.recall=null; const af=recallReady('tr','living'); o.after=af?.code; o.name=JSON.stringify(af?.nodes).includes('〈B-Side〉')&&!JSON.stringify(af?.nodes).includes('{n}');
+      wk.base(); wk.at(promoInfo().end+4,20*60); worksChoice({w:'tr1',ch:'hold'}); S.comeback=S.day+60; o.hold=!W.cands().some(c=>c.w==='tr1'); wk.rel(); o.back=W.cands().some(c=>c.w==='tr1'); stageReset?.(); if(V) leave(); return o }""")
+    r.bad_if(o != {"early": False, "todo": True, "code": "wk-idea-tr1", "again": True, "left": "wk-idea-tr1", "run": "wk-idea-tr1", "idea": "mate,hr,hr", "clip": "110", "done": True, "pair": "wk-pair-tr1-hr", "co": "hr最後副歌多了一句河嵐的高音", "a0": None, "after": "wk-after-tr-0", "name": True, "hold": True, "back": True}, f"提案、一起改或後續不對 {o}")
     await pg.evaluate("""async()=>{ wk.base(); wk.at(DEBUT_DAY+200,10*60); S.works={book:{tr1:{v:1,day:DEBUT_DAY+60,miss:1,n:2,h:'hr'},hr1:{v:0,day:DEBUT_DAY+70,miss:0},tr3:{v:2,day:DEBUT_DAY+80,miss:2,n:3}}}; WORKS.openBook(); await wk.sleep(500) }""")
     for k, n in [("hr1", 0), ("tr1", 0), ("tr1", 1), ("tr1", 2), ("tr3", 1), ("tr3", 2)]:
         await pg.evaluate("([k,n])=>{ document.querySelector(`#wkRoom [data-k=${k}]`).click(); document.querySelector(`#wkRoom [data-pg='${n}']`).click() }", [k, n]); await pg.wait_for_timeout(120)
@@ -4071,7 +4078,7 @@ async def g_variety(r):
     pg = r.pg
     bad = await pg.evaluate("""async()=>{ const T=VARIETY_TEXT, out=[], ids=new Set(M.map(m=>m.id));
       const ln=(w,L)=>{ for(const x of L){ if(x[0]==='@'){ const [k,...v]=x[1].split(':'), b=v.join(':'), [p,q]=b.split('|'); const ok={cap:b&&b.length<15,pd:b&&b.length<23,in:ids.has(p)&&q&&q.length<11,hud:p&&q&&q.length<8,if:T.EP.some(e=>e.id===b),enter:ids.has(b),exit:ids.has(b)}[k]; if(!ok) out.push(w+' 字幕 '+x[1]); continue } if(x[0]&&!ids.has(x[0])||x[0]&&x[2]&&!EXPR.includes(x[2])||!x[1]||x[0]&&x[1].length>45) out.push(w+' '+x.join('|')) } };
-      for(const E of T.EP){ const I=E.id, by=x=>[E.by,...x]; if(!E.kind||E.card.length<2||E.card.some(c=>c[0].length!==1||!c[1])||E.iv.by[1][0]!==E.by) out.push(I+' 規則卡或採訪'); ln(I,[E.iv.by[1],...E.pitch,...E.say,...E.L,...E.L2,...E.fin,...E.air,...[E.lose,E.ask,E.why,E.keep[1],E.cut].map(by)]);
+      for(const E of T.EP){ const I=E.id, by=x=>[E.by,...x]; if(!E.kind||E.card.length<2||E.card.some(c=>c[0].length!==1||!c[1])||E.iv.by[1][0]!==E.by) out.push(I+' 規則卡或採訪'); ln(I,[E.iv.by[1],...E.pitch,...E.say,...E.L,...E.L2,...E.fin,...E.air,...[E.lose,E.ask,E.why,E.keep[1],E.firm||E.cut,E.cut].map(by)]);
         for(const o of E.cast.o){ ln(I+o.k,o.r); ln(I+o.k,E.mid[o.k]); ln(I+o.k,[E.iv[o.k]?.[1]||['?','']]); if(!E.iv[o.k]?.[0]||!E.clip.mid[o.k]||o.b.length!==2) out.push(I+' 分組 '+o.k) }
         for(const C of [E.C1,E.C2]) for(const k of 'ab'){ ln(I+k,C[k].r); if(!(gainFromChoice(C[k].to,{t:C[k].t,s:C[k].s,to:C[k].to,g:2}).xp>0)) out.push(I+' 選項沒有加好感 '+C[k].t) }
         for(const c of [E.clip.a,E.clip.b,...Object.values(E.clip.mid),E.clip.last]) if(!c.w.every(w=>ids.has(w))||!EXPR.includes(c.e)||!c.cap||!c.c) out.push(I+' 片段 '+c.cap);
@@ -4091,6 +4098,9 @@ async def g_variety(r):
     r.bad_if(o["d"] != 1 or o["r"] != ["vr:plan"] or o["of"] != 3 or o["pr"] or o["sh"], f"企劃會那天的「行程」不對,或宣傳期也能拍({o})")
     seen = []
     total = await js("VARIETY_TEXT.EP.length")
+    firm = 0
+    pk = await js("(()=>{ const a=window.seasonPhase, L=S.variety?.eps, f=DEBUT_DAY+3-dateOf(DEBUT_DAY+3).getDay()+5, o={}; for(const k of ['normal','pick','rec']){ window.seasonPhase=()=>({k}); o[k]=VARIETY.okFri(f+28) } window.seasonPhase=a; return o })()")
+    r.bad_if(pk != {"normal": True, "pick": False, "rec": True}, f"選歌那一週還會拍團綜({pk})")
     for i in range(total):
         fri = await js("__next()")
         r.bad_if(not fri, f"第 {i+1} 集找不到能拍的星期五")
@@ -4163,6 +4173,9 @@ async def g_variety(r):
         r.bad_if(any(b[j] < a[j] - 1e-6 for a, b in zip(before, after) for j in range(3)), f"拍團綜反而扣了東西({before} → {after})")
         r.bad_if(await js("VARIETY.week()!=null"), "同一個星期五可以拍兩次")
         seen.append(e["id"])
+        if await js("id=>!!VARIETY.EPS[id].firm", e["id"]):
+            mode = "firm"
+            firm += 1
         if mode != "none":
             await js("([d,id])=>{ __to(d,600); promoGo('vr:cut:'+id) }", [fri + 1, e["id"]])
             await pg.wait_for_timeout(200)
@@ -4171,6 +4184,17 @@ async def g_variety(r):
                 await js("document.querySelector('.vrw [data-w]').click()")
                 await js("document.querySelector('.vrw [data-k=\"1\"]').click()")
                 await js("document.querySelector('.vrw [data-o=last]').click()")
+            elif mode == "firm":   # 勸了一次她還是想剪:照她的意思,好感一樣加
+                x0 = await js("id=>S.m[VARIETY.EPS[id].by].xp", e["id"])
+                await js("document.querySelector('.vrw [data-w]').click()")
+                await js("document.querySelector('.vrw [data-k=\"1\"]').click()")
+                f = await js("id=>{ const E=VARIETY.EPS[id], t=document.querySelector('.vrw .vr-ask').textContent; return [t.includes(E.keep[1][0]),document.querySelectorAll('.vrw [data-k]').length,S.variety.eps.at(-1).keep,S.m[E.by].xp] }", e["id"])
+                r.bad_if(f != [True, 1, None, x0], f"她堅持要剪的那一步不對({f})")
+                await r.audit(f"第 {i+1} 集 她想剪掉", ".vrw")
+                await js("document.querySelector('.vrw [data-k=\"0\"]').click()")
+                f = await js("id=>{ const E=VARIETY.EPS[id]; return [document.querySelector('.vrw .vr-ask').textContent.includes(E.firm[0]),S.variety.eps.at(-1).keep,document.querySelector('.vrw [data-o=last]').disabled,S.m[E.by].xp] }", e["id"])
+                r.bad_if(f[:3] != [True, 0, True] or f[3] <= x0, f"照她說的剪掉以後不對({f})")
+                await js("document.querySelector('.vrw [data-o=mid]').click()")
             else:
                 await js("document.querySelector('.vrw [data-k=\"0\"]').click()")
                 r.bad_if(not await js("document.querySelector('.vrw [data-o=last]').disabled"), "剪掉的那一幕還能放在開頭")
@@ -4198,10 +4222,11 @@ async def g_variety(r):
             await js("document.querySelector('.vr-film [data-fin]').click()")
         r.bad_if(await js("!!VARIETY.film()||!!document.querySelector('.vr-film')||!VARIETY.state()"), "節目看完沒有回到留言")
         await js("document.querySelector('.vrw [data-t]').click()")
-        want = {"keep": (1, "last", 3, False, True), "cut": (0, "mid", 2, True, False), "none": (0, "c1", 2, True, False)}[mode]
+        want = {"keep": (1, "last", 3, False, True), "cut": (0, "mid", 2, True, False), "firm": (0, "mid", 2, True, False), "none": (0, "c1", 2, True, False)}[mode]
         r.bad_if((o["keep"], o["open"], o["n"], o["gone"], o["last"]) != want or not (o["on"] and o["top"] and o["seen"] and o["fan"]), f"第 {i+1} 集播出的內容和初剪對不上({mode}:{o})")
         await r.audit(f"第 {i+1} 集 播出", ".vrw")
         await js("varietyBack()")
+    r.bad_if(firm != 3, f"她堅持剪掉的集數不對({firm})")
     r.bad_if(len(set(seen)) != total, f"同一集拍了兩次({seen})")
     q = await js("varietyQuiz(M.map(m=>m.id))")
     r.bad_if(not q or len(q["x"]) != 4 or await js("varietyQuiz(['ys'])"), f"默契採訪的團綜題不對({q})")
