@@ -140,6 +140,6 @@ const _tb=window.teaseBack;
 window.teaseBack=()=>{ if(PP){ PP._go(); return true } if(W){ if(PICK){ stopAu(); PICK.remove(); PICK=null } else closeWall(); return true } return _tb?.()||false };
 /* ---------- 每天 ---------- */
 const _ds=window.timelineOnDayStart;
-window.timelineOnDayStart=()=>{ _ds?.(); try{ if(!can()) return; roll(); const b=bdayNow(); if(S.day===day0()+1&&!colorOf()) window.toastDay("應援色等你決定・手機的粉絲站"); else if(b&&!b.done&&(S.day===b.day-2||S.day===b.day+1)) window.toastDay(`粉絲準備了${byId(b.id).n}的生日應援・手機的粉絲站`) }catch(e){ window.logErr?.("粉絲文化",e) } };
+window.timelineOnDayStart=()=>{ _ds?.(); try{ if(!can()) return; roll(); const b=bdayNow(); if(S.day===day0()+1&&!colorOf()) window.toastDay("應援色等你決定・手機的粉絲站"); else if(b&&!b.done&&(S.day===b.day-2||S.day===b.day+1)) window.todayTell?.("fan",{w:b.id}) }catch(e){ window.logErr?.("粉絲文化",e) } };
 window.FANC={X,roll,letNow,bdayNow,bdayWhy,goBday,spotTimes,titles,pickColor,chants,box,bday,paper};
 })();
