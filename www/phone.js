@@ -36,6 +36,7 @@ window.phonePost=o=>{ const p=ph(), r=Math.random, pop=Math.max(5,(S.m[o.id]?.tr
   p.feed=p.feed.slice(0,40); if(!o.img&&!o.snap&&!o.cov) fillPhotos(); recount(); save?.(true) };
 /* 1.1 第 3 輪:代表幫她拍的照片(拍 STARLOG 活動)。存的是「地點的背景+她那天穿的造型+表情」,顯示時才疊起來,不佔存檔空間 */
 const snapHTML=(sn,big)=>`<span class="snapimg${big?" big":""}" style="background-image:url(${sn.bg});--bx:${sn.x??50}%"><img src="${spr(sn.id,sn.of||null,sn.e||"smile")}" alt="" style="--sx:${sn.sx??50}%"><i class="snapd">${esc(sn.d||"")}</i></span>`;
+window.snapHTML=snapHTML;
 window.phoneIncoming=r=>{
   const p=ph();
   // 個人訊息

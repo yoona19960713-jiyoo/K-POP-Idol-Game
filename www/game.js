@@ -1242,7 +1242,7 @@ function showChoices(C){ const tag=!window.realMode()||!!V?.test;   // 做法(�
   $("#vopts").innerHTML=C.map((c,i)=>`<button class="vopt choice" data-c="${i}">${esc(c.t)}${c.s&&tag?`<small>${esc(c.s)}</small>`:""}</button>`).join("");
   $("#vopts").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>choose(C[+b.dataset.c])); $("#vopts button")?.focus({preventScroll:true})}
 function choose(c){
-  $("#vopts").innerHTML=""; if(D) D.cp++; applyChoice(c); reactTo(c);
+  $("#vopts").innerHTML=""; if(D) D.cp++; applyChoice(c); reactTo(c); if(c.qa&&!V?.test) window.freshQa?.(c.qa);   // 默契採訪(fresh.js)
   D.q=[{k:"line",id:"me",text:c.t}];
   for(const l of c.r||[]) D.q.push({k:"line",id:l[0]||"",text:l[1],e:l[2]});
   if(c.next) D.q.push({k:"node",key:c.next});

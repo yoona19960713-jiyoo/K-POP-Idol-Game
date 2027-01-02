@@ -58,6 +58,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   五人封面  排封面、五種站位、存檔、出道前 10 天自動公開(2026-12-31)
   結尾鏡頭  待機室選最後三秒的表情、轉播真的換表情、粉絲站和 STARLOG 的反應(2026-12-31)
   宿舍痕跡  冰箱便條(貼、回、隔天她接著寫、自己貼、按返回也留著)、展示櫃(舊存檔補齊、放最上面、說話隨時間變)、連著幾晚加班的五種照顧、走一年不出錯(2027-01-02)
+  宣傳期新鮮感  默契採訪(沒看過的不考、答錯不扣)、名場面(瘋傳後再被提起、截圖、返回不算)、同業串場、藝瑟重逢四段、簽售會不重複(2027-01-02)
   會動的相簿  清單、影片、CG 圖三邊對得上;戀愛紀念、雙人、回憶打開後影片真的在播,關得掉(2026-12-26)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -3789,7 +3790,133 @@ async def g_dorm(r):
     r.notes.append(f"一年看到 {y['n']} 張不同的便條、存檔 {y['kb']} 字元")
 
 
+async def g_fresh(r):
+    """宣傳期的新鮮感:默契採訪、名場面、同業串場、第二套場景(2027-01-02)"""
+    await r.boot(); await r.start()
+    pg = r.pg
+    await pg.evaluate("S.day=40; save(true)")
+    dd = await pg.evaluate("window.DEBUT_DAY")
+    await _enter(r, dd + 10, "新鮮感")   # 2017/1/23 週一
+    await pg.evaluate("RD.speed='instant'; setPause('ci',true)")
+    # 內容:代號、成員、表情、選項有好感、考題的根據真的存在、每句不超過 45 字
+    bad = await pg.evaluate("""async()=>{ const T=FRESH_TEXT, o=[], ID=new Set(M.map(m=>m.id)), EX=new Set([...EXPR,'#']), S7=new Set(['安慰','鼓勵','嚴厲','開玩笑','轉移話題','陪著','出手幫忙']);
+      const line=(l,w)=>{ if(!Array.isArray(l)||(l[0]&&(!ID.has(l[0])||!EX.has(l[2]))&&!(w.startsWith('chat')&&ID.has(l[0])&&l[2]==null))||typeof l[1]!=='string') o.push(w+' '+JSON.stringify(l).slice(0,40)); else if(l[0]&&[...l[1]].length>45) o.push(w+' 太長 '+l[1].slice(0,10)) };
+      const C=(to,t,s,r,w)=>{ if(!S7.has(s)||!(gainFromChoice(to,{s,g:2}).xp>0)) o.push(w+' 做法 '+t); r.forEach(l=>line(l,w)) };
+      const src=(await Promise.all(['duo','season','promo','promoday_text','dorm_text','weekstory'].map(f=>fetch(f+'.js').then(r=>r.text())))).join('\\n'), dorm=new Set(DORM_TEXT.NOTES.map(n=>n.id)), TX=PROMODAY_TEXT;
+      const real=k=>{ const i=k.indexOf(':'), a=k.slice(0,i), b=k.slice(i+1); if(a==='dorm') return dorm.has(b); if(a==='flag') return src.includes(b); let m;
+        if(m=b.match(/^duo-(\\w\\w-\\w\\w)-(60|80|100)$/)) return src.includes('"'+m[1]+'"')||src.includes(m[1]); if(b.startsWith('ssn-')) return src.includes('"'+b+'"');
+        if(m=b.match(/^pd-(\\w+)-(\\w\\w)-(\\d)$/)) return !!(TX.WAIT[m[1]]?.[m[2]]?.[m[3]-1]); return /^promo-(fansign|radio|magazine|variety)-(ys|tr|hy|he|hr)$/.test(b) };
+      const Q=T.QUIZ.Q; if(new Set(Q.map(q=>q.id)).size!==Q.length) o.push('題目代號重複');
+      for(const q of Q){ if(!ID.has(q.m)||q.x.length!==2||new Set([q.a,...q.x]).size!==3) o.push(q.id+' 選項'); if(!q.by.split('|').every(real)) o.push(q.id+' 根據 '+q.by); [...q.ok,...q.no].forEach(l=>line(l,q.id)) }
+      for(const id of ID){ T.QUIZ.lead[id].forEach(l=>line([id,...l],'lead')); for(const n of [0,1,2]) line([id,...T.QUIZ.end[n][id]],'end'); for(const k of ['ok','no']) line([id,...T.QUIZ.dyn.end[k][id]],'dyn');
+        const m=T.MOM[id]; m.chat.forEach(l=>line(l,'chat '+id)); for(const k of ['tease','radio','sign','back']){ m[k].L.forEach(l=>line(l,k+id)); for(const c of m[k].C||[]) C(c[2].find(l=>l[0])?.[0]||id,c[0],c[1],c[2],k+id); for(const l of [...m[k].L,...(m[k].C||[]).flatMap(c=>c[2])]) if(l[0]&&!m[k].who.includes(l[0])) o.push(k+id+' 有人不在場') } }
+      for(const p of [...T.PEER,...T.RE]){ for(const l of p.L.flatMap(l=>Array.isArray(l)?[l]:[l.l,l.or])) line(l,p.id); for(const c of p.C) C(c[0],c[1],c[2],c[3],p.id); if(p.g&&!stageRivalList().some(r=>r.n===p.g)) o.push(p.id+' 團名');
+        for(const l of [...p.L,...p.C.flatMap(c=>c[3])]) if(l[0]&&!p.who.includes(l[0])) o.push(p.id+' 有人不在場') }
+      for(const k in T.EXTRA) for(const id in T.EXTRA[k]) for(const x of T.EXTRA[k][id]){ x.L.forEach(l=>line(l,k+id)); for(const c of x.C||[]) C(id,c[0],c[1],c[2],k+id) }
+      return o }""")
+    r.bad_if(bad, f"宣傳期新鮮感的文字有問題 {bad[:6]}")
+    # 沒看過的不考;看過兩件(兩個人)才有採訪
+    z = await pg.evaluate("""()=>{ const ids=M.map(m=>m.id); S.seen={}; S.flagAt={}; S.flags={}; S.actLog=[]; S.endLog=[]; delete S.fresh; if(S.dorm) S.dorm.notes=[]; const n0=FRESH.quizList(ids).length, a=freshPromo('radio',ids);
+      S.seen['duo-tr-ys-60']=1; const b=freshPromo('radio',ids); S.seen['duo-he-hy-100']=1; const c=freshPromo('radio',ids); return [n0,a,b,c?.sn.code,c?.who.length,freshPromo('radio',ids.filter(i=>i!=='hy'))] }""")
+    r.bad_if(z[0] or z[1] or z[2] or z[3] != "fresh-quiz-radio" or not 2 <= z[4] <= 4 or z[5], f"採訪考了沒看過的事,或該有的時候沒有 {z}")
+    await pg.evaluate("for(const k of ['duo-tr-ys-60','duo-he-hy-60','duo-hr-tr-60','duo-he-ys-80','promo-variety-tr','pd-lunch-hr-2']) S.seen[k]=1")
+
+    async def choice():
+        for _ in range(40):
+            if await pg.evaluate("!!document.querySelector('#vopts .choice')"):
+                return True
+            if not await pg.evaluate("document.querySelector('#visit').classList.contains('on')"):
+                return False
+            await pg.evaluate("document.querySelector('#vbox').click()")
+            await pg.wait_for_timeout(60)
+        raise Fail("走不到選項")
+
+    async def go(day, m, k, right):
+        """跟去一次行程;right=每題要不要答對。回傳選項數"""
+        await pg.evaluate("([d,m])=>{ S.day=d; S.min=m; S.slot=slotOfMin(m); assign(); renderAll() }", [day, m])
+        await pg.evaluate("k=>promoGo(k)", k)
+        await pg.wait_for_function("document.querySelector('#visit').classList.contains('on')", timeout=8000)
+        await pg.wait_for_timeout(700)
+        out = []
+        for ok in right:
+            if not await choice():
+                break
+            await r.audit(f"{k} 的採訪", "#visit")
+            out.append(await pg.evaluate("""ok=>{ const B=[...document.querySelectorAll('#vopts .choice')], t=B.map(b=>b.innerText.replace(/[「」\\s]/g,'').split('\\n')[0]), T=FRESH_TEXT.QUIZ, all=T.Q.flatMap(q=>q.a).map(a=>punZh(a).replace(/\\s/g,''));
+              const q=T.Q.find(q=>[...document.querySelectorAll('#vtext')].some(e=>e.textContent.includes(punZh(q.q)))), a=punZh(q.a).replace(/\\s/g,''), i=t.findIndex(x=>x===a); const j=ok?i:(i+1)%3; B[j].click(); return [q.id,i,B.length] }""", ok))
+        await pg.evaluate(_STEP, 0)
+        await pg.wait_for_timeout(500)
+        return out
+
+    s0 = await pg.evaluate("M.map(m=>[S.m[m.id].xp,S.m[m.id].mood])")
+    q = await go(dd + 11, 1325, "radio", [True, False])   # 週二深夜廣播
+    st = await pg.evaluate("({qa:S.fresh.qa,quiz:S.fresh.quiz,day:S.day,m:M.map(m=>[S.m[m.id].xp,S.m[m.id].mood])})")
+    r.bad_if(len(q) != 2 or any(x[1] < 0 or x[2] != 3 for x in q), f"採訪沒有兩題三選一 {q}")
+    r.bad_if(len(q) == 2 and [st["qa"].get(x[0], {}).get("ok") for x in q] != [1, 0] or st["quiz"] is None, f"答對、答錯沒有記對 {q} {st}")
+    r.bad_if(any(b[0] < a[0] or b[1] < a[1] for a, b in zip(s0, st["m"])), f"答錯以後有人的關係或心情變少了 {s0} {st['m']}")
+    c = await pg.evaluate("""([a,b])=>{ const ids=M.map(m=>m.id), has=(d,i)=>{ S.day=d; return FRESH.quizList(ids).some(q=>q.id===i) }, d=S.fresh.quiz, o=[has(d+5,a),has(d+5,b),has(d+25,a),has(d+25,b)]; S.day=d+3; o.push(freshPromo('magazine',ids)); S.day=d; return o }""", [q[0][0], q[1][0]])
+    r.bad_if(c != [False, False, False, True, None], f"答過的題目再出現的時機不對 {c}")
+    # 名場面:瘋傳 → 隔天群組 → 待機室 → 簽售會(有截圖)→ 很久以後
+    m = await pg.evaluate("""()=>{ S.fresh.mom=[]; let d=S.day, hit=null; for(let i=0;i<40&&!hit;i++){ S.day=d+i; freshOnEnding({day:S.day,id:'ys',ex:'wink',of:'',v:0}); if(S.fresh.mom.length) return '沒瘋傳也變名場面'; freshOnEnding({day:S.day,id:'ys',ex:'wink',of:'',v:1}); hit=S.fresh.mom[0] }
+      const n=S.fresh.mom.length; S.day+=3; freshOnEnding({day:S.day,id:'hr',ex:'sig',of:'',v:1}); const o=[n,S.fresh.mom.length]; S.fresh.mom[0].d=DEBUT_DAY+11; S.day=DEBUT_DAY+12; const g=()=>(JSON.stringify(S.phone||{}).match(/隊長!!便利商店/g)||[]).length;
+      timelineOnDayStart(); o.push(FRESH.X().mom[0].see.chat===S.day); return o }""")
+    r.bad_if(m != [1, 1, True], f"名場面的開始不對 {m}")
+    await pg.evaluate(_CLEAN + "; setPause('ci',true); S.promoGo=null")
+    await pg.evaluate("([d,m])=>{ S.day=d; S.min=m; S.slot=slotOfMin(m); assign(); renderAll(); openTvRoom() }", [dd + 12, 680])
+    await pg.wait_for_timeout(900)
+    r.bad_if("模仿" not in await pg.evaluate(_PAN), f"待機室沒有名場面 {await pg.evaluate(_PAN)}")
+    await r.audit("待機室的新按鈕", "#tvRoom")
+    await pg.evaluate("document.querySelector('[data-do=fresh]').click()")
+    await pg.wait_for_timeout(900)
+    r.bad_if(not await pg.evaluate("!!document.querySelector('#frSnap img')"), "名場面沒有放截圖")
+    await r.audit("名場面", "#visit")
+    await pg.evaluate("backOut()")
+    await pg.wait_for_timeout(300)
+    r.bad_if(await pg.evaluate("S.fresh.mom[0].see.tease!=null||!!document.querySelector('#frSnap')"), "中途返回以後名場面算演過了,或截圖沒收")
+    await pg.evaluate("document.querySelector('[data-do=fresh]').click()")
+    await pg.wait_for_timeout(700)
+    await choice(); await r.audit("名場面的選項", "#visit")
+    await pg.evaluate(_STEP, 0)
+    r.bad_if(await pg.evaluate("S.fresh.mom[0].see.tease!==S.day||!!document.querySelector('[data-do=fresh]')||!!document.querySelector('#frSnap')"), "演完的名場面沒有收好")
+    await pg.evaluate("closeTvRoom()")
+    await go(dd + 12, 1205, "fansign", [])
+    r.bad_if(await pg.evaluate("S.fresh.mom[0].see.sign!==S.day"), "簽售會沒有提起名場面")
+    b = await pg.evaluate("()=>{ const ids=M.map(m=>m.id), d=S.day, o=[]; for(const n of [30,60,100,200]){ S.day=d+n; const f=freshPromo('fansign',ids); o.push(f?.sn.code||null); f?.done() } S.day=d; return o }")
+    r.bad_if(b != [None, "fresh-mom-back-ys", None, "fresh-mom-back-ys"], f"很久以後再提起的時機不對 {b}")
+    # 簽售會 10 段都看過才重來
+    f = await pg.evaluate("()=>{ for(const k in S.seen) if(k.startsWith('promo-fansign')) delete S.seen[k]; const ids=M.map(m=>m.id), L=[]; for(let i=0;i<11;i++){ const o=freshScene('fansign',ids,ids[i*3%5],Object.fromEntries(ids.map(i=>[i,[['','x']]]))); L.push(o.sn.code); S.seen[o.sn.code]=i } return [new Set(L.slice(0,10)).size,L[10]===L[0]] }")
+    r.bad_if(f != [10, True], f"簽售會的場景重複太早 {f}")
+    # 同業:活動期間、四段重逢的順序、便利商店
+    p = await pg.evaluate("""()=>{ const ids=M.map(m=>m.id), o=[], d0=S.day; S.fresh.mom=[]; S.fresh.tv=null; S.fresh.peer=null; S.fresh.re=0; o.push(FRESH.active('PRISM 9')); S.day=DEBUT_DAY+30; o.push(FRESH.active('PRISM 9')); S.day=d0;
+      const x0=S.m.ys.xp; S.m.ys.xp=0; o.push(FRESH.tvNow({k:'lunch'},ids)?.k); S.m.ys.xp=Math.max(x0,2000); o.push(FRESH.tvNow({k:'lunch'},ids)?.f.id, FRESH.tvNow({k:'after'},ids)); const s=new Set(), t=S.day;
+      for(let i=0;i<60;i++){ S.fresh.peer=null; const f=FRESH.peerNow(ids); if(!f) break; s.add(f.id); S.fresh.seen[f.id]=S.day; } o.push(s.size>=6,FRESH.peerNow(ids)); S.fresh.seen={}; S.fresh.peer=null; return o }""")
+    r.bad_if(p != [True, False, "peer", "re-1", None, True, None], f"同業串場的條件不對 {p}")
+    for step, phase in ((0, 680), (1, 680), (3, 1160)):
+        await pg.evaluate("([s,d,m])=>{ S.day=d; S.pday=null; S.pdown=null; S.fresh.re=s; S.fresh.reAt=null; S.fresh.tv=null; S.min=m; S.slot=slotOfMin(m); assign(); renderAll(); openTvRoom() }", [step, dd + 12, phase])
+        await pg.wait_for_timeout(700)
+        if not await pg.evaluate("!!document.querySelector('[data-do=fresh]')"):
+            r.bad_if(True, f"重逢第 {step + 1} 段沒有出現 {await pg.evaluate(_PAN)}"); continue
+        await r.audit(f"待機室 重逢 {step + 1}", "#tvRoom")
+        await pg.evaluate("document.querySelector('[data-do=fresh]').click()")
+        await pg.wait_for_timeout(700)
+        await choice(); await r.audit(f"重逢 {step + 1}", "#visit")
+        await pg.evaluate(_STEP, 1)
+        r.bad_if(await pg.evaluate("S.fresh.re") != step + 1, f"重逢第 {step + 1} 段演完沒有記")
+        await pg.evaluate("closeTvRoom()")
+    s = await pg.evaluate("""d=>{ S.day=d; S.fresh.re=2; S.fresh.reAt=null; const P=promoPhases(d); S.min=P.back+5; S.slot=slotOfMin(S.min); S.whereKey=''; assign(); renderAll(); return [!!FRESH.storeNow(),S.where.ys,blockAt().b.n] }""", dd + 9)   # 週日,晚上沒有行程
+    if s[1] != "store":
+        r.bad_if(True, f"重逢第三段藝瑟不在便利商店 {s}")
+    else:
+        await pg.evaluate("visit('store')")
+        await pg.wait_for_timeout(700)
+        await choice(); await r.audit("便利商店", "#visit")
+        await pg.evaluate(_STEP, 0)
+        r.bad_if(await pg.evaluate("S.fresh.re") != 3, "便利商店那段演完沒有記")
+    await _leave(r)
+
+
 GROUPS = [
+    ("宣傳期新鮮感", g_fresh),
     ("宿舍痕跡", g_dorm),
     ("停頓", g_smooth),
     ("開機", g_boot),
