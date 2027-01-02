@@ -4637,9 +4637,6 @@ GROUPS = [
     ("今天的新鮮事", g_today),
     ("自製團綜", g_variety),
     ("大家一起的活動", g_actall),
-    ("宣傳期新鮮感", g_fresh), ("試聽會", g_works),
-
-
     ("宣傳期新鮮感", g_fresh), ("試聽會", g_works), ("作品回響", g_echo),
     ("宿舍痕跡", g_dorm),
     ("停頓", g_smooth),
