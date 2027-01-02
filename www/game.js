@@ -816,7 +816,7 @@ function openSpot(id){const sp=SPOTS.find(s=>s.id===id); if(!sp) return;
 let exitT=0, lastInside=null;
 function enter(b){clearTimeout(exitT); const sp=SPOTS.find(s=>s.id===b);
   const w=$("#world"); w.style.transformOrigin=`${sp.rect[0]+sp.rect[2]/2}% ${sp.rect[1]+sp.rect[3]/2}%`; w.classList.add("zoom");
-  view=b; renderInside(); renderNews(); const i=$("#inside"); i.classList.add("enter"); i.classList.remove("hide"); requestAnimationFrame(()=>requestAnimationFrame(()=>i.classList.remove("enter")));
+  view=b; renderInside(); if(b==="dorm") window.dormHello?.(); renderNews(); const i=$("#inside"); i.classList.add("enter"); i.classList.remove("hide"); requestAnimationFrame(()=>requestAnimationFrame(()=>i.classList.remove("enter")));
   renderWhere()}
 function exitToMap(){const i=$("#inside"); i.classList.add("enter"); clearTimeout(exitT); exitT=setTimeout(()=>{i.classList.add("hide");i.classList.remove("enter")},350);
   view="map"; renderWorld(); $("#world").classList.remove("zoom"); renderWhere(); renderNews()}
@@ -837,7 +837,7 @@ function renderInside(){if(view==="map") return; const B=INSIDE[view];
     const wk=open&&!p.facOnly&&!oc?window.walkinAt?.(rm.pid):null, awake=open&&own&&!oc&&window.nightAwake?.(own), wh=(wk&&wk.hint!=="none")||awake?`<span class="wkhint ${wk&&["sound","door"].includes(wk.hint)?wk.hint:"light"}" style="left:${(x+w/2).toFixed(2)}%;top:${(y+h*.32).toFixed(2)}%" aria-hidden="true"></span>`:"";   // 深夜她在自己房間睡不著:房間裡一點暖光(night.js),跟「等你處理的狀況」同一種很淡的提示   // 擬真 ④:很淡的提示
     const ob=wh+(oc?((A,B)=>A&&B?`<span class="ovbub" style="left:${((A[0]+B[0])/2).toFixed(2)}%;top:${(Math.min(A[1],B[1])-1.2).toFixed(2)}%;--a:${byId(oc.a).c};--b:${byId(oc.b).c}" aria-hidden="true"><i></i><i></i><i></i></span>`:"")(fpos[oc.a],fpos[oc.b]):"")+(awake&&fpos[own]?`<span class="ovbub awake" style="left:${fpos[own][0].toFixed(2)}%;top:${(fpos[own][1]-1.2).toFixed(2)}%;--a:${byId(own).c};--b:${byId(own).c}" aria-hidden="true"><i></i><i></i><i></i></span>`:"");   // 她頭上的小泡泡:深夜大家都在自己房間,要看得出只有她還醒著
     return `${figs}${ob}<button class="room${!open?" closed":""}${vis?" visited":""}${dis&&!rm.fac?" dis":""}${rm.fac?" hasfac":""}" data-pid="${rm.pid}" ${rm.fac?`data-both="${rm.fac}"`:""} style="left:${x}%;top:${y}%;width:${w}%;height:${h}%" ${dis&&!rm.fac?`aria-disabled="true" data-why="${st}"`:""} aria-label="${rm.fl} ${rm.n},${st}${rm.fac?",也可以使用設施":""}">
-      <span class="hl"></span><span class="rp${rm.lp==="r"?" r":""}${rm.r[1]<15?" b":""}"><span class="fl">${rm.fl}</span><span><span class="rn">${rm.n}</span><br><span class="rs">${st}</span></span>${rm.noFig&&ppl.length?facesHTML(ppl):""}${rm.noFig&&oc?`<span class="ovbub inplate" style="--a:${byId(oc.a).c};--b:${byId(oc.b).c}" aria-hidden="true"><i></i><i></i><i></i></span>`:""}</span>
+      <span class="hl"></span><span class="rp${rm.lp==="r"?" r":""}${rm.r[1]<15?" b":""}"><span class="fl">${rm.fl}</span><span><span class="rn">${rm.n}</span><br><span class="rs">${st}</span></span>${window.dormTag?.(rm.pid)||""}${rm.noFig&&ppl.length?facesHTML(ppl):""}${rm.noFig&&oc?`<span class="ovbub inplate" style="--a:${byId(oc.a).c};--b:${byId(oc.b).c}" aria-hidden="true"><i></i><i></i><i></i></span>`:""}</span>
       ${!open?`<span class="lockc">${openText(p)}</span>`:""}</button>${hits}`}).join("");
   $("#rooms").querySelectorAll(".room").forEach(b=>b.onclick=()=>{ if(b.dataset.both){ if(PL[b.dataset.pid]?.facOnly){ openFac(b.dataset.both); return } chooser(b.dataset.pid,b.dataset.both);return} const pid=b.dataset.pid;
     if(b.dataset.why){toast2(`${PL[pid]?.n||""}:${b.dataset.why}`);return} if(PL[pid]) visit(pid)});
@@ -964,7 +964,7 @@ function slotEnd(){
   safe("養成",()=>window.growthOnSlotEnd?.());
   safe("練舞",()=>window.choreoOnSlotEnd?.(who("practice").map(m=>m.id)));   // 待在練習室的成員自己練主打的編舞
   S.slot++; if(S.slot>4){S.slot=0;S.day++;S.min-=1440; safe("天氣",wxDaily); safe("冷落的心情",()=>window.missOnDay?.(S.day-1)); safe("生病",()=>window.sickOnDay?.())}   // 新的一天:昨天生病的恢復、今天會不會生病(sick.js)
-  S.entered=[]; safe("作息",assign); safe("真人化",()=>window.lifeOnSlot?.()); safe("換衣服",ensureWear); safe("手機",()=>newMessage(r)) }
+  S.entered=[]; safe("作息",assign); safe("真人化",()=>window.lifeOnSlot?.()); safe("換衣服",ensureWear); safe("手機",()=>newMessage(r)); safe("宿舍痕跡",()=>window.dormOnSlot?.()) }
 
 /* =====================================================================
    拜訪與對話
@@ -975,7 +975,7 @@ function costMin(sn,cp,kind){ if(sn?.demoLine) return 5; if(sn?.type==="long"||s
   if(kind==="entry"&&cp<=2) return cp?10:5; return cp===0?5:cp<=2?15:cp<=5?20:30 }
 /* 2026-12-23:片段寫的是同一棟的別的房間(例如在她房門口,演的卻是廚房)→ 演的時候背景、標題跟著換,演完換回來 */
 function sceneRoom(r){ if(!V) return; const cur=V.sceneAt||"", to=r?.pid||""; if(cur===to&&!r) return; V.sceneAt=to; const pid=to||V.pid;
-  $("#vbg").style.backgroundImage=`url(${seasonArt("bg",pid,SLOTS[S.slot].light)})`; $("#vtitle").textContent=r?.n||PL[pid]?.n||"" }
+  $("#vbg").style.backgroundImage=`url(${seasonArt("bg",pid,SLOTS[S.slot].light)})`; $("#vtitle").textContent=r?.n||PL[pid]?.n||""; safe("宿舍痕跡",()=>window.DORM?.layer()) }
 function vsubSet(add){ const el=$("#vsub"); if(!el) return; el.innerHTML=`${SLOTS[S.slot].n}・${hm()}${add?`<span class="vplus">+${fmtMin(add)}</span>`:""}`;
   const v=el.querySelector(".vplus"); if(v&&!RM.matches) v.animate([{opacity:0,translate:"0 30%"},{opacity:1,translate:"0 0"}],{duration:420,easing:"ease-out"}) }
 /* 互動面板的「聊天」:進她在的房間,直接跟她聊(不演進場的小片段) */
@@ -998,7 +998,7 @@ function visit(pid,o={}){
   V={pid,room:pid,present:ppl,talked:new Set(o.mile?o.mile.who:o.act||o.scene?ppl:[]),summoned:null,snap,spent:0,act:o.act||null,mile:o.mile||null,scene:o.scene||null}; logLines=[]; setBack();
   $("#vbg").style.backgroundImage=`url(${o.scene?.bg||seasonArt("bg",pid,o.mile?.k==="chuseok"?"night":SLOTS[S.slot].light)})`;   // 中秋夜接著過場的夜空,不會跳回夕陽
   $("#vtitle").textContent=p.n; vsubSet(0); if(o.scene?.sub) $("#vsub").textContent=o.scene.sub;
-  drawPeople(); visitIn(bgOf($("#vbg"))); $("#vopts").innerHTML=""; wxUpdate();
+  drawPeople(); safe("宿舍痕跡",()=>window.DORM?.layer()); visitIn(bgOf($("#vbg"))); $("#vopts").innerHTML=""; wxUpdate();
   if(o.mile){ if(o.mile.hold){ V.resume=()=>{ if(V) V.resume=null; window.milePlay?.(o.mile.k,pid) }; return }   // 2.0 第七個大腦:過場最後的字卡時先在底下搭好,過場淡出後才開始第一句
     window.milePlay?.(o.mile.k,pid); return }
   if(o.scene){ play(o.scene.sn,()=>{ try{ o.scene.done?.() }catch(e){ window.logErr?.("宣傳期跟去",e) } menu() }); return }
@@ -1075,11 +1075,12 @@ function menu(){
   for(const id of V.present) if(!V.talked.has(id)) opts.push(`<button class="vopt${window.recallReady?.(id,V.pid)?" rc":""}" data-talk="${id}">跟${byId(id).n}聊聊<small>${window.recallReady?.(id,V.pid)?"她好像有話想說・":""}約 15~30 分鐘</small></button>`);
   if(V.pid==="office"&&!V.summoned){const inCo=M.filter(m=>SUMMON_FROM.includes(S.where[m.id]));
     for(const m of inCo) opts.push(`<button class="vopt" data-sum="${m.id}">請${m.n}到辦公室<small>她在${PL[S.where[m.id]].n}</small></button>`)}
+  opts.push(window.dormOpts?.()||"");   // 宿舍會留下東西:冰箱上的便條、展示櫃(dorm.js)
   opts.push(`<button class="vopt" id="leave">離開<small>${V.spent?`這次花了 ${fmtMin(V.spent)}`:"回到主畫面"}</small></button>`);
   $("#vopts").innerHTML=opts.join("");
   $("#vopts").querySelectorAll("[data-talk]").forEach(b=>b.onclick=()=>talk(b.dataset.talk));
   $("#vopts").querySelectorAll("[data-sum]").forEach(b=>b.onclick=()=>summon(b.dataset.sum));
-  $("#leave").onclick=leave; $("#vopts button")?.focus({preventScroll:true})}
+  window.dormBind?.(); $("#leave").onclick=leave; $("#vopts button")?.focus({preventScroll:true})}
 /* 內建短句(2026-12-23):除了上面的 LINES,還有 lines.js 的 window.SMALL[id]=[{t,e,r:[房間],s:[時段],st:[階段]}];
    只挑說得通的,越貼近現在情境的機會越大;同一句輪完一圈才會再說 */
 function demoSnip(id){ const st=stageOf(id), rm=baseOf(V?.pid||""), ok=(a,v)=>!a?.length||a.includes(v);
@@ -1165,7 +1166,7 @@ window.testPlay=function(sn,onDone){
   if(sn.hear?.length) sn=window.ovhMerge?.(sn)||{...sn,nodes:{start:{L:sn.hear,C:[]}}};   // 1.1 的成員之間(旁聽):旁聽+加入接成一段
   V={pid:room,room,present:(sn.who||[]).filter(id=>byId(id)),talked:new Set(),summoned:null,test:true}; logLines=[]; setBack();
   $("#vbg").style.backgroundImage=`url(${seasonArt("bg",room,SLOTS[S.slot].light)})`; $("#vtitle").textContent="試玩"; $("#vsub").textContent="不花時間,也不會影響存檔";
-  drawPeople(); visitIn(bgOf($("#vbg"))); setPause("visit",true); $("#vopts").innerHTML="";
+  drawPeople(); safe("宿舍痕跡",()=>window.DORM?.layer()); visitIn(bgOf($("#vbg"))); setPause("visit",true); $("#vopts").innerHTML="";
   const undo=()=>{ const o=JSON.parse(backup); S.m=o.m; S.flags=o.flags; S.seen=o.seen; S.memx=o.memx; S.flagAt=o.flagAt; S.diaryPick=o.diaryPick; save() },
     end=()=>{ D=null; stepStop(); clearTimeout(typing); typing=null; $("#vopts").innerHTML=""; stageReset(); $("#visit").classList.remove("on"); $("#vlog").classList.remove("on"); setPause("visit",false); V=null; stopAuto(); stopSkip(); onDone&&onDone() };
   V.testQuit=()=>{ undo(); end() };   // 返回鍵:中途結束試玩(以前會去關底下的製作者模式,試玩還留在畫面上)
@@ -1574,6 +1575,7 @@ function titleReady(){
     ()=>window.coverBack?.(),   // 五人封面(cover.js)
     ()=>window.stagePlayBack?.(),   // 舞台預覽(2026-11-01 第 4 包:以前返回鍵關不掉,反而會關掉底下的排舞模式)
     ()=>{ if(document.querySelector(".mvp,.mvv")&&window.closeMV){ closeMV(); return true } },   // 動態 MV
+    ()=>window.dormBack?.(),   // 冰箱上的便條、展示櫃(dorm.js)
     ()=>window.meetBack?.(),   // 互動面板
     ()=>window.actPickBack?.(),   // 1.1 第 3 輪:幫她挑衣服(返回 = 讓她自己決定)
     ()=>window.choreoBack?.(),   // 練習室:排舞模式、匯入編舞(2026-11-01)

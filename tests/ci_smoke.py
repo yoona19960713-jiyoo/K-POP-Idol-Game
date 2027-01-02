@@ -56,6 +56,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   音樂重看  手機的「音樂」:播歌、每個地方的背景音樂自選、收手機就停、MV/舞台/短動畫重看(2026-12-31)
   五人封面  排封面、五種站位、存檔、出道前 10 天自動公開(2026-12-31)
   結尾鏡頭  待機室選最後三秒的表情、轉播真的換表情、粉絲站和 STARLOG 的反應(2026-12-31)
+  宿舍痕跡  冰箱便條(貼、回、隔天她接著寫、自己貼、按返回也留著)、展示櫃(舊存檔補齊、放最上面、說話隨時間變)、連著幾晚加班的五種照顧、走一年不出錯(2027-01-02)
   會動的相簿  清單、影片、CG 圖三邊對得上;戀愛紀念、雙人、回憶打開後影片真的在播,關得掉(2026-12-26)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -124,7 +125,7 @@ window.__audit=function(scopeSel){
 """
 
 # 已經看過、確認沒有問題的版面提醒(種類|路徑的一部分)。要加之前先看截圖確認真的沒問題。
-AUDIT_ALLOW = []
+AUDIT_ALLOW = ["button.dm-note"]   # 冰箱門上的便條是縮小的預覽,長的本來就只露出上半張(點開才是完整的)
 # 讀不到也正常的檔案:MV 試映會先問有沒有這首歌的 AI MV(assets/mv/<代號>.mp4),沒有就播動態 MV
 MISSING_OK = ["/assets/mv/"]
 
@@ -3618,7 +3619,114 @@ async def g_ending(r):
     await r.audit("STARLOG 的結尾截圖", "#phone")
 
 
+DORM_RICH = """()=>{ const d=DEBUT_DAY; S.day=d+330; S.debuted=true; S.groupName='LUMIERE'; S.flagAt=S.flagAt||{}; S.flags=S.flags||{};
+  const f={heBarThreeDone:10,heBarThreeBack:3,ysCountDone:61,ysCountRep:54,hrSoftDone:124,hySayDone:187,trLineDone:271,grpMsNoteBack:363}; for(const k in f){ S.flagAt[k]=f[k]; S.flags[k]=1 }
+  S.mile={...S.mile,group_name:156,concept_shoot:282,first_eval:17}; S.actLog=[{d:30,k:'boardgame',id:'ys',all:1,m:''}];
+  S.stats={fans:300,wins:30,winsByYear:{2017:30},firstWin:true,awards:[{y:2017,got:['年度大賞・年度歌手']}]}; S.cgEx={...(S.cgEx||{}),g_firstwin:d+12,g_daesang:d+322};
+  S.concerts=[{day:d+200,title:'First Light',venue:'hall',grade:'A'}]; S.fanc={let:{read:[{id:'ys',n:0,day:d+40},{id:'hr',n:0,day:d+60},{id:'he',n:0,day:d+75}],next:9999}}; S.promo=null; S.comeback=null; S.trips=[];
+  for(const m of M) S.m[m.id].xp=3000; delete S.dorm; S.slot=3; S.min=1200; M.forEach((m,i)=>{ S.where[m.id]=i<2?'living':'kitchen' }) }"""
+
+
+async def g_dorm(r):
+    """宿舍會留下東西:冰箱便條、展示櫃、她們照顧代表(2027-01-02)"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    await pg.evaluate("setPause('ci',true)")
+    # 內容:代號不重複、成員和表情都對、圖讀得到、回覆會加好感
+    bad = await pg.evaluate("""async()=>{ const T=DORM_TEXT, o=[], id=new Set(M.map(m=>m.id)), EX=new Set(EXPR), W=new Set(Object.keys(DORM.WHEN));
+      if(new Set(T.NOTES.map(n=>n.id)).size!==T.NOTES.length) o.push('便條代號重複');
+      for(const n of T.NOTES){ if(!id.has(n.w)||(n.k||[]).some(k=>!id.has(k[0]))) o.push(n.id+' 成員'); if(n.when&&!W.has(n.when.split(':')[0])) o.push(n.id+' when'); if((n.r||[]).some(x=>x.length!==2)) o.push(n.id+' 回覆') }
+      for(const [k,x] of Object.entries(T.OBJ)){ if(x.L.length!==3||!DORM.WHEN_OBJ[k]) o.push(k); for(const l of [...x.L.flat(),...(x.alt||[]).flat(),...(x.lv?[x.lv]:[])]) if(l[0]&&(!id.has(l[0])||!EX.has(l[2]))) o.push(k+' '+l[1].slice(0,8)); const im=new Image(); im.src=`assets/dorm/${x.pic}.webp`; try{ await im.decode() }catch(e){ o.push(k+' 圖') } }
+      for(const c of ['ys','hr']) for(const x of T.CARE[c].C) if(!(gainFromChoice(c,x).xp>0)) o.push(c+' 照顧的選項沒有好感');
+      return o }""")
+    r.bad_if(bad, f"宿舍痕跡的內容有問題 {bad[:5]}")
+    a = await pg.evaluate("()=>{ S.day=0; delete S.dorm; DORM.X(); return [S.dorm.notes.length,DORM.has()] }")
+    r.bad_if(a != [3, ["mug"]], f"第一天的冰箱和展示櫃不對 {a}")
+    await pg.evaluate(DORM_RICH)
+    n = await pg.evaluate("()=>{ DORM.X(); return [DORM.has().length,Object.keys(DORM_TEXT.OBJ).length,S.dorm.obj.trophy?.d===DEBUT_DAY+12,DORM.has().filter(DORM.objNew).length] }")
+    r.bad_if(n[0] != n[1] or not n[2] or n[3] > 3, f"舊存檔的展示櫃沒有補齊 {n}")
+    await pg.evaluate("renderAll(); openSpot('dorm')")
+    await pg.wait_for_timeout(900)
+    r.bad_if(await pg.evaluate("document.querySelectorAll('.dm-tag').length") != 2, "剖面圖上沒有便條、展示櫃的小標")
+    await r.audit("宿舍剖面圖")
+
+    async def to(sel, n=40):
+        for _ in range(n):
+            if await pg.evaluate("s=>!!document.querySelector(s)", sel):
+                return True
+            await pg.evaluate("(document.querySelector('#vopts .choice,#vopts .vopt')||document.querySelector('#vbox'))?.click()")
+            await pg.wait_for_timeout(130)
+        raise Fail(f"走不到 {sel}")
+
+    await pg.evaluate("visit('kitchen')")
+    await to("#vopts [data-dorm=note]")
+    await r.audit("廚房的選項", "#visit")
+    await pg.evaluate("document.querySelector('[data-dorm=note]').click()")
+    await pg.wait_for_timeout(600)
+    await r.audit("冰箱", "#dormFridge")
+    await pg.evaluate("dormBack(); backOut()")
+    r.bad_if(not await pg.evaluate("S.dorm.notes.some(x=>x.v)&&!document.querySelector('.dorm-wrap')&&![...pausers].includes('dorm')"), "看過的便條按「返回」以後沒有留著,或面板關不乾淨")
+    await pg.evaluate("visit('kitchen')")
+    await to("#vopts [data-dorm=note]")
+    await pg.evaluate("document.querySelector('[data-dorm=note]').click()")
+    await pg.wait_for_timeout(400)
+    await pg.evaluate("document.querySelector('.dm-note[data-n=\"0\"]').click(); document.querySelector('[data-r]').click()")
+    await pg.evaluate("document.querySelector('[data-w]').click()")
+    await r.audit("自己貼一張", "#dormFridge")
+    await pg.evaluate("document.querySelector('[data-mine]').click(); dormBack(); leave()")
+    x = await pg.evaluate("()=>{ S.day++; DORM.onDay(); return S.dorm.notes.filter(x=>x.a===S.day&&!x.v).length }")
+    r.bad_if(x != 2, f"隔天她們沒有回便條 {x}")
+    await pg.evaluate("DORM.openFridge()")
+    await pg.wait_for_timeout(500)
+    await r.audit("回了以後的冰箱", "#dormFridge")
+    await pg.evaluate("dormBack(); DORM.openCase()")
+    await pg.wait_for_timeout(700)
+    for k in ["sign", "photo", "album", "ticket", "trophy", "mug"]:
+        await pg.evaluate("k=>document.querySelector(`.dm-cell[data-k=${k}]`).click()", k)
+        await r.audit("展示櫃 " + k, "#dormCase")
+    t = await pg.evaluate("""()=>{ const c=k=>document.querySelector(`.dm-cell[data-k=${k}]`).click(), pin=()=>document.querySelector('[data-pin]').click(), q=()=>document.querySelector('.dm-sc').textContent;
+      c('mug'); pin(); c('sign'); pin(); c('pen'); pin(); const p=[...S.dorm.pin]; c('trophy'); const a=q(); S.day+=400; c('trophy'); const b=q(); S.day-=400; dormBack(); return [p,a!==b,S.dorm.obj.trophy.s] }""")
+    r.bad_if(t[0] != ["sign", "pen"] or not t[1] or t[2] != 2, f"展示櫃的最上面或隨時間變的話不對 {t}")
+    # 照顧:連著兩晚 23:00 以後還在公司
+    await pg.evaluate("S.trips=[]; S.sick=null; S.dorm.care=null; S.dorm.careAt={}; S.dorm.late={n:2,d:S.day-1}; DORM.onDay()")
+    r.bad_if(await pg.evaluate("S.dorm.care?.id") != "he", "連著兩晚加班以後沒有人留晚餐")
+    await pg.evaluate("S.slot=3; S.min=1200; visit('kitchen')")
+    await to("#vopts [data-dorm=dinner]")
+    await pg.evaluate("document.querySelector('[data-dorm=dinner]').click()")
+    await to("#vopts .choice")
+    await r.audit("桌上的晚餐", "#visit")
+    await pg.evaluate("document.querySelector('#vopts .choice').click()")
+    await to("#leave")
+    await pg.evaluate("leave(); S.day++; DORM.onDay()")
+    r.bad_if(not await pg.evaluate("S.dorm.notes.some(x=>x.i==='x'&&x.w==='he')"), "吃完晚餐隔天冰箱上沒有夏恩的便條")
+    for w in ["ys", "hr", "hy"]:
+        await pg.evaluate("w=>{ S.slot=3; S.min=1290; S.dorm.care={id:w,d:S.day}; visit('office') }", w)
+        await pg.wait_for_timeout(700)
+        await r.audit("辦公室的照顧 " + w, "#visit")
+        for _ in range(40):
+            if await pg.evaluate("!V||!!document.querySelector('#leave')"):
+                break
+            await pg.evaluate("(document.querySelector('#vopts .choice')||document.querySelector('#vbox'))?.click()")
+            await pg.wait_for_timeout(120)
+        r.bad_if(not await pg.evaluate("S.dorm.care?.done===1&&!document.querySelector('#dmSlip')"), f"{w} 的照顧沒有演完")
+        await pg.evaluate("V&&leave()")
+        await pg.wait_for_timeout(300)
+    await pg.evaluate("S.dorm.care={id:'tr',d:S.day}; S.dorm.late={n:2,d:S.day-1}; S.slot=4; S.min=1400; openSpot('company')")
+    try:
+        await pg.wait_for_function("S.dorm.late.n===3&&S.dorm.care.done===1", timeout=9000)
+    except Exception:
+        raise Fail("深夜還在公司沒有記下來,或泰梨沒有傳訊息")
+    # 從第一天走一年:每天都不出錯,冰箱不會空太久,沒到的時期不會出現
+    y = await pg.evaluate("""()=>{ const d1=S.debuted; S.debuted=false; S.day=0; S.promo=null; S.wonDay=null; S.actLog=[]; S.stats=null; S.concerts=[]; delete S.dorm; DORM.X(); let empty=0, gap=0, max=0, bad=[]; const seen=new Set();
+      for(let i=1;i<366;i++){ S.day=i; S.slot=0; DORM.onDay(); for(let s=1;s<5;s++){ S.slot=s; dormOnSlot() } const N=S.dorm.notes; max=Math.max(max,N.length); empty=N.length?0:empty+1; gap=Math.max(gap,empty); for(const n of N){ seen.add(n.i); if(/promo|^g-win|^g-cb/.test(n.i)) bad.push(n.i) } }
+      S.debuted=d1; return {gap,max,bad,n:seen.size,kb:JSON.stringify(S.dorm).length} }""")
+    r.bad_if(y["gap"] > 6 or y["max"] > 6 or y["bad"] or y["kb"] > 6000, f"走一年的便條不對 {y}")
+    r.notes.append(f"一年看到 {y['n']} 張不同的便條、存檔 {y['kb']} 字元")
+
+
 GROUPS = [
+    ("宿舍痕跡", g_dorm),
     ("停頓", g_smooth),
     ("開機", g_boot),
     ("啟動順序", g_bootorder),
