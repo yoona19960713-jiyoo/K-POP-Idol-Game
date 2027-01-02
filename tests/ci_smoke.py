@@ -3518,9 +3518,11 @@ async def g_hair(r):
       const b0=await (await fetch('assets/chara/taeri_neutral.webp')).blob(); for(const c of K){ const o=await HAIR.preview('tr',{s:'0',c},b0,'0'); if(!o||o.size<20000) bad.push('染不出 '+c) } return bad }""")
     r.bad_if(bad, f"髮色有問題:{bad}")
     await r.shot("髮色")
-    # 每個人每個髮型都做得出來
-    bad = await pg.evaluate("""async()=>{ const bad=[]; for(const m of M) for(const [s] of HAIR.STYLE[m.id]){ const b=await (await fetch(`assets/chara/${m.f}_neutral.webp`)).blob(), o=await HAIR.preview(m.id,{s,c:HAIR.PICKS[m.id][0]},b,'0'); if(!o||o.size<20000) bad.push(m.id+s); if(!(await fetch(`assets/hair/t_${m.f}_${s}.webp`)).ok) bad.push('縮圖'+m.id+s) } return bad }""")
-    r.bad_if(bad, f"這些髮型做不出來:{bad}")
+    # 每人 20 種(2027-01-02,使用者:「每人數量要平均一樣多」),名字不重複、不折行,縮圖和素材都在;真的做一次在 g_hairall
+    bad = await pg.evaluate("""async()=>{ const bad=[]; for(const m of M){ const L=HAIR.STYLE[m.id]; if(L.length!==20||new Set(L.map(x=>x[1])).size!==20||new Set(L.map(x=>x[0])).size!==20) bad.push(m.n+'數量或名字 '+L.length);
+      await Promise.all(L.map(async([s])=>{ const q=HAIR.META[m.f][s]; for(const u of ['t_'+m.f+'_'+s,...(s==='0'?[]:[m.f+'_'+s,m.f+'_'+s+'s']),...(q?.o?[m.f+'_'+s+'o']:[])]) if(!(await fetch(`assets/hair/${u}.webp`,{method:'HEAD'})).ok) bad.push('素材不見 '+u); if(s!=='0'&&!q) bad.push('沒有位置 '+m.f+s) })) }
+      const B=[...document.querySelectorAll('[data-hs]')]; if(B.length!==20) bad.push('選盤 '+B.length+' 顆'); for(const b of B){ b.scrollIntoView({block:'center'}); const q=b.getBoundingClientRect(), t=b.querySelector('span'); if(!b.contains(document.elementFromPoint(q.left+q.width/2,q.top+q.height/2))) bad.push('點不到 '+b.textContent); if(t.scrollWidth>t.clientWidth+1) bad.push('字超出 '+b.textContent) } return bad }""")
+    r.bad_if(bad, f"髮型有問題:{bad}")
     # 2026-12-30:藝瑟半盤長直髮左右兩束要整束在衣服前面(以前右邊那束從胸口才開始,看起來斷掉)
     cut = await pg.evaluate("""()=>{ const x=new OffscreenCanvas(9,9).getContext('2d'), p=new Path2D(); HAIR.META.yeseul['5'].f.forEach(([a,b],i)=>i?p.lineTo(a,b):p.moveTo(a,b)); p.closePath();
       return [[600,500],[614,530],[625,560],[636,590],[648,620],[660,650],[670,700],[676,760],[388,500],[384,560],[372,620],[356,680],[346,760]].filter(([a,b])=>!x.isPointInPath(p,a,b)) }""")
@@ -3541,9 +3543,23 @@ async def g_hair(r):
       if(hairPlain('ys',{s:'1',c:'berry'},'0',null).s!==null||hairPlain('ys',{s:'0',c:''},'1',b).s!==null||hairPlain('hy',{s:'2',c:''},'1').s!==null||hairPlain('hy',{s:'2',c:''},'1',b).s!=='2'||hairPlain('he',{s:'2',c:''},'1',b).s!=='2'||hairPlain('tr',{s:'2',c:''},'1').s!=='2') o.push('該不該換髮型判斷錯'); return o }""")
     r.bad_if(bad, f"藝瑟的髮型有問題:{bad}")
     # 2026-12-29 使用者不要辮子:四款換成別的(編號沒變);存檔裡是沒有的編號就當原本的髮型、髮色留著,不能壞掉
-    bad = await pg.evaluate("""()=>{ const o=[], old=S.hair; S.hair={}; for(const m of M) for(const [,n] of HAIR.STYLE[m.id]) if(/辮|編髮/.test(n)) o.push(n); for(const [m,s] of [['ys','9'],['tr','9']]){ S.hair[m]={s,c:'silver'}; const h=hairNeed(m,'0'); if(!h||h.s!==null||h.c!=='silver') o.push(m+JSON.stringify(h)) } if(old) S.hair=old; else delete S.hair; return o }""")
+    bad = await pg.evaluate("""()=>{ const o=[], old=S.hair; S.hair={}; for(const m of M) for(const [,n] of HAIR.STYLE[m.id]) if(/辮|編髮/.test(n)) o.push(n); for(const [m,s] of [['ys','99'],['tr','99']]){ S.hair[m]={s,c:'silver'}; const h=hairNeed(m,'0'); if(!h||h.s!==null||h.c!=='silver') o.push(m+JSON.stringify(h)) } if(old) S.hair=old; else delete S.hair; return o }""")
     r.bad_if(bad, f"有辮子的髮型,或舊存檔沒有變回原本:{bad}")
     r.notes.append("選髮型、髮色、換上、存檔、換衣服、變回原本都正常")
+
+
+def g_hairall(who):
+    """每個人每個髮型真的做一次(2027-01-02 起每人 20 種,一項做完太久,分成三項同時跑;和畫面大小無關,只跑一種尺寸)"""
+    async def g(r):
+        await r.boot()
+        if (r.vw, r.vh) != SIZES[0]:
+            r.notes.append("和畫面大小無關,這個尺寸不用跑")
+            return
+        bad = await r.pg.evaluate("""async who=>{ const bad=[]; for(const m of M) if(who.includes(m.id)){ const b=await (await fetch(`assets/chara/${m.f}_neutral.webp`)).blob(), bare=m.id==='ys'?await (await fetch('assets/hair/yeseul_b.webp')).blob():null;
+          for(const [s] of HAIR.STYLE[m.id]){ const o=await HAIR.preview(m.id,{s,c:HAIR.PICKS[m.id][0]},b,'0',{bare}); if(!o||o.size<20000) bad.push(m.id+s) } } return bad }""", who)
+        r.bad_if(bad, f"這些髮型做不出來:{bad}")
+        r.notes.append(f"{len(who) * 20} 種都做得出來")
+    return g
 
 
 REAL_SONGS = """()=>{ const R=SONGS_API.R, a=R.tracks[0], b=JSON.parse(JSON.stringify(a)); a.id='tmvdsymiw0'; a.name='Chase'; b.id='tmvdsymiw1'; b.name='LETTER';
@@ -4304,6 +4320,9 @@ GROUPS = [
     ("換衣服", g_dress),
     ("過場衣服", g_cinewear),
     ("髮型髮色", g_hair),
+    ("每款髮型一", g_hairall(["ys", "tr"])),
+    ("每款髮型二", g_hairall(["hy", "he"])),
+    ("每款髮型三", g_hairall(["hr"])),
     ("拜訪", g_visit),
     ("四季背景", g_season),
     ("手機", g_phone),
