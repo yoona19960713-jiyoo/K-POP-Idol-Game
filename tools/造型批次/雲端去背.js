@@ -1,3 +1,9 @@
+/* 立繪的去背先在雲端算好,他的電腦只做合成(2027-01-02;每張從 250 秒變 25~60 秒)。
+   1. 原圖放 /tmp/w/z/<代號>_<m1~m5>.webp;/tmp/w/hq/ 放 isnetis.onnx 和 onnxruntime-web@1.20.1 的 dist 檔(ort.min.js、ort-wasm-simd-threaded*.mjs/wasm)
+   2. node 雲端去背.js <同時幾個> [A-45_m3,B-01_m1…] → /tmp/w/sp/*.json(遮罩和整份立繪,可以先在這裡看圖檢查)
+   3. 雲端去背_取遮罩.py → /tmp/w/mk/*.png(每張約 35 KB),放進分支的 tools/_mask/ 推上去(做完要拿掉)
+   4. 他的 Chrome 開 version.js 頁,設 __BASE(遮罩的網址)、__NEWRE(代號的規則字串),執行 雲端遮罩做立繪_頁面腳本.js → 按「保持全速」→ __go(6)
+   分頁約 8 分鐘會被 Chrome 休眠:重開一個新分頁再跑就會接著做,做完的都在 */
 const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),path=require('path');
 const W='/home/user/k-pop-idol-game/www',H='/tmp/w/hq',O='/tmp/w/sp';fs.mkdirSync(O,{recursive:true});
 const MT={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html','.css':'text/css','.webp':'image/webp','.wasm':'application/wasm','.json':'application/json'};
