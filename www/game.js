@@ -1574,6 +1574,8 @@ function titleReady(){
     ()=>window.gpkClose?.(),   // 遊戲風格的選單卡(gpick.js)
     ()=>window.closePhoto?.(),
     ()=>{const d=[...document.querySelectorAll("dialog[open]")].pop(); if(d){d.close(); return true}},
+    ()=>window.cameraBack?.(),   // 拍照、看照片(photo.js)
+    ()=>window.cardsBack?.(),   // 專輯小卡(cards.js)
     ()=>window.coverBack?.(),   // 五人封面(cover.js)
     ()=>window.stagePlayBack?.(),   // 舞台預覽(2026-11-01 第 4 包:以前返回鍵關不掉,反而會關掉底下的排舞模式)
     ()=>{ if(document.querySelector(".mvp,.mvv")&&window.closeMV){ closeMV(); return true } },   // 動態 MV
