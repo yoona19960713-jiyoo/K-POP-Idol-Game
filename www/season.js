@@ -172,7 +172,7 @@ const MV=[{code:"ssn-mv-1",who:["ys","hr","he"],sub:"第一天・團體舞蹈的
   L:[["","(今天拍個人的鏡頭。日和站在燈光下面,其他人擠在螢幕後面看。)"],["he","日和好穩喔。同一個表情可以做五次都一樣。","smile"],["tr","Cut 之後她才會呼吸。妳看,現在。","smile"],["","(導演一喊卡,日和的肩膀明顯地放了下來。)"],["hy","代表,辛苦了。……剛才的,有拍到我想拍的樣子嗎?","shy"],["tr","有。我作證。下一個換我,你不要走。","smile"]]}];
 const busy=id=>!!(window.sickIs?.(id)||window.recallBusy?.(id)||window.soloToday?.(id));
 function sceneNow(){ const b=blockAt().b; if(!b.ssn) return null; const p=phaseOf(S.day), x=X(); if(!p||x.last===S.day) return null; const wd=dateOf(S.day).getDay(), key=cyc(p), nm=b.wdn?.[wd]||b.n;
-  const f=SC.find(f=>f.k===p.k&&(f.blk===b.n||f.blk===nm)&&(f.k==="pick"&&window.worksPick?window.worksPick(f.code,wd):p.n>=(f.from||1))&&(!f.wd||f.wd.includes(wd))&&(f.slot==null||f.slot===S.slot)&&x.seen[f.code]!==key&&PL[f.room]?.open.includes(S.slot)&&f.who.every(id=>byId(id)&&!busy(id)));
+  const f=SC.find(f=>f.k===p.k&&(f.blk===b.n||f.blk===nm)&&(f.k==="pick"&&window.worksPick?window.worksPick(f.code,wd):p.n>=(f.from||1))&&(!f.wd||f.wd.includes(wd))&&(f.slot==null||f.slot===S.slot)&&x.seen[f.code]!==key&&(f.code!=="ssn-shoot-1"||!window.varietyToday?.())&&PL[f.room]?.open.includes(S.slot)&&f.who.every(id=>byId(id)&&!busy(id)));
   return f?{f,key}:null }
 let TOLD="";
 const tell=(k,t)=>{ if(TOLD===k) return; TOLD=k; setTimeout(()=>{ if(typeof V==="undefined"||!V) toast2(t) },600) };
