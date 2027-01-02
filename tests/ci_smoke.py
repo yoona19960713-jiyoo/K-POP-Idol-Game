@@ -3428,6 +3428,12 @@ async def g_hair(r):
     await pg.evaluate("spr('tr',null,'neutral')")
     await pg.wait_for_function("spr('tr',null,'neutral').startsWith('blob:')", timeout=20000)
     r.bad_if(await pg.evaluate("spr('hy',null,'neutral')") != "assets/chara/hiyori_neutral.webp", "別的成員也被換掉了")
+    # 2027-01-02:髮色每人 24 種(含原本);每一種都染得出來、名字不重複,選盤的每一顆都點得到(手機捲得到)
+    bad = await pg.evaluate("""async()=>{ const C=HAIR.COLOR, K=Object.keys(C), bad=[]; if(K.length!==23||new Set(K.map(k=>C[k][0])).size!==23) bad.push('數量或名字'+K.length); const B=[...document.querySelectorAll('[data-hc]')]; if(B.length!==24) bad.push('選盤 '+B.length+' 顆');
+      for(const b of B){ b.scrollIntoView({block:'nearest'}); const q=b.getBoundingClientRect(); if(!b.contains(document.elementFromPoint(q.left+q.width/2,q.top+q.height/2))) bad.push('點不到 '+b.textContent) }
+      const b0=await (await fetch('assets/chara/taeri_neutral.webp')).blob(); for(const c of K){ const o=await HAIR.preview('tr',{s:'0',c},b0,'0'); if(!o||o.size<20000) bad.push('染不出 '+c) } return bad }""")
+    r.bad_if(bad, f"髮色有問題:{bad}")
+    await r.shot("髮色")
     # 每個人每個髮型都做得出來
     bad = await pg.evaluate("""async()=>{ const bad=[]; for(const m of M) for(const [s] of HAIR.STYLE[m.id]){ const b=await (await fetch(`assets/chara/${m.f}_neutral.webp`)).blob(), o=await HAIR.preview(m.id,{s,c:HAIR.PICKS[m.id][0]},b,'0'); if(!o||o.size<20000) bad.push(m.id+s); if(!(await fetch(`assets/hair/t_${m.f}_${s}.webp`)).ok) bad.push('縮圖'+m.id+s) } return bad }""")
     r.bad_if(bad, f"這些髮型做不出來:{bad}")
