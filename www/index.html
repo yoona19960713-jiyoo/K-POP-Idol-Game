@@ -3989,7 +3989,8 @@ html:not(.tools) .mkonly{display:none!important}
    自製團綜《五個人的星期五》(2027-01-02,variety.js):跟拍的攝影機框與綜藝字幕、企劃會、初剪、播出
    ===================================================================== */
 #vrCam{position:absolute;inset:0;z-index:2;pointer-events:none}
-#vrCam .rec{position:absolute;left:calc(2*var(--u));top:calc(8.6*var(--u));display:flex;align-items:center;gap:.5em;padding:.25em .7em;border-radius:calc(.4*var(--u));background:rgba(28,22,32,.62);color:#fff;font:700 max(calc(1*var(--u)),10px)/1.3 var(--num);letter-spacing:.1em}
+.vr-tl{position:absolute;left:calc(2*var(--u));top:calc(6.4*var(--u));display:flex;flex-direction:column;align-items:flex-start;gap:calc(.6*var(--u))}
+#vrCam .rec{display:flex;align-items:center;gap:.5em;padding:.25em .7em;border-radius:calc(.4*var(--u));background:rgba(28,22,32,.62);color:#fff;font:700 max(calc(1*var(--u)),10px)/1.3 var(--num);letter-spacing:.1em}
 #vrCam .rec::before{content:"";width:.62em;height:.62em;border-radius:50%;background:#FF4B3E}
 .vr-cap,.vr-shot em{-webkit-text-size-adjust:none;text-size-adjust:none;text-wrap:balance;font-family:var(--sans);font-weight:900;font-style:normal;color:#FFE04A;letter-spacing:.02em;text-shadow:-.06em -.06em 0 #1B1420,.06em -.06em 0 #1B1420,-.06em .06em 0 #1B1420,.06em .06em 0 #1B1420,0 -.08em 0 #1B1420,0 .08em 0 #1B1420,-.08em 0 0 #1B1420,.08em 0 0 #1B1420,0 .14em .1em rgba(0,0,0,.4)}
 #vrCam .vr-cap{position:absolute;left:50%;top:calc(15.2*var(--u));margin:0;max-width:60%;translate:-50% 0;font-size:calc(3.9*var(--u));line-height:1.2;text-align:center;opacity:0}
@@ -4057,6 +4058,66 @@ html:not(.tools) .mkonly{display:none!important}
 .vr-cm small,.vr-cm span{font-size:max(calc(.9*var(--u)),10.5px);line-height:1.4;color:var(--soft)}.vr-cm p{margin:0;font-size:max(calc(1.1*var(--u)),12.5px);line-height:1.5}
 .vr-b>.vr-all{grid-template-columns:repeat(3,minmax(0,1fr));align-content:start}
 .vr-all button{padding:0 0 calc(.8*var(--u));border:0;background:none;color:#fff;transition:transform .15s ease-out}.vr-all b{display:block;margin-top:calc(.5*var(--u));font-weight:800;font-size:max(calc(1.15*var(--u)),12.5px);line-height:1.35}.vr-all small{font-size:max(calc(.92*var(--u)),10.5px);line-height:1.4;color:#E6DDE9}
+
+/* 計數板、製作組的小字幕、心裡話 */
+.vr-hud{display:none;flex-direction:column;padding:calc(.45*var(--u)) calc(1*var(--u)) calc(.55*var(--u));border-radius:calc(.5*var(--u));background:rgba(28,22,32,.78);color:#fff;text-align:left}.vr-hud.has{display:inline-flex}
+.vr-hud small{font-weight:600;font-size:max(calc(.92*var(--u)),10.5px);line-height:1.3;color:#E6DDE9}.vr-hud b{font-weight:900;font-size:max(calc(1.9*var(--u)),16px);line-height:1.15;color:#FFE04A;white-space:nowrap}
+.vr-hud.on b{animation:vrbump .32s ease-out}@keyframes vrbump{0%{transform:scale(1.5)}100%{transform:none}}
+.vr-pd{margin:0;padding:calc(.35*var(--u)) calc(1*var(--u));border-radius:calc(.3*var(--u));background:#fff;color:#231B28;font-family:var(--sans);font-weight:800;font-size:max(calc(1.35*var(--u)),13px);line-height:1.35;text-align:center;box-shadow:0 calc(.2*var(--u)) calc(.6*var(--u)) rgba(20,10,24,.3)}
+#vrCam .vr-pd{position:absolute;left:50%;top:calc(20.2*var(--u));max-width:56%;translate:-50% 0;opacity:0}
+.vr-in,.vf-in{margin:0;padding:calc(.5*var(--u)) calc(1.1*var(--u));border:2px solid var(--c);border-radius:calc(2*var(--u));background:#fff;color:#231B28;font-family:var(--sans);font-weight:700;font-size:max(calc(1.25*var(--u)),12.5px);line-height:1.35;text-align:center}
+#vrCam .vr-in{position:absolute;top:calc(12.6*var(--u));max-width:24%;translate:-50% 0;opacity:0}
+#vrCam .vr-pd.on,#vrCam .vr-in.on{animation:vrpd 3.4s ease-out both}@keyframes vrpd{0%{opacity:0;transform:translateY(40%)}6%,90%{opacity:1;transform:none}100%{opacity:0}}
+
+/* 節目名、類型、規則卡 */
+.vr-logo{position:relative;display:inline-grid;justify-items:start;font-family:var(--sans);font-weight:900;-webkit-text-size-adjust:none;text-size-adjust:none;font-size:calc(1*var(--u))}
+.vr-logo small{padding:.1em .6em .16em;background:#231B28;color:#fff;font-size:1.7em;line-height:1.3;rotate:-2deg;translate:.2em .35em;z-index:1}
+.vr-logo b{font-size:5.4em;line-height:1.05;letter-spacing:.02em;color:#FFE04A;rotate:-2deg;text-shadow:-.05em -.05em 0 #1B1420,.05em -.05em 0 #1B1420,-.05em .05em 0 #1B1420,.05em .05em 0 #1B1420,0 -.07em 0 #1B1420,0 .07em 0 #1B1420,-.07em 0 0 #1B1420,.07em 0 0 #1B1420,0 .12em 0 #1B1420}
+.vr-logo i{position:absolute;left:2%;right:2%;bottom:-.5em;display:flex;gap:.3em;rotate:-2deg}.vr-logo u{flex:1;height:.62em;background:var(--c)}
+.vr-kd{display:inline-block;padding:.2em .8em;border-radius:calc(.4*var(--u));background:#FFE04A;color:#231B28;font-weight:800;font-size:max(calc(1.05*var(--u)),12px);line-height:1.4}
+.vr-rl{margin:0 0 calc(.9*var(--u));display:grid;gap:calc(.5*var(--u))}.vr-rl div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:calc(.8*var(--u));align-items:baseline}
+.vr-rl dt{padding:0 .5em;border-radius:calc(.3*var(--u));background:#231B28;color:#fff;font-weight:800;font-size:max(calc(1*var(--u)),11.5px);line-height:1.6}.vr-rl div:nth-child(1) dt{background:#FFE04A;color:#231B28}
+.vr-rl dd{margin:0;font-size:max(calc(1.15*var(--u)),12.5px);line-height:1.5}
+.vr-slate{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center}.vr-sl{display:flex;flex-direction:column;align-items:flex-start;gap:calc(1*var(--u));padding-left:calc(2*var(--u));color:#fff}.vr-sl .vr-kd{margin-top:calc(1.6*var(--u))}.vr-sl h2{font-size:max(calc(3*var(--u)),24px)}
+.vr-slate .vr-card{max-height:100%}.vr-big{margin:0 0 calc(1*var(--u));font-weight:800;font-size:max(calc(1.7*var(--u)),16px);line-height:1.45}
+.vr-who{display:flex;gap:calc(.6*var(--u))}.vr-who .pface{width:max(calc(3.6*var(--u)),32px);height:max(calc(3.6*var(--u)),32px)}
+
+/* 播出:剪好的一集 */
+.vr-film{position:absolute;inset:0;z-index:3;overflow:hidden;background:#1B1420;color:#fff;cursor:pointer;outline:0;animation:vrin .2s ease-out}
+.vf-bg{position:absolute;inset:0;background:center/cover;transform-origin:50% 42%}
+.vr-film[data-sz=a] .vf-bg{transform:scale(1.12)}.vr-film[data-sz=b] .vf-bg{transform:scale(1.5)}.vr-film[data-sz=c] .vf-bg{transform:scale(1.28)}.vr-film[data-sz=iv] .vf-bg{transform:scale(1.6);filter:blur(calc(.9*var(--u))) brightness(.82)}
+.vr-film.dimmed .vf-bg{transform:scale(1.15);filter:blur(calc(.7*var(--u))) brightness(.45)}
+.vf-p,.vf-x{position:absolute;inset:0}.vf-z{position:absolute;inset:0;transform-origin:50% 30%;animation:vfin 5s linear both}@keyframes vfin{from{transform:none}to{transform:scale(1.035)}}
+.vf-z.hit{animation:vfhit .5s steps(1,end) both}@keyframes vfhit{0%{transform:none}32%{transform:scale(1.18)}64%,100%{transform:scale(1.4)}}
+.vf-z img{position:absolute;left:50%;top:6%;height:225%;width:auto;max-width:none;translate:-50% 0}
+.vr-film[data-sz=b] .vf-z img{top:4%;height:300%}.vr-film[data-sz=c] .vf-z img{left:42%;top:5%;height:255%}.vr-film[data-sz=iv] .vf-z img{left:67%;top:8%;height:235%}
+.vr-film .vf-z.n2 img{top:8%;height:225%}.vr-film .vf-z.n2 img:nth-of-type(1){left:34%}.vr-film .vf-z.n2 img:nth-of-type(2){left:67%;top:11%}
+.vf-top{position:absolute;left:calc(2*var(--u));top:calc(1.6*var(--u));display:flex;align-items:flex-start;gap:calc(1*var(--u))}.vf-bug{padding:.2em .7em;border-radius:calc(.3*var(--u));background:rgba(28,22,32,.6);font-weight:700;font-size:max(calc(.95*var(--u)),11px);line-height:1.5}
+.vr-film.dimmed .vf-top{visibility:hidden}
+.vf-ct{position:absolute;right:calc(1.6*var(--u));top:calc(1.2*var(--u));z-index:2;display:flex;gap:calc(.7*var(--u))}.vf-ct button{min-height:38px;min-width:52px;padding:0 calc(1.2*var(--u));border:1px solid rgba(255,255,255,.55);border-radius:calc(2*var(--u));background:rgba(20,14,24,.55);color:#fff;font-size:max(calc(1*var(--u)),12px)}
+.vf-bar{position:absolute;left:calc(1.6*var(--u));right:calc(1.6*var(--u));bottom:calc(.7*var(--u));display:flex;gap:3px}.vf-bar i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.35)}.vf-bar i.on{background:#FFE04A}
+.vf-say,.vf-nar{position:absolute;left:50%;bottom:calc(2.6*var(--u));translate:-50% 0;width:max-content;max-width:82%;box-sizing:border-box;margin:0;font-family:var(--sans);text-align:center;text-wrap:balance}
+.vf-say{padding:calc(.6*var(--u)) calc(1.5*var(--u)) calc(.7*var(--u));border-radius:calc(.7*var(--u));background:rgba(28,22,32,.84);font-weight:800;font-size:max(calc(1.95*var(--u)),16px);line-height:1.4;border-bottom:calc(.4*var(--u)) solid var(--c)}
+.vf-say b{display:inline-block;margin-right:.7em;font-size:.72em;color:color-mix(in srgb,var(--c) 55%,#fff)}
+.vf-nar{padding:calc(.45*var(--u)) calc(1.3*var(--u));border-radius:calc(.3*var(--u));background:rgba(255,255,255,.94);color:#231B28;font-weight:700;font-size:max(calc(1.45*var(--u)),13.5px);line-height:1.45}
+.vf-cap{position:absolute;left:50%;top:calc(20.5*var(--u));margin:0;translate:-50% 0;max-width:86%;width:max-content;font-size:calc(5.4*var(--u));line-height:1.15;text-align:center;animation:vfcap .28s cubic-bezier(.2,.9,.3,1) both}@keyframes vfcap{from{opacity:0;transform:scale(1.5) rotate(-3deg)}to{transform:rotate(-3deg)}}
+.vr-film[data-sec=cold] .vf-cap{top:auto;bottom:calc(3*var(--u));font-size:calc(6.4*var(--u))}
+.vf-pd{position:absolute;right:calc(3*var(--u));top:calc(12*var(--u));max-width:30%;rotate:2deg;font-size:max(calc(1.55*var(--u)),14px)}.vr-film[data-sec=cut] .vf-pd{right:50%;top:42%;translate:50% 0;rotate:0deg;font-size:max(calc(2.6*var(--u)),20px)}.vr-film[data-sec=cut] .vf-bg,.vr-film[data-sec=cut] .vf-p{filter:grayscale(1) blur(calc(.5*var(--u)))}
+.vf-in{position:absolute;left:66%;top:calc(9*var(--u));max-width:28%;font-size:max(calc(1.7*var(--u)),15px);animation:vrpd 9s ease-out both}
+.vf-tag{position:absolute;left:calc(2*var(--u));top:calc(6.4*var(--u));padding:.25em .9em;background:#FFE04A;color:#231B28;font-weight:900;font-size:max(calc(1.5*var(--u)),14px);line-height:1.4;rotate:-2deg}
+.vf-q{position:absolute;left:calc(4*var(--u));top:36%;max-width:40%;padding:calc(.8*var(--u)) calc(1.4*var(--u));border-radius:calc(.8*var(--u));background:rgba(251,248,242,.95);color:#231B28;font-weight:800;font-size:max(calc(1.6*var(--u)),14.5px);line-height:1.45}
+.vf-op{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);gap:0;background:#1B1420}.vf-op span{position:relative;overflow:hidden;background:color-mix(in srgb,var(--c) 70%,#fff);animation:vfop .34s cubic-bezier(.2,.8,.2,1) calc(var(--i)*.16s) both}@keyframes vfop{from{transform:translateY(100%)}}.vf-op span:nth-child(even){animation-name:vfop2}@keyframes vfop2{from{transform:translateY(-100%)}}
+.vf-op img{position:absolute;left:50%;top:9%;height:190%;width:auto;max-width:none;translate:-50% 0}.vf-op b{position:absolute;left:0;right:0;top:calc(1.2*var(--u));text-align:center;color:#231B28;font-weight:900;font-size:max(calc(1.6*var(--u)),14px)}
+.vf-tt{position:absolute;left:0;right:0;bottom:calc(3.4*var(--u));display:grid;justify-items:center;gap:calc(1.5*var(--u));animation:vfcap2 .3s cubic-bezier(.2,.9,.3,1) .96s both}@keyframes vfcap2{from{opacity:0;transform:scale(1.5)}}.vf-tt .vr-logo{font-size:calc(1.5*var(--u))}.vf-tt p{margin:0;padding:.3em 1.1em;background:#231B28;font-size:max(calc(1.5*var(--u)),14px);line-height:1.4}.vf-tt p b{margin-left:.5em;color:#FFE04A}
+.vf-rule{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(74%,calc(58*var(--u)));max-height:80%;overflow-y:auto;box-sizing:border-box;padding:calc(2*var(--u)) calc(2.6*var(--u));border-radius:calc(1*var(--u));background:#FBF8F2;color:#231B28;animation:vfcap2 .25s ease-out both}.vf-rule h3{margin-top:calc(.9*var(--u))}.vf-rule .vr-big{font-size:max(calc(2.3*var(--u)),18px)}.vf-rule .vr-rl{margin:0}.vf-rule .vr-rl dd{font-size:max(calc(1.5*var(--u)),14px)}
+.vf-end{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(80%,calc(60*var(--u)));display:grid;justify-items:center;gap:calc(1.4*var(--u))}.vf-end .vr-logo{font-size:calc(1.05*var(--u));margin-bottom:calc(.6*var(--u))}.vf-end dl{margin:0;display:grid;gap:calc(.5*var(--u))}.vf-end dl div{display:grid;grid-template-columns:7em auto;gap:1em;font-size:max(calc(1.3*var(--u)),13px);line-height:1.5}.vf-end dt{text-align:right;color:#CFC4D3}.vf-end dd{margin:0;font-weight:800}
+.vf-nx{margin:0;display:flex;align-items:center;gap:calc(.6*var(--u));font-size:max(calc(1.25*var(--u)),13px);line-height:1.5}.vf-nx .pface{flex:none;width:max(calc(3*var(--u)),28px);height:max(calc(3*var(--u)),28px)}.vf-end .vr-go{width:auto;min-width:calc(18*var(--u));margin:0;background:#FFE04A;color:#231B28!important}
+.vr-pv{position:relative}.vr-pv [data-play]{position:absolute;right:calc(1*var(--u));top:calc(1*var(--u));min-height:40px;padding:0 calc(1.4*var(--u));border:0;border-radius:calc(2*var(--u));background:#FFE04A;color:#231B28;font-weight:800;font-size:max(calc(1.15*var(--u)),12.5px)}
+.vr-cm [data-t]{margin:0 .5em 0 0;padding:.1em .35em;border:0;border-radius:3px;background:#EFE8F5;color:#5A3AA0;font:700 .92em/1.4 var(--num)}
+.vr-all button{position:relative}.vr-ep{position:absolute;z-index:1;left:calc(.6*var(--u));top:calc(.6*var(--u));min-width:1.7em;text-align:center;border-radius:calc(.3*var(--u));background:#FFE04A;color:#231B28;font:800 max(calc(1.2*var(--u)),13px)/1.7 var(--num)}
+@media (prefers-reduced-motion:reduce){.vf-z,.vf-z.hit,.vf-op span,.vf-tt,.vf-cap,.vf-rule,.vr-hud.on b{animation:none!important}}
+.vr-film[data-sec=title] .vf-ct{visibility:hidden}
+#visit:has(#vopts .choice) #vrCam :is(.vr-cap,.vr-pd){visibility:hidden}   /* 選項出來時大字幕讓開 */
 </style>
 </head>
 <body>

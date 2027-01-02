@@ -6,7 +6,10 @@
    ① 企劃會:星期一起(手機「行程」)。三個人各提一個企劃,代表選一個、再決定誰跟誰一組。沒選上的下次照樣在。
    ② 跟拍:星期五 13:00~17:00(手機「行程」,或走進攝影棚)。兩次現場選擇,加上分組,決定這一集留下哪三幕。還沒開企劃會也可以當天決定。
    ③ 初剪:隔天起到播出前。提企劃的人會想剪掉其中一幕,可以照她說的,也可以先問她為什麼;再選開頭放哪一幕。沒看也沒關係,她們自己剪(照她說的剪掉)。
-   ④ 播出:下個星期五 18:00。封面、開頭那一幕、觀眾的留言、她們一起看的反應,都照實際拍到、留下來的內容。之後隨時可以再看。
+   ④ 播出:下個星期五 18:00。先看一集剪好的節目(film):精采預告 → 片頭 → 規則卡 → 三幕(字幕、心裡話、計數板、三段放大)→ 單獨採訪 → 片尾和下一次誰想提企劃。
+      用的就是跟拍時她們真的說的話,照代表的選擇剪;剪掉的那一幕變成「(中略)」。看完是觀眾的留言、她們一起看的反應。之後隨時可以再看。
+   2026-2027 參考的現實團綜(使用者 1/2 14:38「可以參考很多現實偶像拍攝的團綜」):TIME TO TWICE(卡拉 OK 對決、露營、角色扮演公司)、GOING SEVENTEEN(推理、捉迷藏、辯論、沒有流程的旅行、前後集互相接梗)、
+   1,2,3 IVE(角色交換、罰則)、LENIVERSE(照成員平常說的話想企劃)。只學形式,內容都是她們自己的。
    不變成任務:不放進「代表的待辦」,不評分、不比集數;沒開會、沒去拍、有人生病,什麼都不扣,企劃留到下一次。一個月最多兩集。
    加分很小:跟拍那天大家心情 +5、同組兩人默契 +3;播出時粉絲多一點點;第一次看播出,提企劃的人好感多一點。
    接其他玩法:收工合照放進手機相簿(photo.js)、播出那天她的 STARLOG、粉絲站的留言、宣傳期默契採訪會考(fresh.js)、綜藝服(衣櫃的「綜藝」)。
@@ -23,7 +26,7 @@ const friOf=d=>{ const w=wdOf(d); return w>=1&&w<=5?d+5-w:null };
 const last=()=>S.variety?.eps?.at(-1)||null;
 const okFri=f=>{ if(f==null||!S.debuted) return false; const p=window.seasonPhase?.(f); return !!p&&["normal","pick","rec"].includes(p.k)&&!window.mileHoliday?.(f)&&!window.occBlocks?.(f,[])&&(!last()||f-last().shot>=GAP) };
 const left=()=>{ const had=new Set((S.variety?.eps||[]).map(e=>e.id)); return T.EP.filter(e=>!had.has(e.id)) };
-const offers=()=>left().slice(0,3);
+const offers=()=>{ const by=new Set(); return left().filter(e=>!by.has(e.by)&&by.add(e.by)).slice(0,3) };   // 一個人一次提一個
 const planOf=()=>{ const p=S.variety?.plan; return p&&EPS[p.id]&&left().some(e=>e.id===p.id)?p:null };
 const week=()=>{ const f=friOf(S.day); return f!=null&&left().length&&okFri(f)&&!(f===S.day&&S.min>=END)?f:null };
 const away=()=>IDS.filter(id=>!byId(id)||window.sickIs?.(id)||window.soloToday?.(id));
@@ -38,8 +41,9 @@ const bgOf_=e=>seasonArt("bg",EPS[e.id].pid,"day");
 const vText=v=>v>=100?`${Math.round(v)} 萬`:`${Math.round(v*10)/10} 萬`;
 /* 觀眾的留言:開頭那一幕排最前面;剪掉的那一幕會有人發現 */
 function fansOf(e){ const E=EPS[e.id], o=openOf(e), r=rng(seedOf(e.shot,"variety",e.id)), k=1+(+S.stats?.fans||0)/60, U=i=>T.USERS[(e.n*3+i)%T.USERS.length];
-  const L=[o.c,...clipsOf(e).filter(c=>c!==o).map(c=>c.c),...(e.keep===0?[E.gone]:[]),...[0,1].map(i=>T.ANY[(e.n*2+i)%T.ANY.length].replaceAll("{t}",o.cap.replace(/[「」]/g,"")).replaceAll("{n}",nm(E.by)))];
-  return L.map((text,i)=>({day:e.on,user:U(i),text,likes:Math.round((i?60+r()*260:520+r()*400)*k)})) }
+  const at={c1:150+r()*90|0,mid:470+r()*200|0,last:880+r()*160|0}, tm=c=>({k:c.k,at:`${at[c.k]/60|0}:${pad(at[c.k]%60)}`,text:c.c});
+  const L=[tm(o),...clipsOf(e).filter(c=>c.k!==o.k).map(tm),...(e.keep===0?[E.gone]:[]),...[0,1].map(i=>T.ANY[(e.n*2+i)%T.ANY.length].replaceAll("{t}",o.cap.replace(/[「」]/g,"")).replaceAll("{n}",nm(E.by)))];
+  return L.map((x,i)=>({day:e.on,user:U(i),...(x.k?x:{text:x}),likes:Math.round((i?60+r()*260:520+r()*400)*k)})) }
 { const f=window.fanPosts; window.fanPosts=()=>{ const L=f?.()||[], o=(S.variety?.eps||[]).filter(e=>e.on!=null&&EPS[e.id]).slice(-3).flatMap(e=>fansOf(e).slice(0,2)); return o.length?[...L,...o].sort((a,b)=>b.day-a.day):L } }
 
 /* ---------- 每天早上:星期一群組說一聲;到了播出時間就播 ---------- */
@@ -74,15 +78,30 @@ function rows(){ if(!S.debuted) return []; const R=[], o=S.variety, f=week(), p=
 /* ---------- 跟拍 ---------- */
 const INIT={c1:"a",c2:"a"};
 window.varietyChoice=a=>{ try{ const o=X(); (o.run=o.run||{...INIT})[a.k]=a.v }catch(e){ err(e) } };
-window.varietyCap=t=>{ const c=document.querySelector("#vrCam .vr-cap"); if(!c) return; c.textContent=t; c.classList.remove("on"); void c.offsetWidth; c.classList.add("on") };
+/* cap 大字幕、pd 製作組的小字幕、in 她的心裡話、hud 計數板 */
+window.varietyCap=t=>{ const w=document.querySelector("#vrCam"); if(!w) return; const k=t.slice(0,t.indexOf(":")), [a,b]=t.slice(k.length+1).split("|"), c=w.querySelector(".vr-"+k); if(!c) return;
+  if(k==="hud"){ c.innerHTML=`<small>${esc(a)}</small><b>${esc(b)}</b>`; c.classList.add("has") }
+  else if(k==="in"){ const im=document.querySelector(`#vppl img[data-id="${a}"]`); if(!im) return; const r=im.getBoundingClientRect(), v=w.getBoundingClientRect(); c.textContent=`(${b})`; c.style.setProperty("--c",byId(a).c); c.style.left=clamp((r.left+r.width/2-v.left)/v.width*100,13,87)+"%" }
+  else c.textContent=a;
+  c.classList.remove("on"); void c.offsetWidth; c.classList.add("on");
+  if(k==="cap"){ window.sfx?.("vrcap"); if(!RMQD.matches) $("#vppl")?.animate([{scale:1},{scale:1.045,offset:.25},{scale:1}],{duration:420,easing:"ease-out"}) } else if(k==="in") window.sfx?.("vrin") };
+/* ["@","if:集"]:那一集拍過才留下一條(接前面集數的梗) */
+const gag=L=>{ const had=new Set((S.variety?.eps||[]).map(e=>e.id)), o=[]; for(let i=0;i<L.length;i++){ const x=L[i]; if(x[0]==="@"&&x[1].startsWith("if:")){ if(!had.has(x[1].slice(3))) i++; continue } o.push(x) } return o };
 function scene(E,cast){ const ch=(C,k,next)=>["a","b"].map(v=>({t:C[v].t,s:C[v].s,to:C[v].to,g:2,r:C[v].r,next,vr:{k,v}}));
-  return {code:`variety-${E.id}`,type:"promo",who:IDS,member:E.by,nodes:{start:{L:E.L,C:ch(E.C1,"c1","mid")},mid:{L:[...E.mid[cast],...E.L2],C:ch(E.C2,"c2","fin")},fin:{L:E.fin,C:[]}}} }
+  return {code:`variety-${E.id}`,type:"promo",who:IDS,member:E.by,nodes:{start:{L:gag(E.L),C:ch(E.C1,"c1","mid")},mid:{L:gag([...E.mid[cast],...E.L2]),C:ch(E.C2,"c2","fin")},fin:{L:E.fin,C:[]}}} }
 /* 攝影機的框、集名、綜藝字幕:只有跟拍的時候有,離開就收掉 */
-function frame(E,n){ document.getElementById("vrCam")?.remove(); const v=$("#visit"); if(!v) return; const el=document.createElement("div"); el.id="vrCam"; el.setAttribute("aria-hidden","true"); el.innerHTML=`<span class="rec">REC</span><p class="vr-cap"></p>`; v.appendChild(el);
+function frame(E,n){ document.getElementById("vrCam")?.remove(); const v=$("#visit"); if(!v) return; const el=document.createElement("div"); el.id="vrCam"; el.setAttribute("aria-hidden","true"); el.innerHTML=`<div class="vr-tl"><span class="rec">REC</span><span class="vr-hud"></span></div><p class="vr-cap"></p><p class="vr-pd"></p><p class="vr-in"></p>`; v.appendChild(el);
   const ob=new MutationObserver(()=>{ if(!v.classList.contains("on")){ ob.disconnect(); el.remove() } }); ob.observe(v,{attributes:true,attributeFilter:["class"]}) }
 function shoot(){ if(!live()){ toast2(week()===S.day?"星期五 12:30 到 17:00 可以去拍攝":"現在沒有要拍的團綜"); return } const A=away(); if(A.length){ toast2(`${A.map(nm).join("、")}今天不行,企劃留到下次`); return }
   if(typeof V!=="undefined"&&V){ toast2("先離開這個房間,再過去"); return } const p=planOf(); if(!p){ plan(true); return }
-  const E=EPS[p.id], o=X(), n=o.eps.length+1; o.run={...INIT};
+  slate(EPS[p.id],p) }
+/* 開拍前的規則卡:按「開拍」才過去 */
+function slate(E,p){ const n=X().eps.length+1, B=page(T.NAME,`第 ${n} 集 ・ ${E.n}`,seasonArt("bg",E.pid,"day"));
+  B.innerHTML=`<div class="vr-slate"><div class="vr-sl">${logo()}<span class="vr-kd">${esc(E.kind)}</span><h2>${esc(E.t)}</h2></div><div class="vr-card vr-sc">${ruleHTML(E)}<div class="vr-who">${IDS.map(id=>face(id,id===E.by?"laugh":"smile")).join("")}</div><button class="vr-go" data-roll>開拍</button></div></div>`;
+  B.querySelector("[data-roll]").onclick=()=>{ window.sfx?.("shutter"); AFTER=()=>roll(E,p); shut() } }
+const ruleHTML=E=>`<h3>今天的規則</h3><p class="vr-big">${esc(E.rule)}</p><dl class="vr-rl">${E.card.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>`;
+const logo=()=>`<span class="vr-logo" aria-label="${esc(T.NAME)}"><i>${IDS.map(id=>`<u style="--c:${byId(id).c}"></u>`).join("")}</i><small>五個人的</small><b>星期五</b></span>`;
+function roll(E,p){ const o=X(), n=o.eps.length+1; if(typeof V!=="undefined"&&V) return; o.run={...INIT};
   window.visitScene?.(E.pid,{vr:E.id,sn:scene(E,p.cast),who:[...IDS],n:`${T.NAME}・第 ${n} 集`,sub:`〈${E.t}〉 ${E.n}`,bg:seasonArt("bg",E.pid,"day"),done:()=>wrap(E,p,n)}); frame(E,n) }
 function wrap(E,p,n){ const o=X(), run=o.run||INIT, of={}; if(o.eps.some(e=>e.id===E.id)) return; for(const id of IDS){ const c=$(`#vppl img[data-id="${id}"]`)?.dataset.of; if(c) of[id]=c }
   const e={id:E.id,n,shot:S.day,air:S.day+7,cast:p.cast,c1:run.c1,c2:run.c2,of,keep:null,open:null,on:null,v:0,seen:0}; o.eps.push(e); o.plan=null; o.run=null; document.getElementById("vrCam")?.remove();
@@ -97,9 +116,9 @@ function album(e){ try{ const L=S.photos=S.photos||[]; if(L.length>=200||!window
 
 /* ============================== 畫面 ============================== */
 let W=null, POLL=0, AFTER=null;
-function shut(){ if(!W) return; const e=W, f=AFTER; W=AFTER=null; clearInterval(POLL); e.classList.add("out"); setPause("variety",false); setTimeout(()=>e.remove(),220); f?.() }
-window.varietyBack=()=>{ if(!W) return false; shut(); return true };
-function page(title,sub,bg){ if(W) shut(); W=document.createElement("section"); W.className="vrw"; W.setAttribute("role","dialog"); W.setAttribute("aria-label",title);
+function shut(){ if(!W) return; const e=W, f=AFTER; W=AFTER=FILM=null; clearInterval(POLL); e.classList.add("out"); setPause("variety",false); setTimeout(()=>e.remove(),220); f?.() }
+window.varietyBack=()=>{ if(!W) return false; if(FILM){ FILM.end(); return true } shut(); return true };
+function page(title,sub,bg){ if(W) shut(); FILM=null; W=document.createElement("section"); W.className="vrw"; W.setAttribute("role","dialog"); W.setAttribute("aria-label",title);
   W.innerHTML=`<div class="vr-bg" style="background-image:url(${bg})"></div><header><b>${esc(title)}</b><span>${esc(sub)}</span><button class="vr-x">離開</button></header><div class="vr-b"></div>`; $("#stage").appendChild(W); setPause("variety",true); W.querySelector(".vr-x").onclick=shut; const me=W; let n=0;
   const edge=()=>me.querySelectorAll(".vr-sc").forEach(x=>x.classList.toggle("more",x.scrollHeight-x.clientHeight-x.scrollTop>6)), B=W.querySelector(".vr-b"); new MutationObserver(()=>requestAnimationFrame(edge)).observe(B,{childList:true}); B.addEventListener("scroll",edge,{capture:true,passive:true});
   POLL=setInterval(()=>{ if(++n>30){ clearInterval(POLL); return } me.querySelectorAll("img[data-s]").forEach(im=>{ const [id,of,e]=im.dataset.s.split("|"), u=spr(id,of||null,e); if(im.getAttribute("src")!==u) im.src=u }) },400);   // 衣服比畫面晚讀好:到了就換上
@@ -113,8 +132,8 @@ const look=E=>Object.fromEntries(IDS.map(id=>{ let c=""; try{ c=(E.wear&&window.
 /* ① 企劃會 */
 function plan(now){ const f=week(); if(f==null){ toast2("這週沒有要拍團綜"); return } const O=offers(), p0=planOf(); let sel=EPS[p0?.id]&&O.some(e=>e.id===p0.id)?p0.id:O[0].id, cast=p0?.cast||null;
   const B=page("團綜企劃會",now?"今天下午就拍":f===S.day?"今天下午拍":`${md(f)} 星期五拍`,seasonArt("bg","meeting",SLOTS[S.slot].light));
-  function draw(){ const E=EPS[sel], c=E.cast.o.find(x=>x.k===cast); B.innerHTML=`<div class="vr-plan"><div class="vr-of" role="tablist" aria-label="企劃">${O.map(e=>`<button role="tab" data-e="${e.id}" aria-selected="${e.id===sel}" style="--c:${byId(e.by).c}">${face(e.by,e.pitch[0][2])}<span><small>${nm(e.by)}的企劃</small><b>${esc(e.t)}</b></span></button>`).join("")}</div>
-      <div class="vr-card vr-sc"><h2>${esc(E.t)}</h2><p class="vr-rule">${esc(E.rule)}<small>${E.n}</small></p>${E.pitch.map(talk).join("")}<h3>其他人怎麼說</h3>${E.say.map(talk).join("")}</div>
+  function draw(){ const E=EPS[sel], c=E.cast.o.find(x=>x.k===cast); B.innerHTML=`<div class="vr-plan"><div class="vr-of" role="tablist" aria-label="企劃">${O.map(e=>`<button role="tab" data-e="${e.id}" aria-selected="${e.id===sel}" style="--c:${byId(e.by).c}">${face(e.by,e.pitch[0][2])}<span><small>${nm(e.by)} ・ ${e.kind}</small><b>${esc(e.t)}</b></span></button>`).join("")}</div>
+      <div class="vr-card vr-sc"><h2>${esc(E.t)}</h2><p class="vr-rule">${esc(E.rule)}<small>${E.n}</small></p><dl class="vr-rl">${E.card.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>${E.pitch.map(talk).join("")}<h3>其他人怎麼說</h3>${E.say.map(talk).join("")}</div>
       <div class="vr-card vr-sc vr-cast"><h3>${esc(E.cast.q)}</h3><div class="vr-two">${E.cast.o.map(x=>`<button data-c="${x.k}" aria-pressed="${x.k===cast}">${face(x.k,"smile")}<b>${x.t}</b></button>`).join("")}</div><div class="vr-re">${c?c.r.map(talk).join(""):""}</div>
       <button class="vr-go" data-ok ${c?"":"disabled"}>${c?(now?"就拍這個,出發":"就拍這個"):"先選一個人"}</button></div></div>`;
     B.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{ if(sel===b.dataset.e) return; sel=b.dataset.e; cast=null; draw() }); B.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{ cast=b.dataset.c; draw() });
@@ -134,20 +153,54 @@ function cut(e){ if(e.on!=null){ air(e); return } const E=EPS[e.id], B=page(`第
     const ok=B.querySelector("[data-ok]"); if(ok) ok.onclick=()=>{ e.open=op; save(true); shut(); toast2(`〈${E.t}〉${md(e.air)} 18:00 播出`) } }
   draw() }
 
-/* ④ 播出、重看 */
+/* ④ 剪好的一集:全部用跟拍時她們說過的話,照代表的選擇和初剪 */
+function cuts(e){ const E=EPS[e.id], op=openOf(e), B=[], hud={v:null};
+  const C0=E.clip, CL={mid:C0.mid[e.cast],last:C0.last}, named=t=>IDS.map(i=>[t.indexOf(nm(i)),i]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0])[0]?.[1];   // 旁白說到誰就拍誰;有大字幕的那一下用那一幕的表情
+  const sec=(k,L)=>{ let cap="", pd="", inn="", pv=null; for(const [id,t,x] of L){ if(id==="@"){ const i=t.indexOf(":"), a=t.slice(0,i), b=t.slice(i+1); if(a==="cap") cap=b; else if(a==="pd") pd=b; else if(a==="hud") hud.v=b.split("|"); else if(a==="in"){ const [m,y]=b.split("|"); inn=y; B.push({sec:k,who:[m],e:"serious",inn,hud:hud.v,cap,pd}); cap=pd=inn="" } continue }
+      const say=id&&id!=="me", pk=!id&&cap&&CL[k], sb=pk?pk.w[0]:id==="me"?x:!id&&named(t)||pv||E.by; B.push({sec:k,who:say?[id,...(pv&&pv!==id&&B.length%2===0?[pv]:[])]:[sb],id,t,e:say?x:pk?pk.e:"neutral",cap,pd,hud:hud.v}); pv=say?id:sb; cap=pd="" }
+    if(cap||pd) B.push({sec:k,who:[pv||E.by],e:"surprise",cap,pd,hud:hud.v}) };
+  const say=C=>/^[((]/.test(C.t)&&!C.t.includes("「")?["",C.t]:["me",C.t.replace(/^\(小聲\)/,"").replace(/[「」]/g,""),C.to], iv=k=>{ const v=E.iv[k]; B.push({sec:"iv",iv:v[0],who:[v[1][0]],id:v[1][0],t:v[1][1],e:v[1][2]}) };
+  B.push({sec:"cold",who:op.w,e:op.e,cap:op.cap,tag:"今天的精采畫面"},{sec:"title"},{sec:"rule"});
+  hud.v=null; sec("c1",[...gag(E.L).slice(0,6).filter(x=>x[0]==="@"&&/^(hud|pd|cap)/.test(x[1])).slice(0,2),gag(E.L).filter(x=>x[0]&&x[0]!=="@").slice(0,1)[0],say(E.C1[e.c1]),...E.C1[e.c1].r]);
+  sec("mid",gag(E.mid[e.cast])); iv(e.cast);
+  if(e.keep===0){ hud.v=null; B.push({sec:"cut",who:[E.by],e:"smile",pd:"(中略)"}) } else { sec("last",gag(E.L2)); sec("last",[say(E.C2[e.c2]),...E.C2[e.c2].r]); iv("by") }
+  sec("fin",e.keep===0?E.fin.filter(x=>x[0]!=="@"):E.fin); B.push({sec:"end"}); return B }
+function film(e,done){ const E=EPS[e.id], B=cuts(e), bg=bgOf_(e), f=document.createElement("div"), me=W; if(!me) return; f.className="vr-film"; f.setAttribute("role","button"); f.tabIndex=0; f.setAttribute("aria-label","下一個畫面"); let i=-1, tm=0, hold=false, over=false;
+  const src=b=>(b.who||[]).map((id,j)=>spr(id,e.of?.[id]||null,j?"smile":b.e)); for(const u of new Set(B.flatMap(src))){ const im=new Image(); im.decoding="async"; im.src=u }
+  f.innerHTML=`<div class="vf-bg"></div><div class="vf-p"></div><div class="vf-x"></div><div class="vf-top"><span class="vr-hud"></span><span class="vf-bug">${esc(T.NAME)}</span></div><div class="vf-ct"><button data-pa aria-pressed="false">暫停</button><button data-skip>跳過</button></div><div class="vf-bar">${B.map(()=>"<i></i>").join("")}</div>`;
+  const q=x=>f.querySelector(x), bar=[...f.querySelectorAll(".vf-bar i")];
+  const end=()=>{ if(over) return; over=true; clearTimeout(tm); FILM=null; f.remove(); done() };
+  const arm=b=>{ clearTimeout(tm); if(!hold&&b.sec!=="end") tm=setTimeout(next,b.sec==="title"?3200:b.sec==="rule"?4200:clamp(1300+((b.t||"").length+(b.cap||b.pd||b.inn||"").length)*85+(b.iv?900:0),1900,4800)) };
+  function next(){ if(over||W!==me) { clearTimeout(tm); return } if(++i>=B.length){ end(); return } draw(B[i]); arm(B[i]) }
+  function draw(b){ bar.forEach((x,j)=>x.classList.toggle("on",j<=i)); const hit=b.cap&&["surprise","laugh","moved","shy"].includes(b.e)&&b.sec!=="cold", sz=b.iv?"iv":["a","b","c"][i%3]; f.dataset.sec=b.sec; f.dataset.sz=b.who?sz:""; f.classList.toggle("dimmed",!b.who); q(".vf-bg").style.cssText=`background-image:url(${bg});transform-origin:${[50,22,78,35,64][i%5]}% ${[42,55,48][i%3]}%`;
+    q(".vf-p").innerHTML=b.who?`<div class="vf-z n${b.who.length} ${hit?"hit":""}">${src(b).map((u,j)=>`<img src="${u}" alt="${nm(b.who[j])}">`).join("")}</div>`:"";
+    const H=q(".vr-hud"); H.classList.toggle("has",!!b.hud&&!b.iv); if(b.hud){ const h=`<small>${esc(b.hud[0])}</small><b>${esc(b.hud[1])}</b>`; if(H.innerHTML!==h){ H.innerHTML=h; H.classList.remove("on"); void H.offsetWidth; H.classList.add("on") } }
+    const X=q(".vf-x"), c=b.id&&byId(b.id)?byId(b.id).c:"#FFE04A";
+    if(b.sec==="title"){ X.innerHTML=`<div class="vf-op">${IDS.map((id,j)=>`<span style="--c:${byId(id).c};--i:${j}"><img src="${spr(id,e.of?.[id]||null,"smile")}" alt=""><b>${nm(id)}</b></span>`).join("")}</div><div class="vf-tt">${logo()}<p>第 ${e.n} 集 <b>${esc(E.t)}</b></p></div>`; window.sfx?.("vrtitle"); return }
+    if(b.sec==="rule"){ X.innerHTML=`<div class="vf-rule"><span class="vr-kd">${esc(E.kind)}</span>${ruleHTML(E)}</div>`; window.sfx?.("vrcap"); return }
+    if(b.sec==="end"){ const N=offers().filter(x=>!planOf()||x.id===planOf().id); X.innerHTML=`<div class="vf-end">${logo()}<dl><div><dt>企劃</dt><dd>${nm(E.by)}</dd></div><div><dt>開頭那一幕</dt><dd>${esc(openOf(e).cap)}</dd></div><div><dt>製作</dt><dd>代表</dd></div></dl>${N.length?`<p class="vf-nx">${N.map(x=>face(x.by,"wink")).join("")}<span>${planOf()?`下一集是${nm(N[0].by)}的企劃`:`下一次,${N.map(x=>nm(x.by)).join("、")}已經舉手了`}</span></p>`:`<p class="vf-nx"><span>謝謝大家的星期五</span></p>`}<button class="vr-go" data-fin>看留言</button></div>`; q("[data-fin]").onclick=x=>{ x.stopPropagation(); end() }; return }
+    X.innerHTML=`${b.tag?`<span class="vf-tag">${esc(b.tag)}</span>`:""}${b.iv?`<span class="vf-q">Q. ${esc(b.iv)}</span>`:""}${b.cap?`<p class="vr-cap vf-cap">${esc(b.cap)}</p>`:""}${b.pd?`<p class="vr-pd vf-pd">${esc(b.pd)}</p>`:""}${b.inn?`<p class="vf-in" style="--c:${byId(b.who[0]).c}">(${esc(b.inn)})</p>`:""}${b.t?(b.id?`<p class="vf-say" style="--c:${c}"><b>${b.id==="me"?"代表":nm(b.id)}</b>${esc(b.t)}</p>`:`<p class="vf-nar">${esc(b.t.replace(/^[((]|[))]$/g,""))}</p>`):""}`;
+    if(hit) window.sfx?.("vrzoom"); else if(b.cap) window.sfx?.("vrcap"); else if(b.inn) window.sfx?.("vrin") }
+  f.onclick=next; f.onkeydown=x=>{ if(x.target===f&&(x.key==="Enter"||x.key===" ")){ x.preventDefault(); next() } };
+  q("[data-skip]").onclick=x=>{ x.stopPropagation(); end() }; q("[data-pa]").onclick=x=>{ x.stopPropagation(); hold=!hold; x.target.textContent=hold?"繼續":"暫停"; x.target.setAttribute("aria-pressed",hold); hold?clearTimeout(tm):arm(B[i]) };
+  me.appendChild(f); FILM={end,next,B,i:()=>i}; next(); f.focus({preventScroll:true}) }
+let FILM=null; window.varietySound=()=>FILM?"map_day":null;
+
+/* 播出、重看 */
 function air(e,back){ const E=EPS[e.id], first=!e.seen, L=clipsOf(e), B=page(`第 ${e.n} 集〈${E.t}〉`,`${md(e.on)} 播出 ・ 觀看 ${vText(e.v)}`,bgOf_(e)); let cur=openOf(e);
   if(first){ e.seen=1; window.applyGain?.(E.by,{s:"陪著",g:2,to:E.by},(i,t)=>fx(i,t)); save(true) } if(back) AFTER=back;
   const O=[openOf(e),...L.filter(c=>c.k!==openOf(e).k)];
-  function draw(){ B.innerHTML=`<div class="vr-air"><div class="vr-tv">${shotHTML(bgOf_(e),cur,e.of,"big")}<div class="vr-3">${O.map((c,i)=>`<button data-p="${c.k}" aria-pressed="${c.k===cur.k}" aria-label="${esc(c.cap)}">${i?`第 ${i+1} 幕`:"開頭"}</button>`).join("")}</div></div>
-      <div class="vr-card vr-sc"><h3>她們一起看</h3>${E.air.map(talk).join("")}<h3>留言</h3><ul class="vr-cm">${fansOf(e).map(c=>`<li><small>${esc(c.user)}</small><p>${esc(c.text)}</p><span>♡ ${c.likes.toLocaleString()}</span></li>`).join("")}</ul></div></div>`;
-    B.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{ const q=B.querySelector(".vr-sc").scrollTop; cur=L.find(c=>c.k===b.dataset.p); draw(); B.querySelector(".vr-sc").scrollTop=q }) }
-  draw() }
+  function draw(){ B.innerHTML=`<div class="vr-air"><div class="vr-tv"><div class="vr-pv">${shotHTML(bgOf_(e),cur,e.of,"big")}<button data-play aria-label="播放這一集">播放</button></div><div class="vr-3">${O.map((c,i)=>`<button data-p="${c.k}" aria-pressed="${c.k===cur.k}" aria-label="${esc(c.cap)}">${i?`第 ${i+1} 幕`:"開頭"}</button>`).join("")}</div></div>
+      <div class="vr-card vr-sc"><h3>她們一起看</h3>${E.air.map(talk).join("")}<h3>留言</h3><ul class="vr-cm">${fansOf(e).map(c=>`<li><small>${esc(c.user)}</small><p>${c.at?`<button data-t="${c.k}" aria-label="看這一幕">${c.at}</button>`:""}${esc(c.text)}</p><span>♡ ${c.likes.toLocaleString()}</span></li>`).join("")}</ul></div></div>`;
+    B.querySelector("[data-play]").onclick=()=>film(e,()=>{});
+    B.querySelectorAll("[data-p],[data-t]").forEach(b=>b.onclick=()=>{ const q=B.querySelector(".vr-sc").scrollTop; cur=L.find(c=>c.k===(b.dataset.p||b.dataset.t)); draw(); B.querySelector(".vr-sc").scrollTop=q }) }
+  draw(); if(first) film(e,()=>{}) }
 function all(){ const L=(S.variety?.eps||[]).filter(e=>e.on!=null).reverse(); if(!L.length) return; const B=page(T.NAME,left().length?`播過 ${L.length} 集`:"五個人的企劃都播完了",bgOf_(L[0]));
-  B.innerHTML=`<div class="vr-all vr-sc">${L.map(e=>`<button data-a="${e.id}">${shotHTML(bgOf_(e),openOf(e),e.of)}<b>第 ${e.n} 集〈${esc(EPS[e.id].t)}〉</b><small>${nm(EPS[e.id].by)}的企劃 ・ ${md(e.on)} ・ 觀看 ${vText(e.v)}</small></button>`).join("")}</div>`;
+  B.innerHTML=`<div class="vr-all vr-sc">${L.map(e=>`<button data-a="${e.id}"><span class="vr-ep">${e.n}</span>${shotHTML(bgOf_(e),openOf(e),e.of)}<b>第 ${e.n} 集〈${esc(EPS[e.id].t)}〉</b><small>${nm(EPS[e.id].by)}的企劃 ・ ${md(e.on)} ・ 觀看 ${vText(e.v)}</small></button>`).join("")}</div>`;
   B.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>air(L.find(e=>e.id===b.dataset.a),()=>setTimeout(all,0))) }
 
 /* 宣傳期的默契採訪(fresh.js):最近看過的那一集是誰提的 */
 window.varietyQuiz=who=>{ const e=(S.variety?.eps||[]).filter(e=>e.seen&&S.day-e.on<=75).at(-1), by=e&&EPS[e.id]?.by; if(!by||!who.includes(by)||who.length<3) return null;
   return {id:"dyn-variety-"+e.id,cd:45,m:by,q:T.QUIZ.q,a:nm(by)+"。",x:who.filter(i=>i!==by).map(i=>nm(i)+"。"),ok:[[by,...T.QUIZ.ok[by]]],no:[[by,...T.QUIZ.no[by]]]} };
-window.VARIETY={EPS,X,week,offers,planOf,live,rows,plan,shoot,cut,air,all,clipsOf,openOf,fansOf,okFri,tick,state:()=>!!W};
+window.VARIETY={EPS,X,week,offers,planOf,live,rows,plan,shoot,cut,air,all,clipsOf,openOf,fansOf,okFri,tick,state:()=>!!W,film:()=>FILM,cuts};
 })();

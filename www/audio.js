@@ -70,6 +70,7 @@ function resolve(){ const on=s=>{ const e=document.querySelector(s); return !!(e
   if(document.querySelector("#exitv")) return "exit";
   if(document.querySelector("#spv,.mvv,.mvp,.c2ed.songplay,#c2tap,.tzv.play")||window.musicBoxOn?.()||window.worksPlaying?.()) return "song";   // 2026-11-01:舞台預覽、動態 MV、排舞模式在播歌,背景音樂淡出   // 離開遊戲的動畫:音樂淡出(沒有這個場景的曲目)
   const sy=window.staySound?.(); if(sy) return sy;
+  const vr=window.varietySound?.(); if(vr) return vr;   // 團綜播出(variety.js)
   if(document.querySelector("#title:not(.out):not(.leaving)")) return "title";
   if(document.querySelector("#cnView")) return "concert";
   if(document.querySelector(".cine.lf")) return "film";   // 成為戀人的短動畫,接著顯示 CG 時同一首繼續放
@@ -173,6 +174,11 @@ const SYN={
   error:o=>{ tone(o,{f:330,f2:290,type:"triangle",d:.12,g:.05}); tone(o,{f:262,t:.11,d:.16,g:.045,type:"triangle"}) },
   start:o=>{ noise(o,{type:"bandpass",f:500,f2:5200,d:.5,g:.04,q:.9}); bell(o,N.G5,.05,.045,.9); bell(o,N.D6,.13,.04,.9); bell(o,N.G6,.21,.04,1.2) },
   welcome:o=>{ bell(o,N.C6,0,.04,.7); bell(o,N.E6,.13,.04,.7); bell(o,N.A6,.26,.038,1.1) },
+  /* 團綜(variety.js):字幕跳出來、三段放大、心裡話、片頭、倒帶 */
+  vrcap:o=>{ tone(o,{f:420,f2:980,type:"triangle",d:.11,g:.07}); noise(o,{d:.05,g:.02,f:2600}) },
+  vrzoom:o=>{ [0,.16,.32].forEach((t,i)=>{ tone(o,{f:150+i*38,f2:70,type:"triangle",t,d:.16,g:.13}); noise(o,{t,d:.05,g:.035,f:900,lp:5000}) }) },
+  vrin:o=>{ tone(o,{f:N.E6,d:.1,g:.03,rev:.4}); tone(o,{f:N.B6,t:.07,d:.16,g:.026,rev:.5}) },
+  vrtitle:o=>{ [N.C5,N.E5,N.G5,N.C6,N.E6].forEach((f,i)=>{ tone(o,{f,type:"triangle",t:i*.16,d:.16,g:.06,rev:.3}) }); noise(o,{t:.8,type:"bandpass",f:700,f2:5200,d:.3,g:.05}); bell(o,N.C6,.96,.07,1); bell(o,N.G6,.96,.06,1.1); tone(o,{f:130,f2:65,t:.96,d:.3,g:.12}) },
   bye:o=>{ bell(o,N.G5,0,.035,1.1); bell(o,N.E5,.22,.032,1.2); bell(o,N.C5,.44,.03,1.6) },
 };
 window.sfx=async(name,vol=1)=>{ try{ ctx(); if(AC.state==="suspended") AC.resume?.(); if(name!=="tap") lastSfx=performance.now();
