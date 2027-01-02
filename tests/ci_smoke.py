@@ -3207,6 +3207,10 @@ async def g_closetfind(r):
       mk('CIF-3','紫陽花','日常・外出',['hy'],{tags:['雨天','淡藍'],concept:'梅雨季的鐮倉<b>'}); mk('CIF-4','荒野公路','打歌舞台',['ys','tr','hy','he','hr']);
       warmThumbs=async()=>{};   // 閒置時在背景先做縮圖的那支,不是搜尋讀的
       window.__th=0; getThumb=async()=>{ window.__th++; return '' } }""")
+    # 2027-01-02:待生圖清單曾經被「代表的待辦」(todo.js)的同名函式蓋掉,設計工作室就沒有東西可以生
+    got = await pg.evaluate("""()=>{ const sl=Object.keys(WMEM).find(k=>WMEM[k]==='ys'), old=WMETA, c=()=>{ const d=document.createElement('div'); d.innerHTML=renderStudio(); return parseInt(d.querySelector('.big').textContent) };
+      WMETA=[{id:sl,gen:'blob:x'}]; const a=c(); ITEMS['CIG-1']={kind:'look',type:'solo',code:'CIG-1',name:'還沒畫',occasion:'練習',members:{[sl]:{outfit:'plain',img:''}}}; const b=c(); delete ITEMS['CIG-1']; WMETA=old; return [b-a, todoList().every(x=>typeof x.t==='string')] }""")
+    r.bad_if(got != [1, True], f"待生圖清單或代表的待辦不對:{got}")
     await pg.evaluate("openFac('wardrobe')")
     await pg.wait_for_function(SHOWN, arg="#facility", timeout=8000)
     await pg.wait_for_timeout(500)

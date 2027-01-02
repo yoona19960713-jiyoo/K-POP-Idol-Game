@@ -15,7 +15,7 @@ const slotM=s=>midOf(s);
 window.__rq=()=>{ const raw=localStorage.getItem(OAI_KEY); try{ localStorage.setItem(OAI_KEY,JSON.stringify({...JSON.parse(raw||"{}"),model:"gpt-image-2.6-sunburst"})); runQueue() } finally{ raw==null?localStorage.removeItem(OAI_KEY):localStorage.setItem(OAI_KEY,raw) } };
 window.GMAX=60; window.__gcount=window.__gcount||0;
 window.__gnote=(code,slot)=>{ const k=code.slice(PRE.length), lk=ITEMS[code], p=lk.pose||"stand"; return [BG,p==="clasp"?CLASP:"",p==="heart"&&slotM(slot)==="hr"?HEART_HR:"",NECK,EXTRA[k]||""].filter(Boolean).join(" ") };
-window.__gtodo=()=>todoList().filter(t=>RE.test(t.code)&&!JOBS.some(j=>j.id===jobId(t.code,t.slot)&&j.state!=="err")).sort((a,b)=>a.code<b.code?-1:a.code>b.code?1:a.slot<b.slot?-1:1);
+window.__gtodo=()=>genTodoList().filter(t=>RE.test(t.code)&&!JOBS.some(j=>j.id===jobId(t.code,t.slot)&&j.state!=="err")).sort((a,b)=>a.code<b.code?-1:a.code>b.code?1:a.slot<b.slot?-1:1);
 window.__gstart=list=>{ const want=list&&new Set(list.map(x=>x.includes("@")?x:x+"@")); let T=__gtodo();
   if(want) T=T.filter(t=>{ const k=t.code.slice(PRE.length); return want.has(k+"@")||want.has(k+"@"+slotM(t.slot)) });
   T=T.slice(0,Math.max(0,GMAX-__gcount)); for(const t of T){ const id=jobId(t.code,t.slot); JOBS=JOBS.filter(j=>j.id!==id); JOBS.push({id,...t,state:"wait",q:"high",note:__gnote(t.code,t.slot)}); __gcount++ }
