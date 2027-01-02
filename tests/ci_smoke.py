@@ -62,6 +62,7 @@ GitHub Actions 每次上傳後、打包 APK 之前跑(.github/workflows/build.ym
   試聽會    她們的作品和意見:四首歌、五個人的意見和數字對得上、三種決定方式、定案後的企劃室、沒選上的下次改好再來、作品本、選歌週走進錄音室(2027-01-02)
   拍照      選成員、衣服、場景、表情、尺寸,讀不到的衣服退回原本那套,拖她移動,存起來、設桌布、刪掉,不動時間和數值(2027-01-02)
   小卡      每一箱都收得齊、拆到一半下次接著拆、換卡、看背面、設桌布、舊存檔、衣服讀不到、發行那天提醒(2027-01-02)
+  陪伴      選人、五個人各自的陪法(熱水和打瞌睡、借耳機、一回 25 分鐘、離開再回來、橘子)、久坐省電、調暗、天色跟著真的時間、返回鍵,不動存檔(2027-01-02)
   會動的相簿  清單、影片、CG 圖三邊對得上;戀愛紀念、雙人、回憶打開後影片真的在播,關得掉(2026-12-26)
 合格條件:程式錯誤 0、遊戲自己的錯誤紀錄 0、遊戲檔案讀不到 0、文字或按鈕跑出畫面 0、每個畫面都關得掉。
 
@@ -4037,6 +4038,87 @@ PHOTO_LOOKS = r"""async()=>{ WMEM=Object.fromEntries(M.map((m,i)=>['m'+(i+1),m.i
 CAM_READY = "!!document.querySelector('.phw')?.dataset.ready&&PHOTO.state().ready"
 
 
+async def g_stay(r):
+    """陪伴模式:選人、五個人各自的陪法、久坐省電、調暗、天色、返回鍵,不動存檔(2027-01-02)"""
+    await r.boot()
+    await r.start()
+    pg = r.pg
+    await pg.evaluate(PHOTO_LOOKS)
+    miss = await pg.evaluate("""async()=>{ const out=[]; for(const [id,X] of Object.entries(STAY_TEXT)){ for(const [k,[room]] of Object.entries(X.at)) for(const sl of [S.day,S.day+170]){ const d=S.day; S.day=sl; const u=seasonUrl(`assets/bg/${room}_${k.slice(0,5)==='night'?'night':k}.webp`); S.day=d; if(!(await fetch(u,{method:'HEAD'})).ok) out.push(u) }
+      for(const k of ['hi','tap','bye']) for(const b of 'ABC') for(const x of X[k][b]) if(!EXPR.includes(x[1])) out.push(id+k+b) } return out }""")
+    r.bad_if(miss, f"陪伴的背景或表情不對({miss[:4]})")
+    await pg.evaluate("setPause('ci',true); for(const m of M) outfitAt(m.id,'living',S.slot)")   # 測試用的衣服剛放進來:先讓遊戲排好今天穿什麼
+    before = await pg.evaluate("JSON.stringify([S.min,S.acts,S.m,S.seen,S.wear,S.worn])")
+    await pg.evaluate("window.__xp=window.stageOfXp; window.__st={}; window.stageOfXp=id=>__st[id]||__xp(id); stayTest.at(21,40); document.querySelector('#stayBtn').click()")
+    await pg.wait_for_timeout(700)
+    await r.audit("選誰陪", ".stp")
+    first = True
+    for m, st, mins in [("ys", "夥伴", [13, 42, 51]), ("tr", "戀人", [16]), ("hy", "信任", [3, 27, 91]), ("he", "夥伴", [7.5, 9, 57]), ("hr", "戒備", [49])]:
+        await pg.evaluate("([m,st])=>{ __st[m]=st }", [m, st])
+        await pg.evaluate("m=>{ const b=document.querySelector(`.stp [data-id=${m}]`); b?b.click():stayOpen(m) }", m)
+        try:
+            await pg.wait_for_function("stayState()?.ready", timeout=25000)
+        except Exception:
+            raise Fail(f"{m} 沒有坐下來")
+        o = await pg.evaluate("({s:stayState(),hid:getComputedStyle(document.querySelector('.stay .sthb canvas.on')).visibility,w:outfitAt(stayState().id,stayState().room,3)||''})")
+        r.bad_if(o["hid"] != "visible", f"{m} 的人沒有畫出來({o})")
+        r.bad_if(o["s"]["of"] != o["w"], f"{m} 穿的不是遊戲裡今天那一套({o})")
+        # 每一句都要放得下
+        await pg.evaluate("""m=>{ const X=STAY_TEXT[m], L=['hi','tap','bye'].flatMap(k=>Object.values(X[k]).flat()).concat([X.sick]).sort((a,b)=>b[0].length-a[0].length); document.querySelector('.stsay').innerHTML=`<p><b>${byId(m).n}</b>${esc(L[0][0])}</p>`; document.querySelector('.stsay').classList.add('on') }""", m)
+        await r.audit(m + "・最長的一句", ".stay")
+        last = 0
+        for t in mins:
+            await pg.evaluate("ms=>stayTest.skew(ms)", (t - last) * 60000)
+            last = t
+            await pg.wait_for_timeout(1300)
+            await r.audit(f"{m}・{t} 分", ".stay")
+            s = (await pg.evaluate("stayState()"))["o"]
+            if m == "ys":
+                r.bad_if(s["doze"] != (t == 42) or "mug" not in s["things"], f"藝瑟 {t} 分不對({s})")
+            if m == "hy":
+                r.bad_if(s["focus"] != (t != 27) or not await pg.evaluate("/到 \\d+:\\d\\d/.test(document.querySelector('.stcard').textContent)"), f"日和 {t} 分不對({s})")
+            if m == "he":
+                gone = await pg.evaluate("document.querySelector('.sther').classList.contains('away')")
+                r.bad_if(gone != (t == 7.5) or (t == 57 and len(s["things"]) != 3), f"夏恩 {t} 分不對({s})")
+            if m == "hr":
+                r.bad_if(s["things"] != ["orange"] * 3, f"河嵐的橘子不對({s})")
+        if first:   # 久坐:停掉連續動畫、底下的地圖不畫;調暗;天色變了換背景
+            first = False
+            await pg.evaluate("stayTest.rest()")
+            await pg.wait_for_timeout(1200)
+            o = await pg.evaluate("""()=>({run:document.getAnimations().filter(a=>a.playState==='running'&&a.effect?.getComputedTiming().iterations===Infinity&&a.effect.target&&getComputedStyle(a.effect.target).visibility!=='hidden'&&a.effect.target.getClientRects().length).map(a=>a.animationName+' '+(a.effect.target.id||a.effect.target.className)),
+                map:getComputedStyle(document.querySelector('#world')).visibility,ui:getComputedStyle(document.querySelector('.stui')).opacity,figs:stayState().figs.length,snd:staySound(),p:[...pausers]})""")
+            r.bad_if(o["run"] or o["map"] != "hidden" or float(o["ui"]) > .5 or o["figs"] > 6 or o["snd"] != "stay_night" or "stay" not in o["p"], f"久坐以後沒有省電({o})")
+            bg = await pg.evaluate("stayState().part")
+            r.bad_if(bg != "night", f"過了晚上十點,外面沒有變成夜晚({bg})")
+            await pg.evaluate("document.querySelector('.stay [data-b=dim]').click()")
+            await pg.wait_for_timeout(300)
+            r.bad_if(not await pg.evaluate("getComputedStyle(document.querySelector('.stay .stb')).visibility==='hidden'&&/:/.test(document.querySelector('.stdk time').textContent)"), "調暗以後畫面還亮著")
+            await pg.evaluate("stayBack()")
+            r.bad_if(await pg.evaluate("!stayState()||document.querySelector('.stay').classList.contains('s-dark')"), "調暗時按返回應該先回到她旁邊")
+        if m == "tr":
+            await pg.evaluate("document.querySelector('.stear').click()")
+            r.bad_if(await pg.evaluate("staySound()") != "stay_ear", "借耳機以後沒有換成她在聽的")
+            await r.audit("借耳機", ".stay")
+            await pg.evaluate("for(let i=0;i<2;i++) document.querySelector('.stay [data-b=snd]').click()")
+            await pg.evaluate("document.querySelector('.stay [data-b=snd]').click()")
+        # 離開:先道別,再按一次就直接走
+        await pg.evaluate("stayBack(); stayBack()")
+        await pg.wait_for_timeout(700)
+        o = await pg.evaluate("({w:!!document.querySelector('.stay'),st:document.querySelector('#stage').classList.contains('staying'),p:[...pausers].filter(x=>/^stay/.test(x)),snd:staySound()})")
+        r.bad_if(o["w"] or o["st"] or o["p"] or o["snd"], f"離開以後沒有收乾淨({o})")
+    await pg.evaluate("stayTest.at(21,40); window.sickIs_=window.sickIs; window.sickIs=()=>true; stayOpen('hy')")
+    await pg.wait_for_function("stayState()?.ready", timeout=25000)
+    await pg.wait_for_timeout(1500)
+    o = await pg.evaluate("({s:stayState(),t:document.querySelector('.stsay').textContent})")
+    r.bad_if(o["s"]["room"] != "bed_hy" or o["s"]["cur"] != "tired" or "躺著" not in o["t"], f"生病那天不對({o})")
+    await pg.evaluate("window.sickIs=window.sickIs_; stayBack(); stayBack(); window.stageOfXp=__xp")
+    await pg.wait_for_timeout(600)
+    after = await pg.evaluate("setPause('ci',false); JSON.stringify([S.min,S.acts,S.m,S.seen,S.wear,S.worn])")
+    d = next((i for i, (a, b) in enumerate(zip(before, after)) if a != b), 0)
+    r.bad_if(before != after, f"陪伴不該動到時間、行動、數值或衣服(…{before[max(0, d - 60):d + 60]}… → …{after[max(0, d - 60):d + 60]}…)")
+
+
 async def g_photo(r):
     """拍照:出道前就能拍、選衣服場景表情、讀不到的衣服退回原本那套、拖她移動、存起來、設桌布、刪掉(2027-01-02)"""
     await r.boot()
@@ -4277,7 +4359,7 @@ GROUPS = [
     ("紀錄與一鍵工具", g_records),
     ("會動的相簿", g_cgv),
     ("衣服記憶體", g_dynmem),
-    ("拍照", g_photo), ("小卡", g_cards),
+    ("拍照", g_photo), ("小卡", g_cards), ("陪伴", g_stay),
 ]
 
 

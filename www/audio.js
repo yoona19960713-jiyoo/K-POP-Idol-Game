@@ -39,8 +39,10 @@ function wire(p){ if(p.g) return; const s=AC.createMediaElementSource(p.a); p.g=
   p.a.ontimeupdate=()=>{ const d=p.a.duration; if(P[cur]!==p||!curTrack||!isFinite(d)||d<FADE*4||p.xf) return; if(p.a.currentTime>d-FADE-.3){ p.xf=1; nextTrack() } } }
 const FALL={dawn:"map_night",practice:"map_day",recording:"practice",office:"map_day",wardrobe:"office",stage:"practice",dorm:"map_night",dorm_night:"dorm",outside:"map_day",event:"map_day",memory:"dorm",love:"memory",film:"memory",recall:"memory",concert:"event",title:"map_day",map_night:"map_day",map_day:"title"};
 /* 2027-01-01(第七份外部評語):回憶的兩首前 30 秒差很多(12~23 秒差 8 LU)。一個人或兩人的戀愛紀念、成為戀人的短動畫用安靜的第 1 首,五個人的回憶用有拍子的第 2 首 */
+/* 陪伴模式(stay.js)會放一兩個小時:安靜的曲子輪流放。stay_ear 是泰梨耳機裡的;stay_off 沒有曲子 */
+const MIX={stay_day:["dorm_1.m4a","outside_1.m4a","dorm_2.m4a","office_1.m4a","wardrobe_1.m4a","dawn_1.m4a"],stay_night:["dorm_night_1.m4a","map_night_1.m4a","dorm_night_2.m4a","map_night_2.m4a","memory_1.m4a"],stay_ear:["recording_1.m4a","memory_1.m4a","dawn_1.m4a"]};
 const OWN={}, ONLY={love:"memory_1.m4a",film:"memory_1.m4a",recall:"memory_2.m4a"};
-function pool(k){ if(ONLY[k]&&LIST?.memory?.includes(ONLY[k])) return OWN[k]=OWN[k]||[ONLY[k]]; const seen=new Set(); while(k&&!seen.has(k)){ seen.add(k); const L=LIST?.[k]; if(L?.length) return L; k=FALL[k] } return [] }
+function pool(k){ if(k==="stay_off") return []; if(MIX[k]){ const has=new Set(Object.values(LIST||{}).flat()), L=MIX[k].filter(f=>has.has(f)); if(L.length) return OWN[k]?.length===L.length?OWN[k]:OWN[k]=L; k="dorm" } if(ONLY[k]&&LIST?.memory?.includes(ONLY[k])) return OWN[k]=OWN[k]||[ONLY[k]]; const seen=new Set(); while(k&&!seen.has(k)){ seen.add(k); const L=LIST?.[k]; if(L?.length) return L; k=FALL[k] } return [] }
 function pick(L){ const c=L.filter(f=>f!==curTrack); return (c.length?c:L)[Math.floor(Math.random()*(c.length?c.length:L.length))] }
 /* 2026-12-23:在地圖和房間之間進進出出時,每次都從頭放會一直聽到同樣的前奏。被打斷的曲子記住放到哪裡,十分鐘內回來就接著放;
    標題、大事件、回憶每次都從頭 */
@@ -67,6 +69,7 @@ const dark=window.bgmDark=()=>typeof SLOTS!=="undefined"&&typeof S!=="undefined"
 function resolve(){ const on=s=>{ const e=document.querySelector(s); return !!(e&&e.offsetParent!==null) };
   if(document.querySelector("#exitv")) return "exit";
   if(document.querySelector("#spv,.mvv,.mvp,.c2ed.songplay,#c2tap,.tzv.play")||window.musicBoxOn?.()||window.worksPlaying?.()) return "song";   // 2026-11-01:舞台預覽、動態 MV、排舞模式在播歌,背景音樂淡出   // 離開遊戲的動畫:音樂淡出(沒有這個場景的曲目)
+  const sy=window.staySound?.(); if(sy) return sy;
   if(document.querySelector("#title:not(.out):not(.leaving)")) return "title";
   if(document.querySelector("#cnView")) return "concert";
   if(document.querySelector(".cine.lf")) return "film";   // 成為戀人的短動畫,接著顯示 CG 時同一首繼續放
@@ -99,11 +102,12 @@ function ambBuild(){ if(AMB.ready||!AC||!bus.sfx) return; AMB.ready=true;
   { // 夏夜的蟲鳴:高頻短促的鳴叫,一組一組;兩隻的音高、節奏稍微不同
     const chirp=mk(6,(d,c)=>{ const f=c?4350:4120, T=c?.62:.55; for(let i=0;i<d.length;i++){ const t=i/sr, ph=t%T; let e=0; for(let k=0;k<3;k++){ const x=ph-k*.045; if(x>=0&&x<.028) e=Math.sin(Math.PI*x/.028)**2 } const sw=.6+.4*Math.sin(2*Math.PI*t/6*(c?2:1)); d[i]=Math.sin(2*Math.PI*f*t)*e*sw*.5 } });
     const g=AC.createGain(); g.gain.value=0; const a=loop(chirp), hp=AC.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=3000; a.connect(hp); hp.connect(g); g.connect(AMB.lp); a.start(); AMB.bug=g } }
-function ambTick(){ if(!unlocked||!AC) return; if(!AMB.ready){ if(!ambOn()) return; IDLE(()=>{ try{ ambBuild() }catch(e){ window.logErr?.("環境音",e) } }); return }
-  const q=s=>document.querySelector(s), quiet=!ambOn()||document.hidden||q("#title,.cine,#exitv,#spv,.mvv,.mvp,.c2ed.songplay,#c2tap,#cnView,#cgView,.bigev:not(.out),#songFac:not(.hide),#facility:not(.hide),#stageFac:not(.hide)");
+function ambTick(){ if(!unlocked||!AC) return; const rain=!!window.stayRain?.(), stay=!!window.staySound?.(); if(!AMB.ready){ if(!ambOn()&&!rain) return; IDLE(()=>{ try{ ambBuild() }catch(e){ window.logErr?.("環境音",e) } }); return }
+  const q=s=>document.querySelector(s), quiet=(stay?!rain:!ambOn())||document.hidden||q("#title,.cine,#exitv,#spv,.mvv,.mvp,.c2ed.songplay,#c2tap,#cnView,#cgView,.bigev:not(.out),#songFac:not(.hide),#facility:not(.hide),#stageFac:not(.hide)");
   let wx="clear", night=false, summer=false; try{ wx=typeof wxNow==="function"?wxNow():"clear"; night=SLOTS[S.slot]?.light==="night"; const mo=dateOf(S.day).getMonth()+1; summer=mo>=6&&mo<=9 }catch(e){}
-  const indoor=!!q("#visit.on")||(typeof view!=="undefined"&&view!=="map"), k=quiet?0:indoor?.45:1;
-  const want={rain:wx==="rain"?.075*k:0, wind:wx==="snow"?.06*k:wx==="rain"?.02*k:0, bug:summer&&night&&wx==="clear"?.022*k:0};
+  if(rain){ wx="rain"; summer=false }
+  const indoor=stay||!!q("#visit.on")||(typeof view!=="undefined"&&view!=="map"), k=quiet?0:indoor?.45:1;
+  const want={rain:rain?.11:wx==="rain"?.075*k:0, wind:wx==="snow"?.06*k:wx==="rain"?.02*k:0, bug:summer&&night&&wx==="clear"?.022*k:0};
   const t=AC.currentTime; for(const n of ["rain","wind","bug"]) if(Math.abs(want[n]-AMB.on[n])>.0005){ AMB.on[n]=want[n]; AMB[n].gain.cancelScheduledValues(t); AMB[n].gain.setTargetAtTime(want[n],t,1.2) }
   const fc=indoor?1500:14000; if(AMB.fc!==fc){ AMB.fc=fc; AMB.lp.frequency.setTargetAtTime(fc,t,.6) } }
 window.ambDebug=()=>({ready:AMB.ready,on:{...AMB.on},fc:AMB.fc});
